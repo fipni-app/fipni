@@ -552,3 +552,44 @@ func TestPersonTidyLeavesOutPagesItCannotRead(t *testing.T) {
 		t.Errorf("orphans %v", got)
 	}
 }
+
+// The health page's Dismiss reads the check once and saves the warning it
+// checked. Here a page changes right after that read: the dismissal still
+// holds the fingerprints of what was checked, not of a later look by code,
+// so the changed page shows the warning again.
+func TestPersonDismissSavesTheWarningItChecked(t *testing.T) {
+	s, _, _ := tidyInstall(t)
+	s.mustCreate(t, "alice", "backup/restart", tidyBase)
+	s.mustCreate(t, "alice", "notes/copy", tidyNearLineAdded())
+	r, err := s.PersonTidy(time.Now())
+	if err != nil || len(r.NearCopies) != 1 {
+		t.Fatalf("near copies: %+v %v", r.NearCopies, err)
+	}
+	near := r.NearCopies[0]
+	reads := 0
+	readTidyInput = func(a *store.Access, dir string, settings config.Config, now time.Time) (tidyInput, error) {
+		reads++
+		in, err := personTidyInput(a, dir, settings, now)
+		if reads == 1 {
+			s.edit(t, "notes/copy")
+		}
+		return in, err
+	}
+	t.Cleanup(func() { readTidyInput = personTidyInput })
+
+	if err := s.PersonDismissTidy(near.Code(), near.Kind(), near.About(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if reads != 1 {
+		t.Errorf("the check was read %d times", reads)
+	}
+	saved, err := s.store.TidyDismissals()
+	if err != nil || saved[near.Code()] != near.mark().Fingerprints {
+		t.Errorf("saved %q, want the fingerprints checked, %q (%v)", saved[near.Code()], near.mark().Fingerprints, err)
+	}
+	readTidyInput = personTidyInput
+	again, err := s.PersonTidy(time.Now())
+	if err != nil || again.NearCopiesTotal != 1 {
+		t.Errorf("after the change, the near copy is not shown again: %+v %v", again.NearCopies, err)
+	}
+}

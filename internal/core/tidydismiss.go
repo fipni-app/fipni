@@ -245,12 +245,16 @@ func PersonTidyAll(a *store.Access, dir string, settings config.Config, now time
 }
 
 func personTidy(a *store.Access, dir string, settings config.Config, now time.Time, limit int) (TidyReport, error) {
-	in, err := personTidyInput(a, dir, settings, now)
+	in, err := readTidyInput(a, dir, settings, now)
 	if err != nil {
 		return TidyReport{}, err
 	}
 	return tidyUpTo(in, settings.TodoStaleDays, settings.SourceMaxAgeDays, now, limit), nil
 }
+
+// readTidyInput is personTidyInput; a test may put something else in its
+// place, to see what a dismissal reads and when.
+var readTidyInput = personTidyInput
 
 // personTidyInput reads what the check works on without the store. A page
 // whose saved copy is missing, unreadable or not the version in the database
@@ -308,30 +312,40 @@ type TidyDismissed struct {
 // every wrong one (the maintainer's decision, M14). The fingerprints saved are
 // the ones each has now. Logged as "person", a line for each.
 func DismissTidy(a *store.Access, dir string, settings config.Config, codes []string, now time.Time) ([]TidyDismissed, error) {
-	in, err := personTidyInput(a, dir, settings, now)
+	in, err := readTidyInput(a, dir, settings, now)
 	if err != nil {
 		return nil, err
 	}
 	marks := marksByCode(tidyAll(in, settings.SourceMaxAgeDays, now))
-	var done []TidyDismissed
-	var save []store.TidyDismissal
+	var found []tidyMark
 	var bad []string
 	for _, code := range typedCodes(codes) {
-		m, found := marks[code]
-		if !found {
+		m, ok := marks[code]
+		if !ok {
 			bad = append(bad, code)
 			continue
 		}
+		found = append(found, m)
+	}
+	if len(bad) > 0 {
+		return nil, store.BadTidyCodes(ErrNoTidyCode, bad)
+	}
+	return dismissMarks(a, in.dismissed, found)
+}
+
+// dismissMarks saves these marks as they are: the fingerprints saved are
+// the ones the caller found and checked, never those of a later look.
+func dismissMarks(a *store.Access, dismissed map[string]string, marks []tidyMark) ([]TidyDismissed, error) {
+	var done []TidyDismissed
+	var save []store.TidyDismissal
+	for _, m := range marks {
 		got := TidyDismissed{Code: m.Code, Kind: m.Kind, About: m.About, Lasting: m.Fingerprints == "" && m.Kind != TidyFactTwice && m.Kind != TidyMissingQuote}
-		if isDismissed(in.dismissed, m) {
+		if isDismissed(dismissed, m) {
 			got.Already = true
 		} else {
 			save = append(save, store.TidyDismissal{Code: m.Code, Kind: m.Kind, About: m.About, Fingerprints: m.Fingerprints})
 		}
 		done = append(done, got)
-	}
-	if len(bad) > 0 {
-		return nil, store.BadTidyCodes(ErrNoTidyCode, bad)
 	}
 	if err := a.DismissTidy(save...); err != nil {
 		return nil, err
@@ -339,12 +353,13 @@ func DismissTidy(a *store.Access, dir string, settings config.Config, codes []st
 	return done, nil
 }
 
-// PersonDismissTidy hides one warning from the health page. It uses the same
-// DismissTidy as "fipni tidy dismiss", after checking that the code still
-// names a warning of this kind and about this target. A wrong code, kind or
-// target changes nothing.
+// PersonDismissTidy hides one warning from the health page, as "fipni tidy
+// dismiss" does, after checking that the code still names a warning of this
+// kind and about this target. It reads the check once: what it saves is the
+// warning it checked, not one looked up again by its code, which might have
+// changed in between. A wrong code, kind or target changes nothing.
 func (s *Service) PersonDismissTidy(code, kind, about string, now time.Time) error {
-	in, err := personTidyInput(s.store.Access, s.store.Dir(), s.settings, now)
+	in, err := readTidyInput(s.store.Access, s.store.Dir(), s.settings, now)
 	if err != nil {
 		return err
 	}
@@ -359,7 +374,7 @@ func (s *Service) PersonDismissTidy(code, kind, about string, now time.Time) err
 	if m.Kind != kind || m.About != about {
 		return ErrTidyMismatch
 	}
-	_, err = DismissTidy(s.store.Access, s.store.Dir(), s.settings, codes, now)
+	_, err = dismissMarks(s.store.Access, in.dismissed, []tidyMark{m})
 	return err
 }
 
