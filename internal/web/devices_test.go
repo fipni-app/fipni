@@ -226,7 +226,7 @@ func TestHealthShowsRecentLogins(t *testing.T) {
 	// Five wrong for the name: the right password is refused now.
 	want(t, s.postLogin("me", "a good long password", token, from("192.0.2.74:1")), http.StatusTooManyRequests, "Too many wrong tries")
 	page := s.get("GET", "/web/health", mine).Body.String()
-	for _, text := range []string{"The newest 9 tries to log in to this web page, newest first; Fipni keeps the last 50.",
+	for _, text := range []string{"The newest 9 tries to log in to this web page, newest first; Fipni keeps the last 50 that worked and the last 50 that did not.",
 		"(another name)", "192.0.2.70", "192.0.2.71", "192.0.2.73", "wrong name or password", "refused: locked out",
 		`<span class="good">logged in</span>`, ">one-time link</td>", ">password</td>"} {
 		if !strings.Contains(page, text) {

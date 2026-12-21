@@ -484,7 +484,7 @@
   "web_col_last_seen": "Visto por última vez",
   "web_col_ends": "Termina",
   "web_logins_title": "Entradas recientes a la página web",
-  "web_logins_kept": "Los %d intentos más recientes de entrar en esta página web, el más nuevo primero; Fipni guarda los %d últimos.",
+  "web_logins_kept": "Los %d intentos más recientes de entrar en esta página web, el más nuevo primero; Fipni guarda los %d últimos que funcionaron y los %d últimos que no.",
   "web_logins_none": "Nadie ha entrado aún en esta página web.",
   "web_logins_other_name": "(otro nombre)",
   "web_login_success": "entró",

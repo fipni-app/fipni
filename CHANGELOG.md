@@ -73,7 +73,8 @@ first; within a day, in the order they were made.
   says how to set one) and that `fipni web` shows while no password is set.
 - Web page: sessions last 30 days instead of 12 hours, and a "Signed-in devices" page lists
   every browser logged in, with Log out for each and "Log out all devices".
-- Health page: the last 50 tries to log in to the web page, and how each ended.
+- Health page: the recent tries to log in to the web page, and how each ended: the last 50
+  that worked and the last 50 that did not.
 
 ### 2026-12-20
 

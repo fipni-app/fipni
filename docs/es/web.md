@@ -29,7 +29,8 @@ página sigue el ajuste claro u oscuro del navegador.
   leerla.
 - **Estado:** la última comprobación (se hace cada vez que Fipni arranca, con cada copia de seguridad y con `fipni check`);
   la última copia de seguridad y, si falló, la última buena; cuántas líneas tiene el registro de
-  actividad; los intentos recientes de entrar en la página web (los 50 últimos: cuándo, el
+  actividad; los intentos recientes de entrar en la página web (los 50 últimos que funcionaron y
+  los 50 últimos que no, así que una avalancha de fallidos no oculta ninguna entrada: cuándo, el
   nombre, la dirección, cómo, y si entró, si el nombre o la contraseña eran incorrectos, o si el
   bloqueo lo rechazó; un nombre que no es el de la página web sale como "(otro nombre)", nunca
   como se escribió, porque podría ser una contraseña escrita en la casilla equivocada); los

@@ -182,6 +182,42 @@ func TestLoginEventsKeepTheNewest(t *testing.T) {
 	}
 }
 
+// Tries that worked and tries that did not are counted apart: a flood of wrong
+// ones, or of tries refused by the lockout, pushes no login off the list, and
+// logins push off no wrong try.
+func TestLoginEventsKeepLoginsThroughAFlood(t *testing.T) {
+	s := open(t, t.TempDir())
+	record := func(n int, address, outcome string) {
+		t.Helper()
+		for range n {
+			if err := s.RecordLogin(LoginEvent{At: time.Now(), Address: address, How: HowPassword, Outcome: outcome}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	record(1, "first", LoginFailed)
+	record(2, "mine", LoginSuccess)
+	record(KeepLoginEvents-1, "flood", LoginLocked)
+	count := func() map[string]int {
+		n := map[string]int{}
+		for _, e := range must[[]LoginEvent](t)(s.LoginEvents()) {
+			n[e.Address]++
+		}
+		return n
+	}
+	if n := count(); n["first"] != 1 || n["mine"] != 2 || n["flood"] != KeepLoginEvents-1 {
+		t.Fatalf("kept: %v", n)
+	}
+	record(10, "flood", LoginFailed)
+	if n := count(); n["first"] != 0 || n["mine"] != 2 || n["flood"] != KeepLoginEvents {
+		t.Errorf("after more wrong tries: %v", n)
+	}
+	record(KeepLoginEvents, "later", LoginSuccess)
+	if n := count(); n["mine"] != 0 || n["later"] != KeepLoginEvents || n["flood"] != KeepLoginEvents {
+		t.Errorf("after more logins: %v", n)
+	}
+}
+
 // The list of signed-in devices: live sessions only, the one seen last first.
 // One can be ended by its number, or all at once; each is logged.
 func TestWebSessionsListedAndEnded(t *testing.T) {

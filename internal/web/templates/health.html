@@ -41,7 +41,7 @@
 
 <h2>{{t "web_logins_title"}}</h2>
 {{- if .Logins}}
-<p>{{t "web_logins_kept" (len .Logins) keptlogins}}</p>
+<p>{{t "web_logins_kept" (len .Logins) keptlogins keptlogins}}</p>
 <table>
 <tr><th>{{t "web_col_when"}}</th><th>{{t "web_col_name"}}</th><th>{{t "web_col_address"}}</th><th>{{t "web_col_how"}}</th><th>{{t "web_col_outcome"}}</th></tr>
 {{- range .Logins}}

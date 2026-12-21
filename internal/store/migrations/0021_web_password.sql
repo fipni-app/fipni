@@ -9,7 +9,7 @@ CREATE TABLE web_admin (
 );
 
 -- Recent tries to log in to the web page, for the health page. Only the
--- newest are kept (store/web.go). username is '' when the name typed was not
+-- newest that worked and the newest that did not are kept (store/web.go). username is '' when the name typed was not
 -- the person's: it could be a password typed in the wrong box.
 CREATE TABLE web_login_events (
 	id       INTEGER PRIMARY KEY,

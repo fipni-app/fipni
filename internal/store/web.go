@@ -27,7 +27,9 @@ const (
 	LoginLocked  = "locked" // refused unchecked: too many wrong tries
 )
 
-// KeepLoginEvents is how many tries to log in are kept for the health page.
+// KeepLoginEvents is how many tries to log in are kept for the health page: this
+// many that worked, and this many that did not. Counted apart, so that a flood
+// of wrong tries cannot push a login out of sight.
 const KeepLoginEvents = 50
 
 // lastSeenEvery is how often a session's "last seen" time is saved: not on
@@ -185,14 +187,16 @@ func (a *Access) RecordLogin(e LoginEvent) error {
 }
 
 // recordLogin adds a try to log in, and forgets all but the newest
-// KeepLoginEvents.
+// KeepLoginEvents of its kind: those that worked, or those that did not.
 func recordLogin(tx *sql.Tx, e LoginEvent) error {
 	if _, err := tx.Exec("INSERT INTO web_login_events (at, username, address, how, outcome) VALUES (?, ?, ?, ?, ?)",
 		e.At.UnixNano(), e.Username, e.Address, e.How, e.Outcome); err != nil {
 		return err
 	}
-	_, err := tx.Exec(`DELETE FROM web_login_events WHERE id <= (
-		SELECT id FROM web_login_events ORDER BY id DESC LIMIT 1 OFFSET ?)`, KeepLoginEvents)
+	worked := e.Outcome == LoginSuccess
+	_, err := tx.Exec(`DELETE FROM web_login_events WHERE (outcome = ?) = ? AND id <= (
+		SELECT id FROM web_login_events WHERE (outcome = ?) = ? ORDER BY id DESC LIMIT 1 OFFSET ?)`,
+		LoginSuccess, worked, LoginSuccess, worked, KeepLoginEvents)
 	return err
 }
 

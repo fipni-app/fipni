@@ -3,7 +3,8 @@ internal/store/web.go|s/\t\tif set \{\n\t\t\treturn ErrWebAdminSet\n\t\t\}/\t\t_
 internal/store/web.go|s/\t\tif err := useCode\(tx, now, codeHash\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tif _, err := tx.Exec\("INSERT INTO web_admin/\t\tif _, err := tx.Exec("INSERT INTO web_admin/|the setup step takes any code, and uses none up
 internal/store/web.go|s/WHERE token_hash = \? AND expires > \?`, tokenHash, now.UnixNano\(\)\)/WHERE token_hash = ?`, tokenHash)/|an expired session still opens the web page
 internal/store/web.go|s/if now.Sub\(time.Unix\(0, lastSeen\)\) >= lastSeenEvery && /if /|a session's last seen time is written on every page view
-internal/store/web.go|s/ORDER BY id DESC LIMIT 1 OFFSET \?\)`, KeepLoginEvents\)/ORDER BY id DESC LIMIT 1 OFFSET ?)`, 10*KeepLoginEvents)/|every try to log in is kept, not only the newest 50
+internal/store/web.go|s/LoginSuccess, worked, LoginSuccess, worked, KeepLoginEvents\)/LoginSuccess, worked, LoginSuccess, worked, 10*KeepLoginEvents)/|every try to log in is kept, not only the newest 50 of each kind
+internal/store/web.go|s/DELETE FROM web_login_events WHERE \(outcome = \?\) = \? AND id <= \(\n\t\tSELECT id FROM web_login_events WHERE \(outcome = \?\) = \? ORDER/DELETE FROM web_login_events WHERE (? = ?) IS NOT NULL AND id <= (\n\t\tSELECT id FROM web_login_events WHERE (? = ?) IS NOT NULL ORDER/|a flood of wrong tries pushes the logins that worked off the health page
 internal/store/web.go|s/tx.Exec\("DELETE FROM web_sessions WHERE id = \?", id\)/tx.Exec("DELETE FROM web_sessions WHERE id <> ?", id)/|revoking one device logs out every other one instead
 internal/store/web.go|s/WHERE expires > \? ORDER BY last_seen DESC, id DESC`/WHERE expires > ? ORDER BY last_seen, id`/|the list of devices shows the one seen longest ago first
 internal/store/access.go|s/DELETE FROM web_sessions; DELETE FROM web_admin"\)/DELETE FROM web_sessions")/|a restore brings back the web password from the backup
