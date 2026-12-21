@@ -2,10 +2,12 @@ package web_test
 
 import (
 	"crypto/tls"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -234,6 +236,86 @@ func TestLockoutByNameOnTheLoginPage(t *testing.T) {
 	want(t, s.postLogin("me", "a good long password", token, from("203.0.113.1:1")), http.StatusTooManyRequests, "Too many wrong tries")
 	if sessions, _ := s.service.WebSessions(); len(sessions) != 0 {
 		t.Errorf("a locked name logged in: %+v", sessions)
+	}
+}
+
+// burst posts n login forms at the same moment, and counts the answers.
+func (s *site) burst(n int, post func(i int) *httptest.ResponseRecorder) (wrong, locked, slowed int) {
+	s.t.Helper()
+	answers := make([]*httptest.ResponseRecorder, n)
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := range n {
+		wg.Go(func() {
+			<-start
+			answers[i] = post(i)
+		})
+	}
+	close(start)
+	wg.Wait()
+	for _, w := range answers {
+		switch body := w.Body.String(); {
+		case w.Code == http.StatusUnauthorized && strings.Contains(body, "Wrong name or password"):
+			wrong++
+		case w.Code == http.StatusTooManyRequests && strings.Contains(body, "Too many wrong tries"):
+			locked++
+		case w.Code == http.StatusTooManyRequests && strings.Contains(body, "Too many wrong links or passwords"):
+			slowed++
+		default:
+			s.t.Errorf("an answer of another kind: %d %s", w.Code, body)
+		}
+	}
+	return wrong, locked, slowed
+}
+
+// Forty wrong passwords for one name at the same moment, each from another
+// address: five are checked, as when they come one by one, and the rest are
+// refused unchecked. The right password is refused then too.
+func TestLockoutHoldsForManyAtOnce(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", "a good long password")
+	token := s.formToken()
+	wrong, locked, slowed := s.burst(40, func(i int) *httptest.ResponseRecorder {
+		return s.postLogin("me", "wrong password", token, from(fmt.Sprintf("192.0.2.%d:1", i+1)))
+	})
+	if wrong != 5 || locked != 35 || slowed != 0 {
+		t.Errorf("%d checked, %d locked, %d slowed down; want 5, 35, 0", wrong, locked, slowed)
+	}
+	want(t, s.postLogin("me", "a good long password", token, from("203.0.113.1:1")), http.StatusTooManyRequests, "Too many wrong tries")
+	if sessions, _ := s.service.WebSessions(); len(sessions) != 0 {
+		t.Errorf("a locked name logged in: %+v", sessions)
+	}
+}
+
+// The limit of ten tries a minute holds for many at once too: from one
+// address, ten reach the lockout, which lets five be checked.
+func TestSlowDownHoldsForManyAtOnce(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", "a good long password")
+	token := s.formToken()
+	wrong, locked, slowed := s.burst(40, func(i int) *httptest.ResponseRecorder {
+		return s.postLogin("me", "wrong password", token, from(fmt.Sprintf("192.0.2.1:%d", 1000+i)))
+	})
+	if wrong != 5 || locked != 5 || slowed != 30 {
+		t.Errorf("%d checked, %d locked, %d slowed down; want 5, 5, 30", wrong, locked, slowed)
+	}
+}
+
+// Logging in again and again with the right password is never counted: not
+// for the lockout, nor for the ten tries a minute.
+func TestRightPasswordsAreNotCounted(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", "a good long password")
+	token := s.formToken()
+	for i := range 12 {
+		if w := s.postLogin("me", "a good long password", token); w.Code != http.StatusSeeOther {
+			t.Fatalf("login %d: %d", i+1, w.Code)
+		}
+	}
+	for i := range 12 {
+		if w := s.get("GET", s.link(time.Now()), ""); w.Code != http.StatusSeeOther {
+			t.Fatalf("link %d: %d", i+1, w.Code)
+		}
 	}
 }
 

@@ -11,6 +11,10 @@ import (
 // An address counts as Limiter's does (an IPv6 network as one); a name is
 // the one typed. A try that works clears both.
 //
+// A try is counted before its password is checked (Try), and Clear takes the
+// count back if it was right. Checking takes a while, so counting only after
+// it would let every try made at the same moment through.
+//
 // Per name, anyone who can reach the login page can lock the person out for
 // a while; the one-time link from "fipni web" still works then, as it is not
 // counted here. It is kept in memory: a restart clears it, and only a person
@@ -25,7 +29,7 @@ type Lockout struct {
 }
 
 type lockEntry struct {
-	failures []time.Time // within Window, the oldest first
+	failures []time.Time // tries counted within Window, the oldest first
 	until    time.Time   // locked until then; zero if not locked
 }
 
@@ -42,25 +46,20 @@ func lockKeys(remote, name string) [2]string {
 	return [2]string{"address " + address(remote), "name " + name}
 }
 
-// Locked says whether a try from remote for name must be refused unchecked.
-// remote is the browser's address with a port, as Limiter takes it.
-func (l *Lockout) Locked(remote, name string) bool {
+// Try says whether a try from remote for name may be made, and if so counts it
+// as a wrong one, in one step. If not, it is locked: the try must be refused
+// unchecked, and is not counted. The try that reaches Max within Window locks,
+// though it may itself be made. After one that works, call Clear. remote is the
+// browser's address with a port, as Limiter takes it.
+func (l *Lockout) Try(remote, name string) bool {
 	now := time.Now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, key := range lockKeys(remote, name) {
 		if e := l.entries[key]; e != nil && now.Before(e.until) {
-			return true
+			return false
 		}
 	}
-	return false
-}
-
-// Fail counts a wrong try. The one that reaches Max within Window locks.
-func (l *Lockout) Fail(remote, name string) {
-	now := time.Now()
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	if l.entries == nil {
 		l.entries = map[string]*lockEntry{}
 	}
@@ -80,10 +79,11 @@ func (l *Lockout) Fail(remote, name string) {
 			e.failures = nil
 		}
 	}
+	return true
 }
 
-// Clear forgets the wrong tries from remote and for name, after a try that
-// worked.
+// Clear forgets the tries counted from remote and for name, and unlocks both,
+// after a try that worked.
 func (l *Lockout) Clear(remote, name string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -92,7 +92,7 @@ func (l *Lockout) Clear(remote, name string) {
 	}
 }
 
-// prune forgets entries with no recent failure and no lock.
+// prune forgets entries with no recent try and no lock.
 func (l *Lockout) prune(now time.Time) {
 	for key, e := range l.entries {
 		e.failures = recent(e.failures, now, l.Window)

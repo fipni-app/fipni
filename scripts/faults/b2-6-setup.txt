@@ -1,7 +1,7 @@
 internal/web/web.go|s/func \(h \*handler\) setupForm\(w http.ResponseWriter, r \*http.Request\) \{\n\tif set, err := h.core.WebPasswordSet\(\); err != nil \x7c\x7c set \{/func (h *handler) setupForm(w http.ResponseWriter, r *http.Request) {\n\tif set, err := h.core.WebPasswordSet(); err != nil \x7c\x7c (set \&\& false) {/|the setup page answers after a password is set, instead of being gone
 internal/web/web.go|s/\tif password != r.PostForm.Get\("again"\) \{/\tif false {/|two different passwords are saved on the setup page
 internal/web/web.go|s/\tif !sameSitePost\(r\) \{\n\t\th.message\(w, r, http.StatusForbidden, "web_setup_refused", false\)/\tif false {\n\t\th.message(w, r, http.StatusForbidden, "web_setup_refused", false)/|the setup page takes a POST that another site made
-internal/web/web.go|s/\t\th.message\(w, r, http.StatusForbidden, "web_setup_bad", false\)\n\t\}\n\treturn ok/\t}\n\treturn true/|the setup page opens with any code
+internal/web/web.go|s/\tif !ok \{\n\t\th.message\(w, r, http.StatusForbidden, "web_setup_bad", false\)\n\t\treturn false\n\t\}\n/\t_ = ok\n/|the setup page opens with any code
 internal/web/templates/setup.html|s/ value="\{\{.Code\}\}">/ value="">/|the setup form loses its code, so saving it always fails
 internal/core/web.go|s/\tif set, err := s.WebPasswordSet\(\); err != nil \x7c\x7c set \{\n\t\treturn false, err\n\t\}/\tif _, err := s.WebPasswordSet(); err != nil {\n\t\treturn false, err\n\t}/|a setup code still opens the setup page after a password is set
 internal/core/web.go|s/WebSetupLinkLife = time.Hour /WebSetupLinkLife = 24 * time.Hour /|the setup link from fipni serve lasts a day, not an hour

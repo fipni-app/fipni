@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -113,10 +114,47 @@ type failure struct {
 // Allowed reports whether another try may be made now. remote is where the
 // connection comes from: http.Request.RemoteAddr, never a header, which can
 // claim anything.
+//
+// Asking and counting (Record) are two steps, so tries made at the same moment
+// can all be let through. Where that matters, as for passwords, use Try.
 func (l *Limiter) Allowed(remote string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.allowed(address(remote))
+}
+
+// Try asks and counts in one step: if another try may be made now, it counts
+// it at once, before anyone knows whether it works. So of many tries made at
+// the same moment, no more get through than of as many made one by one. A try
+// that is refused is not counted. remote is as for Allowed.
+func (l *Limiter) Try(remote string) bool {
 	from := address(remote)
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if !l.allowed(from) {
+		return false
+	}
+	l.failures = append(l.failures, failure{time.Now(), from})
+	return true
+}
+
+// Worked takes back the count of one try from remote (the newest), after a
+// try that Try let through has worked: only failures slow an address down.
+func (l *Limiter) Worked(remote string) {
+	from := address(remote)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for i, f := range slices.Backward(l.failures) {
+		if f.from == from {
+			l.failures = slices.Delete(l.failures, i, i+1)
+			return
+		}
+	}
+}
+
+// allowed forgets failures older than the window, and says whether from may
+// try. l.mu is held.
+func (l *Limiter) allowed(from string) bool {
 	for len(l.failures) > 0 && time.Since(l.failures[0].at) > l.Window {
 		l.failures = l.failures[1:]
 	}

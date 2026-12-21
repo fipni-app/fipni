@@ -178,8 +178,8 @@ func (s *Service) WebSetup(code, name, password string, c WebClient) (session st
 // store.ErrBadLogin, and takes as long whether the name or the password was
 // wrong. Every try is recorded for the health page; a wrong name is
 // recorded as "", since it could be a password typed in the wrong box.
-// The lockout after wrong tries is the web page's (web.lockout): it asks
-// before calling this.
+// The lockout after wrong tries is the web page's (web.lockout): it asks,
+// and counts the try, before calling this.
 func (s *Service) WebPasswordLogin(name, password string, c WebClient) (session string, expires time.Time, err error) {
 	user, hash, found, err := s.store.WebAdmin()
 	if err != nil {

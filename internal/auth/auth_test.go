@@ -68,6 +68,27 @@ func TestLimiterHasACeilingForAll(t *testing.T) {
 	})
 }
 
+// Try asks and counts in one step: of many tries at the same moment, no more
+// than Max get through, and a refused one is not counted. Worked takes back
+// one try, of that address only.
+func TestLimiterTry(t *testing.T) {
+	l := &Limiter{Max: 3, MaxAll: 5, Window: time.Hour}
+	if made := atOnce(100, func(i int) bool { return l.Try(fmt.Sprintf("192.0.2.1:%d", 1000+i)) }); made != 3 {
+		t.Errorf("%d of 100 tries from one address were let through, want 3", made)
+	}
+	if len(l.failures) != 3 {
+		t.Errorf("%d tries counted, want 3", len(l.failures))
+	}
+	l.Worked("192.0.2.9:1") // an address with no try: nothing to take back
+	l.Worked("192.0.2.1:9")
+	if !l.Try("192.0.2.1:1") || l.Try("192.0.2.1:1") {
+		t.Error("one try that worked does not give back exactly one")
+	}
+	if made := atOnce(100, func(i int) bool { return l.Try(fmt.Sprintf("198.51.100.%d:1", i)) }); made != 2 {
+		t.Errorf("%d more were let through from other addresses, want 2: 5 in all", made)
+	}
+}
+
 func TestWhatCountsAsOneAddress(t *testing.T) {
 	for _, c := range []struct {
 		name, a, b string

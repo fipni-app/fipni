@@ -3,6 +3,8 @@ package auth
 import (
 	"fmt"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -16,32 +18,31 @@ func TestLockoutByAddress(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		l := newLockout()
 		const one, other = "192.0.2.1:1000", "192.0.2.2:1000"
-		for i := range 4 {
-			l.Fail(one, "guess"+string(rune('a'+i)))
-			if l.Locked(one, "me") {
-				t.Fatalf("locked after %d", i+1)
-			}
+		for i := range 5 {
 			time.Sleep(time.Minute)
+			if !l.Try(one, "guess"+string(rune('a'+i))) {
+				t.Fatalf("locked after %d", i)
+			}
 		}
-		l.Fail(one, "guess-e")
-		if !l.Locked(one, "me") || !l.Locked("192.0.2.1:2000", "anyone") {
+		if l.Try(one, "me") || l.Try("192.0.2.1:2000", "anyone") {
 			t.Fatal("not locked after 5, or only on one port")
 		}
-		if l.Locked(other, "me") {
+		if !l.Try(other, "me") {
 			t.Fatal("another address is locked too")
 		}
 		time.Sleep(15*time.Minute - time.Second)
-		if !l.Locked(one, "me") {
+		if l.Try(one, "me") {
 			t.Fatal("unlocked before 15 minutes")
 		}
 		time.Sleep(time.Second)
-		if l.Locked(one, "me") {
-			t.Fatal("still locked after 15 minutes")
-		}
 		// The count starts again from nothing.
-		l.Fail(one, "x")
-		if l.Locked(one, "me") {
-			t.Fatal("locked again after one more")
+		for i := range 5 {
+			if !l.Try(one, "later"+string(rune('a'+i))) {
+				t.Fatalf("after 15 minutes, locked after %d", i)
+			}
+		}
+		if l.Try(one, "me") {
+			t.Fatal("not locked again after 5 more")
 		}
 	})
 }
@@ -51,47 +52,82 @@ func TestLockoutByName(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		l := newLockout()
 		for i := range 5 {
-			l.Fail("192.0.2."+string(rune('1'+i))+":80", "me")
+			if !l.Try("192.0.2."+string(rune('1'+i))+":80", "me") {
+				t.Fatalf("locked after %d", i)
+			}
 		}
-		if !l.Locked("198.51.100.1:80", "me") {
+		if l.Try("198.51.100.1:80", "me") {
 			t.Fatal("the name is not locked after 5 tries from 5 addresses")
 		}
-		if l.Locked("198.51.100.1:80", "someone else") {
+		if !l.Try("198.51.100.1:80", "someone else") {
 			t.Fatal("another name is locked too")
 		}
 		// Only the first 256 bytes of a name count, so a long one is not new
 		// every time.
 		long := strings.Repeat("n", 300)
 		for i := range 5 {
-			l.Fail("203.0.113."+string(rune('1'+i))+":80", long+string(rune('a'+i)))
+			l.Try("203.0.113."+string(rune('1'+i))+":80", long+string(rune('a'+i)))
 		}
-		if !l.Locked("198.51.100.9:80", long) {
+		if l.Try("198.51.100.9:80", long) {
 			t.Fatal("long names are counted apart")
 		}
 	})
 }
 
+// Of many tries made at the same moment, five may be made, as of tries made
+// one after another. Asking and counting are one step.
+func TestLockoutManyAtOnce(t *testing.T) {
+	for name, try := range map[string]func(l *Lockout, i int) bool{
+		"one name":    func(l *Lockout, i int) bool { return l.Try(fmt.Sprintf("192.0.2.%d:1", i), "me") },
+		"one address": func(l *Lockout, i int) bool { return l.Try("192.0.2.1:1", fmt.Sprint("name-", i)) },
+	} {
+		l := newLockout()
+		if made := atOnce(100, func(i int) bool { return try(l, i) }); made != 5 {
+			t.Errorf("%s: %d of 100 tries were let through, want 5", name, made)
+		}
+	}
+}
+
+// atOnce calls try from n goroutines at the same moment, and says how many
+// got a yes.
+func atOnce(n int, try func(i int) bool) int {
+	var yes atomic.Int64
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := range n {
+		wg.Go(func() {
+			<-start
+			if try(i) {
+				yes.Add(1)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	return int(yes.Load())
+}
+
 // Wrong tries older than the window are forgotten; a try that works clears
-// the count.
+// the count, even when it was the one that locked.
 func TestLockoutForgets(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		l := newLockout()
 		const at = "192.0.2.1:1000"
-		for range 4 {
-			l.Fail(at, "me")
+		tries := func(n int, when string) {
+			t.Helper()
+			for i := range n {
+				if !l.Try(at, "me") {
+					t.Fatalf("%s: locked after %d", when, i)
+				}
+			}
 		}
+		tries(4, "at first")
 		time.Sleep(15 * time.Minute)
-		l.Fail(at, "me")
-		if l.Locked(at, "me") {
-			t.Fatal("tries older than 15 minutes still count")
-		}
-		for range 3 {
-			l.Fail(at, "me")
-		}
-		l.Clear(at, "me")
-		l.Fail(at, "me")
-		if l.Locked(at, "me") {
-			t.Fatal("a try that worked did not clear the count")
+		tries(5, "when the first are 15 minutes old")
+		l.Clear(at, "me") // the fifth was right
+		tries(5, "after one that worked")
+		if l.Try(at, "me") {
+			t.Fatal("not locked after 5")
 		}
 	})
 }
@@ -102,14 +138,14 @@ func TestLockoutPrunes(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		l := newLockout()
 		for i := range 1500 {
-			l.Fail(fmt.Sprintf("10.0.%d.%d:1", i/250, i%250), fmt.Sprint("name-", i))
+			l.Try(fmt.Sprintf("10.0.%d.%d:1", i/250, i%250), fmt.Sprint("name-", i))
 		}
 		if len(l.entries) != 3000 {
 			t.Fatalf("%d entries, want 3000: recent tries must be kept", len(l.entries))
 		}
 		time.Sleep(16 * time.Minute)
 		for i := range 10 {
-			l.Fail(fmt.Sprintf("192.0.2.%d:1", i), fmt.Sprint("later-", i))
+			l.Try(fmt.Sprintf("192.0.2.%d:1", i), fmt.Sprint("later-", i))
 		}
 		if len(l.entries) != 20 {
 			t.Errorf("%d entries kept, want the 20 recent ones", len(l.entries))

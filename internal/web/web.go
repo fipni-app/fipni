@@ -281,13 +281,12 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	from := limiterKey(clientAddress(r, h.proxies))
-	if !h.logins.Allowed(from) {
+	if !h.logins.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
 		return
 	}
 	session, expires, err := h.core.WebLogin(r.URL.Query().Get("code"), h.client(r))
-	h.logins.Record(from, err == nil)
 	switch {
 	case errors.Is(err, store.ErrBadLogin):
 		h.message(w, r, http.StatusForbidden, "web_login_bad", false)
@@ -296,6 +295,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, err)
 		return
 	}
+	h.logins.Worked(from)
 	setSession(w, r, session, expires)
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
 }
@@ -367,7 +367,9 @@ func validToken(token string) bool {
 // (auth.Limiter, as for links); the address and the name must not be locked
 // out (auth.Lockout: 5 wrong passwords in 15 minutes lock for 15); only then
 // is the password checked. The lockout is checked before the password, so a
-// locked try learns nothing, even when it is right.
+// locked try learns nothing, even when it is right. Both count the try before
+// the password is checked, and take it back only if it was right: checking is
+// slow on purpose, and tries made meanwhile must already see it counted.
 func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
 	if !sameSitePost(r) {
 		h.loginForm(w, r, http.StatusForbidden, "web_login_refused")
@@ -386,14 +388,13 @@ func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	client := h.client(r)
 	from := limiterKey(clientAddress(r, h.proxies))
-	if !h.logins.Allowed(from) {
+	if !h.logins.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.loginForm(w, r, http.StatusTooManyRequests, "web_slow_down")
 		return
 	}
 	name, password := r.PostForm.Get("name"), r.PostForm.Get("password")
-	if h.lockout.Locked(from, name) {
-		h.logins.Record(from, false)
+	if !h.lockout.Try(from, name) {
 		if err := h.core.WebLoginLocked(name, client); err != nil {
 			h.log.Error("could not record a login try", "error", err)
 		}
@@ -403,8 +404,6 @@ func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	session, expires, err := h.core.WebPasswordLogin(name, password, client)
 	if errors.Is(err, store.ErrBadLogin) {
-		h.logins.Record(from, false)
-		h.lockout.Fail(from, name)
 		h.loginForm(w, r, http.StatusUnauthorized, "web_login_wrong")
 		return
 	}
@@ -412,6 +411,7 @@ func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, err)
 		return
 	}
+	h.logins.Worked(from)
 	h.lockout.Clear(from, name)
 	setSession(w, r, session, expires)
 	http.SetCookie(w, &http.Cookie{Name: LoginCookie, Value: "", Path: LoginPath, MaxAge: -1,
@@ -464,7 +464,7 @@ func (h *handler) setupGone(w http.ResponseWriter, r *http.Request, err error) {
 // login links, and answers if it is not good.
 func (h *handler) setupCodeOK(w http.ResponseWriter, r *http.Request, code string) bool {
 	from := limiterKey(clientAddress(r, h.proxies))
-	if !h.logins.Allowed(from) {
+	if !h.logins.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
 		return false
@@ -474,11 +474,12 @@ func (h *handler) setupCodeOK(w http.ResponseWriter, r *http.Request, code strin
 		h.failed(w, r, err)
 		return false
 	}
-	h.logins.Record(from, ok)
 	if !ok {
 		h.message(w, r, http.StatusForbidden, "web_setup_bad", false)
+		return false
 	}
-	return ok
+	h.logins.Worked(from)
+	return true
 }
 
 // setup saves the name and password from the setup page, and logs this

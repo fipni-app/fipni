@@ -2,7 +2,8 @@ internal/auth/auth.go|s/\t\tif f.from == from \{/\t\tif f.from == from \x7c\x7c 
 internal/auth/auth.go|s/\tif len\(l.failures\) >= l.MaxAll \{/\tif false {/|there is no ceiling for all addresses together
 internal/auth/auth.go|s/\tif len\(l.failures\) >= l.MaxAll \{/\tif len(l.failures) > l.MaxAll {/|the ceiling lets one more through
 internal/auth/auth.go|s/\treturn count < l.Max/\treturn count <= l.Max/|an address gets one try more
-internal/auth/auth.go|s/\tfrom := address\(remote\)/\tfrom := remote/|the count is looked up by the connection, not the address
+internal/auth/auth.go|s/l.allowed\(address\(remote\)\)/l.allowed(remote)/|the count is looked up by the connection, not the address
+internal/auth/auth.go|s/\tfrom := address\(remote\)/\tfrom := remote/|a try is counted by the connection, not the address
 internal/auth/auth.go|s/failure\{time.Now\(\), address\(remote\)\}/failure{time.Now(), remote}/|a failure is kept by its connection, not its address
 internal/auth/auth.go|s/\tif ok \{\n\t\treturn/\tif ok \&\& remote == "" {\n\t\treturn/|tries that worked are counted too
 internal/auth/auth.go|s/time.Since\(l.failures\[0\].at\) > l.Window/time.Since(l.failures[0].at) > 2*l.Window/|the wait is twice as long
@@ -24,9 +25,9 @@ internal/web/web.go|s/\tmaxLoginFailures    = 10/\tmaxLoginFailures    = 9/|the 
 internal/web/web.go|s/\tmaxAllLoginFailures = 100/\tmaxAllLoginFailures = 101/|the web login: the ceiling is 101
 internal/web/web.go|s/\tmaxAllLoginFailures = 100/\tmaxAllLoginFailures = 99/|the web login: the ceiling is 99
 internal/web/web.go|s/\tloginWindow( +)= time.Minute/\tloginWindow$1= time.Nanosecond/|the web login: failures are forgotten at once
-internal/web/web.go|s/\t\treturn\n\t\}\n\tfrom := limiterKey\(clientAddress\(r, h.proxies\)\)\n\tif !h.logins.Allowed\(from\) \{/\t\treturn\n\t}\n\tfrom := r.Header.Get("X-Forwarded-For") + r.RemoteAddr\n\tif !h.logins.Allowed(from) {/|the web login: a request can claim another address
+internal/web/web.go|s/\t\treturn\n\t\}\n\tfrom := limiterKey\(clientAddress\(r, h.proxies\)\)\n\tif !h.logins.Try\(from\) \{/\t\treturn\n\t}\n\tfrom := r.Header.Get("X-Forwarded-For") + r.RemoteAddr\n\tif !h.logins.Try(from) {/|the web login: a request can claim another address
 internal/server/server.go|s/!joins.Allowed\(r.RemoteAddr\)/!joins.Allowed(r.Host)/|joining looks at the address asked for, not the one it comes from
-internal/web/web.go|s/\th.logins.Record\(from, err == nil\)/\th.logins.Record(r.Host, err == nil)/|a wrong link is counted under the wrong address
+internal/web/web.go|s/\tif !h.logins.Try\(from\) \{\n\t\tw.Header\(\).Set\("Retry-After", "60"\)\n\t\th.message/\tif !h.logins.Try(r.Host) {\n\t\tw.Header().Set("Retry-After", "60")\n\t\th.message/|a wrong link is counted under the wrong address
 internal/api/api.go|s/\t\trecord\(r.RemoteAddr, err == nil\)/\t\trecord(r.Host, err == nil)/|a wrong code is counted under the wrong address
 internal/api/api.go|s/\t\trecord\(r.RemoteAddr, err == nil\)/\t\trecord(r.RemoteAddr, true)/|a wrong code is not counted
 internal/api/api.go|s/\t\t\trecord\(r.RemoteAddr, false\)\n//|a try that cannot be read is not counted
