@@ -67,7 +67,7 @@ func (s *Service) search(q store.SearchQuery) (SearchResult, error) {
 	}
 	result := SearchResult{SearchResult: words}
 	if s.ai != nil && q.Text != "" {
-		result.ByMeaning, result.MeaningNote = s.byMeaning(q)
+		result.ByMeaning, result.MeaningFailed, result.MeaningNote = s.byMeaning(q)
 	}
 	var found []store.Record
 	for _, h := range result.Hits {

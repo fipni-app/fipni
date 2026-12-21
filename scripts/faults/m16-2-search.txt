@@ -6,3 +6,7 @@ internal/web/web.go|s/\tcase q == "":\n\t\tdata.Empty = true\n\tdefault:\n/\tdef
 internal/web/templates/search.html|s/<p class="snippet">\{\{highlight .Snippet\}\}<\/p>/<p class="snippet">{{.Snippet}}<\/p>/|search snippets show the ** marks instead of a highlight
 internal/web/web.go|s/\t\ttext := template.HTMLEscapeString\(part\)/\t\ttext := part/|HTML written in a page is put into the search page as HTML
 internal/web/web.go|s/\t\tcase i == len\(parts\)-1:\n\t\t\tb.WriteString\("\*\*" \+ text\)\n//|a lone ** in a page's text is dropped from its snippet
+internal/web/templates/search.html|s/\{\{- else if not .MeaningFailed\}\}/{{- else}}/|a search by meaning that did not run also says no page is close in meaning
+internal/web/web.go|s/\t\t\tdata.MeaningFailed = found.MeaningFailed/\t\t\tdata.MeaningFailed = false/|the web page does not hear that the search by meaning did not run
+internal/core/meaning.go|s/\t\treturn hits, true, i18n.Err\("note_meaning_failed", err\)/\t\treturn hits, false, i18n.Err("note_meaning_failed", err)/|a search by meaning whose model cannot be asked is not marked as not run
+internal/core/meaning.go|s/\t\treturn hits, false, i18n.Err\("note_meaning_waiting", waiting\)/\t\treturn hits, true, i18n.Err("note_meaning_waiting", waiting)/|a search by meaning with pages not counted yet is marked as not run

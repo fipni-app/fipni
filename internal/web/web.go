@@ -584,6 +584,9 @@ type searchData struct {
 	MeaningOn   bool
 	ByMeaning   []meaningHit
 	MeaningNote string
+	// MeaningFailed: the search by meaning did not run, so finding nothing
+	// close says nothing.
+	MeaningFailed bool
 }
 
 // search finds pages for the signed-in person. It only reads: GET never
@@ -621,6 +624,7 @@ func (h *handler) search(w http.ResponseWriter, r *http.Request) {
 			if found.MeaningNote != nil {
 				data.MeaningNote = h.text.Error(found.MeaningNote)
 			}
+			data.MeaningFailed = found.MeaningFailed
 		}
 	}
 	h.showView(w, r, http.StatusOK, "search", view{

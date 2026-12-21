@@ -146,3 +146,31 @@ func TestSearchSnippetsHighlightMatches(t *testing.T) {
 		t.Errorf("a lone ** in the page: %s", snippet)
 	}
 }
+
+// When the AI helper cannot be asked, the page says the search by meaning did
+// not run, and does not also say that no page is close in meaning: it does
+// not know. When it ran but some pages are not counted yet, it says that, and
+// that none of the others is close.
+func TestAFailedSearchByMeaningDoesNotSayNothingIsClose(t *testing.T) {
+	broken := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "down", http.StatusInternalServerError)
+	}))
+	t.Cleanup(broken.Close)
+	s := newSiteWith(t, "en", func(c *config.Config) { c.AIURL = broken.URL; c.AIModel = "fake-embed" })
+	s.service.UseAI(ai.New(config.Config{AIURL: broken.URL, AIModel: "fake-embed"}))
+	s.create("alice", core.NewPage{Path: "ops/nightly", Title: "Nightly", Content: "Run the backup."})
+	body(t, s.get("GET", "/web/search?q=backup", s.login()), http.StatusOK, []string{
+		"<h2>By meaning</h2>", "search by meaning did not run",
+	}, "No pages close in meaning.")
+
+	waiting := newSiteWith(t, "en", func(c *config.Config) { c.AIURL = broken.URL; c.AIModel = "fake-embed" })
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"model": "fake-embed", "data": []map[string]any{{"index": 0, "embedding": []float64{1, 0}}}})
+	}))
+	t.Cleanup(model.Close)
+	waiting.service.UseAI(ai.New(config.Config{AIURL: model.URL, AIModel: "fake-embed"}))
+	waiting.create("alice", core.NewPage{Path: "ops/nightly", Title: "Nightly", Content: "Run the backup."})
+	body(t, waiting.get("GET", "/web/search?q=backup", waiting.login()), http.StatusOK, []string{
+		"<h2>By meaning</h2>", "not counted by meaning yet", "No pages close in meaning.",
+	}, "did not run")
+}

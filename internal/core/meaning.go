@@ -33,6 +33,9 @@ type SearchResult struct {
 	// asked, or some pages are not counted yet. Nil when there is nothing to
 	// say.
 	MeaningNote error
+	// MeaningFailed is true when the search by meaning did not run at all, so
+	// an empty ByMeaning says nothing about which pages are close.
+	MeaningFailed bool
 	// Replaced says which of the pages in both lists no longer hold, by page
 	// ID. A snippet alone would not show it.
 	Replaced map[string]*Replaced
@@ -65,20 +68,20 @@ type closestChunk struct {
 // byMeaning ranks the pages in use that have numbers by how close they are
 // to the words, inside the folder and tag asked for. It never fails the
 // search: anything that goes wrong becomes the note.
-func (s *Service) byMeaning(q store.SearchQuery) ([]MeaningHit, error) {
-	hits := []MeaningHit{}
+func (s *Service) byMeaning(q store.SearchQuery) (hits []MeaningHit, failed bool, note error) {
+	hits = []MeaningHit{}
 	ctx, cancel := context.WithTimeout(context.Background(), meaningTimeout)
 	defer cancel()
 	query, err := s.ai.Query(ctx, q.Text)
 	if err != nil {
-		return hits, i18n.Err("note_meaning_failed", err)
+		return hits, true, i18n.Err("note_meaning_failed", err)
 	}
 	// The pages are read before the chunks: a page that changes in between
 	// then no longer has the fingerprint read here, so showChunk cuts nothing
 	// from its new text by the places of the old.
 	pages, err := s.store.List()
 	if err != nil {
-		return hits, i18n.Err("note_meaning_failed", err)
+		return hits, true, i18n.Err("note_meaning_failed", err)
 	}
 	closest := map[string]closestChunk{}
 	err = s.store.AIChunks(s.ai.Model(), func(id string, c store.AIChunk) {
@@ -89,7 +92,7 @@ func (s *Service) byMeaning(q store.SearchQuery) ([]MeaningHit, error) {
 		}
 	})
 	if err != nil {
-		return hits, i18n.Err("note_meaning_failed", err)
+		return hits, true, i18n.Err("note_meaning_failed", err)
 	}
 	waiting := 0
 	for _, r := range pages {
@@ -114,9 +117,9 @@ func (s *Service) byMeaning(q store.SearchQuery) ([]MeaningHit, error) {
 		s.showChunk(&hits[i], closest[hits[i].ID].chunk)
 	}
 	if waiting > 0 {
-		return hits, i18n.Err("note_meaning_waiting", waiting)
+		return hits, false, i18n.Err("note_meaning_waiting", waiting)
 	}
-	return hits, nil
+	return hits, false, nil
 }
 
 // showChunk fills in a hit's heading and snippet from the page as it is now.
