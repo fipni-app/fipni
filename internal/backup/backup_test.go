@@ -1053,11 +1053,14 @@ func TestOtherRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	result := filepath.Join(in.data, requestDir, "big"+resultSuffix)
+	// On Windows the answer can be busy for an instant after it appears, so
+	// the test waits until it reads, as Ask does.
 	deadline := time.Now().Add(5 * time.Second)
-	for !exists(result) && time.Now().Before(deadline) {
-		time.Sleep(50 * time.Millisecond)
-	}
 	answer, err := os.ReadFile(result)
+	for (errors.Is(err, fs.ErrNotExist) || busy(err)) && time.Now().Before(deadline) {
+		time.Sleep(50 * time.Millisecond)
+		answer, err = os.ReadFile(result)
+	}
 	if err != nil || !strings.Contains(string(answer), "not a small, ordinary file") {
 		t.Errorf("big request: %s %v", answer, err)
 	}

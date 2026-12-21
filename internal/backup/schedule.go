@@ -172,6 +172,9 @@ func (s *Scheduler) answerRequests() {
 		}
 		name := filepath.Join(dir, e.Name())
 		content, err := readSmall(name)
+		if busy(err) {
+			continue // still being renamed into place: read it next time
+		}
 		// Removing the request claims it.
 		if removeErr := os.Remove(name); removeErr != nil {
 			continue
@@ -294,7 +297,8 @@ func ask(ctx context.Context, dataDir string, content []byte, claimWithin time.D
 			}
 			return answer, nil
 		}
-		if !errors.Is(err, fs.ErrNotExist) {
+		// Busy: the answer is still being renamed into place. Read it next time.
+		if !errors.Is(err, fs.ErrNotExist) && !busy(err) {
 			return none, err
 		}
 		if _, err := os.Lstat(request); err == nil && time.Now().After(deadline) {
