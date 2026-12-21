@@ -3,3 +3,7 @@ internal/store/web.go|s/\t\treturn logEntry\(tx, a.now\(\), Entry\{Agent: Person
 internal/web/web.go|s/\tif !csrfOK\(session, r.PostForm.Get\("csrf"\)\) \{\n\t\th.message\(w, r, http.StatusForbidden, "web_logout_refused"/\tif false {\n\t\th.message(w, r, http.StatusForbidden, "web_logout_refused"/|Log out works without the session's CSRF token
 internal/web/web.go|s/\tif !sameSitePost\(r\) \{\n\t\th.message\(w, r, http.StatusForbidden, "web_logout_refused"/\tif false {\n\t\th.message(w, r, http.StatusForbidden, "web_logout_refused"/|Log out takes a POST that another site made
 internal/web/web.go|s/Name: CookieName, Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix\(0, 0\),/Name: "kept", Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix(0, 0),/|Log out does not clear the browser's cookie
+internal/web/web.go|s/\tif origin == "null" \{\n\t\treturn site == "same-origin"\n\t\}/\tif origin == "null" {\n\t\treturn true\n\t}/|a POST with Origin null is taken from another site too
+internal/web/web.go|s/\tif origin == "null" \{\n\t\treturn site == "same-origin"\n\t\}/\tif origin == "null" {\n\t\treturn false\n\t}/|a real browser's own form with Origin null is refused
+internal/web/web.go|s/header.Set\("Referrer-Policy", "same-origin"\)/header.Set("Referrer-Policy", "no-referrer")/|the page tells browsers no-referrer, so they send Origin null with its forms
+internal/web/templates/layout.html|s/<meta name="referrer" content="same-origin">/<meta name="referrer" content="no-referrer">/|the page's own meta tag says no-referrer

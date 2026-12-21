@@ -146,10 +146,13 @@ func when(t time.Time) string {
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
 	// Nothing from elsewhere, no scripts, and no showing this page inside
-	// another site's. Forms may post only back to this site.
+	// another site's. Forms may post only back to this site. No address of
+	// this page is told to another site; "same-origin", not "no-referrer",
+	// because under "no-referrer" browsers send "Origin: null" with this
+	// site's own forms, and sameSitePost could not tell them from another site's.
 	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	header.Set("X-Frame-Options", "DENY")
-	header.Set("Referrer-Policy", "no-referrer")
+	header.Set("Referrer-Policy", "same-origin")
 
 	switch r.URL.Path {
 	case LoginPath:
@@ -601,13 +604,20 @@ func csrfOK(session, got string) bool {
 
 // sameSitePost refuses a POST that another site made. Browsers send Origin on
 // POST, and Sec-Fetch-Site when they have it. Both missing is refused too.
+// "Origin: null" is a browser hiding where a form is from (a page served with
+// "no-referrer", from before this one); then only the browser's own
+// Sec-Fetch-Site, which no page can set, may say it is this site.
 func sameSitePost(r *http.Request) bool {
-	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+	site := r.Header.Get("Sec-Fetch-Site")
+	if site != "" && site != "same-origin" && site != "none" {
 		return false
 	}
 	origin := r.Header.Get("Origin")
+	if origin == "null" {
+		return site == "same-origin"
+	}
 	if origin == "" {
-		return r.Header.Get("Sec-Fetch-Site") == "same-origin" || r.Header.Get("Sec-Fetch-Site") == "none"
+		return site == "same-origin" || site == "none"
 	}
 	u, err := url.Parse(origin)
 	if err != nil || u.Host == "" || u.Host != r.Host {
