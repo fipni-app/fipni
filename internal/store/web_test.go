@@ -20,11 +20,11 @@ func TestWebLoginCodesWorkOnceAndExpire(t *testing.T) {
 	if err := s.SaveLoginCode("code-2", clock.Add(10*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	wantErr(t, s.UseLoginCode("unknown", "session-x", clock.Add(time.Hour)), ErrBadLogin)
-	if err := s.UseLoginCode("code-1", "session-1", clock.Add(12*time.Hour)); err != nil {
+	wantErr(t, s.UseLoginCode("unknown", NewSession{TokenHash: "session-x", Expires: clock.Add(time.Hour)}), ErrBadLogin)
+	if err := s.UseLoginCode("code-1", NewSession{TokenHash: "session-1", Expires: clock.Add(12 * time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
-	wantErr(t, s.UseLoginCode("code-1", "session-again", clock.Add(time.Hour)), ErrBadLogin)
+	wantErr(t, s.UseLoginCode("code-1", NewSession{TokenHash: "session-again", Expires: clock.Add(time.Hour)}), ErrBadLogin)
 	for session, want := range map[string]bool{"session-1": true, "session-x": false, "session-again": false} {
 		if got := must[bool](t)(s.ValidSession(session)); got != want {
 			t.Errorf("session %s valid = %v, want %v", session, got, want)
@@ -33,7 +33,7 @@ func TestWebLoginCodesWorkOnceAndExpire(t *testing.T) {
 
 	// Ten minutes on, code-2 has expired.
 	clock = clock.Add(10 * time.Minute)
-	wantErr(t, s.UseLoginCode("code-2", "session-2", clock.Add(time.Hour)), ErrBadLogin)
+	wantErr(t, s.UseLoginCode("code-2", NewSession{TokenHash: "session-2", Expires: clock.Add(time.Hour)}), ErrBadLogin)
 	if must[bool](t)(s.ValidSession("session-2")) {
 		t.Error("an expired code started a session")
 	}
@@ -64,7 +64,7 @@ func TestEndingAWebSession(t *testing.T) {
 	if err := s.SaveLoginCode("code", time.Now().Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UseLoginCode("code", "session-live", time.Now().Add(time.Hour)); err != nil {
+	if err := s.UseLoginCode("code", NewSession{TokenHash: "session-live", Expires: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.EndSession("session-live"); err != nil {
@@ -94,7 +94,7 @@ func TestUpgradeAddsTheWebLogin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec("DROP TABLE auto_readers; DROP TABLE shared_folders; ALTER TABLE secrets DROP COLUMN run_allowed; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; DROP TABLE web_logins; DROP TABLE web_sessions; PRAGMA user_version = 13")
+	_, err = db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE auto_readers; DROP TABLE shared_folders; ALTER TABLE secrets DROP COLUMN run_allowed; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; DROP TABLE web_logins; DROP TABLE web_sessions; PRAGMA user_version = 13")
 	if closeErr := db.Close(); err != nil || closeErr != nil {
 		t.Fatal(err, closeErr)
 	}
@@ -102,7 +102,7 @@ func TestUpgradeAddsTheWebLogin(t *testing.T) {
 	if err := s.SaveLoginCode("code", time.Now().Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UseLoginCode("code", "session", time.Now().Add(time.Hour)); err != nil {
+	if err := s.UseLoginCode("code", NewSession{TokenHash: "session", Expires: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 }

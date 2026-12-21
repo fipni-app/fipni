@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/fipni-app/fipni/internal/core"
 )
 
 // "fipni web" prints a one-time link to the web page, for this computer and,
@@ -21,10 +23,10 @@ func TestWebPrintsALinkThatWorksOnce(t *testing.T) {
 		t.Fatalf("links: %q\n%s", links, out)
 	}
 	contains(t, "web", out, "It works once", "Treat it like a password")
-	if _, _, err := in.service.WebLogin(links[0][2]); err != nil {
+	if _, _, err := in.service.WebLogin(links[0][2], core.WebClient{}); err != nil {
 		t.Errorf("the printed link does not work: %v", err)
 	}
-	if _, _, err := in.service.WebLogin(links[0][2]); err == nil {
+	if _, _, err := in.service.WebLogin(links[0][2], core.WebClient{}); err == nil {
 		t.Error("the printed link worked twice")
 	}
 

@@ -119,7 +119,7 @@ func TestUpgradeFromM1(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec("DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; DROP TABLE web_logins; DROP TABLE web_sessions; DROP TABLE token_meter; DROP TABLE templates; DROP TABLE redirects; DROP TABLE rule_packs; DROP TABLE rule_uses; DROP TABLE todos; DROP TABLE secrets; DROP TABLE secret_readers; DROP TABLE agent_identities; " +
+	_, err = db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; DROP TABLE web_logins; DROP TABLE web_sessions; DROP TABLE token_meter; DROP TABLE templates; DROP TABLE redirects; DROP TABLE rule_packs; DROP TABLE rule_uses; DROP TABLE todos; DROP TABLE secrets; DROP TABLE secret_readers; DROP TABLE agent_identities; " +
 		"DROP TABLE approvals; DROP TABLE stops; " +
 		"DROP TABLE meta; DROP TABLE search; DROP TABLE agents; DROP TABLE invites; DROP TABLE activity; " +
 		"ALTER TABLE pages DROP COLUMN tags; ALTER TABLE pages DROP COLUMN owner; ALTER TABLE pages DROP COLUMN backup_owner; " +
@@ -343,7 +343,7 @@ func TestUpgradeGivesOlderAgentsTheirRights(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec("DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; DROP TABLE web_logins; DROP TABLE web_sessions; DROP TABLE token_meter; DROP TABLE templates; DROP TABLE redirects; DROP TABLE rule_packs; DROP TABLE rule_uses; DROP TABLE todos; DROP TABLE secrets; DROP TABLE secret_readers; DROP TABLE agent_identities; " +
+	_, err = db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; DROP TABLE web_logins; DROP TABLE web_sessions; DROP TABLE token_meter; DROP TABLE templates; DROP TABLE redirects; DROP TABLE rule_packs; DROP TABLE rule_uses; DROP TABLE todos; DROP TABLE secrets; DROP TABLE secret_readers; DROP TABLE agent_identities; " +
 		"ALTER TABLE agents DROP COLUMN last_session; ALTER TABLE agents DROP COLUMN rights; ALTER TABLE agents DROP COLUMN invited_by; " +
 		"ALTER TABLE invites DROP COLUMN rights; ALTER TABLE invites DROP COLUMN invited_by; PRAGMA user_version = 5")
 	if closeErr := db.Close(); err != nil || closeErr != nil {

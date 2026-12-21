@@ -172,7 +172,7 @@ func TestUpgradeFromM12(t *testing.T) {
 	if !slices.Equal(rows(t, copyName), m12) {
 		t.Error("the copy kept from before the upgrade does not hold what M12's database held")
 	}
-	if got := rows(t, filepath.Join(data, "fipni.db"))[0]; got != "version 20" {
+	if got := rows(t, filepath.Join(data, "fipni.db"))[0]; got != "version 21" {
 		t.Errorf("upgraded to %s", got)
 	}
 

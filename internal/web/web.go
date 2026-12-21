@@ -18,6 +18,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"path"
 	"slices"
@@ -218,7 +219,7 @@ func (h *handler) session(r *http.Request) (session string, owner bool, err erro
 	if err != nil {
 		return "", false, nil
 	}
-	ok, err := h.core.WebSession(cookie.Value)
+	_, ok, err := h.core.WebSession(cookie.Value)
 	if err != nil || !ok {
 		return "", false, err
 	}
@@ -234,7 +235,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
 		return
 	}
-	session, expires, err := h.core.WebLogin(r.URL.Query().Get("code"))
+	session, expires, err := h.core.WebLogin(r.URL.Query().Get("code"), h.client(r))
 	h.logins.Record(r.RemoteAddr, err == nil)
 	switch {
 	case errors.Is(err, store.ErrBadLogin):
@@ -251,6 +252,15 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode, // sent when following a link, not with requests other sites make
 	})
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
+}
+
+// client is what is known about the browser making a request.
+func (h *handler) client(r *http.Request) core.WebClient {
+	c := core.WebClient{}
+	if at, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
+		c.Address = at.Addr().Unmap().String()
+	}
+	return c
 }
 
 // view is what every page template gets.

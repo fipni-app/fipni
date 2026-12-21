@@ -125,7 +125,7 @@ func TestOnlyAOneTimeLinkOpensTheWebPage(t *testing.T) {
 	}
 	c := cookies[0]
 	if c.Name != web.CookieName || c.Path != web.Prefix || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.Secure ||
-		c.Expires.Before(time.Now().Add(11*time.Hour)) || c.Expires.After(time.Now().Add(13*time.Hour)) {
+		c.Expires.Before(time.Now().Add(29*24*time.Hour)) || c.Expires.After(time.Now().Add(31*24*time.Hour)) {
 		t.Errorf("cookie: %+v", c)
 	}
 	want(t, s.get("GET", "/web/", c.Value), http.StatusOK, "No pages here yet.")

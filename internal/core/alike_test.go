@@ -160,7 +160,7 @@ func TestADismissalSurvivesTheUpgradeToChunks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec("DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE ai_chunks; DROP TABLE ai_vectors; " + string(old) + "; PRAGMA user_version = 17")
+	_, err = db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE ai_chunks; DROP TABLE ai_vectors; " + string(old) + "; PRAGMA user_version = 17")
 	if closeErr := db.Close(); err != nil || closeErr != nil {
 		t.Fatal(err, closeErr)
 	}

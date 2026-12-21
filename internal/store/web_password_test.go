@@ -1,0 +1,284 @@
+package store
+
+import (
+	"database/sql"
+	"fmt"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func newSession(token, how string, expires time.Time) NewSession {
+	return NewSession{TokenHash: token, Expires: expires, Address: "192.0.2.7", Browser: "Firefox", System: "Linux", How: how}
+}
+
+// The web name and password: none at first; setting them and changing them
+// are logged, and each logs out every browser.
+func TestWebAdminSetAndChanged(t *testing.T) {
+	s := open(t, t.TempDir())
+	if _, _, found := mustAdmin(t)(s.WebAdmin()); found {
+		t.Fatal("a new install has a web password")
+	}
+	for _, token := range []string{"a", "b"} {
+		if err := s.StartWebSession(newSession(token, HowPassword, time.Now().Add(time.Hour)), "me"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if ended := must[int64](t)(s.SetWebAdmin("me", "hash-1")); ended != 2 {
+		t.Errorf("setting the password ended %d sessions, want 2", ended)
+	}
+	if must[bool](t)(s.ValidSession("a")) || must[bool](t)(s.ValidSession("b")) {
+		t.Fatal("a browser is still logged in after the password was set")
+	}
+	user, hash, found := mustAdmin(t)(s.WebAdmin())
+	if !found || user != "me" || hash != "hash-1" {
+		t.Fatalf("web admin: %q %q %v", user, hash, found)
+	}
+
+	if err := s.StartWebSession(newSession("c", HowPassword, time.Now().Add(time.Hour)), "me"); err != nil {
+		t.Fatal(err)
+	}
+	if ended := must[int64](t)(s.SetWebAdmin("other", "hash-2")); ended != 1 {
+		t.Errorf("changing the password ended %d sessions, want 1", ended)
+	}
+	if must[bool](t)(s.ValidSession("c")) {
+		t.Fatal("a browser is still logged in after the password was changed")
+	}
+	if user, hash, _ := mustAdmin(t)(s.WebAdmin()); user != "other" || hash != "hash-2" {
+		t.Fatalf("after the change: %q %q", user, hash)
+	}
+	entries := must[[]Entry](t)(s.Activity("", 10))
+	if entries[0].Action != "web_password_changed" || entries[0].Detail != "other" {
+		t.Errorf("newest log line: %+v", entries[0])
+	}
+	found = false
+	for _, e := range entries {
+		found = found || e.Action == "web_password_set"
+	}
+	if !found {
+		t.Error("setting the password is not in the log")
+	}
+}
+
+// The first-run setup works once, with a live code, and only while no
+// password is set. Refused, it uses nothing up.
+func TestSetupWebAdminOnce(t *testing.T) {
+	s := open(t, t.TempDir())
+	for _, code := range []string{"code-1", "code-2"} {
+		if err := s.SaveLoginCode(code, time.Now().Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wantErr(t, s.SetupWebAdmin("unknown", "me", "hash", newSession("x", HowSetup, time.Now().Add(time.Hour))), ErrBadLogin)
+	if _, _, found := mustAdmin(t)(s.WebAdmin()); found {
+		t.Fatal("a wrong code set the password")
+	}
+	if err := s.SetupWebAdmin("code-1", "me", "hash", newSession("s1", HowSetup, time.Now().Add(time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	if user, hash, found := mustAdmin(t)(s.WebAdmin()); !found || user != "me" || hash != "hash" {
+		t.Fatalf("after setup: %q %q %v", user, hash, found)
+	}
+	got, ok := mustSession(t)(s.WebSession("s1"))
+	if !ok || got.How != HowSetup || got.Browser != "Firefox" || got.System != "Linux" || got.Address != "192.0.2.7" {
+		t.Fatalf("the setup's session: %+v %v", got, ok)
+	}
+	wantErr(t, s.SetupWebAdmin("code-2", "intruder", "hash-2", newSession("s2", HowSetup, time.Now().Add(time.Hour))), ErrWebAdminSet)
+	if user, _, _ := mustAdmin(t)(s.WebAdmin()); user != "me" {
+		t.Fatalf("setup ran twice: %q", user)
+	}
+	if !must[bool](t)(s.LoginCodeValid("code-2")) {
+		t.Error("a refused setup used up its code")
+	}
+	if must[bool](t)(s.LoginCodeValid("code-1")) {
+		t.Error("the setup's code still works")
+	}
+	if must[bool](t)(s.ValidSession("s2")) {
+		t.Error("a refused setup started a session")
+	}
+	events := must[[]LoginEvent](t)(s.LoginEvents())
+	if len(events) != 1 || events[0].How != HowSetup || events[0].Outcome != LoginSuccess || events[0].Username != "me" {
+		t.Errorf("login events: %+v", events)
+	}
+}
+
+// A code is valid until it expires; asking does not use it up.
+func TestLoginCodeValid(t *testing.T) {
+	s := open(t, t.TempDir())
+	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	s.Access.now = func() time.Time { return clock }
+	if err := s.SaveLoginCode("code", clock.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if !must[bool](t)(s.LoginCodeValid("code")) {
+			t.Fatal("a live code is not valid")
+		}
+	}
+	if must[bool](t)(s.LoginCodeValid("other")) {
+		t.Error("an unknown code is valid")
+	}
+	clock = clock.Add(time.Hour)
+	if must[bool](t)(s.LoginCodeValid("code")) {
+		t.Error("an expired code is valid")
+	}
+}
+
+// Only the newest KeepLoginEvents tries to log in are kept, newest first.
+func TestLoginEventsKeepTheNewest(t *testing.T) {
+	s := open(t, t.TempDir())
+	start := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	for i := range KeepLoginEvents + 10 {
+		if err := s.RecordLogin(LoginEvent{At: start.Add(time.Duration(i) * time.Minute), Address: fmt.Sprint(i), How: HowPassword, Outcome: LoginFailed}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events := must[[]LoginEvent](t)(s.LoginEvents())
+	if len(events) != KeepLoginEvents {
+		t.Fatalf("%d kept, want %d", len(events), KeepLoginEvents)
+	}
+	if events[0].Address != fmt.Sprint(KeepLoginEvents+9) || events[len(events)-1].Address != "10" {
+		t.Errorf("kept from %s to %s", events[0].Address, events[len(events)-1].Address)
+	}
+	if !events[0].At.Equal(start.Add(time.Duration(KeepLoginEvents+9) * time.Minute)) {
+		t.Errorf("time: %v", events[0].At)
+	}
+}
+
+// The list of signed-in devices: live sessions only, the one seen last first.
+// One can be ended by its number, or all at once; each is logged.
+func TestWebSessionsListedAndEnded(t *testing.T) {
+	s := open(t, t.TempDir())
+	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	s.Access.now = func() time.Time { return clock }
+	for i, token := range []string{"old", "phone", "laptop"} {
+		session := newSession(token, HowPassword, clock.Add(time.Hour))
+		if token == "old" {
+			session.Expires = clock.Add(time.Minute)
+		}
+		session.Browser = token
+		if err := s.StartWebSession(session, "me"); err != nil {
+			t.Fatal(err)
+		}
+		clock = clock.Add(time.Duration(i+1) * time.Minute)
+	}
+	// "old" has expired now.
+	list := must[[]WebSession](t)(s.WebSessions())
+	if len(list) != 2 || list[0].Browser != "laptop" || list[1].Browser != "phone" {
+		t.Fatalf("sessions: %+v", list)
+	}
+	if list[0].Created.IsZero() || list[0].LastSeen.IsZero() || list[0].Address != "192.0.2.7" || list[0].System != "Linux" {
+		t.Errorf("what is kept: %+v", list[0])
+	}
+	if found := must[bool](t)(s.EndSessionByID(list[1].ID)); !found {
+		t.Fatal("the phone's session was not found")
+	}
+	if must[bool](t)(s.ValidSession("phone")) || !must[bool](t)(s.ValidSession("laptop")) {
+		t.Fatal("ending one session ended the wrong one")
+	}
+	if found := must[bool](t)(s.EndSessionByID(list[1].ID)); found {
+		t.Error("ending a session twice found it")
+	}
+	if err := s.StartWebSession(newSession("tablet", HowLink, clock.Add(time.Hour)), ""); err != nil {
+		t.Fatal(err)
+	}
+	if ended := must[int64](t)(s.EndAllSessions()); ended != 2 {
+		t.Errorf("log out all ended %d, want 2", ended)
+	}
+	if len(must[[]WebSession](t)(s.WebSessions())) != 0 || must[bool](t)(s.ValidSession("laptop")) {
+		t.Error("a session outlived log out all")
+	}
+	var actions []string
+	for _, e := range must[[]Entry](t)(s.Activity("", 2)) {
+		actions = append(actions, e.Action)
+	}
+	if len(actions) != 2 || actions[0] != "web_logout_all" || actions[1] != "web_login" {
+		t.Errorf("log: %q", actions)
+	}
+	found := false
+	for _, e := range must[[]Entry](t)(s.Activity("", 10)) {
+		found = found || e.Action == "web_session_ended"
+	}
+	if !found {
+		t.Error("ending one session is not in the log")
+	}
+}
+
+// "Last seen" is saved at most once a minute, not on every page.
+func TestLastSeenOnceAMinute(t *testing.T) {
+	s := open(t, t.TempDir())
+	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	s.Access.now = func() time.Time { return clock }
+	if err := s.StartWebSession(newSession("tok", HowPassword, clock.Add(time.Hour)), "me"); err != nil {
+		t.Fatal(err)
+	}
+	clock = clock.Add(59 * time.Second)
+	if got, _ := mustSession(t)(s.WebSession("tok")); !got.LastSeen.Equal(clock.Add(-59 * time.Second)) {
+		t.Errorf("saved again within the minute: %v", got.LastSeen)
+	}
+	clock = clock.Add(time.Second)
+	if got, _ := mustSession(t)(s.WebSession("tok")); !got.LastSeen.Equal(clock) {
+		t.Errorf("not saved after a minute: %v", got.LastSeen)
+	}
+	if list := must[[]WebSession](t)(s.WebSessions()); !list[0].LastSeen.Equal(clock) {
+		t.Errorf("the list shows %v", list[0].LastSeen)
+	}
+}
+
+// A restore clears the web password with the keys: an old backup must not
+// bring back a password changed since.
+func TestRevokeAllKeysClearsTheWebPassword(t *testing.T) {
+	s := open(t, t.TempDir())
+	if _, err := s.SetWebAdmin("me", "hash"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RevokeAllKeys(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, found := mustAdmin(t)(s.WebAdmin()); found {
+		t.Error("the web password outlived a restore")
+	}
+}
+
+// Browsers logged in before the upgrade stay logged in; what was not kept
+// then is empty.
+func TestUpgradeKeepsWebSessions(t *testing.T) {
+	dir := t.TempDir()
+	s := open(t, dir)
+	s.Close()
+	db, err := sql.Open("sqlite", filepath.Join(dir, "fipni.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE web_sessions; " +
+		"CREATE TABLE web_sessions (token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL); " +
+		fmt.Sprintf("INSERT INTO web_sessions VALUES ('kept', %d); PRAGMA user_version = 20", time.Now().Add(time.Hour).UnixNano()))
+	if closeErr := db.Close(); err != nil || closeErr != nil {
+		t.Fatal(err, closeErr)
+	}
+	s = open(t, dir)
+	got, ok := mustSession(t)(s.WebSession("kept"))
+	if !ok || !got.Created.IsZero() || got.How != HowLink || got.ID == 0 {
+		t.Fatalf("after the upgrade: %+v %v", got, ok)
+	}
+}
+
+func mustSession(t *testing.T) func(WebSession, bool, error) (WebSession, bool) {
+	return func(s WebSession, ok bool, err error) (WebSession, bool) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s, ok
+	}
+}
+
+func mustAdmin(t *testing.T) func(string, string, bool, error) (string, string, bool) {
+	return func(a, b string, ok bool, err error) (string, string, bool) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a, b, ok
+	}
+}

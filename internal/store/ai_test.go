@@ -238,7 +238,7 @@ func TestUpgradeToChunks(t *testing.T) {
 	s.Close()
 	old := must[[]byte](t)(migrationFiles.ReadFile("migrations/0015_ai.sql"))
 	db := must[*sql.DB](t)(sql.Open("sqlite", filepath.Join(dir, "fipni.db")))
-	_, err := db.Exec("DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE ai_chunks; DROP TABLE ai_vectors; " + string(old) + "; PRAGMA user_version = 17")
+	_, err := db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE ai_chunks; DROP TABLE ai_vectors; " + string(old) + "; PRAGMA user_version = 17")
 	if err == nil {
 		_, err = db.Exec(`INSERT INTO ai_vectors VALUES (?, ?, 'm', x'0000803f', 16000, 20000, 1)`, page.ID, page.Hash)
 	}
@@ -269,7 +269,7 @@ func TestUpgradeToChunks(t *testing.T) {
 	if err := before.QueryRow("SELECT sent FROM ai_vectors").Scan(&sent); err != nil || sent != 16000 {
 		t.Errorf("the copy from before: %d, %v", sent, err)
 	}
-	if SchemaVersion() != 20 {
+	if SchemaVersion() != 21 {
 		t.Errorf("schema version %d", SchemaVersion())
 	}
 }
@@ -299,7 +299,7 @@ func TestUpgradeAddsAIVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec("DROP TABLE auto_readers; DROP TABLE shared_folders; ALTER TABLE secrets DROP COLUMN run_allowed; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; PRAGMA user_version = 14")
+	_, err = db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE auto_readers; DROP TABLE shared_folders; ALTER TABLE secrets DROP COLUMN run_allowed; DROP TABLE tidy_dismissed; DROP TABLE ai_chunks; DROP TABLE ai_vectors; PRAGMA user_version = 14")
 	if closeErr := db.Close(); err != nil || closeErr != nil {
 		t.Fatal(err, closeErr)
 	}

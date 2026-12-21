@@ -883,7 +883,7 @@ func TestRestoreFromBeforeChunks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec("DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE ai_chunks; DROP TABLE ai_vectors; " + string(old) + "; PRAGMA user_version = 17")
+	_, err = db.Exec("DROP TABLE web_admin; DROP TABLE web_login_events; DROP TABLE auto_readers; DROP TABLE shared_folders; DROP TABLE ai_chunks; DROP TABLE ai_vectors; " + string(old) + "; PRAGMA user_version = 17")
 	if err == nil {
 		_, err = db.Exec("INSERT INTO ai_vectors VALUES (?, ?, 'm', x'0000803f', 16000, 32006, 1)", page.ID, page.Hash)
 	}
@@ -922,7 +922,7 @@ func TestRestoreEndsWebLogins(t *testing.T) {
 	soon := time.Now().Add(10 * time.Minute)
 	if err := errors.Join(
 		in.s.SaveLoginCode("used-code-hash", soon),
-		in.s.UseLoginCode("used-code-hash", "old-session-hash", time.Now().Add(12*time.Hour)),
+		in.s.UseLoginCode("used-code-hash", store.NewSession{TokenHash: "old-session-hash", Expires: time.Now().Add(12 * time.Hour)}),
 		in.s.SaveLoginCode("later-code-hash", soon),
 		in.s.SaveLoginCode("unused-code-hash", soon),
 	); err != nil {
@@ -930,7 +930,7 @@ func TestRestoreEndsWebLogins(t *testing.T) {
 	}
 	made := in.backup(Manual, 1)
 	// Used after the backup was made: the backup still holds it as unused.
-	if err := in.s.UseLoginCode("later-code-hash", "later-session-hash", time.Now().Add(12*time.Hour)); err != nil {
+	if err := in.s.UseLoginCode("later-code-hash", store.NewSession{TokenHash: "later-session-hash", Expires: time.Now().Add(12 * time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 	target := filepath.Join(t.TempDir(), "restored")
@@ -943,7 +943,7 @@ func TestRestoreEndsWebLogins(t *testing.T) {
 	}
 	defer s.Close()
 	for _, code := range []string{"later-code-hash", "unused-code-hash"} {
-		if err := s.UseLoginCode(code, "session-from-"+code, time.Now().Add(12*time.Hour)); !errors.Is(err, store.ErrBadLogin) {
+		if err := s.UseLoginCode(code, store.NewSession{TokenHash: "session-from-" + code, Expires: time.Now().Add(12 * time.Hour)}); !errors.Is(err, store.ErrBadLogin) {
 			t.Errorf("login link %s after the restore: %v, want refused", code, err)
 		}
 	}
@@ -960,7 +960,7 @@ func TestRestoreEndsWebLogins(t *testing.T) {
 	if err := s.SaveLoginCode("fresh-code-hash", soon); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.UseLoginCode("fresh-code-hash", "fresh-session-hash", time.Now().Add(12*time.Hour)); err != nil {
+	if err := s.UseLoginCode("fresh-code-hash", store.NewSession{TokenHash: "fresh-session-hash", Expires: time.Now().Add(12 * time.Hour)}); err != nil {
 		t.Errorf("a new link after the restore: %v", err)
 	}
 	if ok, err := s.ValidSession("fresh-session-hash"); err != nil || !ok {

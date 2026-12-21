@@ -274,18 +274,19 @@ func (a *Access) Revoke(agent string) error {
 }
 
 // RevokeAllKeys cancels every key, invite and open approval request, and
-// ends every web page login (links and browser sessions), but keeps the
-// agents. Restore uses it: an old backup must not bring back a key that was
-// revoked since, a change approved back then, or a login link used since.
+// ends every web page login (links and browser sessions) and clears the web
+// password, but keeps the agents. Restore uses it: an old backup must not
+// bring back a key that was revoked since, a change approved back then, a
+// login link used since, or a web password changed since.
 func (a *Access) RevokeAllKeys() error {
 	return a.change(func(tx *sql.Tx) error {
-		if _, err := tx.Exec("UPDATE agents SET key_hash = ''; DELETE FROM invites; DELETE FROM web_logins; DELETE FROM web_sessions"); err != nil {
+		if _, err := tx.Exec("UPDATE agents SET key_hash = ''; DELETE FROM invites; DELETE FROM web_logins; DELETE FROM web_sessions; DELETE FROM web_admin"); err != nil {
 			return err
 		}
 		if err := cancelOpenApprovals(tx); err != nil {
 			return err
 		}
-		return logEntry(tx, a.now(), Entry{Agent: Person, Action: "restore", Detail: "all keys, invites and approval requests cancelled; web page logins ended"})
+		return logEntry(tx, a.now(), Entry{Agent: Person, Action: "restore", Detail: "all keys, invites and approval requests cancelled; web page logins ended and the web password cleared"})
 	})
 }
 
