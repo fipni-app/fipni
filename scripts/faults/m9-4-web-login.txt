@@ -1,8 +1,8 @@
 internal/server/server.go|s/\t\tif strings.HasPrefix\(r.URL.Path, web.Prefix\) \{/\t\tif strings.HasPrefix(r.URL.Path, web.Prefix+"nothing\/") {/|the web page is behind the agent key door, not its own
 internal/web/web.go|s/\tif !owner \{\n\t\th.message\(w, r, http.StatusUnauthorized, "web_login_needed", false\)/\tif !owner \&\& false {\n\t\th.message(w, r, http.StatusUnauthorized, "web_login_needed", false)/|the web page opens without logging in
-internal/web/web.go|s/\tok, err := h.core.WebSession\(cookie.Value\)/\tok, err := cookie.Value != "", error(nil)/|any cookie value opens the web page
-internal/web/web.go|s/\tif r.Method != http.MethodGet && r.Method != http.MethodHead \{/\tif r.Method == "TRACE" {/|the web page answers POST, PUT and DELETE
-internal/web/web.go|s/\t\theader.Set\("Allow", "GET, HEAD"\)\n//|a refused method does not say what is allowed
+internal/web/web.go|s/\t_, ok, err := h.core.WebSession\(cookie.Value\)/\tok, err := cookie.Value != "", error(nil)/|any cookie value opens the web page
+internal/web/web.go|s/\t\treturn\n\t\}\n\tif r.Method != http.MethodGet && r.Method != http.MethodHead \{\n\t\theader.Set\("Allow", "GET, HEAD"\)/\t\treturn\n\t}\n\tif r.Method == "TRACE" {\n\t\theader.Set("Allow", "GET, HEAD")/|the web page answers POST, PUT and DELETE
+internal/web/web.go|s/\tif r.Method != http.MethodGet && r.Method != http.MethodHead \{\n\t\theader.Set\("Allow", "GET, HEAD"\)\n\t\th.message\(w, r, http.StatusMethodNotAllowed, "web_read_only", false\)\n\t\treturn\n\t\}\n\tif !owner/\tif r.Method != http.MethodGet \&\& r.Method != http.MethodHead {\n\t\th.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)\n\t\treturn\n\t}\n\tif !owner/|a refused method does not say what is allowed
 internal/web/web.go|s/frame-ancestors 'none'"\)/"); _ = 0/|another site may show the web page inside its own
 internal/web/web.go|s/\theader.Set\("X-Frame-Options", "DENY"\)\n//|older browsers may show the web page inside another site's
 internal/web/web.go|s/\theader.Set\("Referrer-Policy", "same-origin"\)\n//|the page's address is sent on to other sites
@@ -11,16 +11,16 @@ internal/web/web.go|s/Secure:   r.TLS != nil, /Secure:   false,        /|over th
 internal/web/web.go|s/SameSite: http.SameSiteLaxMode,/SameSite: http.SameSiteNoneMode,/|other sites' requests carry the session cookie
 internal/web/web.go|s/Name: CookieName, Value: session, Path: Prefix, Expires: expires,/Name: CookieName, Value: session, Path: "\/", Expires: expires,/|the session cookie is sent to the agents' addresses too
 internal/web/web.go|s/http.Redirect\(w, r, Prefix, http.StatusSeeOther\)/w.WriteHeader(http.StatusOK)/|the used code stays in the address bar
-internal/web/web.go|s/\tif !h.logins.Allowed\(r.RemoteAddr\) \{/\tif false \&\& !h.logins.Allowed(r.RemoteAddr) {/|wrong links are never slowed down
-internal/web/web.go|s/\th.logins.Record\(r.RemoteAddr, err == nil\)/\th.logins.Record(r.RemoteAddr, true)/|wrong links are not counted
+internal/web/web.go|s/\tif !h.logins.Allowed\(from\) \{\n\t\tw.Header\(\).Set\("Retry-After", "60"\)\n\t\th.message\(w, r, http.StatusTooManyRequests, "web_slow_down", false\)\n\t\treturn\n\t\}\n\tsession, expires, err := h.core.WebLogin/\tif false \&\& !h.logins.Allowed(from) {\n\t\tw.Header().Set("Retry-After", "60")\n\t\th.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)\n\t\treturn\n\t}\n\tsession, expires, err := h.core.WebLogin/|wrong links are never slowed down
+internal/web/web.go|s/\th.logins.Record\(from, err == nil\)/\th.logins.Record(from, true)/|wrong links are not counted
 internal/server/server.go|s/\t\tif r.URL.Path == "\/web" \{\n\t\t\thttp.Redirect\(w, r, web.Prefix, http.StatusMovedPermanently\)\n\t\t\treturn\n\t\t\}\n//|\/web without the slash asks for an agent key
-internal/core/web.go|s/WebLinkLife    = 10 \* time.Minute/WebLinkLife    = 100 * time.Minute/|a login link lasts much longer than 10 minutes
-internal/core/web.go|s/WebSessionLife = 12 \* time.Hour  /WebSessionLife = 120 * time.Hour /|a browser stays logged in for days
-internal/core/web.go|s/\tif !auth.LooksLikeSession\(session\) \{\n\t\treturn false, nil\n\t\}\n\treturn s.store.ValidSession\(auth.Fingerprint\(session\)\)/\treturn auth.LooksLikeSession(session), nil/|any session-shaped cookie opens the web page
-internal/store/web.go|s/\t\terr := tx.QueryRow\("DELETE FROM web_logins WHERE code_hash = \? RETURNING expires", codeHash\).Scan\(&expires\)/\t\terr := tx.QueryRow("SELECT expires FROM web_logins WHERE code_hash = ?", codeHash).Scan(\&expires)/|a login code works more than once
+internal/core/web.go|s/WebLinkLife      = 10 \* time.Minute/WebLinkLife      = 100 * time.Minute/|a login link lasts much longer than 10 minutes
+internal/core/web.go|s/WebSessionLife   = 30 \* 24 \* time.Hour/WebSessionLife   = 300 * 24 * time.Hour/|a browser stays logged in for much longer than 30 days
+internal/core/web.go|s/\tif !auth.LooksLikeSession\(session\) \{\n\t\treturn store.WebSession\{\}, false, nil\n\t\}\n\treturn s.store.WebSession\(auth.Fingerprint\(session\)\)/\treturn store.WebSession{}, auth.LooksLikeSession(session), nil/|any session-shaped cookie opens the web page
+internal/store/web.go|s/\terr := tx.QueryRow\("DELETE FROM web_logins WHERE code_hash = \? RETURNING expires", codeHash\).Scan\(&expires\)/\terr := tx.QueryRow("SELECT expires FROM web_logins WHERE code_hash = ?", codeHash).Scan(\&expires)/|a login code works more than once
 internal/store/web.go|s/\(err == nil && expires <= now.UnixNano\(\)\)/(err == nil \&\& expires < 0)/|an expired login code still works
-internal/store/web.go|s/token_hash = \? AND expires > \?"/token_hash = ? AND expires > ? - 1e15"/|a session outlives its end
-internal/store/web.go|s/\t\treturn logEntry\(tx, now, Entry\{Agent: Person, Action: "web_login"\}\)/\t\treturn nil/|logging in is not in the log
+internal/store/web.go|s/WHERE token_hash = \? AND expires > \?`/WHERE token_hash = ? AND expires > ? - 1e15`/|a session outlives its end
+internal/store/web.go|s/\treturn logEntry\(tx, now, Entry\{Agent: Person, Action: action, Detail: s.How\}\)/\treturn nil/|logging in is not in the log
 internal/store/web.go|s/\t\treturn logEntry\(tx, now, Entry\{Agent: Person, Action: "web_link"\}\)/\t\treturn nil/|making a link is not in the log
 internal/auth/auth.go|s/\tloginBytes    = 20/\tloginBytes    = 4/|login codes are short enough to guess
 internal/core/scan.go|s/\x7clogin_\[0-9a-f\]\{40\}//|a login code can be saved in a page

@@ -1,0 +1,16 @@
+internal/auth/lockout.go|s/\t\tif len\(e.failures\) >= l.Max \{/\t\tif len(e.failures) > l.Max {/|six wrong tries are needed to lock, not five
+internal/auth/lockout.go|s/\t\t\te.until = now.Add\(l.Lock\)/\t\t\te.until = now.Add(l.Lock \/ 2)/|the lockout lasts 7.5 minutes, not 15
+internal/auth/lockout.go|s/return \[2\]string\{"address " \+ address\(remote\), "name " \+ name\}/return [2]string{"address " + address(remote), "address " + address(remote)}/|wrong tries are counted per address only, not per name
+internal/auth/lockout.go|s/\tfor len\(failures\) > 0 && now.Sub\(failures\[0\]\) >= window \{/\tfor len(failures) > 0 \&\& false {/|wrong tries older than 15 minutes still count
+internal/auth/lockout.go|s/func \(l \*Lockout\) Clear\(remote, name string\) \{\n/func (l *Lockout) Clear(remote, name string) {\n\treturn\n/|a try that works does not clear the count
+internal/auth/lockout.go|s/\t\tif len\(e.failures\) == 0 && !now.Before\(e.until\) \{/\t\tif false {/|old lockout entries are never forgotten
+internal/web/web.go|s/\tif h.lockout.Locked\(from, name\) \{/\tif false {/|the lockout is never checked: the right password works after five wrong ones
+internal/web/web.go|s/\t\th.lockout.Fail\(from, name\)\n//|wrong passwords are not counted for the lockout
+internal/web/web.go|s/\t\tif err := h.core.WebLoginLocked\(name, client\); err != nil \{/\t\tif err := error(nil); err != nil {/|a try the lockout refused is not recorded
+internal/web/web.go|s/\tif err != nil \x7c\x7c !validToken\(cookie.Value\) \x7c\x7c\n\t\tsubtle.ConstantTimeCompare\(\[\]byte\(cookie.Value\), \[\]byte\(r.PostForm.Get\("csrf"\)\)\) != 1 \{/\tif err != nil \x7c\x7c !validToken(cookie.Value) {/|the login form takes a token that is not its cookie's
+internal/web/web.go|s/\tif !sameSitePost\(r\) \{\n\t\th.loginForm\(w, r, http.StatusForbidden, "web_login_refused"\)/\tif false {\n\t\th.loginForm(w, r, http.StatusForbidden, "web_login_refused")/|the login form takes a POST that another site made
+internal/web/web.go|s/SameSite: http.SameSiteStrictMode, \/\/ never sent/SameSite: http.SameSiteNoneMode, \/\/ never sent/|the login form's token cookie goes with requests other sites start
+internal/web/web.go|s/\tif _, owner, err := h.session\(r\); err == nil && owner && problem == "" \{/\tif _, owner, err := h.session(r); err == nil \&\& owner \&\& false {/|a browser already logged in is shown the login form again
+internal/web/web.go|s/\tif !r.URL.Query\(\).Has\("code"\) \{\n\t\th.loginForm\(w, r, http.StatusOK, ""\)\n\t\treturn\n\t\}\n//|the login page has no form: without a code it is a wrong link
+internal/web/templates/login.html|s/<p class="hint">\{\{t "web_login_forgot"\}\}<\/p>\n//|the login page does not say what to do about a forgotten password
+internal/web/device.go|s/case has\("iPhone", "iPad", "iPod"\):/case has("iPhone"):/|an iPad is listed as a Mac

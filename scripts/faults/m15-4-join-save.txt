@@ -5,6 +5,6 @@ internal/cli/agents.go|s/if err == nil \{\n\t\treturn saveProblem\(save, fs\.Err
 internal/cli/agents.go|s/os\.Stat\(filepath\.Dir\(save\)\); errors\.Is/os.Stat(filepath.Dir(save)); err == nil && errors.Is/|a missing folder is not caught before the code
 internal/cli/agents.go|s/statErr == nil && info\.IsDir\(\)/false && statErr == nil && info.IsDir()/|a folder is called an existing file
 internal/cli/agents.go|s/folder \+= string\(filepath\.Separator\)/folder += ""/|the example name runs into the folder's name
-internal/cli/agents.go|s/case errors\.Is\(err, fs\.ErrExist\):/case errors.Is(err, fs.ErrPermission):/|an existing file gives the operating system's words
+internal/cli/agents.go|s/case errors\.Is\(err, fs\.ErrExist\) \x7c\x7c errors\.Is\(err, syscall\.EISDIR\):/case errors.Is(err, fs.ErrPermission) \x7c\x7c errors.Is(err, syscall.EISDIR):/|an existing file gives the operating system's words
 internal/cli/agents.go|s/return i18n\.Err\("err_join_save_no_folder", filepath\.Dir\(save\)\)/return err/|a missing folder gives the operating system's words
 internal/i18n/messages/es.json|s/(err_join_save_no_folder[^\n]*?) Tu código de invitación no se ha gastado[^"]*/$1/|the Spanish missing-folder message does not say the code was not used

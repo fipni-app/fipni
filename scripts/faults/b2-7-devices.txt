@@ -1,0 +1,9 @@
+internal/web/web.go|s/\tif id == mine.ID \{\n\t\tclearSession\(w, r\)/\tif id == mine.ID \&\& false {\n\t\tclearSession(w, r)/|revoking this device leaves its cookie in place
+internal/web/web.go|s/\tif !h.changeAllowed\(w, r, session, owner, "web_devices_refused"\) \{\n\t\treturn\n\t\}\n\tid, err/\tid, err/|Revoke works without a POST from this site with the session's token
+internal/web/web.go|s/\tif !csrfOK\(session, r.PostForm.Get\("csrf"\)\) \{\n\t\th.message\(w, r, http.StatusForbidden, refused, true\)/\tif false {\n\t\th.message(w, r, http.StatusForbidden, refused, true)/|Revoke and Log out all work without the session's CSRF token
+internal/web/web.go|s/\tif !sameSitePost\(r\) \{\n\t\th.message\(w, r, http.StatusForbidden, refused, true\)/\tif false {\n\t\th.message(w, r, http.StatusForbidden, refused, true)/|Revoke and Log out all take a POST that another site made
+internal/web/web.go|s/\tif err != nil \x7c\x7c id < 1 \{/\tif err != nil {/|Revoke takes a number that is not a session's
+internal/web/web.go|s/\tclearSession\(w, r\)\n\th.show\(w, r, http.StatusOK, "message", "", false, h.text.T\("web_logged_out_all", ended\)\)/\th.show(w, r, http.StatusOK, "message", "", false, h.text.T("web_logged_out_all", ended))/|Log out all devices leaves this browser's cookie in place
+internal/core/web.go|s/func \(s \*Service\) WebLogoutAll\(\) \(ended int64, err error\) \{ return s.store.EndAllSessions\(\) \}/func (s *Service) WebLogoutAll() (ended int64, err error) { return 0, nil }/|Log out all devices ends no session
+internal/web/templates/devices.html|s/\{\{if eq .ID \$.Data.Current\}\} <strong>/{{if true}} <strong>/|every device is marked as this one
+internal/web/templates/layout.html|s/<a href="\/web\/devices">/<a href="\/web\/devices-list">/|the menu's link to the signed-in devices leads nowhere

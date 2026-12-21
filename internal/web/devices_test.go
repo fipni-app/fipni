@@ -119,6 +119,13 @@ func TestLogOutAllDevices(t *testing.T) {
 	csrf := pageCSRF(t, s.get("GET", "/web/devices", sessions[0]).Body.String())
 	w := s.postDevices("/web/devices/logout-all", sessions[0], url.Values{"csrf": {csrf}})
 	want(t, w, http.StatusOK, "Every browser is logged out, this one too: 3 session(s) ended.")
+	cleared := false
+	for _, c := range w.Result().Cookies() {
+		cleared = cleared || (c.Name == "fipni_web" && c.MaxAge < 0)
+	}
+	if !cleared {
+		t.Error("log out all did not clear this browser's cookie")
+	}
 	for i, session := range sessions {
 		if s.live(session) {
 			t.Errorf("session %d outlived log out all", i)

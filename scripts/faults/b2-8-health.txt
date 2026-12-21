@@ -1,0 +1,4 @@
+internal/core/person.go|s/\tif r.Logins, err = s.store.LoginEvents\(\); err != nil \{\n\t\treturn r, err\n\t\}\n//|the health page shows no recent logins
+internal/web/templates/health.html|s/\{\{else if eq .How "link"\}\}-\{\{else\}\}\{\{t "web_logins_other_name"\}\}/{{else}}-/|a wrong name shows as a dash, not as another name
+internal/web/templates/health.html|s/\{\{else if eq .Outcome "locked"\}\}<span class="bad">\{\{t "web_login_was_locked"\}\}<\/span>//|a try the lockout refused shows as a wrong password
+internal/store/web.go|s/FROM web_login_events ORDER BY id DESC"\)/FROM web_login_events ORDER BY id")/|the health page lists the oldest login first

@@ -1,0 +1,17 @@
+internal/store/web.go|s/\t\tif ended, err = endAll\(tx, now\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\treturn logEntry\(tx, now, Entry\{Agent: Person, Action: action/\t\treturn logEntry(tx, now, Entry{Agent: Person, Action: action/|setting or changing the web password leaves every browser logged in
+internal/store/web.go|s/\t\tif set \{\n\t\t\treturn ErrWebAdminSet\n\t\t\}/\t\t_ = set/|the setup step runs again after a password is set
+internal/store/web.go|s/\t\tif err := useCode\(tx, now, codeHash\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tif _, err := tx.Exec\("INSERT INTO web_admin/\t\tif _, err := tx.Exec("INSERT INTO web_admin/|the setup step takes any code, and uses none up
+internal/store/web.go|s/WHERE token_hash = \? AND expires > \?`, tokenHash, now.UnixNano\(\)\)/WHERE token_hash = ?`, tokenHash)/|an expired session still opens the web page
+internal/store/web.go|s/if now.Sub\(time.Unix\(0, lastSeen\)\) >= lastSeenEvery \{/if true {/|a session's last seen time is written on every page view
+internal/store/web.go|s/ORDER BY id DESC LIMIT 1 OFFSET \?\)`, KeepLoginEvents\)/ORDER BY id DESC LIMIT 1 OFFSET ?)`, 10*KeepLoginEvents)/|every try to log in is kept, not only the newest 50
+internal/store/web.go|s/tx.Exec\("DELETE FROM web_sessions WHERE id = \?", id\)/tx.Exec("DELETE FROM web_sessions WHERE id <> ?", id)/|revoking one device logs out every other one instead
+internal/store/web.go|s/WHERE expires > \? ORDER BY last_seen DESC, id DESC`/WHERE expires > ? ORDER BY last_seen, id`/|the list of devices shows the one seen longest ago first
+internal/store/access.go|s/DELETE FROM web_sessions; DELETE FROM web_admin"\)/DELETE FROM web_sessions")/|a restore brings back the web password from the backup
+internal/store/migrations/0021_web_password.sql|s/INSERT INTO web_sessions_new \(token_hash, expires\) SELECT token_hash, expires FROM web_sessions;\n//|the upgrade logs out every browser
+internal/core/web.go|s/\tknown := found && subtle.ConstantTimeCompare\(\[\]byte\(name\), \[\]byte\(user\)\) == 1\n\tok := false/\tknown := found\n\tok := false/|any name logs in with the right password
+internal/core/web.go|s/\t\tif known \{\n\t\t\tevent.Username = user\n\t\t\}\n\t\tif err := s.store.RecordLogin\(event\)/\t\tevent.Username = name\n\t\tif err := s.store.RecordLogin(event)/|a wrong name, which could be a password, is recorded as typed
+internal/core/web.go|s/\tif found && subtle.ConstantTimeCompare\(\[\]byte\(name\), \[\]byte\(user\)\) == 1 \{\n\t\tevent.Username = user\n\t\}\n\treturn s.store.RecordLogin\(event\)/\tif found \&\& user != "" {\n\t\tevent.Username = name\n\t}\n\treturn s.store.RecordLogin(event)/|a locked try records the name as typed
+internal/core/web.go|s/\tif err := CheckWebPassword\(password\); err != nil \{\n\t\treturn 0, err\n\t\}\n\treturn a.SetWebAdmin/\treturn a.SetWebAdmin/|fipni web password takes a password shorter than 10 characters
+internal/core/web.go|s/\tif err := CheckWebPassword\(password\); err != nil \{\n\t\treturn "", time.Time\{\}, err\n\t\}\n\tif set, err := s.WebPasswordSet/\tif set, err := s.WebPasswordSet/|the setup page saves a password shorter than 10 characters
+internal/core/web.go|s/WebSessionLife   = 30 \* 24 \* time.Hour/WebSessionLife   = 12 * time.Hour/|a browser stays logged in for 12 hours, not 30 days
+internal/core/web.go|s/strings.TrimSpace\(name\) != name \x7c\x7c/false \x7c\x7c/|a web name may start or end with a space

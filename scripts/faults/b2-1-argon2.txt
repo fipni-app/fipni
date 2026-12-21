@@ -1,0 +1,6 @@
+internal/auth/password.go|s/return argon2.IDKey\(\[\]byte\(password\), salt, p.time, p.memory, p.threads, n\)/return argon2.Key([]byte(password), salt, p.time, p.memory, p.threads, n)/|the web password is hashed with Argon2i, not Argon2id
+internal/auth/password.go|s/\treturn subtle.ConstantTimeCompare\(got, want\) == 1, nil/\treturn subtle.ConstantTimeCompare(got, got) == 1, nil/|any password matches the stored hash
+internal/auth/password.go|s/\trand.Read\(salt\)/\trand.Read(nil)/|every password hash gets the same salt
+internal/auth/password.go|s/\tp, salt, want, err := parseHash\(hash\)/\t_, salt, want, err := parseHash(hash)\n\tp := defaultParams/|a hash is checked with today's settings, not the ones written in it
+internal/auth/password.go|s/ \x7c\x7c time > maxArgonTime//|a stored hash may ask for any number of passes
+internal/auth/password.go|s/parts\[1\] != "argon2id"/parts[1] == ""/|a hash that says argon2i is read as Argon2id
