@@ -6,7 +6,7 @@ internal/server/server.go|s/return int64\(utf8.RuneCount\(data\)\), true/return 
 internal/server/server.go|s/\t\tif b&0xC0 != 0x80 \{ \/\/ not a continuation byte\n\t\t\tc.chars\+\+\n\t\t\}/\t\tc.chars++\n\t\t_ = b/|replies are counted in bytes, not characters
 internal/server/server.go|s/\tfor _, b := range p\[:n\] \{/\tfor _, b := range p[:0] {/|replies are not counted at all
 internal/server/server.go|s/\t\tmux.ServeHTTP\(out, r.WithContext/\t\tmux.ServeHTTP(w, r.WithContext/|the reply goes around the counter
-internal/store/meter.go|s/a.now\(\).Local\(\).Format\(dayLayout\), charsIn, charsOut\)/a.now().UTC().Format(dayLayout), charsIn, charsOut)/|the day is UTC's, not this computer's
+internal/store/meter.go|s/key := meterKey\{agent, a.now\(\).Local\(\).Format\(dayLayout\)\}/key := meterKey{agent, a.now().UTC().Format(dayLayout)}/|the day is UTC's, not this computer's
 internal/store/meter.go|s/chars_in = chars_in \+ excluded.chars_in, chars_out = chars_out \+ excluded.chars_out/chars_in = excluded.chars_in, chars_out = excluded.chars_out/|each request replaces the day's count instead of adding to it
 internal/store/meter.go|s/AddDate\(0, 0, 1-days\)/AddDate(0, 0, -days)/|asking for one day gives two
 internal/store/meter.go|s/ORDER BY day DESC, agent/ORDER BY day, agent/|the oldest day comes first

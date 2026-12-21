@@ -11,10 +11,10 @@ internal/ai/chunk.go|s/heading >= 0 \&\& heading < from \{/false {/|a chunk does
 internal/ai/chunk.go|s/\t\t\tsentence = fit \/\/ no space follows these\n//|Chinese and Japanese are not cut between sentences
 internal/ai/chunk.go|s/m.digits \x7c\x7c m.run > 20/false/|numbers and codes are estimated as words
 internal/links/links.go|s/\t\tfor line < words \&\& .*\n\t\t\tline\+\+\n\t\t\}\n//|an indented heading starts at its spaces
-internal/ai/worker.go|s/next \+= len\(page.Chunks\)/next++/|a page gets another page's numbers
-internal/ai/worker.go|s/page.Numbers = average\(own\)/page.Numbers = own[0]/|the page's numbers stand for its beginning only
+internal/ai/worker.go|s/next \+= len\(page.texts\)/next++/|a page gets another page's numbers
+internal/ai/worker.go|s/v.Numbers = average\(numbers\)/v.Numbers = numbers[0]/|the page's numbers stand for its beginning only
 internal/ai/worker.go|s/if len\(texts\) >= MaxBatch \{/if len(pages) >= MaxBatch {/|a batch counts pages, so it can hold thousands of chunks
-internal/ai/worker.go|s/return len\(texts\) >= MaxBatch, nil/return len(texts) == MaxBatch, nil/|a batch over MaxBatch chunks waits before the next
+internal/ai/worker.go|s/more = len\(texts\) >= MaxBatch/more = len(texts) == MaxBatch/|a batch over MaxBatch chunks waits before the next
 internal/store/ai.go|s/`DELETE FROM ai_chunks WHERE page_id = \?`/`DELETE FROM ai_chunks WHERE page_id = ? AND 0`/|a page's old chunks stay
 internal/store/ai.go|s/`DELETE FROM ai_chunks WHERE page_id = \?`, v.PageID/`DELETE FROM ai_chunks WHERE page_id <> ?`, "none"/|saving a page deletes other pages' chunks
 internal/store/ai.go|s/`DELETE FROM ai_chunks WHERE page_id NOT IN \(SELECT page_id FROM ai_vectors\)`/`DELETE FROM ai_chunks WHERE 0`/|a trashed page's chunks are never forgotten
