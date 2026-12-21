@@ -67,8 +67,11 @@ La papelera no está en la página web; los agentes la tienen.
 
 ## Entrar
 
-La página web no tiene contraseña. En el ordenador de Fipni, con el usuario con el que funciona
-Fipni:
+Hay dos formas de entrar: un enlace de un solo uso, y un nombre y una contraseña.
+
+### Un enlace de un solo uso
+
+En el ordenador de Fipni, con el usuario con el que funciona Fipni:
 
 ```bash
 sudo -u fipni /usr/local/bin/fipni web
@@ -76,7 +79,7 @@ sudo -u fipni /usr/local/bin/fipni web
 
 (Si tus datos no están en el sitio habitual, añade `--data CARPETA`; en una instalación de
 prueba que funciona con tu usuario, basta con `fipni web`.) Muestra un enlace. **Cada enlace
-sirve una vez, durante 10 minutos**, y deja ese navegador con la sesión abierta **12 horas**.
+sirve una vez, durante 10 minutos**, y deja ese navegador con la sesión abierta **30 días**.
 Después, vuelve a ejecutar `fipni web`. Trata un enlace como una contraseña hasta que lo hayas
 abierto. Fipni tiene que estar en marcha: mientras está parado, `fipni web` no crea ningún enlace,
 porque otro programa podría estar respondiendo en su dirección.
@@ -84,6 +87,28 @@ porque otro programa podría estar respondiendo en su dirección.
 Si Fipni tiene también una dirección de red ([network.md](network.md)), `fipni web` muestra un
 segundo enlace para ella, para abrirlo desde otro ordenador. La primera vez, el navegador avisa
 del certificado propio de Fipni; es lo esperado.
+
+El enlace funciona siempre, haya contraseña o no: es la forma de volver a entrar si olvidas la
+contraseña.
+
+### Un nombre y una contraseña
+
+Para elegir el nombre y la contraseña de la página web, en el ordenador de Fipni, con el usuario
+con el que funciona Fipni:
+
+```bash
+sudo -u fipni /usr/local/bin/fipni web password --user admin
+```
+
+(Pon el nombre que quieras en lugar de `admin`.) Pide la contraseña dos veces, de al menos 10 caracteres (como mucho 256), y no la muestra al
+escribirla. Un script puede enviarla en una línea a la entrada estándar. Vuelve a ejecutarlo para
+cambiar la contraseña; sin `--user` conserva el nombre. **Poner o cambiar la contraseña cierra la
+sesión en todos los navegadores**, así que una contraseña que se haya filtrado deja de servir a
+quien la usara. Fipni sigue funcionando mientras lo haces. Solo se guarda una huella Argon2id de
+la contraseña, en la base de datos de Fipni: una huella lenta que además necesita mucha memoria,
+para que adivinarla a partir de una copia de la base de datos sea lento. La contraseña nunca se
+muestra, ni se registra, ni se envía a los agentes, ni va en una exportación. Ponerla
+(`web_password_set`) y cambiarla (`web_password_changed`) quedan en el registro de actividad.
 
 ## Por qué funciona así
 
@@ -102,7 +127,7 @@ La sesión es una cookie que los scripts no pueden leer, que las peticiones de o
 llevan, que solo se envía a direcciones bajo `/web/` y, por la dirección cifrada, nunca sin
 cifrado. **Los navegadores no distinguen puertos en las cookies:** otro servidor web en el mismo
 ordenador también recibe la sesión cuando abres una de sus páginas bajo `/web/`, y podría leer
-todas las páginas con ella hasta que termine (a las 12 horas, o al restaurar). Así que, en un
+todas las páginas con ella hasta que termine (a los 30 días, al cerrar la sesión o al restaurar). Así que, en un
 navegador con la sesión de Fipni abierta, no abras bajo `/web/` páginas de otro servidor web
 local. Un enlace incorrecto se rechaza. Tras diez enlaces incorrectos en un minuto desde una
 misma dirección, incluso uno bueno desde allí tiene que esperar un minuto; tras cien entre todas
@@ -110,9 +135,12 @@ las direcciones, esperan todos. Qué cuenta como dirección está en [api.md](ap
 intentos fallidos de unirse"; los enlaces incorrectos y los intentos fallidos de unirse se
 cuentan por separado.
 
-Una restauración ([backups.md](backups.md#restaurar)) anula todos los enlaces y cierra todas
-las sesiones de los navegadores, igual que anula todas las claves de los agentes: después,
-vuelve a ejecutar `fipni web`.
+Una restauración ([backups.md](backups.md#restaurar)) anula todos los enlaces, cierra todas
+las sesiones de los navegadores y borra la contraseña web, igual que anula todas las claves de
+los agentes: una copia antigua no debe devolver una contraseña que cambiaste después. Luego
+vuelve a ejecutar `fipni web`, y `fipni web password --user NOMBRE` para volver a poner una
+contraseña. Una copia de seguridad guarda la huella de la contraseña, igual que guarda las
+huellas de las claves de los agentes.
 
 **Cerrar sesión** en la barra de arriba termina al momento la sesión de ese navegador: se borra la
 cookie, y reutilizarla ya no abre la página. Es un POST con la misma comprobación CSRF que

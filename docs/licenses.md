@@ -23,7 +23,7 @@ prevents releasing Fipni under its license, provided releases ship the notices.
 | `github.com/mattn/go-isatty`, `ncruces/go-strftime` (macOS and Windows only) | MIT |
 | `filippo.io/age`, `filippo.io/hpke` | BSD |
 | `github.com/google/uuid`, `remyoudompheng/bigfft`, `yosida95/uritemplate/v3` | BSD |
-| `golang.org/x/crypto`, `oauth2`, `sync`, `sys`, `time` | BSD; license folder also has PATENTS where Go provides it |
+| `golang.org/x/crypto`, `oauth2`, `sync`, `sys`, `term`, `time` | BSD; license folder also has PATENTS where Go provides it |
 
 **Not compiled in**
 - `github.com/hashicorp/golang-lru/v2` is MPL-2.0 (and BSD). It is only in the wider list of
@@ -60,6 +60,15 @@ compiled in, to store the web password as an Argon2id hash: `argon2` and `blake2
 uses. `go.mod` now names `x/crypto` directly. `NOTICES` was rebuilt with `scripts/notices.sh`
 and did not change: the module's license and `PATENTS` were already there. A look in both
 packages' folders on 2026-12-21 found no license or notice file besides the module's own.
+
+`golang.org/x/term` v0.45.0 (BSD-3-Clause, by the Go authors, with `PATENTS`) is compiled in
+too, so `fipni web password` can read a password without showing it as it is typed, on Linux,
+macOS and Windows alike. It needs only `golang.org/x/sys`, already in the program, and was
+already among the libraries that age and x/crypto name. The other way, about 60 lines of our
+own over `x/sys`, one file for Unix and one for Windows, was turned down (the maintainer's
+choice, 2026-12-21). `NOTICES` was rebuilt with `scripts/notices.sh`; the change was only the
+addition of x/term. Its one compiled-in package is the module's top folder, whose `LICENSE` and
+`PATENTS` are in `NOTICES`.
 
 ## In the program since M8
 `github.com/yuin/goldmark` v1.8.7 is now compiled in, to find links between pages. It is MIT

@@ -61,7 +61,11 @@ The trash is not on the web page; agents have it.
 
 ## Logging in
 
-The web page has no password. On Fipni's computer, as the user Fipni runs as:
+There are two ways in: a one-time link, and a name and password.
+
+### A one-time link
+
+On Fipni's computer, as the user Fipni runs as:
 
 ```bash
 sudo -u fipni /usr/local/bin/fipni web
@@ -69,13 +73,33 @@ sudo -u fipni /usr/local/bin/fipni web
 
 (If your data is not in the usual place, add `--data FOLDER`; on a test install that runs as
 you, `fipni web` is enough.) It prints a link. **Each link works once, for
-10 minutes**, and keeps that browser logged in for **12 hours**. Then run `fipni web` again.
+10 minutes**, and keeps that browser logged in for **30 days**. Then run `fipni web` again.
 Treat a link like a password until you have opened it. Fipni must be running: while it is
 stopped, `fipni web` makes no link, since another program could be answering at its address.
 
 If Fipni also has a network address ([network.md](network.md)), `fipni web` prints a second
 link for it, to open from another computer. The first time, the browser warns about Fipni's
 own certificate; that is expected.
+
+The link always works, with or without a password: it is the way back in if you forget the
+password.
+
+### A name and password
+
+To choose the web page's name and password, on Fipni's computer, as the user Fipni runs as:
+
+```bash
+sudo -u fipni /usr/local/bin/fipni web password --user admin
+```
+
+(Put the name you want in place of `admin`.) It asks for the password twice, at least 10 characters (at most 256), and does not show it as
+you type. A script can send it on one line to standard input instead. Run it again to change
+the password; without `--user` it keeps the name. **Setting or changing the password logs every
+browser out**, so a password that leaked stops working for whoever used it. Fipni works while
+you do this. Only an Argon2id hash of the password is kept, in Fipni's database: a slow hash
+that also needs a lot of memory, so that guessing from a copy of the database is slow. The
+password is never shown, logged, sent to agents or put in an export. Setting it (`web_password_set`)
+and changing it (`web_password_changed`) are in the activity log.
 
 ## Why it works this way
 
@@ -93,15 +117,18 @@ The session is a cookie that scripts cannot read, that other sites' requests do 
 is only sent to addresses under `/web/`, and, over the encrypted address, never without
 encryption. **Browsers do not tell ports apart for cookies:** another web server on the same
 computer gets the session too, when you open one of its pages under `/web/`, and could read
-every page with it until it ends (after 12 hours, or at a restore). So, in a browser logged in
+every page with it until it ends (after 30 days, at a log out, or at a restore). So, in a browser logged in
 to Fipni, open no other local web server's pages under `/web/`. A wrong link is refused. After
 ten wrong links in a minute from one address, even a good one from there has to wait a minute;
 after a hundred from all addresses together, everyone waits. What counts as an address is in
 [api.md](api.md), under "Failed attempts at joining"; wrong links and failed attempts at joining
 are counted apart.
 
-A restore ([backups.md](backups.md#restoring)) ends every link and every browser session, as
-it cancels every agent key: run `fipni web` again afterwards.
+A restore ([backups.md](backups.md#restoring)) ends every link and every browser session, and
+clears the web password, as it cancels every agent key: an old backup must not bring back a
+password you changed since. Run `fipni web` again afterwards, and `fipni web password --user
+NAME` to set a password again. A backup holds the password's hash, as it holds the
+fingerprints of agent keys.
 
 **Log out** in the top bar ends that browser's session at once: the cookie is cleared, and
 replaying it no longer opens the page. It is a POST with the same CSRF check as Dismiss.

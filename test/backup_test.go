@@ -97,7 +97,7 @@ func TestWipeAndRestoreTheRealProgram(t *testing.T) {
 	if len(manual) != 1 {
 		t.Fatalf("manual backups: %v", manual)
 	}
-	if out, err := command(fipni, "restore", "--data", data, manual[0]); err != nil || !strings.Contains(out, "Check passed") || !strings.Contains(out, "Web page logins end too: for a new link, run fipni web.") {
+	if out, err := command(fipni, "restore", "--data", data, manual[0]); err != nil || !strings.Contains(out, "Check passed") || !strings.Contains(out, "Web page logins end too, and the web password is cleared: for a new link, run fipni web;") {
 		t.Fatalf("restore: %v %s", err, out)
 	}
 	if out, err := command(fipni, "restore", "--data", data, manual[0]); err == nil {
