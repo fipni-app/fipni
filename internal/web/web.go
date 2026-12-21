@@ -284,11 +284,15 @@ func (h *handler) show(w http.ResponseWriter, r *http.Request, status int, name,
 
 func (h *handler) showView(w http.ResponseWriter, r *http.Request, status int, name string, v view) {
 	v.Theme = chosenTheme(r)
-	v.Next = safeNext(r.URL.RequestURI())
-	v.HereFolder, v.HerePage = hereFrom(r)
-	v.Crumbs = h.crumbs(r, v.Title)
+	// The breadcrumbs, the sidebar and the theme buttons' way back are only
+	// on a signed-in person's page, so they are worked out only for a live
+	// session: a request from anyone else, however long its address, costs
+	// no more than the short page it gets.
 	if v.LoggedIn {
 		if session, owner, err := h.session(r); err == nil && owner {
+			v.Next = safeNext(r.URL.RequestURI())
+			v.HereFolder, v.HerePage = hereFrom(r)
+			v.Crumbs = h.crumbs(r, v.Title)
 			v.CSRF = csrfToken(session)
 			v.Owner = owner
 			if pages, err := h.core.PersonPages(); err == nil {
