@@ -50,8 +50,15 @@ const (
 	themePath   = Prefix + "theme"
 )
 
-// maxFormBytes is the most a dismiss or logout form may send.
-const maxFormBytes = 4 << 10
+// maxFormBytes is the most a logout or theme form may send. A dismiss form
+// may send up to maxDismissBytes: its target is the paths of a warning's pages,
+// at most 4 of up to 800 bytes each (a fact written twice), and a browser
+// sends each byte of a letter such as "ñ" as 3 characters ("%C3%B1"), about
+// 9.6 KB.
+const (
+	maxFormBytes    = 4 << 10
+	maxDismissBytes = 16 << 10
+)
 
 // CookieName holds the browser's session. ThemeCookie holds a chosen light or
 // dark look; with no cookie the page follows the browser's own setting.
@@ -496,7 +503,7 @@ func (h *handler) dismiss(w http.ResponseWriter, r *http.Request, session string
 		h.message(w, r, http.StatusForbidden, "web_dismiss_refused", true)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, maxDismissBytes)
 	if err := r.ParseForm(); err != nil {
 		h.message(w, r, http.StatusBadRequest, "web_dismiss_refused", true)
 		return

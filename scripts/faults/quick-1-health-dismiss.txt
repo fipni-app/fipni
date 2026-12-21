@@ -5,3 +5,4 @@ internal/web/web.go|s/\tif r.Method != http.MethodPost \{\n\t\tw.Header\(\).Set\
 internal/core/tidydismiss.go|s/\tif m.Kind != kind \x7c\x7c m.About != about \{/\tif (m.Kind != kind \x7c\x7c m.About != about) \&\& false {/|a Dismiss whose kind or target no longer match the code still dismisses
 internal/core/tidydismiss.go|s/\t_, err = dismissMarks\(s.store.Access, in.dismissed, \[\]tidyMark\{m\}\)/\treturn nil\n\t_, err = dismissMarks(s.store.Access, in.dismissed, []tidyMark{m})/|Dismiss on the health page hides nothing
 internal/core/tidydismiss.go|s/\t_, err = dismissMarks\(s.store.Access, in.dismissed, \[\]tidyMark\{m\}\)/\t_, err = DismissTidy(s.store.Access, s.store.Dir(), s.settings, codes, now)/|Dismiss looks its code up again and saves what it finds then, not the warning it checked
+internal/web/web.go|s/\tmaxDismissBytes = 16 << 10/\tmaxDismissBytes = 4 << 10/|a Dismiss of a warning about long paths, such as ones of "ñ", is refused as too big

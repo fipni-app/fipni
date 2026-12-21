@@ -3,6 +3,7 @@ package web_test
 import (
 	"database/sql"
 	"fmt"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -344,4 +345,38 @@ func TestTheHealthPageDismissRejectsNonOwnerAndBadCSRF(t *testing.T) {
 	if err != nil || still.NearCopiesTotal != 1 {
 		t.Fatalf("a refused dismiss hid the warning: %+v %v", still.NearCopies, err)
 	}
+}
+
+// The longest warning there can be, a fact written twice on 4 pages whose
+// paths are each 800 bytes of "ñ", can be dismissed: its form is about 10 KB
+// as a browser sends it, more than the 4 KB that was once the limit.
+func TestDismissTakesTheLongestTarget(t *testing.T) {
+	s := newSite(t)
+	segment := strings.Repeat("ñ", 50) // 100 bytes, the most a part may have
+	long := strings.Repeat(segment+"/", 7)
+	for i, letter := range []string{"a", "b", "c", "d"} {
+		var own []string
+		for j := range 60 {
+			own = append(own, fmt.Sprintf("w%dx%d", i, j))
+		}
+		p := long + strings.Repeat("ñ", 46) + letter // 800 bytes
+		if len(p) != 800 {
+			t.Fatalf("path of %d bytes", len(p))
+		}
+		s.create("alice", core.NewPage{Path: p, Title: letter, Content: strings.Join(own, " ") + ".\n" + tidyFact})
+	}
+	session := s.login()
+	page := s.get("GET", "/web/health", session).Body.String()
+	m := regexp.MustCompile(`name="code" value="(f-[0-9a-f]{8})"><input type="hidden" name="kind" value="fact_twice"><input type="hidden" name="target" value="([^"]*)">`).FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("no fact written twice to dismiss:\n%s", page)
+	}
+	form := url.Values{"csrf": {healthCSRF(t, page)}, "code": {m[1]}, "kind": {"fact_twice"}, "target": {html.UnescapeString(m[2])}}.Encode()
+	if len(form) < 9<<10 {
+		t.Fatalf("the form is only %d bytes", len(form))
+	}
+	if w := s.postDismiss(session, form); w.Code != http.StatusSeeOther {
+		t.Fatalf("a %d-byte dismiss: %d %s", len(form), w.Code, w.Body)
+	}
+	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{"Dismissed, and still hidden: 1."}, m[1])
 }
