@@ -11,8 +11,7 @@
 #
 # The substitution is applied once to FILE (perl -0, so it may span lines). A
 # "|" inside it must be written \x7c. For each fault the script keeps a copy
-# of FILE, applies the fault, runs every test (go test -count=1 ./...), puts
-# FILE back, and prints:
+# of FILE, applies the fault, runs the tests, puts FILE back, and prints:
 #
 #   caught          a test failed: good
 #   MISSED          every test passed with the fault in: a test is missing
@@ -21,9 +20,13 @@
 #   DOES NOT BUILD  the fault stops the code (or its tests) from compiling, so no
 #                   test judged it: rewrite the fault so it builds
 #
+# The tests run in two steps, each stopping at the first failure (-failfast):
+# first FILE's own package, when its folder is a Go package; only if that
+# passes, every test (go test ./...). A fault is MISSED only when both pass,
+# so this finds what running every test would, sooner.
+#
 # It leaves the code as it found it. If it is interrupted, FILE.faultsave holds
-# the original: move it back over FILE. Each fault runs the whole test suite,
-# so a list takes minutes, and every list from M6 on took 2 h 43 min at M11.
+# the original: move it back over FILE.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -41,6 +44,7 @@ for list in "$@"; do
 	echo "== $list"
 	while IFS='|' read -r file expr desc; do
 		[ -z "$file" ] && continue
+		pkg="./$(dirname "$file")"
 		cp "$file" "$file.faultsave"
 		perl -0pi -e "$expr" "$file"
 		if cmp -s "$file" "$file.faultsave"; then
@@ -50,12 +54,19 @@ for list in "$@"; do
 			# This compiles the code and its tests, and runs no test.
 			echo "DOES NOT BUILD: $desc"
 			broken=$((broken + 1))
-		elif go test -count=1 ./... >/dev/null 2>&1; then
-			echo "MISSED: $desc"
-			missed=$((missed + 1))
-		else
+		elif go list "$pkg" >/dev/null 2>&1 &&
+			! go test -count=1 -failfast "$pkg" >/dev/null 2>&1; then
+			# The file's own package first: most faults are caught there, in
+			# seconds. Only a folder that is a Go package: on one that is not
+			# (docs, templates, messages), "go test" fails at once, with no test run.
 			echo "caught: $desc"
 			caught=$((caught + 1))
+		elif ! go test -count=1 -failfast ./... >/dev/null 2>&1; then
+			echo "caught: $desc"
+			caught=$((caught + 1))
+		else
+			echo "MISSED: $desc"
+			missed=$((missed + 1))
 		fi
 		mv "$file.faultsave" "$file"
 	done <"$list"
