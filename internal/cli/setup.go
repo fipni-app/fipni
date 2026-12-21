@@ -456,6 +456,7 @@ func (e env) setupShowAll(dir string) int {
 		{"listen", settings.Listen},
 		{"ai_url", aiURL},
 		{"ai_model", settings.AIModel},
+		{"trusted_proxies", e.list(settings.TrustedProxies, "setup_no_names")},
 	} {
 		fmt.Fprintf(e.stdout, "  %-20s %s\n", line[0], line[1])
 	}

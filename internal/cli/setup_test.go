@@ -639,7 +639,7 @@ func TestSetupShow(t *testing.T) {
 		"  backup_dir           "+dir+"-backups\n", "  network_names        none\n", "  todo_stale_days      30\n", "The person's own, which fipni setup never changes",
 		"  approval_for         others_pages\n", "  agents_may_stop      true\n", "  brake_window         10m\n",
 		"  brake_changes        60\n", "  listen               127.0.0.1:8765\n", "  ai_url               off\n",
-		"  ai_model             \n", "AI helper: off. Fipni sends page text nowhere. Setting ai_url would send page text and search words",
+		"  ai_model             \n", "  trusted_proxies      none\n", "AI helper: off. Fipni sends page text nowhere. Setting ai_url would send page text and search words",
 		"Language: en")
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Errorf("show made the data folder: %v", err)
@@ -650,7 +650,8 @@ func TestSetupShow(t *testing.T) {
 	}
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"backup_keep":3,"network_listen":"10.0.0.5:8766","todo_stale_days":45,
 		"approval_for":"nothing","agents_may_stop":false,"brake_window":"off","brake_changes":5,"listen":"127.0.0.1:9000",
-		"ai_url":"http://127.0.0.1:1234","ai_model":"text-embedding-nomic-embed-text-v1.5"}`), 0o600); err != nil {
+		"ai_url":"http://127.0.0.1:1234","ai_model":"text-embedding-nomic-embed-text-v1.5",
+		"trusted_proxies":["127.0.0.1","10.0.0.0/8"]}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	before := folderFiles(t, dir)
@@ -663,6 +664,7 @@ func TestSetupShow(t *testing.T) {
 		"  agents_may_stop      false\n", "  brake_window         off\n", "  brake_changes        5\n",
 		"  listen               127.0.0.1:9000\n", "  ai_url               http://127.0.0.1:1234\n",
 		"  ai_model             text-embedding-nomic-embed-text-v1.5\n",
+		"  trusted_proxies      127.0.0.1, 10.0.0.0/8\n",
 		"Ayudante de IA: activado. Mientras Fipni funcione con estos ajustes, el texto de cada página en uso y las palabras de cada búsqueda se envían al modelo en http://127.0.0.1:1234 (docs/ai.md).",
 		"Idioma: es")
 	if strings.Contains(out, "Atención:") {

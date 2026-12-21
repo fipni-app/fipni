@@ -25,6 +25,9 @@ configurar los secretos (`fipni secrets init`). Tampoco cambia nunca `listen`, l
 para este ordenador. Ni activa nunca el ayudante de IA (`ai_url`, `ai_model`): eso envía el
 texto de las páginas a un modelo, y esa decisión solo la tomas tú, editando `config.json`
 ([ai.md](ai.md)).
+Ni `trusted_proxies`, los proxies inversos a los que Fipni cree sobre la dirección de un
+navegador: una entrada equivocada dejaría a un navegador saltarse el bloqueo de entrada de la
+página web ([web.md](web.md)).
 
 ## Los comandos
 

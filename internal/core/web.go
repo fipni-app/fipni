@@ -2,6 +2,7 @@ package core
 
 import (
 	"crypto/subtle"
+	"net/netip"
 	"strings"
 	"time"
 	"unicode"
@@ -259,3 +260,7 @@ func (s *Service) WebLogout(session string) error {
 	}
 	return s.store.EndSession(auth.Fingerprint(session))
 }
+
+// TrustedProxies are the reverse proxies whose word the web page takes for a
+// browser's address (trusted_proxies in config.json).
+func (s *Service) TrustedProxies() []netip.Prefix { return s.settings.Proxies() }

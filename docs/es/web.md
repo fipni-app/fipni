@@ -149,3 +149,21 @@ Descartar. Para volver, ejecuta `fipni web` y abre el enlace nuevo.
 El botón de **tema** en la barra de arriba cambia entre un aspecto claro y uno oscuro. La
 elección es una cookie que los scripts no pueden leer. Es un POST con la misma comprobación
 CSRF que Cerrar sesión, y solo devuelve el navegador a una ruta de este sitio.
+
+## Detrás de un proxy inverso
+
+Si pones un proxy inverso (como Caddy o nginx) delante de Fipni, todos los navegadores parecen
+venir de la dirección del proxy. Para que Fipni vea la dirección propia de cada navegador, para
+el bloqueo de entrada y la lista de dispositivos con sesión, pon el proxy en `config.json`, una
+dirección o un rango:
+
+```json
+{ "trusted_proxies": ["127.0.0.1"] }
+```
+
+Solo una petición que llega directamente de un proxy de la lista puede decir qué navegador trae,
+en `X-Forwarded-For` (leída desde la derecha, la primera dirección que no es un proxy de la
+lista) o `X-Real-IP`. Desde cualquier otro sitio esas cabeceras se ignoran, así que un navegador
+no puede decir que tiene otra dirección para saltarse el bloqueo. La lista está vacía si no la
+pones tú, y `fipni setup` nunca la cambia. Pon solo proxies que manejes tú: cualquier programa
+en una dirección de la lista podría decir que es cualquier navegador. Fipni la lee al arrancar.

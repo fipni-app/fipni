@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"net"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -76,6 +77,49 @@ type Config struct {
 	// needed when AIURL is set, and kept but unused when it is not, so the
 	// helper can be turned off by emptying AIURL alone.
 	AIModel string `json:"ai_model"`
+
+	// TrustedProxies are the addresses (such as "127.0.0.1") or ranges (such
+	// as "10.0.0.0/8") of reverse proxies in front of Fipni. Only a request
+	// that comes straight from one of them may say, in X-Forwarded-For or
+	// X-Real-IP, which browser it carries; the web page's login lockout then
+	// counts that browser's address. From anywhere else those headers are
+	// ignored, so a browser cannot claim another address to get round the
+	// lockout. Empty, the default, trusts none. Only a person sets it.
+	TrustedProxies []string `json:"trusted_proxies"`
+}
+
+// Proxies returns TrustedProxies as address ranges; a single address is a
+// range of one. Parse has checked them.
+func (c Config) Proxies() []netip.Prefix {
+	var out []netip.Prefix
+	for _, p := range c.TrustedProxies {
+		if prefix, err := parseProxy(p); err == nil {
+			out = append(out, prefix)
+		}
+	}
+	return out
+}
+
+// parseProxy reads one entry of trusted_proxies: an address, or a range
+// written with "/". An IPv4 address written as IPv6 ("::ffff:10.0.0.1")
+// counts as the IPv4 one.
+func parseProxy(entry string) (netip.Prefix, error) {
+	if strings.Contains(entry, "/") {
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			return netip.Prefix{}, err
+		}
+		if addr := prefix.Addr(); addr.Is4In6() && prefix.Bits() >= 96 {
+			return netip.PrefixFrom(addr.Unmap(), prefix.Bits()-96).Masked(), nil
+		}
+		return prefix.Masked(), nil
+	}
+	addr, err := netip.ParseAddr(entry)
+	if err != nil || addr.Zone() != "" {
+		return netip.Prefix{}, i18n.Err("err_config_trusted_proxy", entry)
+	}
+	addr = addr.Unmap()
+	return netip.PrefixFrom(addr, addr.BitLen()), nil
 }
 
 // AIOn says whether the AI helper is on: only when the person set ai_url.
@@ -245,6 +289,11 @@ func Parse(data []byte) (Config, error) {
 	}
 	if err := c.CheckAI(); err != nil {
 		return c, err
+	}
+	for _, p := range c.TrustedProxies {
+		if _, err := parseProxy(p); err != nil {
+			return c, i18n.Err("err_config_trusted_proxy", p)
+		}
 	}
 	if c.NetworkListen == "" {
 		if len(c.NetworkNames) > 0 {

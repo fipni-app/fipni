@@ -21,6 +21,8 @@ The same goes for inviting agents (`fipni invite`), rule packs (`fipni rules`) a
 secrets (`fipni secrets init`). It also never changes `listen`, the address for this computer.
 Nor does it ever turn on the AI helper (`ai_url`, `ai_model`): that sends page text to a
 model, and only you make that choice, by editing `config.json` ([ai.md](ai.md)).
+Nor `trusted_proxies`, the reverse proxies whose word Fipni takes for a browser's address: a
+wrong entry would let a browser get round the web page's login lockout ([web.md](web.md)).
 
 ## The commands
 

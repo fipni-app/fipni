@@ -265,3 +265,26 @@ func TestAClosedMenuKeepsItsButton(t *testing.T) {
 		t.Errorf("the menu does not start open:\n%s", page)
 	}
 }
+
+// A link opened through a trusted proxy keeps the browser's address, not the
+// proxy's, with the session; from anywhere else, a forwarded address is not
+// taken.
+func TestLinkLoginKeepsTheBrowsersAddress(t *testing.T) {
+	s := newSiteWith(t, "en", func(c *config.Config) { c.TrustedProxies = []string{"10.0.0.2"} })
+	for _, c := range []struct{ remote, want string }{{"10.0.0.2:80", "198.51.100.1"}, {"192.0.2.4:80", "192.0.2.4"}} {
+		w := s.get("GET", s.link(time.Now()), "", func(r *http.Request) {
+			r.RemoteAddr = c.remote
+			r.Header.Set("X-Forwarded-For", "198.51.100.1")
+		})
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("login from %s: %d", c.remote, w.Code)
+		}
+		sessions, err := s.service.WebSessions()
+		if err != nil || len(sessions) == 0 || sessions[0].Address != c.want {
+			t.Errorf("from %s: %+v %v, want %s", c.remote, sessions, err, c.want)
+		}
+		if _, err := s.service.WebLogoutAll(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

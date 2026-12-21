@@ -83,18 +83,19 @@ const MeterDays = 30
 var files embed.FS
 
 type handler struct {
-	core   *core.Service
-	text   i18n.Printer
-	log    *slog.Logger
-	logins *auth.Limiter
-	pages  map[string]*template.Template
-	routes *http.ServeMux
-	style  []byte
+	core    *core.Service
+	proxies []netip.Prefix // trusted_proxies
+	text    i18n.Printer
+	log     *slog.Logger
+	logins  *auth.Limiter
+	pages   map[string]*template.Template
+	routes  *http.ServeMux
+	style   []byte
 }
 
 // New returns the web page's handler, for every address under Prefix.
 func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handler {
-	h := &handler{core: service, text: text, log: log,
+	h := &handler{core: service, proxies: service.TrustedProxies(), text: text, log: log,
 		logins: &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow}, pages: map[string]*template.Template{}}
 	funcs := template.FuncMap{
 		"t":           text.T,
@@ -230,13 +231,14 @@ func (h *handler) session(r *http.Request) (session string, owner bool, err erro
 // then sends the browser on to the page, so the used code does not stay in
 // the address bar.
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
-	if !h.logins.Allowed(r.RemoteAddr) {
+	from := limiterKey(clientAddress(r, h.proxies))
+	if !h.logins.Allowed(from) {
 		w.Header().Set("Retry-After", "60")
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
 		return
 	}
 	session, expires, err := h.core.WebLogin(r.URL.Query().Get("code"), h.client(r))
-	h.logins.Record(r.RemoteAddr, err == nil)
+	h.logins.Record(from, err == nil)
 	switch {
 	case errors.Is(err, store.ErrBadLogin):
 		h.message(w, r, http.StatusForbidden, "web_login_bad", false)
@@ -257,8 +259,8 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 // client is what is known about the browser making a request.
 func (h *handler) client(r *http.Request) core.WebClient {
 	c := core.WebClient{}
-	if at, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
-		c.Address = at.Addr().Unmap().String()
+	if addr := clientAddress(r, h.proxies); addr.IsValid() {
+		c.Address = addr.String()
 	}
 	return c
 }

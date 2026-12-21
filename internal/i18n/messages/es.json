@@ -662,6 +662,7 @@
   "note_meaning_waiting": "%d página(s) aún no cuentan en la búsqueda por significado (nuevas o recién cambiadas: el ayudante de IA las hace en segundo plano, en segundos mientras funciona); by_meaning las deja fuera, los resultados por palabras no",
   "err_config_approval_for": "config.json: approval_for debe ser %q, %q o %q; se recibió %q",
   "err_config_names_need_network": "config.json: network_names necesita network_listen",
+  "err_config_trusted_proxy": "config.json: trusted_proxies tiene %q, que no es una dirección como 127.0.0.1 ni un rango como 10.0.0.0/8",
   "err_config_bad_name": "config.json: network_names: %q no es un nombre de equipo en minúsculas",
   "err_config_network_listen": "network_listen %q no está permitido: indica una dirección privada de este ordenador (no 0.0.0.0, ni una dirección pública, ni un nombre)",
   "err_listen_address": "dirección de escucha %q: %v",

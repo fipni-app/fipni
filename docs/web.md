@@ -137,3 +137,21 @@ To come back, run `fipni web` and open the new link.
 The **theme** button in the top bar switches between a light look and a dark look. The choice
 is a cookie that scripts cannot read. It is a POST with the same CSRF check as Log out, and
 it only sends the browser back to a path on this site.
+
+## Behind a reverse proxy
+
+If you put a reverse proxy (such as Caddy or nginx) in front of Fipni, every browser seems to
+come from the proxy's address. To let Fipni see each browser's own address, for the login
+lockout and the list of signed-in devices, list the proxy in `config.json`, an address or a
+range:
+
+```json
+{ "trusted_proxies": ["127.0.0.1"] }
+```
+
+Only a request that comes straight from a listed proxy may say which browser it carries, in
+`X-Forwarded-For` (read from the right, the first address that is not a listed proxy) or
+`X-Real-IP`. From anywhere else those headers are ignored, so a browser cannot claim another
+address to get round the lockout. The list is empty unless you set it, and `fipni setup` never
+changes it. List only proxies you run: any program at a listed address could claim to be any
+browser. Fipni reads it when it starts.

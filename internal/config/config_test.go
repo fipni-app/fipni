@@ -241,3 +241,29 @@ func TestAIHere(t *testing.T) {
 		}
 	}
 }
+
+// trusted_proxies: none by default; addresses and ranges, IPv4 and IPv6, are
+// read as ranges; anything else is refused with the entry named.
+func TestTrustedProxies(t *testing.T) {
+	if got := Default().Proxies(); len(got) != 0 {
+		t.Fatalf("trusted by default: %v", got)
+	}
+	c, err := Parse([]byte(`{"trusted_proxies":["127.0.0.1","10.0.0.0/8","::1","fd00::/8","::ffff:192.0.2.1","::ffff:192.0.2.0/120"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range c.Proxies() {
+		got = append(got, p.String())
+	}
+	want := []string{"127.0.0.1/32", "10.0.0.0/8", "::1/128", "fd00::/8", "192.0.2.1/32", "192.0.2.0/24"}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("read as %q, want %q", got, want)
+	}
+	for _, bad := range []string{"localhost", "10.0.0.0/33", "10.0.0.1:80", "", "fe80::1%eth0", "10.0.0"} {
+		_, err := Parse([]byte(`{"trusted_proxies":["` + bad + `"]}`))
+		if err == nil || !strings.Contains(err.Error(), "trusted_proxies") {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+}
