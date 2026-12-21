@@ -1,6 +1,6 @@
 internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{/\tif false \&\& len(bad) > 0 {/|a wrong code among several is passed over, and the good ones are dismissed
-internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{/\tif len(bad) > 0 \&\& len(done) == 0 {/|dismissing is refused only when every code is wrong
-internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{\n/\tif len(bad) > 0 {\n\t\t_ = a.DismissTidy(save...)\n/|a refused dismissal has saved the good codes
+internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{/\tif len(bad) > 0 \&\& len(found) == 0 {/|dismissing is refused only when every code is wrong
+internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{\n/\tif len(bad) > 0 {\n\t\t_, _ = dismissMarks(a, in.dismissed, found)\n/|a refused dismissal has saved the good codes
 internal/core/tidydismiss.go|s/bad = append\(bad, code\)/bad = append(bad[:0], code)/|the refusal to dismiss names only the last wrong code
 internal/core/tidydismiss.go|s/\t\tif !slices.Contains\(out, code\) \{/\t\tif true \x7c\x7c !slices.Contains(out, code) {/|a code given twice is dismissed and logged twice
 internal/core/tidydismiss.go|s/code = strings.ToLower\(strings.TrimSpace\(code\)\)/code = strings.ToLower(code)/|a code with a space around it is refused
