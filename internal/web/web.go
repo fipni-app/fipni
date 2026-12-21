@@ -254,11 +254,23 @@ type view struct {
 	Query       string
 	Theme       string // "light", "dark", or "" to follow the browser
 	Next        string
-	HereFolder  string
-	HerePage    string
 	Crumbs      []crumb
 	Tree        navFolder
 	Data        any
+	at          place
+}
+
+// place is where what a page shows is: the folder being browsed, or the page
+// being read. The handler sets it from what it found, never from the address
+// asked for, so a moved page's breadcrumbs and sidebar show where it is now.
+type place struct {
+	Home      bool   // the top of the web page
+	Folder    string // a folder being browsed
+	Page      string // a page, by its path now
+	PageTitle string
+	// Inside names a part of Page, such as its history, for the last
+	// breadcrumb; "" is the page itself.
+	Inside string
 }
 
 type crumb struct {
@@ -282,6 +294,11 @@ func (h *handler) show(w http.ResponseWriter, r *http.Request, status int, name,
 	h.showView(w, r, status, name, view{Lang: h.text.Lang(), Title: title, LoggedIn: loggedIn, Data: data})
 }
 
+// showAt shows a signed-in person's page about a place.
+func (h *handler) showAt(w http.ResponseWriter, r *http.Request, name, title string, at place, data any) {
+	h.showView(w, r, http.StatusOK, name, view{Lang: h.text.Lang(), Title: title, LoggedIn: true, at: at, Data: data})
+}
+
 func (h *handler) showView(w http.ResponseWriter, r *http.Request, status int, name string, v view) {
 	v.Theme = chosenTheme(r)
 	// The breadcrumbs, the sidebar and the theme buttons' way back are only
@@ -291,12 +308,11 @@ func (h *handler) showView(w http.ResponseWriter, r *http.Request, status int, n
 	if v.LoggedIn {
 		if session, owner, err := h.session(r); err == nil && owner {
 			v.Next = safeNext(r.URL.RequestURI())
-			v.HereFolder, v.HerePage = hereFrom(r)
-			v.Crumbs = h.crumbs(r, v.Title)
+			v.Crumbs = h.crumbs(v.at, v.Title)
 			v.CSRF = csrfToken(session)
 			v.Owner = owner
 			if pages, err := h.core.PersonPages(); err == nil {
-				v.Tree = buildNav(pages, v.HereFolder, v.HerePage)
+				v.Tree = buildNav(pages, v.at.folder(), v.at.Page)
 			}
 		}
 	}
@@ -346,7 +362,7 @@ func (h *handler) browse(w http.ResponseWriter, r *http.Request) {
 			data.Crumbs = append(data.Crumbs, strings.Join(parts[:i+1], "/"))
 		}
 	}
-	h.show(w, r, http.StatusOK, "browse", cmp.Or(folder, h.text.T("web_title_top")), true, data)
+	h.showAt(w, r, "browse", cmp.Or(folder, h.text.T("web_title_top")), place{Home: folder == "", Folder: folder}, data)
 }
 
 type pageData struct {
@@ -372,17 +388,18 @@ func (h *handler) page(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, err)
 		return
 	}
-	h.showPage(w, r, pageData{Page: p.Page, MovedFrom: p.MovedFrom, Replaced: p.Replaced, Shares: shares})
+	h.showPage(w, r, pageData{Page: p.Page, MovedFrom: p.MovedFrom, Replaced: p.Replaced, Shares: shares},
+		place{Page: p.Path, PageTitle: p.Title})
 }
 
-func (h *handler) showPage(w http.ResponseWriter, r *http.Request, data pageData) {
+func (h *handler) showPage(w http.ResponseWriter, r *http.Request, data pageData, at place) {
 	html, err := render(data.Page.Content)
 	if err != nil {
 		h.failed(w, r, err)
 		return
 	}
 	data.HTML = html
-	h.show(w, r, http.StatusOK, "page", data.Page.Title, true, data)
+	h.showAt(w, r, "page", data.Page.Title, at, data)
 }
 
 type historyData struct {
@@ -407,10 +424,13 @@ func (h *handler) history(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := historyData{ID: id, Title: latest.Title, Versions: versions}
+	title := h.text.T("web_history_title", latest.Title)
+	var at place // none for a page in the trash
 	if now, err := h.core.PersonRead(latest.Path); err == nil && now.ID == id {
 		data.Path = now.Path
+		at = place{Page: now.Path, PageTitle: now.Title, Inside: title}
 	}
-	h.show(w, r, http.StatusOK, "history", h.text.T("web_history_title", latest.Title), true, data)
+	h.showAt(w, r, "history", title, at, data)
 }
 
 func (h *handler) version(w http.ResponseWriter, r *http.Request) {
@@ -431,13 +451,22 @@ func (h *handler) version(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := pageData{Page: old}
-	if latest := versions[len(versions)-1].Revision; latest != n { // there is at least version n
-		data.Current = latest
-		if now, err := h.core.PersonRead(old.Path); err == nil && now.ID == id {
-			data.CurrentPath = now.Path
+	latest := old
+	if last := versions[len(versions)-1].Revision; last != n { // there is at least version n
+		data.Current = last
+		if latest, err = h.core.PersonRevision(id, last); err != nil {
+			h.failed(w, r, err)
+			return
 		}
 	}
-	h.showPage(w, r, data)
+	var at place // none for a page in the trash
+	if now, err := h.core.PersonRead(latest.Path); err == nil && now.ID == id {
+		if data.Current != 0 {
+			data.CurrentPath = now.Path
+		}
+		at = place{Page: now.Path, PageTitle: now.Title, Inside: h.text.T("web_version_crumb", n)}
+	}
+	h.showPage(w, r, data, at)
 }
 
 func (h *handler) health(w http.ResponseWriter, r *http.Request) {
@@ -740,17 +769,6 @@ func safeNext(next string) string {
 	return out
 }
 
-func hereFrom(r *http.Request) (folder, page string) {
-	switch {
-	case strings.HasPrefix(r.URL.Path, pagePath):
-		page = strings.TrimPrefix(r.URL.Path, pagePath)
-		folder = parentFolder(page)
-	case strings.HasPrefix(r.URL.Path, browsePath):
-		folder = strings.TrimPrefix(r.URL.Path, browsePath)
-	}
-	return folder, page
-}
-
 func parentFolder(p string) string {
 	if i := strings.LastIndex(p, "/"); i >= 0 {
 		return p[:i]
@@ -758,38 +776,37 @@ func parentFolder(p string) string {
 	return ""
 }
 
-func (h *handler) crumbs(r *http.Request, title string) []crumb {
-	home := crumb{Name: h.text.T("web_nav_home"), Href: Prefix}
-	out := []crumb{home}
-	addFolders := func(folder string, lastHere bool) {
-		if folder == "" {
-			return
-		}
+// folder is the folder the place is in, or is.
+func (at place) folder() string {
+	if at.Page != "" {
+		return parentFolder(at.Page)
+	}
+	return at.Folder
+}
+
+// crumbs are the breadcrumbs for a place: Home, each folder down to it, then
+// the page, and what of the page is shown. A page with no place, such as the
+// health page, gets Home and its title.
+func (h *handler) crumbs(at place, title string) []crumb {
+	out := []crumb{{Name: h.text.T("web_nav_home"), Href: Prefix}}
+	if folder := at.folder(); folder != "" {
 		parts := strings.Split(folder, "/")
 		for i := range parts {
-			path := strings.Join(parts[:i+1], "/")
-			out = append(out, crumb{Name: parts[i], Href: browsePath + links.EscapePath(path), Here: lastHere && i == len(parts)-1})
+			p := strings.Join(parts[:i+1], "/")
+			out = append(out, crumb{Name: parts[i], Href: browsePath + links.EscapePath(p), Here: at.Page == "" && i == len(parts)-1})
 		}
 	}
 	switch {
-	case r.URL.Path == Prefix || r.URL.Path == strings.TrimSuffix(Prefix, "/"):
+	case at.Page != "":
+		out = append(out, crumb{Name: cmp.Or(at.PageTitle, path.Base(at.Page)), Href: pagePath + links.EscapePath(at.Page), Here: at.Inside == ""})
+		if at.Inside != "" {
+			out = append(out, crumb{Name: at.Inside, Here: true})
+		}
+	case at.Folder != "":
+	case at.Home || title == "":
 		out[0].Here = true
-	case strings.HasPrefix(r.URL.Path, browsePath):
-		addFolders(strings.TrimPrefix(r.URL.Path, browsePath), true)
-	case strings.HasPrefix(r.URL.Path, pagePath):
-		p := strings.TrimPrefix(r.URL.Path, pagePath)
-		addFolders(parentFolder(p), false)
-		name := path.Base(p)
-		if title != "" {
-			name = title
-		}
-		out = append(out, crumb{Name: name, Href: pagePath + links.EscapePath(p), Here: true})
 	default:
-		if title != "" {
-			out = append(out, crumb{Name: title, Here: true})
-		} else {
-			out[0].Here = true
-		}
+		out = append(out, crumb{Name: title, Here: true})
 	}
 	return out
 }

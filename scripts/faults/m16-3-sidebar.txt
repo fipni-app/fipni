@@ -1,5 +1,8 @@
 internal/web/web.go|s/\tfolder.Open = folder.Path == "" \x7c\x7c here == folder.Path \x7c\x7c strings.HasPrefix\(here, folder.Path\+"\/"\)/\tfolder.Open = folder.Path == ""/|the sidebar does not open the folder of the page being read
 internal/web/web.go|s/\t\tfolder.Pages\[i\].Here = folder.Pages\[i\].Path == herePage/\t\tfolder.Pages[i].Here = false/|the sidebar does not mark the page being read
-internal/web/web.go|s/\t\taddFolders\(parentFolder\(p\), false\)/\t\taddFolders("", false)/|a page's breadcrumbs leave out its folders
+internal/web/web.go|s/\tif folder := at.folder\(\); folder != "" \{/\tif folder := ""; folder != "" {/|a page's breadcrumbs leave out its folders
 internal/web/web.go|s/\tif dir == folder.Path \{\n\t\tfolder.Pages = append\(folder.Pages, navPage\{Title: p.Title, Path: p.Path\}\)\n\t\treturn\n\t\}/\tif dir == folder.Path {\n\t\treturn\n\t}/|the sidebar lists folders but no pages
-internal/web/web.go|s/\tif v.LoggedIn \{\n\t\tif session, owner, err := h.session\(r\); err == nil && owner \{\n/\tv.HereFolder, v.HerePage = hereFrom(r)\n\tv.Crumbs = h.crumbs(r, v.Title)\n\tif v.LoggedIn {\n\t\tif session, owner, err := h.session(r); err == nil \&\& owner {\n/|breadcrumbs are worked out for a request that is not logged in
+internal/web/web.go|s/\t\tplace\{Page: p.Path, PageTitle: p.Title\}\)/\t\tplace{Page: r.PathValue("path"), PageTitle: p.Title})/|a moved page opened at its old path gets breadcrumbs and a sidebar for the old folder
+internal/web/web.go|s/\t\tat = place\{Page: now.Path, PageTitle: now.Title, Inside: title\}/\t\tat = place{Inside: title}/|a page's history loses its folder and page in the breadcrumbs and sidebar
+internal/web/web.go|s/\t\tat = place\{Page: now.Path, PageTitle: now.Title, Inside: h.text.T\("web_version_crumb", n\)\}/\t\tat = place{}/|an earlier version loses its folder and page in the breadcrumbs and sidebar
+internal/web/web.go|s/\t\tif at.Inside != "" \{\n\t\t\tout = append\(out, crumb\{Name: at.Inside, Here: true\}\)\n\t\t\}\n//|the breadcrumbs of a history or a version do not say which it is

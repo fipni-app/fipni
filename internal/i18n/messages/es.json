@@ -501,6 +501,7 @@
   "web_page_history_link": "Historial: quién la cambió, cuándo y por qué",
   "web_version_note": "Esta es la versión %d, una anterior. La página está ahora en la versión %d.",
   "web_version_current": "Verla tal como está ahora.",
+  "web_version_crumb": "Versión %d",
   "web_history_title": "Historial de \"%s\"",
   "web_history_trashed": "Esta página está en la papelera.",
   "web_history_no_log": "no está en el registro",
