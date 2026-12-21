@@ -121,3 +121,28 @@ func TestTheWebPageSearchByMeaning(t *testing.T) {
 	}
 	body(t, es.get("GET", "/web/search?q=flour", es.login()), http.StatusOK, []string{"<h2>Por el significado</h2>", "Tortitas"})
 }
+
+// A keyword match is highlighted with <mark>, not shown as the "**" that
+// marks it for agents. The rest of the snippet is escaped: HTML written in a
+// page shows as text and never runs.
+func TestSearchSnippetsHighlightMatches(t *testing.T) {
+	s := newSite(t)
+	session := s.login()
+	s.create("alice", core.NewPage{Path: "garden/watering", Title: "Watering",
+		Content: "Give the <script>tomatoes</script> water & shade on Fridays."})
+	page := s.get("GET", "/web/search?q=tomatoes", session).Body.String()
+	snippet := between(t, page, `<p class="snippet">`, "</p>")
+	if !strings.Contains(snippet, "&lt;script&gt;<mark>tomatoes</mark>&lt;/script&gt;") || !strings.Contains(snippet, "&amp; shade") {
+		t.Errorf("the match is not highlighted, or the text is not escaped: %s", snippet)
+	}
+	if strings.Contains(snippet, "**") || strings.Contains(page, "<script>") {
+		t.Errorf("raw marks or HTML in the snippet: %s", snippet)
+	}
+
+	// A "**" of the page's own with no partner after it stays as it is.
+	s.create("alice", core.NewPage{Path: "maths", Title: "Maths", Content: "Plant the onions in 2**3 rows."})
+	page = s.get("GET", "/web/search?q=onions", session).Body.String()
+	if snippet := between(t, page, `<p class="snippet">`, "</p>"); !strings.Contains(snippet, "<mark>onions</mark> in 2**3 rows.") {
+		t.Errorf("a lone ** in the page: %s", snippet)
+	}
+}

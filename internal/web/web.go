@@ -114,6 +114,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"boilerplateat":  func() int { return core.BoilerplateAt },
 		"orphanfolderat": func() int { return core.OrphanFolderAt },
 		"plus":           func(a, b int) int { return a + b },
+		"highlight":      highlight,
 	}
 	for _, name := range []string{"message", "browse", "page", "history", "health", "meter", "search"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
@@ -618,6 +619,27 @@ func (h *handler) search(w http.ResponseWriter, r *http.Request) {
 	h.showView(w, r, http.StatusOK, "search", view{
 		Lang: h.text.Lang(), Title: h.text.T("web_search_title"), LoggedIn: true, Query: q, Data: data,
 	})
+}
+
+// highlight shows a search snippet's matches as <mark>. The search marks each
+// match with "**", for agents; here every bit of text is escaped and only
+// those marks become HTML. A "**" with no partner after it stays as it is. A
+// page's own "**bold**" is marked too: it cannot be told from a match.
+func highlight(snippet string) template.HTML {
+	parts := strings.Split(snippet, "**")
+	var b strings.Builder
+	for i, part := range parts {
+		text := template.HTMLEscapeString(part)
+		switch {
+		case i%2 == 0:
+			b.WriteString(text)
+		case i == len(parts)-1:
+			b.WriteString("**" + text)
+		default:
+			b.WriteString("<mark>" + text + "</mark>")
+		}
+	}
+	return template.HTML(b.String())
 }
 
 // csrfToken is the form token for this session. Another site cannot read it:

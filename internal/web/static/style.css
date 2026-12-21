@@ -180,6 +180,7 @@ p.good, p.bad, p.warning { display: inline-block; border-radius: 999px; }
 ul.hits { padding-left: 1.2rem; }
 ul.hits li { margin: 0.7rem 0; }
 .snippet { margin: 0.15rem 0 0; }
+.snippet mark { background: var(--warn-bg); color: inherit; border-radius: 3px; padding: 0 0.1em; }
 ul.folders { padding-left: 1.1rem; }
 
 @media (max-width: 800px) {

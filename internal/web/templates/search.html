@@ -14,7 +14,7 @@
 {{- range .Hits}}
 <li>
 <a href="{{pagehref .Path}}">{{.Title}}</a> <span class="path">{{.Path}}</span>
-{{- if .Snippet}}<p class="snippet">{{.Snippet}}</p>{{end}}
+{{- if .Snippet}}<p class="snippet">{{highlight .Snippet}}</p>{{end}}
 {{- with .Replaced}}
 <p class="note">{{if .Day}}{{t "web_page_replaced_on" .Day}}{{else}}{{t "web_page_replaced"}}{{end}}{{if .Newer}} {{t "web_page_newer"}} <a href="{{pagehref .Newer}}">{{.Newer}}</a>{{end}}</p>
 {{- end}}
