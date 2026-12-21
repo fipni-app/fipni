@@ -109,7 +109,7 @@ func (a *Access) Meter(days int) ([]MeterDay, error) {
 	since := a.now().Local().AddDate(0, 0, 1-days).Format(dayLayout)
 	a.meter.mu.Lock()
 	defer a.meter.mu.Unlock()
-	rows, err := a.db.Query("SELECT agent, day, chars_in, chars_out FROM token_meter WHERE day >= ? ORDER BY day DESC, agent", since)
+	rows, err := a.db.Query("SELECT agent, day, chars_in, chars_out FROM token_meter WHERE day >= ?", since)
 	if err != nil {
 		return nil, err
 	}
@@ -135,6 +135,8 @@ func (a *Access) Meter(days int) ([]MeterDay, error) {
 			out = append(out, p)
 		}
 	}
+	// Saved counts and those not saved yet, in one order: newest day first,
+	// then agents by name.
 	slices.SortFunc(out, func(x, y MeterDay) int {
 		if c := strings.Compare(y.Day, x.Day); c != 0 {
 			return c

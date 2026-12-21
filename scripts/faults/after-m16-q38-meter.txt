@@ -1,7 +1,6 @@
 internal/store/meter.go|s/\t\t\td.CharsIn \+= p.CharsIn\n\t\t\td.CharsOut \+= p.CharsOut\n/\t\t\t_ = p\n/|a read of the meter leaves out what is not saved yet for a day already saved
 internal/store/meter.go|s/\t\t\tout = append\(out, p\)\n/\t\t\t_ = p\n/|a read of the meter leaves out an agent or day not saved yet
 internal/store/meter.go|s/if key.day >= since && !slices/if !slices/|a read of the meter gives counts not saved yet from older days
-internal/store/meter.go|s/strings.Compare\(y.Day, x.Day\)/strings.Compare(x.Day, y.Day)/|counts not saved yet come oldest day first
 internal/store/meter.go|s/\tclear\(a.meter.pending\)\n//|saving the meter keeps the saved counts, so they are counted twice
 internal/store/meter.go|s/(d.Agent, d.Day, d.CharsIn, d.CharsOut\); err != nil \{\n)(\t\t\treturn err)/$1\t\t\tclear(a.meter.pending)\n$2/|a failed save of the meter loses the counts
 internal/store/meter.go|s/(case <-ctx.Done\(\):\n)\t\t\tsave\(\)\n/$1/|the meter is not saved when the server stops

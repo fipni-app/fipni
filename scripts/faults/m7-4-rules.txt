@@ -11,7 +11,7 @@ internal/core/rules.go|s/\t\tif !active \{\n\t\t\treturn false, invalid/\t\tif f
 internal/core/rules.go|s/ \x7c\x7c \(!forEveryone && u.Agent != agent\)//|one agent's packs reach every agent
 internal/core/rules.go|s/for _, forEveryone := range \[\]bool\{true, false\}/for _, forEveryone := range []bool{false, true}/|an agent's own packs come before those for every agent
 internal/core/rules.go|s/ \x7c\x7c slices.Contains\(seen, u.Pack\) \{/ \x7c\x7c slices.Contains(seen[:0], u.Pack) {/|a pack on twice is given twice
-internal/core/rules.go|s/\t\t\tif errors.Is\(err, store.ErrNoSuchRulePack\) \{\n\t\t\t\tcontinue\n\t\t\t\}\n//|one missing pack stops all the others
+internal/core/rules.go|s/\t\t\tif errors.Is\(err, store.ErrNoSuchRulePack\) \{\n\t\t\t\tcontinue/\t\t\tif false \&\& errors.Is(err, store.ErrNoSuchRulePack) {\n\t\t\t\tcontinue/|one missing pack stops all the others
 internal/core/rules.go|s/if !ag.HasKey \{ \/\/ revoking an agent removes its key/if false {/|agents without a key count in the warning
 internal/core/rules.go|s/if total > RulesWarnBytes \{/if false {/|no warning when packs add up to too much
 internal/store/rules.go|s/\t\tif _, err := tx.Exec\("DELETE FROM rule_uses WHERE pack = \?", name\); err != nil \{\n\t\t\treturn err\n\t\t\}\n//|removing a pack leaves it on
