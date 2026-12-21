@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"runtime"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -165,6 +167,28 @@ func TestJoinSaveThatChangesWhileTheCodeIsTyped(t *testing.T) {
 			if data, err := os.ReadFile(save); err == nil && string(data) != "precious" {
 				t.Errorf("%s, %s: the file that appeared was changed", lang, name)
 			}
+		}
+	}
+}
+
+// A folder at --save fails the open as "exists" on Linux and macOS but as "is
+// a directory" on Windows: both get the folder words, not the operating
+// system's. This runs on every system, so the Windows case is checked here too.
+func TestJoinSaveFolderOnEverySystem(t *testing.T) {
+	save := filepath.Join(t.TempDir(), "k.key")
+	if err := os.Mkdir(save, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	want := saveProblem(save, fs.ErrExist).Error()
+	if !strings.Contains(want, joinWords["en"].folder) {
+		t.Fatalf("the folder words are not %q: %q", joinWords["en"].folder, want)
+	}
+	for name, err := range map[string]error{
+		"exists":         &fs.PathError{Op: "open", Path: save, Err: syscall.EEXIST},
+		"is a directory": &fs.PathError{Op: "open", Path: save, Err: syscall.EISDIR},
+	} {
+		if got := saveProblem(save, err).Error(); got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
 		}
 	}
 }

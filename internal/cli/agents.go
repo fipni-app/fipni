@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/fipni-app/fipni/internal/api"
@@ -277,9 +278,11 @@ func checkSave(save string) error {
 // saveProblem turns a reason the key file cannot be made into words that say
 // what to do. Each says the code was not used, which holds: the code is sent
 // only after the file is made. Other errors keep the operating system's words.
+// A folder at save fails the open as "exists" on Linux and macOS, but as "is a
+// directory" on Windows: both get the same words.
 func saveProblem(save string, err error) error {
 	switch {
-	case errors.Is(err, fs.ErrExist):
+	case errors.Is(err, fs.ErrExist) || errors.Is(err, syscall.EISDIR):
 		if info, statErr := os.Lstat(save); statErr == nil && info.IsDir() {
 			folder := filepath.Clean(save)
 			if !strings.HasSuffix(folder, string(filepath.Separator)) {
