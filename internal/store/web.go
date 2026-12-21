@@ -58,3 +58,15 @@ func (a *Access) ValidSession(sessionHash string) (bool, error) {
 		sessionHash, a.now().UnixNano()).Scan(&n)
 	return n > 0, err
 }
+
+// EndSession deletes a browser session, so its cookie no longer opens the
+// web page. Ending one that is already gone is not an error. The logout is
+// written in the activity log.
+func (a *Access) EndSession(sessionHash string) error {
+	return a.change(func(tx *sql.Tx) error {
+		if _, err := tx.Exec("DELETE FROM web_sessions WHERE token_hash = ?", sessionHash); err != nil {
+			return err
+		}
+		return logEntry(tx, a.now(), Entry{Agent: Person, Action: "web_logout"})
+	})
+}

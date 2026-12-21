@@ -21,10 +21,21 @@ const (
 // Search finds pages by words, folder, tag or any mix of them. When the AI
 // helper is on and words were given, it also ranks pages by meaning.
 func (s *Service) Search(who string, q store.SearchQuery) (SearchResult, error) {
-	var none SearchResult
 	if err := s.allow(who, RightPagesRead); err != nil {
-		return none, err
+		return SearchResult{}, err
 	}
+	return s.search(q)
+}
+
+// PersonSearch is Search for the signed-in person on the web page. It skips
+// the check on an agent's rights: the person is not an agent, and no agent
+// door leads here. It only reads.
+func (s *Service) PersonSearch(q store.SearchQuery) (SearchResult, error) {
+	return s.search(q)
+}
+
+func (s *Service) search(q store.SearchQuery) (SearchResult, error) {
+	var none SearchResult
 	q.Text = strings.TrimSpace(q.Text)
 	if q.Text == "" && q.Folder == "" && q.Tag == "" {
 		return none, invalid("err_find_nothing")

@@ -12,6 +12,14 @@
 <a class="name" href="/web/">Fipni</a>
 {{- if .LoggedIn}}
 <nav><a href="/web/">{{t "web_nav_pages"}}</a> <a href="/web/health">{{t "web_nav_health"}}</a> <a href="/web/meter">{{t "web_nav_meter"}}</a></nav>
+<form class="search" method="get" action="/web/search">
+<label>{{t "web_search"}} <input type="search" name="q" value="{{.Query}}"></label>
+<button type="submit">{{t "web_search"}}</button>
+</form>
+<form class="logout" method="post" action="/web/logout">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<button type="submit">{{t "web_logout"}}</button>
+</form>
 {{- end}}
 </header>
 <main>

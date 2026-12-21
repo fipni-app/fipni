@@ -1,8 +1,8 @@
 # The web page
 
 Fipni has a simple web page for people: viewing **only shows, and never changes anything**.
-The one exception is **Dismiss** on the health page, which hides a tidy-up warning you have
-checked. It
+The exceptions are **Dismiss** on the health page, which hides a tidy-up warning you have
+checked, and **Log out**, which ends that browser's session. It
 loads nothing from the internet, and it speaks the language Fipni was started in (`FIPNI_LANG`).
 Its footer links to Fipni's source code, as the license asks (see [LICENSE](../LICENSE)); the
 link only leads there when clicked.
@@ -39,11 +39,15 @@ link only leads there when clicked.
   With the helper on, pairs of pages that look alike (a
   similarity of 0.9 or more) are among the near copies, marked by meaning. It only shows
   them: what to keep is up to you and the agents. More in [tidy.md](tidy.md).
+- **Search:** a box in the header finds pages by words, the same search agents use. Matches
+  come first, each with a link, the path and a snippet; a page that was replaced says so. When
+  the AI helper is on, a **By meaning** section follows, with pages close in meaning even if
+  they share none of the words. Search only reads.
 - **Token meter:** for the last 30 days, how many characters each agent sent to Fipni and got
   back, per day and in all, with an estimate in tokens (about four characters each). Fipni sees
   only its own traffic: this is what Fipni costs an agent, not everything the agent uses.
 
-The trash and search are not on the web page; agents have both.
+The trash is not on the web page; agents have it.
 
 ## Logging in
 
@@ -71,8 +75,9 @@ was revoked or with the kill switch on, and nothing would be logged. A link need
 which only Fipni's user can open ([own-user.md](own-user.md)), so agents cannot make one. An
 agent's key never opens the web page.
 
-Both making a link (`web_link`) and logging in (`web_login`) are in the activity log
-(`fipni log`). Only fingerprints of links and sessions are stored, as for agent keys.
+Making a link (`web_link`), logging in (`web_login`) and logging out (`web_logout`) are in
+the activity log (`fipni log`). Only fingerprints of links and sessions are stored, as for
+agent keys.
 
 The session is a cookie that scripts cannot read, that other sites' requests do not carry, that
 is only sent to addresses under `/web/`, and, over the encrypted address, never without
@@ -88,4 +93,6 @@ are counted apart.
 A restore ([backups.md](backups.md#restoring)) ends every link and every browser session, as
 it cancels every agent key: run `fipni web` again afterwards.
 
-**Not yet:** there is no way to log a browser out before its 12 hours are up.
+**Log out** in the header ends that browser's session at once: the cookie is cleared, and
+replaying it no longer opens the page. It is a POST with the same CSRF check as Dismiss.
+To come back, run `fipni web` and open the new link.

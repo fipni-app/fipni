@@ -1,9 +1,9 @@
 // Package web is the person's web page (M9). Viewing only reads: GET and HEAD
 // never change anything, and the page loads nothing from the internet. A
 // browser gets in only with a one-time link from "fipni web", a person's
-// command on Fipni's computer; an agent's key never opens it. The one change
-// it can make is hiding a tidy-up warning the person has checked, by POST
-// from the health page, and only for that person's session.
+// command on Fipni's computer; an agent's key never opens it. The changes it
+// can make, both by POST and only for that person's session, are hiding a
+// tidy-up warning the person has checked, and logging that browser out.
 package web
 
 import (
@@ -44,10 +44,12 @@ const (
 	versionPath = Prefix + "version/"
 	healthPath  = Prefix + "health"
 	dismissPath = Prefix + "health/dismiss"
+	searchPath  = Prefix + "search"
+	logoutPath  = Prefix + "logout"
 )
 
-// maxDismissBytes is the most a dismiss form may send.
-const maxDismissBytes = 4 << 10
+// maxFormBytes is the most a dismiss or logout form may send.
+const maxFormBytes = 4 << 10
 
 // CookieName holds the browser's session.
 const CookieName = "fipni_web"
@@ -107,7 +109,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"orphanfolderat": func() int { return core.OrphanFolderAt },
 		"plus":           func(a, b int) int { return a + b },
 	}
-	for _, name := range []string{"message", "browse", "page", "history", "health", "meter"} {
+	for _, name := range []string{"message", "browse", "page", "history", "health", "meter", "search"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
@@ -119,8 +121,11 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 	h.routes.HandleFunc("GET "+historyPath+"{id}", h.history)
 	h.routes.HandleFunc("GET "+versionPath+"{id}/{n}", h.version)
 	h.routes.HandleFunc("GET "+healthPath, h.health)
+	h.routes.HandleFunc("GET "+searchPath, h.search)
 	h.routes.HandleFunc("GET "+Prefix+"meter", h.meter)
-	h.routes.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { h.message(w, http.StatusNotFound, "web_not_found", true) })
+	h.routes.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		h.message(w, r, http.StatusNotFound, "web_not_found", true)
+	})
 	return h
 }
 
@@ -144,7 +149,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case LoginPath:
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			header.Set("Allow", "GET, HEAD")
-			h.message(w, http.StatusMethodNotAllowed, "web_read_only", false)
+			h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)
 			return
 		}
 		h.login(w, r)
@@ -152,7 +157,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case stylePath: // the look of the page holds nothing private
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			header.Set("Allow", "GET, HEAD")
-			h.message(w, http.StatusMethodNotAllowed, "web_read_only", false)
+			h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)
 			return
 		}
 		header.Set("Content-Type", "text/css; charset=utf-8")
@@ -162,20 +167,24 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	session, owner, err := h.session(r)
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	if r.URL.Path == dismissPath {
 		h.dismiss(w, r, session, owner)
 		return
 	}
+	if r.URL.Path == logoutPath {
+		h.logout(w, r, session, owner)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		header.Set("Allow", "GET, HEAD")
-		h.message(w, http.StatusMethodNotAllowed, "web_read_only", false)
+		h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)
 		return
 	}
 	if !owner {
-		h.message(w, http.StatusUnauthorized, "web_login_needed", false)
+		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
 		return
 	}
 	h.routes.ServeHTTP(w, r)
@@ -201,17 +210,17 @@ func (h *handler) session(r *http.Request) (session string, owner bool, err erro
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	if !h.logins.Allowed(r.RemoteAddr) {
 		w.Header().Set("Retry-After", "60")
-		h.message(w, http.StatusTooManyRequests, "web_slow_down", false)
+		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
 		return
 	}
 	session, expires, err := h.core.WebLogin(r.URL.Query().Get("code"))
 	h.logins.Record(r.RemoteAddr, err == nil)
 	switch {
 	case errors.Is(err, store.ErrBadLogin):
-		h.message(w, http.StatusForbidden, "web_login_bad", false)
+		h.message(w, r, http.StatusForbidden, "web_login_bad", false)
 		return
 	case err != nil:
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -229,12 +238,23 @@ type view struct {
 	LoggedIn    bool
 	Owner       bool
 	CSRF        string
+	Query       string
 	Data        any
 }
 
-func (h *handler) show(w http.ResponseWriter, status int, name, title string, loggedIn bool, data any) {
+func (h *handler) show(w http.ResponseWriter, r *http.Request, status int, name, title string, loggedIn bool, data any) {
+	h.showView(w, r, status, name, view{Lang: h.text.Lang(), Title: title, LoggedIn: loggedIn, Data: data})
+}
+
+func (h *handler) showView(w http.ResponseWriter, r *http.Request, status int, name string, v view) {
+	if v.LoggedIn {
+		if session, owner, err := h.session(r); err == nil && owner {
+			v.CSRF = csrfToken(session)
+			v.Owner = owner
+		}
+	}
 	var page bytes.Buffer
-	if err := h.pages[name].ExecuteTemplate(&page, "layout", view{Lang: h.text.Lang(), Title: title, LoggedIn: loggedIn, Data: data}); err != nil {
+	if err := h.pages[name].ExecuteTemplate(&page, "layout", v); err != nil {
 		h.log.Error("could not show a web page", "page", name, "error", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
@@ -245,18 +265,18 @@ func (h *handler) show(w http.ResponseWriter, status int, name, title string, lo
 }
 
 // message shows one sentence, in the person's language.
-func (h *handler) message(w http.ResponseWriter, status int, key string, loggedIn bool) {
-	h.show(w, status, "message", "", loggedIn, h.text.T(key))
+func (h *handler) message(w http.ResponseWriter, r *http.Request, status int, key string, loggedIn bool) {
+	h.show(w, r, status, "message", "", loggedIn, h.text.T(key))
 }
 
 // failed shows "not found" for what is not there, and logs anything else.
-func (h *handler) failed(w http.ResponseWriter, err error) {
+func (h *handler) failed(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrInvalidPath) {
-		h.message(w, http.StatusNotFound, "web_not_found", true)
+		h.message(w, r, http.StatusNotFound, "web_not_found", true)
 		return
 	}
 	h.log.Error("the web page could not read something", "error", err)
-	h.message(w, http.StatusInternalServerError, "web_error", true)
+	h.message(w, r, http.StatusInternalServerError, "web_error", true)
 }
 
 type browseData struct {
@@ -269,7 +289,7 @@ func (h *handler) browse(w http.ResponseWriter, r *http.Request) {
 	folder := r.PathValue("folder")
 	listing, err := h.core.PersonList(folder)
 	if err != nil && !(folder == "" && errors.Is(err, store.ErrNotFound)) {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	data := browseData{Folder: folder, Listing: listing}
@@ -279,7 +299,7 @@ func (h *handler) browse(w http.ResponseWriter, r *http.Request) {
 			data.Crumbs = append(data.Crumbs, strings.Join(parts[:i+1], "/"))
 		}
 	}
-	h.show(w, http.StatusOK, "browse", cmp.Or(folder, h.text.T("web_title_top")), true, data)
+	h.show(w, r, http.StatusOK, "browse", cmp.Or(folder, h.text.T("web_title_top")), true, data)
 }
 
 type pageData struct {
@@ -297,25 +317,25 @@ type pageData struct {
 func (h *handler) page(w http.ResponseWriter, r *http.Request) {
 	p, err := h.core.PersonRead(r.PathValue("path"))
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	shares, err := h.core.PersonShares(p.Path)
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
-	h.showPage(w, pageData{Page: p.Page, MovedFrom: p.MovedFrom, Replaced: p.Replaced, Shares: shares})
+	h.showPage(w, r, pageData{Page: p.Page, MovedFrom: p.MovedFrom, Replaced: p.Replaced, Shares: shares})
 }
 
-func (h *handler) showPage(w http.ResponseWriter, data pageData) {
+func (h *handler) showPage(w http.ResponseWriter, r *http.Request, data pageData) {
 	html, err := render(data.Page.Content)
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	data.HTML = html
-	h.show(w, http.StatusOK, "page", data.Page.Title, true, data)
+	h.show(w, r, http.StatusOK, "page", data.Page.Title, true, data)
 }
 
 type historyData struct {
@@ -331,36 +351,36 @@ func (h *handler) history(w http.ResponseWriter, r *http.Request) {
 		err = store.ErrNotFound
 	}
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	latest, err := h.core.PersonRevision(id, versions[len(versions)-1].Revision)
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	data := historyData{ID: id, Title: latest.Title, Versions: versions}
 	if now, err := h.core.PersonRead(latest.Path); err == nil && now.ID == id {
 		data.Path = now.Path
 	}
-	h.show(w, http.StatusOK, "history", h.text.T("web_history_title", latest.Title), true, data)
+	h.show(w, r, http.StatusOK, "history", h.text.T("web_history_title", latest.Title), true, data)
 }
 
 func (h *handler) version(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	n, err := strconv.Atoi(r.PathValue("n"))
 	if err != nil || n < 1 {
-		h.failed(w, store.ErrNotFound)
+		h.failed(w, r, store.ErrNotFound)
 		return
 	}
 	old, err := h.core.PersonRevision(id, n)
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	versions, err := h.core.PersonHistory(id)
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	data := pageData{Page: old}
@@ -370,34 +390,16 @@ func (h *handler) version(w http.ResponseWriter, r *http.Request) {
 			data.CurrentPath = now.Path
 		}
 	}
-	h.showPage(w, data)
+	h.showPage(w, r, data)
 }
 
 func (h *handler) health(w http.ResponseWriter, r *http.Request) {
 	report, err := h.core.PersonHealth(time.Now())
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
-	session, owner, err := h.session(r)
-	if err != nil {
-		h.failed(w, err)
-		return
-	}
-	h.showHealth(w, report, owner, csrfToken(session))
-}
-
-func (h *handler) showHealth(w http.ResponseWriter, report core.HealthReport, owner bool, csrf string) {
-	var page bytes.Buffer
-	v := view{Lang: h.text.Lang(), Title: h.text.T("web_health_title"), LoggedIn: true, Owner: owner, CSRF: csrf, Data: report}
-	if err := h.pages["health"].ExecuteTemplate(&page, "layout", v); err != nil {
-		h.log.Error("could not show a web page", "page", "health", "error", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	w.Write(page.Bytes())
+	h.show(w, r, http.StatusOK, "health", h.text.T("web_health_title"), true, report)
 }
 
 // dismiss hides one tidy-up warning. Only the person's session may do it, and
@@ -406,36 +408,140 @@ func (h *handler) showHealth(w http.ResponseWriter, report core.HealthReport, ow
 func (h *handler) dismiss(w http.ResponseWriter, r *http.Request, session string, owner bool) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")
-		h.message(w, http.StatusMethodNotAllowed, "web_read_only", owner)
+		h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", owner)
 		return
 	}
 	if !owner {
-		h.message(w, http.StatusUnauthorized, "web_login_needed", false)
+		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
 		return
 	}
 	if !sameSitePost(r) {
-		h.message(w, http.StatusForbidden, "web_dismiss_refused", true)
+		h.message(w, r, http.StatusForbidden, "web_dismiss_refused", true)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxDismissBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
 	if err := r.ParseForm(); err != nil {
-		h.message(w, http.StatusBadRequest, "web_dismiss_refused", true)
+		h.message(w, r, http.StatusBadRequest, "web_dismiss_refused", true)
 		return
 	}
 	if !csrfOK(session, r.PostForm.Get("csrf")) {
-		h.message(w, http.StatusForbidden, "web_dismiss_refused", true)
+		h.message(w, r, http.StatusForbidden, "web_dismiss_refused", true)
 		return
 	}
 	err := h.core.PersonDismissTidy(r.PostForm.Get("code"), r.PostForm.Get("kind"), r.PostForm.Get("target"), time.Now())
 	if errors.Is(err, core.ErrTidyMismatch) || errors.Is(err, core.ErrNoTidyCode) {
-		h.message(w, http.StatusBadRequest, "web_dismiss_refused", true)
+		h.message(w, r, http.StatusBadRequest, "web_dismiss_refused", true)
 		return
 	}
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	http.Redirect(w, r, healthPath, http.StatusSeeOther)
+}
+
+// logout ends this browser's session. Only the person's session may do it,
+// and only by POST from this site, with the session's CSRF token. The cookie
+// is cleared, and the old one no longer opens the page.
+func (h *handler) logout(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", owner)
+		return
+	}
+	if !owner {
+		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
+		return
+	}
+	if !sameSitePost(r) {
+		h.message(w, r, http.StatusForbidden, "web_logout_refused", true)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	if err := r.ParseForm(); err != nil {
+		h.message(w, r, http.StatusBadRequest, "web_logout_refused", true)
+		return
+	}
+	if !csrfOK(session, r.PostForm.Get("csrf")) {
+		h.message(w, r, http.StatusForbidden, "web_logout_refused", true)
+		return
+	}
+	if err := h.core.WebLogout(session); err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name: CookieName, Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix(0, 0),
+		HttpOnly: true,
+		Secure:   r.TLS != nil,
+		SameSite: http.SameSiteLaxMode,
+	})
+	h.message(w, r, http.StatusOK, "web_logged_out", false)
+}
+
+type searchHit struct {
+	Path, Title, Snippet string
+	Replaced             *core.Replaced
+}
+
+type meaningHit struct {
+	Path, Title, Heading, Snippet string
+	Similarity                    float64
+	Replaced                      *core.Replaced
+}
+
+type searchData struct {
+	Query       string
+	Empty       bool
+	TooLong     bool
+	Asked       bool
+	Partial     bool
+	Hits        []searchHit
+	MeaningOn   bool
+	ByMeaning   []meaningHit
+	MeaningNote string
+}
+
+// search finds pages for the signed-in person. It only reads: GET never
+// changes anything. Empty and overlong words get a friendly message, and
+// PersonSearch is not asked.
+func (h *handler) search(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	data := searchData{Query: q}
+	switch {
+	case q == "":
+		data.Empty = true
+	default:
+		found, err := h.core.PersonSearch(store.SearchQuery{Text: q})
+		if err != nil {
+			if errors.Is(err, core.ErrInvalid) {
+				data.TooLong = true
+				break
+			}
+			h.failed(w, r, err)
+			return
+		}
+		data.Asked = true
+		data.Partial = found.Partial
+		for _, hit := range found.Hits {
+			data.Hits = append(data.Hits, searchHit{Path: hit.Path, Title: hit.Title, Snippet: hit.Snippet, Replaced: found.Replaced[hit.ID]})
+		}
+		if found.ByMeaning != nil {
+			data.MeaningOn = true
+			for _, hit := range found.ByMeaning {
+				data.ByMeaning = append(data.ByMeaning, meaningHit{
+					Path: hit.Path, Title: hit.Title, Heading: hit.Heading, Snippet: hit.Snippet,
+					Similarity: hit.Similarity, Replaced: found.Replaced[hit.ID],
+				})
+			}
+			if found.MeaningNote != nil {
+				data.MeaningNote = h.text.Error(found.MeaningNote)
+			}
+		}
+	}
+	h.showView(w, r, http.StatusOK, "search", view{
+		Lang: h.text.Lang(), Title: h.text.T("web_search_title"), LoggedIn: true, Query: q, Data: data,
+	})
 }
 
 // csrfToken is the form token for this session. Another site cannot read it:
@@ -482,7 +588,7 @@ type meterData struct {
 func (h *handler) meter(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.core.PersonMeter(MeterDays)
 	if err != nil {
-		h.failed(w, err)
+		h.failed(w, r, err)
 		return
 	}
 	data := meterData{Days: MeterDays, Rows: rows}
@@ -498,5 +604,5 @@ func (h *handler) meter(w http.ResponseWriter, r *http.Request) {
 		data.Totals[i].CharsOut += row.CharsOut
 	}
 	slices.SortFunc(data.Totals, func(a, b store.MeterDay) int { return strings.Compare(a.Agent, b.Agent) })
-	h.show(w, http.StatusOK, "meter", h.text.T("web_meter_title"), true, data)
+	h.show(w, r, http.StatusOK, "meter", h.text.T("web_meter_title"), true, data)
 }

@@ -14,5 +14,7 @@ All notable changes to Fipni are recorded here. The format follows
 - Docs: how to connect OpenCode over MCP or REST, a short rule of thumb for REST versus
   MCP, this changelog, the roadmap, and a note on how Fipni is built.
 - Health page: a Dismiss button on each tidy-up warning, for the signed-in person.
+- Web page: a Log out button that ends the browser session, and a read-only search box
+  that finds pages by words and, when the AI helper is on, by meaning.
 - Tidy-up check: quieter defaults, so two sibling starter pages that only share an outline
   are less often listed as near copies or as a fact written twice.

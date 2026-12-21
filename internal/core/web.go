@@ -44,3 +44,12 @@ func (s *Service) WebSession(session string) (bool, error) {
 	}
 	return s.store.ValidSession(auth.Fingerprint(session))
 }
+
+// WebLogout ends a browser session, so replaying its cookie no longer opens
+// the web page. A value that is not a session is ignored.
+func (s *Service) WebLogout(session string) error {
+	if !auth.LooksLikeSession(session) {
+		return nil
+	}
+	return s.store.EndSession(auth.Fingerprint(session))
+}

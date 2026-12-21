@@ -3,6 +3,13 @@ body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 60rem; m
 header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; border-bottom: 1px solid #ddd; padding: 0.75rem 0; }
 header .name { font-weight: bold; font-size: 1.2rem; text-decoration: none; color: inherit; }
 nav a { margin-right: 1rem; }
+header form.search { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+header form.search input { font: inherit; }
+header form.logout { margin-left: auto; }
+header form.search button, header form.logout button { font: inherit; }
+ul.hits { padding-left: 1.2rem; }
+ul.hits li { margin: 0.6rem 0; }
+.snippet { margin: 0.15rem 0 0; }
 footer { margin-top: 3rem; color: #666; font-size: 0.85rem; }
 a { color: #1a5fb4; }
 h1 { margin-bottom: 0.25rem; }

@@ -57,6 +57,34 @@ func TestWebLoginCodesWorkOnceAndExpire(t *testing.T) {
 	}
 }
 
+// Ending a session removes it at once, so the same fingerprint is no longer
+// valid. Ending one that is already gone is not an error.
+func TestEndingAWebSession(t *testing.T) {
+	s := open(t, t.TempDir())
+	if err := s.SaveLoginCode("code", time.Now().Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UseLoginCode("code", "session-live", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.EndSession("session-live"); err != nil {
+		t.Fatal(err)
+	}
+	if must[bool](t)(s.ValidSession("session-live")) {
+		t.Error("an ended session is still valid")
+	}
+	if err := s.EndSession("session-live"); err != nil {
+		t.Fatal(err)
+	}
+	var last string
+	for _, e := range must[[]Entry](t)(s.Activity("", 1)) {
+		last = e.Agent + " " + e.Action
+	}
+	if last != Person+" web_logout" {
+		t.Errorf("log: %q", last)
+	}
+}
+
 // A data folder from before the web page gets its tables.
 func TestUpgradeAddsTheWebLogin(t *testing.T) {
 	dir := t.TempDir()

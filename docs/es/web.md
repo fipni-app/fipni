@@ -1,8 +1,8 @@
 # La página web
 
 Fipni tiene una página web sencilla para personas: verla **solo muestra, y nunca cambia nada**.
-La única excepción es **Descartar** en la página de estado, que oculta un aviso de limpieza
-que has mirado. No
+Las excepciones son **Descartar** en la página de estado, que oculta un aviso de limpieza
+que has mirado, y **Cerrar sesión**, que termina la sesión de ese navegador. No
 carga nada de internet, y habla el idioma con el que se inició Fipni (`FIPNI_LANG`).
 Su pie de página enlaza al código fuente de Fipni, como pide la licencia (consulta
 [LICENSE](../../LICENSE)); el enlace solo lleva allí al pulsarlo.
@@ -44,12 +44,17 @@ Su pie de página enlaza al código fuente de Fipni, como pide la licencia (cons
   Con el ayudante activado, los pares de páginas que se parecen (una similitud de
   0,9 o más) están entre las casi copias, marcados por el significado. Solo los muestra: qué
   conservar lo decidís tú y los agentes. Más en [tidy.md](tidy.md).
+- **Buscar:** un recuadro en la cabecera encuentra páginas por palabras, la misma búsqueda
+  que usan los agentes. Primero van las coincidencias, cada una con un enlace, la ruta y un
+  fragmento; una página que se sustituyó lo dice. Con el ayudante de IA activado, sigue una
+  sección **Por el significado**, con páginas cercanas por el significado aunque no compartan
+  ninguna de las palabras. Buscar solo lee.
 - **Contador de tokens:** en los últimos 30 días, cuántos caracteres envió cada agente a Fipni
   y cuántos recibió, por día y en total, con una estimación en tokens (unos cuatro caracteres
   cada uno). Fipni solo ve su propio tráfico: esto es lo que Fipni le cuesta a un agente, no
   todo lo que usa el agente.
 
-La papelera y la búsqueda no están en la página web; los agentes tienen las dos.
+La papelera no está en la página web; los agentes la tienen.
 
 ## Entrar
 
@@ -80,9 +85,9 @@ interruptor de emergencia activado, y no quedaría nada en el registro. Un enlac
 datos de Fipni, que solo puede abrir el usuario de Fipni ([own-user.md](own-user.md)), así que
 los agentes no pueden crear uno. La clave de un agente nunca abre la página web.
 
-Tanto crear un enlace (`web_link`) como entrar (`web_login`) quedan en el registro de
-actividad (`fipni log`). Solo se guardan huellas de los enlaces y de las sesiones, igual que de
-las claves de los agentes.
+Crear un enlace (`web_link`), entrar (`web_login`) y cerrar la sesión (`web_logout`) quedan
+en el registro de actividad (`fipni log`). Solo se guardan huellas de los enlaces y de las
+sesiones, igual que de las claves de los agentes.
 
 La sesión es una cookie que los scripts no pueden leer, que las peticiones de otros sitios no
 llevan, que solo se envía a direcciones bajo `/web/` y, por la dirección cifrada, nunca sin
@@ -100,5 +105,6 @@ Una restauración ([backups.md](backups.md#restaurar)) anula todos los enlaces y
 las sesiones de los navegadores, igual que anula todas las claves de los agentes: después,
 vuelve a ejecutar `fipni web`.
 
-**Todavía no:** no hay forma de cerrar la sesión de un navegador antes de que pasen sus 12
-horas.
+**Cerrar sesión** en la cabecera termina al momento la sesión de ese navegador: se borra la
+cookie, y reutilizarla ya no abre la página. Es un POST con la misma comprobación CSRF que
+Descartar. Para volver, ejecuta `fipni web` y abre el enlace nuevo.

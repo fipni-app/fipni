@@ -1,0 +1,50 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_search_title"}}</h1>
+{{- if .Empty}}
+<p>{{t "web_search_empty"}}</p>
+{{- else if .TooLong}}
+<p class="bad">{{t "web_search_long"}}</p>
+{{- else if .Asked}}
+{{- if .Partial}}
+<p class="note">{{t "web_search_partial"}}</p>
+{{- end}}
+<h2>{{t "web_search_hits"}}</h2>
+{{- if .Hits}}
+<ul class="hits">
+{{- range .Hits}}
+<li>
+<a href="{{pagehref .Path}}">{{.Title}}</a> <span class="path">{{.Path}}</span>
+{{- if .Snippet}}<p class="snippet">{{.Snippet}}</p>{{end}}
+{{- with .Replaced}}
+<p class="note">{{if .Day}}{{t "web_page_replaced_on" .Day}}{{else}}{{t "web_page_replaced"}}{{end}}{{if .Newer}} {{t "web_page_newer"}} <a href="{{pagehref .Newer}}">{{.Newer}}</a>{{end}}</p>
+{{- end}}
+</li>
+{{- end}}
+</ul>
+{{- else}}
+<p>{{t "web_search_none"}}</p>
+{{- end}}
+{{- if .MeaningOn}}
+<h2>{{t "web_search_meaning"}}</h2>
+{{- if .MeaningNote}}
+<p class="note">{{.MeaningNote}}</p>
+{{- end}}
+{{- if .ByMeaning}}
+<ul class="hits">
+{{- range .ByMeaning}}
+<li>
+<a href="{{pagehref .Path}}">{{.Title}}</a> <span class="path">{{.Path}}</span>
+{{- if .Heading}} <span class="meta">{{.Heading}}</span>{{end}}
+{{- if .Snippet}}<p class="snippet">{{.Snippet}}</p>{{end}}
+{{- with .Replaced}}
+<p class="note">{{if .Day}}{{t "web_page_replaced_on" .Day}}{{else}}{{t "web_page_replaced"}}{{end}}{{if .Newer}} {{t "web_page_newer"}} <a href="{{pagehref .Newer}}">{{.Newer}}</a>{{end}}</p>
+{{- end}}
+</li>
+{{- end}}
+</ul>
+{{- else}}
+<p>{{t "web_search_meaning_none"}}</p>
+{{- end}}
+{{- end}}
+{{- end}}
+{{end}}{{end}}
