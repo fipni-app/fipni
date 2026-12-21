@@ -246,3 +246,22 @@ func TestWrongLinksAreCountedByAddress(t *testing.T) {
 	want(t, s.get("GET", wrong, "", from("203.0.113.1:1000")), http.StatusForbidden, "wrong, used or expired")
 	want(t, s.get("GET", s.link(time.Now()), "", from("203.0.113.2:1000")), http.StatusTooManyRequests, "Too many wrong links")
 }
+
+// The menu that holds the sidebar can be closed on a narrow screen. Its Menu
+// button shows whenever it is closed, at any width, so a window widened
+// afterwards is never left with no sidebar and nothing to open it. The rule
+// is outside the narrow-screen part of the style sheet. (A real browser
+// checks it too; docs/decisions/m16.md says how.)
+func TestAClosedMenuKeepsItsButton(t *testing.T) {
+	s := newSite(t)
+	css := s.get("GET", "/web/style.css", "").Body.String()
+	narrow := strings.Index(css, "@media (max-width: 800px)")
+	rule := strings.Index(css, ".menu:not([open]) > summary { display: block; }")
+	if narrow < 0 || rule < 0 || rule > narrow {
+		t.Errorf("a closed menu's button is not shown at every width (rule at %d, narrow part at %d)", rule, narrow)
+	}
+	page := s.get("GET", "/web/", s.login()).Body.String()
+	if !strings.Contains(page, `<details class="menu" open>`) {
+		t.Errorf("the menu does not start open:\n%s", page)
+	}
+}

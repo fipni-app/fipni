@@ -111,6 +111,10 @@ h3 { margin: 1.2rem 0 0.5rem; font-size: 1.02rem; }
 .sidebar .name { display: block; font-weight: 700; font-size: 1.15rem; text-decoration: none; color: inherit; margin: 0 0.35rem 0.85rem; }
 .menu { border: 0; }
 .menu > summary { display: none; cursor: pointer; font-weight: 600; padding: 0.35rem 0.5rem; }
+/* A wide screen needs no Menu button, as the menu is open. One closed on a
+   narrow screen stays closed when the window widens: its button stays too,
+   or nothing could open it again. */
+.menu:not([open]) > summary { display: block; }
 .primary { display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 1rem; }
 .primary a, .pill-link { display: block; text-decoration: none; color: inherit; padding: 0.28rem 0.55rem; border-radius: 999px; }
 .primary a:hover, .pill-link:hover { background: var(--hover); }

@@ -6,3 +6,4 @@ internal/web/web.go|s/\t\tplace\{Page: p.Path, PageTitle: p.Title\}\)/\t\tplace{
 internal/web/web.go|s/\t\tat = place\{Page: now.Path, PageTitle: now.Title, Inside: title\}/\t\tat = place{Inside: title}/|a page's history loses its folder and page in the breadcrumbs and sidebar
 internal/web/web.go|s/\t\tat = place\{Page: now.Path, PageTitle: now.Title, Inside: h.text.T\("web_version_crumb", n\)\}/\t\tat = place{}/|an earlier version loses its folder and page in the breadcrumbs and sidebar
 internal/web/web.go|s/\t\tif at.Inside != "" \{\n\t\t\tout = append\(out, crumb\{Name: at.Inside, Here: true\}\)\n\t\t\}\n//|the breadcrumbs of a history or a version do not say which it is
+internal/web/static/style.css|s/\.menu:not\(\[open\]\) > summary \{ display: block; \}\n//|a menu closed on a narrow screen loses its button when the window widens, so the sidebar cannot be opened
