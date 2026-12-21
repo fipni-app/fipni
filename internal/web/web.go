@@ -766,7 +766,9 @@ func chosenTheme(r *http.Request) string {
 
 // safeNext is a local path to send the browser back to. Anything that is not
 // a path on this site, such as //elsewhere or a full URL, becomes the web
-// page's home.
+// page's home. So does an address that only takes a POST, such as the page
+// that says a Log out was refused: going back there would be "not allowed".
+// Dismiss goes back to the health page.
 func safeNext(next string) string {
 	if next == "" || strings.ContainsAny(next, "\\\x00\r\n") {
 		return Prefix
@@ -779,6 +781,12 @@ func safeNext(next string) string {
 		return Prefix
 	}
 	if u.Path == "" || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") || strings.Contains(u.Path, "\\") {
+		return Prefix
+	}
+	switch path.Clean(u.Path) {
+	case dismissPath:
+		return healthPath
+	case themePath, logoutPath:
 		return Prefix
 	}
 	out := u.EscapedPath()

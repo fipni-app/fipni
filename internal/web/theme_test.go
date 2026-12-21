@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -180,6 +181,52 @@ func TestTheSidebarOpensTheWayToThePage(t *testing.T) {
 	} {
 		if !strings.Contains(folder, want) {
 			t.Errorf("missing %q in:\n%s", want, folder)
+		}
+	}
+}
+
+// The theme button never sends the browser back to an address that only
+// takes a POST, where it would get "not allowed": a page that says a POST was
+// refused has a way back to a page it can show. Dismiss goes back to the
+// health page, Log out and the theme button to the top.
+func TestTheThemeButtonNeverGoesBackToAPostOnlyAddress(t *testing.T) {
+	s := newSite(t)
+	session := s.login()
+	csrf := pageCSRF(t, s.get("GET", "/web/", session).Body.String())
+	nextOn := func(page string) string {
+		t.Helper()
+		m := regexp.MustCompile(`name="next" value="([^"]*)"`).FindStringSubmatch(page)
+		if m == nil {
+			t.Fatalf("no way back on the page:\n%s", page)
+		}
+		return m[1]
+	}
+	bad := url.Values{"csrf": {"00"}}.Encode()
+	for name, c := range map[string]struct {
+		w    *httptest.ResponseRecorder
+		want string
+	}{
+		"refused dismiss": {s.postDismiss(session, bad), "/web/health"},
+		"refused theme":   {s.postTheme(session, bad), "/web/"},
+		"refused logout":  {s.postLogout(session, bad), "/web/"},
+	} {
+		if c.w.Code != http.StatusForbidden {
+			t.Fatalf("%s: %d", name, c.w.Code)
+		}
+		if got := nextOn(c.w.Body.String()); got != c.want {
+			t.Errorf("%s: the theme button goes back to %q, want %q", name, got, c.want)
+		}
+	}
+	for next, want := range map[string]string{
+		"/web/health/dismiss": "/web/health",
+		"/web/theme":          "/web/",
+		"/web/logout?x=1":     "/web/",
+		"/web/./logout":       "/web/",
+		"/web/health":         "/web/health",
+	} {
+		w := s.postTheme(session, url.Values{"csrf": {csrf}, "to": {"dark"}, "next": {next}}.Encode())
+		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != want {
+			t.Errorf("next %q: %d to %q, want %q", next, w.Code, w.Header().Get("Location"), want)
 		}
 	}
 }

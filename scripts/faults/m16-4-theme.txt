@@ -4,3 +4,5 @@ internal/web/web.go|s/\tif to != "light" && to != "dark" \{/\tif false {/|any th
 internal/web/web.go|s/func safeNext\(next string\) string \{\n/func safeNext(next string) string {\n\treturn next\n/|the theme button sends the browser wherever it is told, even another site
 internal/web/web.go|s/\tif cookie.Value == "light" \x7c\x7c cookie.Value == "dark" \{/\tif true {/|any theme cookie value is put into the page
 internal/web/web.go|s/\t\tName: ThemeCookie, Value: to, Path: "\/",\n\t\tHttpOnly: true,/\t\tName: ThemeCookie, Value: to, Path: "\/",\n\t\tHttpOnly: false,/|scripts can read the theme cookie
+internal/web/web.go|s/\tcase dismissPath:\n\t\treturn healthPath\n\tcase themePath, logoutPath:\n\t\treturn Prefix\n//|the theme button sends the browser back to an address that only takes a POST
+internal/web/web.go|s/\tswitch path.Clean\(u.Path\) \{/\tswitch u.Path {/|an address that only takes a POST, written with a dot, is still a way back
