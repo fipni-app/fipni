@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fipni-app/fipni/internal/auth"
 	"github.com/fipni-app/fipni/internal/store"
 )
 
@@ -116,6 +117,53 @@ func TestWebPasswordLogin(t *testing.T) {
 			t.Errorf("a password typed as a name was recorded: %+v", e)
 		}
 	}
+}
+
+// Changing the password logs every browser out, also one whose login with the
+// old password is still being checked when it changes. Checking is slow, and
+// one at a time, so of several logins at once the later ones are still waiting
+// when the first is in; that is when this changes the password.
+func TestPasswordChangedDuringALogin(t *testing.T) {
+	s := newService(t)
+	newHash := auth.HashPassword("a newer long password")
+	for range 20 {
+		if _, err := SetWebPassword(s.store.Access, "me", "a good long password"); err != nil {
+			t.Fatal(err)
+		}
+		const logins = 8
+		results := make(chan error, logins)
+		for range logins {
+			go func() {
+				_, _, err := s.WebPasswordLogin("me", "a good long password", client)
+				results <- err
+			}()
+		}
+		if err := <-results; err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.store.SetWebAdmin("me", newHash); err != nil {
+			t.Fatal(err)
+		}
+		refused := 0
+		for range logins - 1 {
+			if err := <-results; errors.Is(err, store.ErrBadLogin) {
+				refused++
+			} else if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if left, err := s.WebSessions(); err != nil || len(left) != 0 {
+			t.Fatalf("%d browsers are still logged in with the old password: %v", len(left), err)
+		}
+		if refused > 0 {
+			events, err := s.WebLoginEvents()
+			if err != nil || events[0].Outcome != store.LoginFailed || events[0].Username != "me" {
+				t.Errorf("a refused login is not recorded as one: %+v %v", events[0], err)
+			}
+			return
+		}
+	}
+	t.Fatal("no login was ever under way when the password changed, so nothing was tested")
 }
 
 // A try the lockout refused is recorded as locked, with the name only if it

@@ -20,9 +20,7 @@ func TestWebAdminSetAndChanged(t *testing.T) {
 		t.Fatal("a new install has a web password")
 	}
 	for _, token := range []string{"a", "b"} {
-		if err := s.StartWebSession(newSession(token, HowPassword, time.Now().Add(time.Hour)), "me"); err != nil {
-			t.Fatal(err)
-		}
+		linkLogin(t, s, newSession(token, HowLink, time.Now().Add(time.Hour)))
 	}
 	if ended := must[int64](t)(s.SetWebAdmin("me", "hash-1")); ended != 2 {
 		t.Errorf("setting the password ended %d sessions, want 2", ended)
@@ -35,7 +33,7 @@ func TestWebAdminSetAndChanged(t *testing.T) {
 		t.Fatalf("web admin: %q %q %v", user, hash, found)
 	}
 
-	if err := s.StartWebSession(newSession("c", HowPassword, time.Now().Add(time.Hour)), "me"); err != nil {
+	if err := s.StartWebSession(newSession("c", HowPassword, time.Now().Add(time.Hour)), "me", "hash-1"); err != nil {
 		t.Fatal(err)
 	}
 	if ended := must[int64](t)(s.SetWebAdmin("other", "hash-2")); ended != 1 {
@@ -57,6 +55,33 @@ func TestWebAdminSetAndChanged(t *testing.T) {
 	}
 	if !found {
 		t.Error("setting the password is not in the log")
+	}
+}
+
+// A login whose password was checked against a hash that is no longer the
+// stored one starts no session and records no success: the password was
+// changed, or cleared by a restore, while it was being checked.
+func TestNoSessionForAPasswordChangedMeanwhile(t *testing.T) {
+	s := open(t, t.TempDir())
+	start := func(token, hash string) error {
+		return s.StartWebSession(newSession(token, HowPassword, time.Now().Add(time.Hour)), "me", hash)
+	}
+	wantErr(t, start("early", "hash-1"), ErrBadLogin)
+	if _, err := s.SetWebAdmin("me", "hash-1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetWebAdmin("me", "hash-2"); err != nil {
+		t.Fatal(err)
+	}
+	wantErr(t, start("late", "hash-1"), ErrBadLogin)
+	if len(must[[]WebSession](t)(s.WebSessions())) != 0 || len(must[[]LoginEvent](t)(s.LoginEvents())) != 0 {
+		t.Fatal("a login with the password from before the change started a session, or is recorded as one")
+	}
+	if err := start("now", "hash-2"); err != nil {
+		t.Fatal(err)
+	}
+	if !must[bool](t)(s.ValidSession("now")) {
+		t.Error("a login with the password as it is now started no session")
 	}
 }
 
@@ -151,13 +176,16 @@ func TestWebSessionsListedAndEnded(t *testing.T) {
 	s := open(t, t.TempDir())
 	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	s.Access.now = func() time.Time { return clock }
+	if _, err := s.SetWebAdmin("me", "hash"); err != nil {
+		t.Fatal(err)
+	}
 	for i, token := range []string{"old", "phone", "laptop"} {
 		session := newSession(token, HowPassword, clock.Add(time.Hour))
 		if token == "old" {
 			session.Expires = clock.Add(time.Minute)
 		}
 		session.Browser = token
-		if err := s.StartWebSession(session, "me"); err != nil {
+		if err := s.StartWebSession(session, "me", "hash"); err != nil {
 			t.Fatal(err)
 		}
 		clock = clock.Add(time.Duration(i+1) * time.Minute)
@@ -179,9 +207,7 @@ func TestWebSessionsListedAndEnded(t *testing.T) {
 	if found := must[bool](t)(s.EndSessionByID(list[1].ID)); found {
 		t.Error("ending a session twice found it")
 	}
-	if err := s.StartWebSession(newSession("tablet", HowLink, clock.Add(time.Hour)), ""); err != nil {
-		t.Fatal(err)
-	}
+	linkLogin(t, s, newSession("tablet", HowLink, clock.Add(time.Hour)))
 	if ended := must[int64](t)(s.EndAllSessions()); ended != 2 {
 		t.Errorf("log out all ended %d, want 2", ended)
 	}
@@ -209,9 +235,7 @@ func TestLastSeenOnceAMinute(t *testing.T) {
 	s := open(t, t.TempDir())
 	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	s.Access.now = func() time.Time { return clock }
-	if err := s.StartWebSession(newSession("tok", HowPassword, clock.Add(time.Hour)), "me"); err != nil {
-		t.Fatal(err)
-	}
+	linkLogin(t, s, newSession("tok", HowLink, clock.Add(time.Hour)))
 	clock = clock.Add(59 * time.Second)
 	if got, _ := mustSession(t)(s.WebSession("tok")); !got.LastSeen.Equal(clock.Add(-59 * time.Second)) {
 		t.Errorf("saved again within the minute: %v", got.LastSeen)
@@ -260,6 +284,18 @@ func TestUpgradeKeepsWebSessions(t *testing.T) {
 	got, ok := mustSession(t)(s.WebSession("kept"))
 	if !ok || !got.Created.IsZero() || got.How != HowLink || got.ID == 0 {
 		t.Fatalf("after the upgrade: %+v %v", got, ok)
+	}
+}
+
+// linkLogin starts a session with a one-time link, made for it.
+func linkLogin(t *testing.T, s *Store, session NewSession) {
+	t.Helper()
+	code := "code for " + session.TokenHash
+	if err := s.SaveLoginCode(code, s.Access.now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.UseLoginCode(code, session); err != nil {
+		t.Fatal(err)
 	}
 }
 

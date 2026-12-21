@@ -137,9 +137,21 @@ func (a *Access) SetupWebAdmin(codeHash, username, passwordHash string, s NewSes
 }
 
 // StartWebSession starts a browser session after the login page checked a name
-// and password, and records the login.
-func (a *Access) StartWebSession(s NewSession, username string) error {
+// and password, and records the login. checkedHash is the stored hash that the
+// password was checked against. If the stored one is another by now, the
+// password was changed meanwhile, and every browser logged out: then it fails
+// with ErrBadLogin. Every hash has a salt of its own, so setting the same
+// password again counts as a change too.
+func (a *Access) StartWebSession(s NewSession, username, checkedHash string) error {
 	return a.change(func(tx *sql.Tx) error {
+		var hash string
+		err := tx.QueryRow("SELECT password_hash FROM web_admin WHERE id = 1").Scan(&hash)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && hash != checkedHash) {
+			return ErrBadLogin
+		}
+		if err != nil {
+			return err
+		}
 		return startSession(tx, a.now(), s, username, "web_login")
 	})
 }

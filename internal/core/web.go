@@ -2,6 +2,7 @@ package core
 
 import (
 	"crypto/subtle"
+	"errors"
 	"net/netip"
 	"strings"
 	"time"
@@ -178,6 +179,7 @@ func (s *Service) WebSetup(code, name, password string, c WebClient) (session st
 // store.ErrBadLogin, and takes as long whether the name or the password was
 // wrong. Every try is recorded for the health page; a wrong name is
 // recorded as "", since it could be a password typed in the wrong box.
+// A password that is changed while it is being checked is wrong too.
 // The lockout after wrong tries is the web page's (web.lockout): it asks,
 // and counts the try, before calling this.
 func (s *Service) WebPasswordLogin(name, password string, c WebClient) (session string, expires time.Time, err error) {
@@ -197,22 +199,27 @@ func (s *Service) WebPasswordLogin(name, password string, c WebClient) (session 
 	default:
 		auth.CheckNoPassword(password)
 	}
-	if !ok {
-		event := store.LoginEvent{At: s.store.Now(), Address: c.Address, How: store.HowPassword, Outcome: store.LoginFailed}
-		if known {
-			event.Username = user
-		}
-		if err := s.store.RecordLogin(event); err != nil {
-			return "", time.Time{}, err
-		}
-		return "", time.Time{}, store.ErrBadLogin
-	}
 	session = auth.NewSession()
 	started := c.session(session, store.HowPassword, s.store.Now())
-	if err := s.store.StartWebSession(started, user); err != nil {
+	if ok {
+		// The hash goes along: if the password was changed since it was read,
+		// this one is no longer right, and starts no session.
+		err := s.store.StartWebSession(started, user, hash)
+		if err == nil {
+			return session, started.Expires, nil
+		}
+		if !errors.Is(err, store.ErrBadLogin) {
+			return "", time.Time{}, err
+		}
+	}
+	event := store.LoginEvent{At: s.store.Now(), Address: c.Address, How: store.HowPassword, Outcome: store.LoginFailed}
+	if known {
+		event.Username = user
+	}
+	if err := s.store.RecordLogin(event); err != nil {
 		return "", time.Time{}, err
 	}
-	return session, started.Expires, nil
+	return "", time.Time{}, store.ErrBadLogin
 }
 
 // WebLoginLocked records a try to log in that the lockout refused unchecked.
