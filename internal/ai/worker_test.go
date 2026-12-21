@@ -413,8 +413,11 @@ func TestWorkerFailureLeavesPagesWaiting(t *testing.T) {
 	mu.Lock()
 	failing = false
 	mu.Unlock()
+	// The worker saves the pages first and records the success after, so
+	// wait for both before stopping it: a worker stopped in between returns
+	// without recording, which is right, but is not what this test is about.
 	deadline := time.Now().Add(10 * time.Second)
-	for state(t, s).Done < 2 && time.Now().Before(deadline) {
+	for (state(t, s).Done < 2 || w.Status().LastError != "") && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	cancel()
