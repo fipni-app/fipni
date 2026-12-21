@@ -46,9 +46,10 @@ or dark setting.
   similarity of 0.9 or more) are among the near copies, marked by meaning. It only shows
   them: what to keep is up to you and the agents. More in [tidy.md](tidy.md).
 - **Search:** a box in the top bar finds pages by words, the same search agents use. Matches
-  come first, each with a link, the path and a snippet; a page that was replaced says so. When
-  the AI helper is on, a **By meaning** section follows, with pages close in meaning even if
-  they share none of the words. Search only reads.
+  come first, each with a link, the path and a snippet with the matching words highlighted; a
+  page that was replaced says so. When the AI helper is on, a **By meaning** section follows,
+  with pages close in meaning even if they share none of the words; if the helper cannot be
+  asked, the section says so. Search only reads.
 - **Token meter:** for the last 30 days, how many characters each agent sent to Fipni and got
   back, per day and in all, with an estimate in tokens (about four characters each). Fipni sees
   only its own traffic: this is what Fipni costs an agent, not everything the agent uses.

@@ -23,6 +23,18 @@ first; within a day, in the order they were made.
 - Web page: the footer and the hint from `fipni web` no longer say the page changes nothing,
   since Dismiss, Log out and the theme button each change one thing; they now say that
   viewing shows pages without editing them. The README screenshot is made again to match.
+- Web page: fixes from two fresh-eyes reviews. Dismiss, Log out and the theme button now
+  work in real browsers: the page asked them to hide where its own forms came from, and every
+  click was refused. Search snippets highlight the matching words instead of showing `**`,
+  and a failed search by meaning no longer also says nothing is close. A moved page's
+  breadcrumbs and folder list show where it is now, and its history and versions keep them.
+  The theme button never leads back to a "not allowed" page, a Dismiss of a warning about
+  long paths with letters such as `ñ` is no longer refused as too big, and a Menu closed on a
+  narrow screen can be opened again after the window is widened. Pages for
+  someone not logged in no longer work out breadcrumbs from the address.
+- Tidy-up check: sibling starter pages are kept out of the AI helper's near copies too, and
+  two pages that share no word, such as two empty pages, are never taken for siblings.
+  Dismiss on the health page saves exactly the warning it checked.
 
 ### 2026-12-20
 

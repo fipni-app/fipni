@@ -52,9 +52,10 @@ página sigue el ajuste claro u oscuro del navegador.
   conservar lo decidís tú y los agentes. Más en [tidy.md](tidy.md).
 - **Buscar:** un recuadro en la barra de arriba encuentra páginas por palabras, la misma búsqueda
   que usan los agentes. Primero van las coincidencias, cada una con un enlace, la ruta y un
-  fragmento; una página que se sustituyó lo dice. Con el ayudante de IA activado, sigue una
-  sección **Por el significado**, con páginas cercanas por el significado aunque no compartan
-  ninguna de las palabras. Buscar solo lee.
+  fragmento con las palabras encontradas resaltadas; una página que se sustituyó lo dice. Con
+  el ayudante de IA activado, sigue una sección **Por el significado**, con páginas cercanas por
+  el significado aunque no compartan ninguna de las palabras; si no se puede preguntar al
+  ayudante, la sección lo dice. Buscar solo lee.
 - **Contador de tokens:** en los últimos 30 días, cuántos caracteres envió cada agente a Fipni
   y cuántos recibió, por día y en total, con una estimación en tokens (unos cuatro caracteres
   cada uno). Fipni solo ve su propio tráfico: esto es lo que Fipni le cuesta a un agente, no
