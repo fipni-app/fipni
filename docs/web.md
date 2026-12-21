@@ -97,7 +97,8 @@ sudo -u fipni /usr/local/bin/fipni web password --user admin
 ```
 
 (Put the name you want in place of `admin`.) It asks for the password twice, at least 10 characters (at most 256), and does not show it as
-you type. A script can send it on one line to standard input instead. Run it again to change
+you type. A script can send it on one line to standard input instead, with no space before or
+after it. Run it again to change
 the password; without `--user` it keeps the name. **Setting or changing the password logs every
 browser out**, so a password that leaked stops working for whoever used it, and cancels every
 one-time link not opened yet. Fipni works while you do this. Only an Argon2id hash of the password is kept, in Fipni's database: a slow hash

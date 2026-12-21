@@ -50,6 +50,18 @@ func TestWebPasswordFromStandardInput(t *testing.T) {
 	if !in.logsIn("me", "another long password") || in.logsIn("me", goodPassword) {
 		t.Fatal("the \\r was kept, or the old password still works")
 	}
+
+	// PowerShell can put a byte order mark in front: it is not part of the
+	// password.
+	if code, _, errs = in.fipniInput("\ufeff"+goodPassword+"\r\n", "en", "web", "password"); code != exitOK {
+		t.Fatalf("with a byte order mark: exit %d: %s", code, errs)
+	}
+	if !in.logsIn("me", goodPassword) {
+		t.Fatal("the byte order mark was kept as part of the password")
+	}
+	// It says, apart from what it prints, that it waits for a line. At a
+	// terminal it asks instead.
+	contains(t, "waiting", errs, "Reading the new password from one line of standard input")
 }
 
 // Without --user, the name set before is kept; with none set, it asks for
@@ -94,6 +106,10 @@ func TestWebPasswordRefused(t *testing.T) {
 		{"", "en", "No password was given"},
 		{"\n", "es", "No se ha dado ninguna contraseña"},
 		{strings.Repeat("x", 300) + "\n", "en", "at most 256 characters"},
+		{"\ufeff\n", "en", "No password was given"},
+		{goodPassword + " \r\n", "en", "starts or ends with a space"}, // echo secret | fipni ..., in cmd
+		{" " + goodPassword + "\n", "es", "empieza o termina con un espacio"},
+		{"\ufeff\t" + goodPassword, "en", "starts or ends with a space"},
 	} {
 		code, out, errs := in.fipniInput(c.typed, c.lang, "web", "password", "--user", "me")
 		if code != exitFailed || !strings.Contains(errs, c.want) {
@@ -154,7 +170,7 @@ func TestWebPasswordAtATerminal(t *testing.T) {
 
 	typing(goodPassword, goodPassword)
 	code, out, errs = in.fipni("en", "web", "password", "--user", "me")
-	if code != exitOK || strings.Contains(out+errs, goodPassword) {
+	if code != exitOK || strings.Contains(out+errs, goodPassword) || errs != "" {
 		t.Fatalf("exit %d\n%s\n%s", code, out, errs)
 	}
 	if !in.logsIn("me", goodPassword) {

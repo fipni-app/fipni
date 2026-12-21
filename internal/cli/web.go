@@ -151,7 +151,10 @@ const maxPasswordLine = 4 << 10
 // webPassword is "fipni web password": set or change the web page's name and
 // password. The name is --user, or the one set before. The password is typed
 // twice, not shown, when a person types at a terminal; a script sends it on
-// one line to standard input. It is never shown, logged or kept except as an
+// one line to standard input. A shell can add to that line without a word: a
+// byte order mark in front (PowerShell), which is dropped, or a space at the
+// end (cmd), which is refused, since the login would fail with the password
+// the person knows. The password is never shown, logged or kept except as an
 // Argon2id hash. Every browser is logged out. It works while the server runs.
 func (e env) webPassword(dir string, user typed) int {
 	a, code := e.access(dir)
@@ -199,13 +202,21 @@ func (e env) webPassword(dir string, user typed) int {
 		}
 		password = string(first)
 	} else {
+		// Some terminals look like a pipe to a program, such as Git Bash's on
+		// Windows: without this line the command would just sit there.
+		fmt.Fprintln(e.stderr, e.text.T("web_password_reading"))
 		line, err := bufio.NewReader(io.LimitReader(e.stdin, maxPasswordLine)).ReadString('\n')
 		if err != nil && !errors.Is(err, io.EOF) {
 			return e.failed(err)
 		}
 		password = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+		password = strings.TrimPrefix(password, "\ufeff")
 		if password == "" {
 			fmt.Fprintln(e.stderr, e.text.T("web_password_none"))
+			return exitFailed
+		}
+		if strings.TrimSpace(password) != password {
+			fmt.Fprintln(e.stderr, e.text.T("web_password_spaces"))
 			return exitFailed
 		}
 	}

@@ -105,7 +105,8 @@ sudo -u fipni /usr/local/bin/fipni web password --user admin
 ```
 
 (Pon el nombre que quieras en lugar de `admin`.) Pide la contraseña dos veces, de al menos 10 caracteres (como mucho 256), y no la muestra al
-escribirla. Un script puede enviarla en una línea a la entrada estándar. Vuelve a ejecutarlo para
+escribirla. Un script puede enviarla en una línea a la entrada estándar, sin espacios antes ni
+después. Vuelve a ejecutarlo para
 cambiar la contraseña; sin `--user` conserva el nombre. **Poner o cambiar la contraseña cierra la
 sesión en todos los navegadores**, así que una contraseña que se haya filtrado deja de servir a
 quien la usara, y anula todos los enlaces de un solo uso que aún no se hayan abierto. Fipni sigue funcionando mientras lo haces. Solo se guarda una huella Argon2id de

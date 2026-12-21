@@ -438,6 +438,8 @@
   "web_password_again": "La misma contraseña otra vez: ",
   "web_password_mismatch": "Las dos contraseñas no son iguales. No se ha cambiado nada.",
   "web_password_none": "No se ha dado ninguna contraseña: no se ha cambiado nada. Escríbela en una terminal, o envíala en una línea a la entrada estándar.",
+  "web_password_reading": "Leyendo la contraseña nueva de una línea de la entrada estándar. Esto no es una terminal, así que lo que se escriba aquí se ve.",
+  "web_password_spaces": "La contraseña empieza o termina con un espacio, que una shell puede añadir por su cuenta (cmd conserva el que va antes de la barra vertical). No se ha cambiado nada. Envíala sin el espacio, o escríbela en una terminal.",
   "web_password_done": "El nombre y la contraseña de la página web están puestos: entra como %s en %s, en la dirección de Fipni. Solo se guarda una huella Argon2id de la contraseña.",
   "web_password_ended": "Navegadores con la sesión cerrada: %d. Cada uno vuelve a entrar con la contraseña nueva.",
   "web_not_running": "No hay ningún Fipni en marcha con esta carpeta de datos, así que no se creó ningún enlace: con Fipni parado, otro programa podría estar respondiendo en %s y recibiría el enlace. Arranca Fipni primero (fipni serve, o su servicio) y vuelve a ejecutar fipni web.",
