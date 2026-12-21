@@ -1,10 +1,10 @@
 internal/ai/worker.go|s/if len\(pages\) == 1 \x7c\x7c unreached\(err\) \x7c\x7c ctx.Err\(\) != nil \{/if len(pages) == 1 \x7c\x7c ctx.Err() != nil {/|a batch the server never answered is sent again one page at a time
 internal/ai/worker.go|s/if len\(pages\) == 1 \x7c\x7c unreached\(err\) \x7c\x7c ctx.Err\(\) != nil \{\n\t\t\treturn false, err\n\t\t\}/if len(pages) == 1 \x7c\x7c unreached(err) \x7c\x7c ctx.Err() != nil \x7c\x7c true {\n\t\t\treturn false, err\n\t\t}/|a failed batch is never sent one page at a time
 internal/ai/worker.go|s/ok && hash == page.Hash \{/ok \&\& hash == "never" {/|a page the model refused is sent again with every batch
-internal/ai/worker.go|s/ok && hash == page.Hash \{/ok {/|a refused page is not sent again after its text changes
+internal/ai/worker.go|s/ok && hash == page.Hash \{/ok \&\& hash != "" {/|a refused page is not sent again after its text changes
 internal/ai/worker.go|s/\tif done == 0 \{\n\t\treturn failed\n\t\}\n//|when every page fails alone, each is blamed and left out
 internal/ai/worker.go|s/\t\tif unreached\(err\) \{\n\t\t\t\/\/ The server went away meanwhile: no page is to blame.\n\t\t\tw.sent\(done, chunks, w.Client.Model\(\)\)\n\t\t\treturn err\n\t\t\}\n//|a page is blamed when the server stops answering partway through
 internal/ai/worker.go|s/\t\tw.refused\[page.vector.PageID\] = page.vector.Hash\n//|a refused page is not remembered, and holds up every later batch
-internal/ai/worker.go|s/\t\tw.Log.Warn\("AI helper: page not sent; it waits until it changes", "path", page.path, "error", why\[i\]\)\n//|a refused page is not named in the log
+internal/ai/worker.go|s/\t\tw.Log.Warn\("AI helper: page not sent; it waits until it changes", "path", page.path, "error", why\[i\]\)\n/\t\t_ = why[i]\n/|a refused page is not named in the log
 internal/ai/worker.go|s/\t\t\tw.sent\(done, chunks, w.Client.Model\(\)\)\n\t\t\treturn err\n/\t\t\treturn err\n/|pages done before the server went away are not counted
 internal/ai/worker.go|s/\tdelete\(w.refused, v.PageID\) \/\/ refused once, sent now\n//|a page sent after a refusal stays on the refused list
