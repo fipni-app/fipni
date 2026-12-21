@@ -201,6 +201,15 @@ afterwards, so with LM Studio closed, slow or giving errors:
 - the health page shows the latest failure, and Fipni tries again every 30 seconds. Pages
   written meanwhile are sent once the model answers again.
 
+**One page the model refuses does not hold up the others.** Pages go to the model in batches.
+If the model answers a batch with an error, Fipni sends that batch's pages again one at a time.
+A page refused while the others go through is named in Fipni's messages
+(`sudo journalctl -u fipni`: "AI helper: page not sent; it waits until it changes", with its
+path; not the activity log) and is left out until its text changes or Fipni
+starts again; until then it counts as waiting on the health page. If every page fails on its
+own too, the model is not working at all: no page is left out, and the failure shows as above.
+If the model server does not answer at all, the pages are not sent one at a time.
+
 The first request after LM Studio starts can be slow while it loads the model.
 
 ## Going back to an older Fipni

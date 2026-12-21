@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -40,6 +41,13 @@ type Worker struct {
 
 	mu     sync.Mutex
 	status Status
+
+	// refused holds the pages the model refused on their own while others
+	// were sent, by page ID, with the fingerprint of the text it refused.
+	// They are left out until their text changes, or Fipni starts again, so
+	// that one page can never hold up the rest. Only Once uses it, and Run
+	// calls Once one at a time.
+	refused map[string]string
 }
 
 // Status is what the worker has done since Fipni started, for the health page.
@@ -112,12 +120,23 @@ func (w *Worker) askModelReads(ctx context.Context, retry time.Duration) {
 	}
 }
 
+// toSend is one page in a batch: its row, and the text of each chunk.
+type toSend struct {
+	vector store.AIVector
+	path   string
+	texts  []string
+}
+
 // Once does one batch: it forgets the numbers of trashed pages, then cuts
 // waiting pages into chunks until it has MaxBatch of them or more, and sends
 // those. A page is always sent whole, with all its chunks. more says whether
 // the batch was full, so more may be waiting. It looks further down the list
-// than one batch, so that pages it cannot send (changed outside Fipni) do not
-// hold up others.
+// than one batch, so that pages it cannot send (changed outside Fipni, or
+// refused by the model) do not hold up others.
+//
+// When the model answers a batch of several pages with an error, the pages
+// are sent again one at a time (oneByOne), so that one page the model
+// refuses does not stop the others.
 func (w *Worker) Once(ctx context.Context) (more bool, err error) {
 	if _, err := w.Pages.AIForget(); err != nil {
 		return false, err
@@ -127,7 +146,7 @@ func (w *Worker) Once(ctx context.Context) (more bool, err error) {
 	if err != nil || len(waiting) == 0 {
 		return false, err
 	}
-	var pages []store.AIVector
+	var pages []toSend
 	var texts []string
 	for _, item := range waiting {
 		if len(texts) >= MaxBatch {
@@ -147,39 +166,116 @@ func (w *Worker) Once(ctx context.Context) (more bool, err error) {
 			// Fipni has not accepted this text (fipni accept or revert decides).
 			continue
 		}
-		v := store.AIVector{PageID: page.ID, Hash: page.Hash, Model: model,
-			Characters: utf8.RuneCountInString(page.Title + "\n\n" + page.Content)}
-		for _, c := range Chunks(page.Title, page.Content) {
-			texts = append(texts, c.Text)
-			v.Chunks = append(v.Chunks, store.AIChunk{Start: c.Start, End: c.End, HeadingAt: c.HeadingAt})
+		if hash, ok := w.refused[page.ID]; ok && hash == page.Hash {
+			continue // the model refused this text: it waits until it changes
 		}
-		pages = append(pages, v)
+		one := toSend{path: item.Path, vector: store.AIVector{PageID: page.ID, Hash: page.Hash, Model: model,
+			Characters: utf8.RuneCountInString(page.Title + "\n\n" + page.Content)}}
+		for _, c := range Chunks(page.Title, page.Content) {
+			one.texts = append(one.texts, c.Text)
+			one.vector.Chunks = append(one.vector.Chunks, store.AIChunk{Start: c.Start, End: c.End, HeadingAt: c.HeadingAt})
+		}
+		texts = append(texts, one.texts...)
+		pages = append(pages, one)
 	}
 	if len(texts) == 0 {
 		return false, nil
 	}
+	more = len(texts) >= MaxBatch
 	numbers, err := w.Client.Documents(ctx, texts)
 	if err != nil {
-		return false, err
+		if len(pages) == 1 || unreached(err) || ctx.Err() != nil {
+			return false, err
+		}
+		return more, w.oneByOne(ctx, pages, err)
 	}
 	next := 0 // the first of numbers that belongs to the page at hand
 	for _, page := range pages {
-		own := numbers[next : next+len(page.Chunks)]
-		next += len(page.Chunks)
-		for i := range page.Chunks {
-			page.Chunks[i].Numbers = own[i]
-		}
-		page.Numbers = average(own)
-		if err := w.Pages.SaveAIVector(page); err != nil {
+		if err := w.save(page, numbers[next:next+len(page.texts)]); err != nil {
 			return false, err
 		}
+		next += len(page.texts)
+	}
+	w.sent(len(pages), len(texts), model)
+	return more, nil
+}
+
+// oneByOne sends a failed batch's pages one at a time. A page the model
+// refuses while others go through is named in the log and left out until it
+// changes. If every page fails, the model is not working at all: nothing is
+// left out, and the batch's failure is returned, to be tried again later.
+func (w *Worker) oneByOne(ctx context.Context, pages []toSend, failed error) error {
+	var done, chunks int
+	var refused []toSend
+	var why []error
+	for _, page := range pages {
+		numbers, err := w.Client.Documents(ctx, page.texts)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if unreached(err) {
+			// The server went away meanwhile: no page is to blame.
+			w.sent(done, chunks, w.Client.Model())
+			return err
+		}
+		if err != nil {
+			refused, why = append(refused, page), append(why, err)
+			continue
+		}
+		if err := w.save(page, numbers); err != nil {
+			return err
+		}
+		done++
+		chunks += len(page.texts)
+	}
+	if done == 0 {
+		return failed
+	}
+	if w.refused == nil {
+		w.refused = map[string]string{}
+	}
+	for i, page := range refused {
+		w.refused[page.vector.PageID] = page.vector.Hash
+		w.Log.Warn("AI helper: page not sent; it waits until it changes", "path", page.path, "error", why[i])
+	}
+	w.sent(done, chunks, w.Client.Model())
+	return nil
+}
+
+// save keeps one page's numbers: each chunk's own, and their average for
+// the whole page.
+func (w *Worker) save(page toSend, numbers [][]float32) error {
+	v := page.vector
+	for i := range v.Chunks {
+		v.Chunks[i].Numbers = numbers[i]
+	}
+	v.Numbers = average(numbers)
+	if err := w.Pages.SaveAIVector(v); err != nil {
+		return err
+	}
+	delete(w.refused, v.PageID) // refused once, sent now
+	return nil
+}
+
+// sent counts pages done, for the health page and the log.
+func (w *Worker) sent(pages, chunks int, model string) {
+	if pages == 0 {
+		return
 	}
 	w.mu.Lock()
-	w.status.Sent += len(pages)
+	w.status.Sent += pages
 	w.status.LastSent = time.Now()
 	w.mu.Unlock()
-	w.Log.Info("AI helper: pages done", "pages", len(pages), "chunks", len(texts), "model", model)
-	return len(texts) >= MaxBatch, nil
+	w.Log.Info("AI helper: pages done", "pages", pages, "chunks", chunks, "model", model)
+}
+
+// unreached says whether err means that the model server could not be
+// reached or did not answer in time (a network error), rather than that it
+// answered with an error. Then no page is to blame, and sending the pages
+// one at a time would only wait longer.
+func unreached(err error) bool {
+	var n net.Error
+	return errors.As(err, &n)
 }
 
 // average makes one list of numbers for a whole page from its chunks' lists,

@@ -214,6 +214,16 @@ segundo plano, así que con LM Studio cerrado, lento o dando errores:
 - la página de estado muestra el último fallo, y Fipni lo vuelve a intentar cada 30 segundos.
   Las páginas escritas entretanto se envían en cuanto el modelo vuelve a responder.
 
+**Una página que el modelo rechaza no retiene a las demás.** Las páginas van al modelo en
+tandas. Si el modelo responde a una tanda con un error, Fipni vuelve a enviar sus páginas de una
+en una. Una página rechazada mientras las demás pasan se nombra en los mensajes de Fipni
+(`sudo journalctl -u fipni`: "AI helper: page not sent; it waits until it changes", con su
+ruta; no en el registro) y se deja fuera hasta que su
+texto cambie o Fipni vuelva a arrancar; hasta entonces cuenta como pendiente en la página de
+estado. Si cada página falla también sola, el modelo no funciona en absoluto: no se deja fuera
+ninguna página, y el fallo se ve como arriba. Si el servidor del modelo no responde en absoluto,
+las páginas no se envían de una en una.
+
 La primera petición después de arrancar LM Studio puede tardar mientras carga el modelo.
 
 ## Volver a una versión anterior de Fipni

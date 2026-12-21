@@ -437,6 +437,177 @@ func TestWorkerFailureLeavesPagesWaiting(t *testing.T) {
 	}
 }
 
+// refuseText answers with an error any request that holds a text with the
+// given words, as a model server may for one page it cannot read.
+func refuseText(words string) func(http.ResponseWriter, string, []string) {
+	return func(w http.ResponseWriter, model string, input []string) {
+		for _, text := range input {
+			if strings.Contains(text, words) {
+				http.Error(w, "cannot read this", http.StatusBadRequest)
+				return
+			}
+		}
+		writeAnswer(w, model, input, nil)
+	}
+}
+
+// One page the model refuses does not hold up the others: after the batch
+// fails, the pages go one at a time, the refused one is named in the log and
+// waits until its text changes, and the helper counts as working.
+func TestWorkerSendsAroundAPageTheModelRefuses(t *testing.T) {
+	f := newFake(t)
+	f.answer = refuseText("unreadable")
+	s, _ := newStore(t)
+	create(t, s, "a", "A", "fine text")
+	create(t, s, "bad", "Bad", "unreadable text")
+	create(t, s, "c", "C", "more fine text")
+	w, logs := worker(t, f, s)
+	ctx := context.Background()
+
+	if _, err := w.Once(ctx); err != nil {
+		t.Fatalf("once: %v", err)
+	}
+	if n := len(f.sent()); n != 4 {
+		t.Errorf("%d requests, want the batch and then each of the 3 pages", n)
+	}
+	if st := state(t, s); st.Done != 2 || st.Waiting != 1 {
+		t.Errorf("state: %+v", st)
+	}
+	if st := w.Status(); st.Sent != 2 || st.LastError != "" {
+		t.Errorf("status: %+v", st)
+	}
+	if out := logs.String(); strings.Count(out, "page not sent") != 1 || !strings.Contains(out, "path=bad") {
+		t.Errorf("log:\n%s", out)
+	}
+
+	// The refused page is not sent again, so nothing else is held up by it.
+	create(t, s, "d", "D", "a new page")
+	if _, err := w.Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if sent := f.sent(); len(sent) != 5 || strings.Join(sent[4].input, "|") != "D\n\na new page" {
+		t.Errorf("after a new page: %+v", sent[4:])
+	}
+	if _, err := w.Once(ctx); err != nil || len(f.sent()) != 5 {
+		t.Errorf("the refused page was sent again: %d requests (%v)", len(f.sent()), err)
+	}
+
+	// Once its text changes, it is sent again.
+	content := "readable now"
+	if _, err := s.Update("bad", 1, store.Change{Content: &content}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if st := state(t, s); st.Done != 4 || st.Waiting != 0 {
+		t.Errorf("state after the change: %+v", st)
+	}
+	if len(w.refused) != 0 {
+		t.Errorf("still listed as refused after it was sent: %v", w.refused)
+	}
+}
+
+// When every page of a failed batch fails alone too, the model is not
+// working: no page is to blame or left out, and the failure is kept for the
+// health page, to be tried again later.
+func TestWorkerBlamesNoPageWhenEveryPageFails(t *testing.T) {
+	f := newFake(t)
+	f.answer = refuseText("text")
+	s, _ := newStore(t)
+	create(t, s, "a", "A", "text")
+	create(t, s, "b", "B", "more text")
+	w, logs := worker(t, f, s)
+	ctx := context.Background()
+	if _, err := w.Once(ctx); err == nil || !strings.Contains(err.Error(), "status 400") {
+		t.Fatalf("once: %v", err)
+	}
+	if n := len(f.sent()); n != 3 {
+		t.Errorf("%d requests, want the batch and each of the 2 pages", n)
+	}
+	if _, err := w.Once(ctx); err == nil {
+		t.Fatal("the second try worked")
+	}
+	if sent := f.sent(); len(sent) != 6 || len(sent[3].input) != 2 {
+		t.Errorf("not both pages tried again: %+v", sent[3:])
+	}
+	if st := state(t, s); st.Done != 0 || st.Waiting != 2 {
+		t.Errorf("state: %+v", st)
+	}
+	if out := logs.String(); strings.Contains(out, "page not sent") {
+		t.Errorf("a page was blamed:\n%s", out)
+	}
+}
+
+// A model server that does not answer at all is no page's fault: the pages
+// are not sent again one at a time, which would only wait longer.
+func TestWorkerDoesNotSplitWhenTheServerDoesNotAnswer(t *testing.T) {
+	f := newFake(t)
+	f.answer = func(w http.ResponseWriter, model string, input []string) {
+		time.Sleep(300 * time.Millisecond)
+		writeAnswer(w, model, input, nil)
+	}
+	s, _ := newStore(t)
+	create(t, s, "a", "A", "text")
+	create(t, s, "b", "B", "more text")
+	w, _ := worker(t, f, s)
+	w.Client.http.Timeout = 50 * time.Millisecond
+	if _, err := w.Once(context.Background()); err == nil || !unreached(err) {
+		t.Fatalf("once: %v", err)
+	}
+	if n := len(f.sent()); n != 1 {
+		t.Errorf("%d requests to a server that does not answer", n)
+	}
+}
+
+// If the server stops answering while the pages go one at a time, the page
+// it was given is not blamed for it: the rest wait for the next try.
+func TestWorkerBlamesNoPageWhenTheServerGoesAway(t *testing.T) {
+	f := newFake(t)
+	var mu sync.Mutex
+	away := true
+	f.answer = func(w http.ResponseWriter, model string, input []string) {
+		mu.Lock()
+		gone := away
+		mu.Unlock()
+		switch {
+		case len(input) > 1:
+			http.Error(w, "cannot read these", http.StatusBadRequest)
+		case gone && strings.Contains(input[0], "second"):
+			time.Sleep(300 * time.Millisecond)
+		default:
+			writeAnswer(w, model, input, nil)
+		}
+	}
+	s, _ := newStore(t)
+	create(t, s, "a", "A", "first")
+	create(t, s, "b", "B", "second")
+	create(t, s, "c", "C", "third")
+	w, logs := worker(t, f, s)
+	w.Client.http.Timeout = 50 * time.Millisecond
+	ctx := context.Background()
+	if _, err := w.Once(ctx); !unreached(err) {
+		t.Fatalf("once: %v", err)
+	}
+	if out := logs.String(); strings.Contains(out, "page not sent") {
+		t.Errorf("a page was blamed:\n%s", out)
+	}
+	if st := w.Status(); st.Sent != 1 {
+		t.Errorf("the page done before is not counted: %+v", st)
+	}
+	mu.Lock()
+	away = false
+	mu.Unlock()
+	for range 3 {
+		if _, err := w.Once(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if st := state(t, s); st.Done != 3 || st.Waiting != 0 {
+		t.Errorf("state after the server came back: %+v", st)
+	}
+}
+
 // A page whose file was changed outside Fipni is not sent (Fipni has not
 // accepted that text); the other pages are. A trashed page's numbers are
 // forgotten.
