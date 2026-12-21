@@ -56,6 +56,9 @@ first; within a day, in the order they were made.
 - Docs: a Spanish typo in the API guide.
 - GitHub Actions: the checks run on macOS at every push to `main`, as on Linux, and a new
   Windows workflow runs `go vet` and the tests at the same times.
+- Windows: when a folder appears at `fipni join --save` while the code is pasted, the words
+  say it is a folder and that the code was not used, as on Linux and macOS. The setup tests
+  use full paths that Windows takes.
 
 ### 2026-12-20
 
