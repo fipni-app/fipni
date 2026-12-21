@@ -185,6 +185,13 @@ func (w *Worker) Once(ctx context.Context) (more bool, err error) {
 	more = len(texts) >= MaxBatch
 	numbers, err := w.Client.Documents(ctx, texts)
 	if err != nil {
+		if len(pages) == 1 && more && refusal(err) && ctx.Err() == nil {
+			// One page that fills a batch by itself is always the newest
+			// waiting, and the pages behind it would never be sent: refused,
+			// it is left out like one refused among others.
+			w.leaveOut(pages[0], err)
+			return true, nil
+		}
 		if len(pages) == 1 || unreached(err) || ctx.Err() != nil {
 			return false, err
 		}
@@ -240,15 +247,21 @@ func (w *Worker) oneByOne(ctx context.Context, pages []toSend, failed error) err
 	if done == 0 {
 		return failed
 	}
-	if w.refused == nil {
-		w.refused = map[string]string{}
-	}
 	for i, page := range refused {
-		w.refused[page.vector.PageID] = page.vector.Hash
-		w.Log.Warn("AI helper: page not sent; it waits until it changes", "path", page.path, "error", why[i])
+		w.leaveOut(page, why[i])
 	}
 	w.sent(done, chunks, w.Client.Model())
 	return later
+}
+
+// leaveOut keeps a page the model refused from being sent again until its
+// text changes, and names it in the log.
+func (w *Worker) leaveOut(page toSend, why error) {
+	if w.refused == nil {
+		w.refused = map[string]string{}
+	}
+	w.refused[page.vector.PageID] = page.vector.Hash
+	w.Log.Warn("AI helper: page not sent; it waits until it changes", "path", page.path, "error", why)
 }
 
 // save keeps one page's numbers: each chunk's own, and their average for

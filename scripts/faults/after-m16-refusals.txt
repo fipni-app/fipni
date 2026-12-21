@@ -8,3 +8,7 @@ internal/ai/worker.go|s/, http.StatusUnprocessableEntity:/:/|a text that cannot 
 internal/ai/worker.go|s/\tif !errors.As\(err, &answered\) \{\n\t\treturn false\n\t\}\n/\tif !errors.As(err, \&answered) {\n\t\treturn true\n\t}\n/|an error without a status, such as no answer, blames the page
 internal/ai/ai.go|s/&StatusError\{Code: reply.StatusCode, /&StatusError{Code: 0, /|the status is not kept, so no page is ever left out
 internal/ai/ai.go|s/func \(e \*StatusError\) Unwrap\(\) \[\]error \{ return \[\]error\{e.err\} \}/func (e *StatusError) Unwrap() error { return e.err }/|a status error is shown in English to a Spanish reader
+internal/ai/worker.go|s/if len\(pages\) == 1 && more && refusal\(err\) && ctx.Err\(\) == nil \{/if false {/|a long page the model refuses holds up every page behind it
+internal/ai/worker.go|s/if len\(pages\) == 1 && more && refusal/if len(pages) == 1 \&\& refusal/|a lone page that does not fill a batch is blamed when it is refused
+internal/ai/worker.go|s/ && more && refusal\(err\) && ctx.Err\(\) == nil \{/ \&\& more \&\& ctx.Err() == nil {/|a long page the server was busy for is left out as if refused
+internal/ai/worker.go|s/\t\t\tw.leaveOut\(pages\[0\], err\)\n\t\t\treturn true, nil\n/\t\t\tw.leaveOut(pages[0], err)\n\t\t\treturn false, nil\n/|after leaving out a long page, the pages behind it wait for the next round

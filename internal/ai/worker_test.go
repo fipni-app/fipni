@@ -571,6 +571,60 @@ func TestWorkerTriesAgainAPageTheServerWasBusyFor(t *testing.T) {
 	}
 }
 
+// A page long enough to fill a batch by itself, which the model refuses, is
+// left out like one refused among others: the older pages behind it are sent,
+// and it is not sent again until its text changes.
+func TestWorkerSendsAroundALongPageTheModelRefuses(t *testing.T) {
+	f := newFake(t)
+	f.answer = refuseText("Unreadable")
+	s, _ := newStore(t)
+	create(t, s, "a", "A", "fine text")
+	create(t, s, "b", "B", "more fine text")
+	content := strings.Repeat("Words about the nightly backup.\n", 9600)
+	if n := len(Chunks("Unreadable", content)); n < MaxBatch {
+		t.Fatalf("%d chunks: this test needs a page that fills a batch", n)
+	}
+	huge := create(t, s, "huge", "Unreadable", content) // the newest: sent first
+	w, logs := worker(t, f, s)
+	ctx := context.Background()
+
+	if more, err := w.Once(ctx); err != nil || !more {
+		t.Fatalf("once: more %v, %v", more, err)
+	}
+	if len(w.refused) != 1 || w.refused[huge.ID] == "" {
+		t.Errorf("left out: %v", w.refused)
+	}
+	if out := logs.String(); strings.Count(out, "page not sent") != 1 || !strings.Contains(out, "path=huge") {
+		t.Errorf("log:\n%s", out)
+	}
+	if _, err := w.Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if st := state(t, s); st.Done != 2 || st.Waiting != 1 {
+		t.Errorf("the pages behind it: %+v", st)
+	}
+	before := len(f.sent())
+	if _, err := w.Once(ctx); err != nil || len(f.sent()) != before {
+		t.Errorf("the refused page was sent again: %d requests (%v)", len(f.sent())-before, err)
+	}
+}
+
+// A page refused alone that does not fill a batch is not left out: nothing
+// waits behind it, and the model may be refusing every page.
+func TestWorkerBlamesNoLonePage(t *testing.T) {
+	f := newFake(t)
+	f.answer = refuseText("text")
+	s, _ := newStore(t)
+	create(t, s, "a", "A", "text")
+	w, logs := worker(t, f, s)
+	if more, err := w.Once(context.Background()); more || err == nil || !strings.Contains(err.Error(), "status 400") {
+		t.Fatalf("once: more %v, %v", more, err)
+	}
+	if len(w.refused) != 0 || strings.Contains(logs.String(), "page not sent") {
+		t.Errorf("the lone page was blamed: %v\n%s", w.refused, logs.String())
+	}
+}
+
 // Which answers blame the page that was sent.
 func TestRefusal(t *testing.T) {
 	for code, want := range map[int]bool{
