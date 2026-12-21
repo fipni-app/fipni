@@ -23,8 +23,10 @@ CREATE TABLE web_login_events (
 -- Browser sessions get a number, so one can be ended from the list of
 -- signed-in devices without showing its token, and what that list shows. The
 -- sessions open now are kept; what is not known about them stays empty.
+-- AUTOINCREMENT: a number is never reused, so a Log out button on a list that
+-- was opened a while ago cannot end a newer session.
 CREATE TABLE web_sessions_new (
-	id         INTEGER PRIMARY KEY,
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
 	token_hash TEXT NOT NULL UNIQUE,
 	expires    INTEGER NOT NULL,
 	created    INTEGER NOT NULL DEFAULT 0,

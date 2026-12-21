@@ -243,6 +243,26 @@ func TestWebSessionsListedAndEnded(t *testing.T) {
 	}
 }
 
+// A session's number is never given to a later one, even after every session
+// has ended: an old list of devices must not end a newer session.
+func TestSessionNumbersAreNotReused(t *testing.T) {
+	s := open(t, t.TempDir())
+	seen := map[int64]bool{}
+	for i := range 6 {
+		linkLogin(t, s, newSession(fmt.Sprint("tok-", i), HowLink, time.Now().Add(time.Hour)))
+		id := must[[]WebSession](t)(s.WebSessions())[0].ID
+		if seen[id] {
+			t.Fatalf("session %d has number %d, which an ended one had", i, id)
+		}
+		seen[id] = true
+		if i%2 == 0 {
+			must[bool](t)(s.EndSessionByID(id))
+		} else {
+			must[int64](t)(s.EndAllSessions())
+		}
+	}
+}
+
 // "Last seen" is saved at most once a minute, not on every page.
 func TestLastSeenOnceAMinute(t *testing.T) {
 	s := open(t, t.TempDir())
@@ -339,6 +359,11 @@ func TestUpgradeKeepsWebSessions(t *testing.T) {
 	got, ok := mustSession(t)(s.WebSession("kept"))
 	if !ok || !got.Created.IsZero() || got.How != HowLink || got.ID == 0 {
 		t.Fatalf("after the upgrade: %+v %v", got, ok)
+	}
+	must[bool](t)(s.EndSessionByID(got.ID))
+	linkLogin(t, s, newSession("later", HowLink, time.Now().Add(time.Hour)))
+	if later, _ := mustSession(t)(s.WebSession("later")); later.ID == got.ID {
+		t.Errorf("a session kept by the upgrade gave its number %d to a later one", got.ID)
 	}
 }
 
