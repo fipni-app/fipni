@@ -147,8 +147,8 @@ func TestOnlyAOneTimeLinkOpensTheWebPage(t *testing.T) {
 }
 
 // Viewing only reads: anything but GET and HEAD is refused, logged in
-// or not, except POST to log in, to dismiss a tidy-up warning, to log out,
-// and to choose a light or dark look. The page says it may not be shown inside
+// or not, except POST to log in or set up the login, to dismiss a tidy-up
+// warning, to log out this browser or others, and to choose a light or dark look. The page says it may not be shown inside
 // another site's, run scripts or load anything from elsewhere.
 func TestTheWebPageOnlyReads(t *testing.T) {
 	s := newSite(t)

@@ -86,8 +86,8 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 			return
 		}
 
-		// The person's web page has its own door: a browser session from a
-		// "fipni web" link, never an agent's key.
+		// The person's web page has its own door: a browser session, from a
+		// one-time link or the name and password, never an agent's key.
 		if r.URL.Path == "/web" {
 			http.Redirect(w, r, web.Prefix, http.StatusMovedPermanently)
 			return

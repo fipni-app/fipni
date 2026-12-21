@@ -213,9 +213,8 @@ matched by its code alone. So an orphan you dismissed before M13, which came bac
 page was edited, is hidden again.
 
 **Only you can dismiss.** No REST address or MCP tool does it. On the health page, while you
-are signed in with a link from `fipni web`, each warning has a **Dismiss** button: it hides
-that warning the same way as `fipni tidy dismiss`. Viewing the web page still changes
-nothing.
+are logged in, each warning has a **Dismiss** button: it hides that warning the same way as
+`fipni tidy dismiss`. Viewing the web page still changes nothing.
 
 ## Fixing what it finds
 

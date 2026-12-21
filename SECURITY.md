@@ -29,8 +29,9 @@ fix is on `main`, and you will be credited in the advisory if you would like to 
   wait for a person's approval but does not, getting round the kill switch, or reading a
   secret without being allowed to.
 - The REST API and MCP behaving differently where permissions are concerned.
-- The web page changing anything other than what its Dismiss, Log out and theme buttons do
-  for the signed-in person, or opening without a login link from `fipni web`.
+- The web page changing anything other than what its buttons (Dismiss, Log out, those on
+  Signed-in devices, and the theme) do for the signed-in person, or opening without a one-time
+  link or the web page's name and password.
 - A backup that, when checked or restored, writes outside its folder or brings back something
   it should not.
 - A key, invite code or secret value showing up in a log, a backup or a reply.

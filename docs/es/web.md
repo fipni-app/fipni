@@ -2,9 +2,10 @@
 
 Fipni tiene una página web sencilla para personas: verla **solo muestra, y nunca cambia nada**.
 Las excepciones son **Descartar** en la página de estado, que oculta un aviso de limpieza
-que has mirado, **Cerrar sesión**, que termina la sesión de ese navegador, y el botón de
-**tema**, que recuerda un aspecto claro u oscuro. No
-carga nada de internet, y habla el idioma con el que se inició Fipni (`FIPNI_LANG`).
+que has mirado, **Cerrar sesión**, que termina la sesión de ese navegador, los dos botones de
+**Dispositivos con sesión**, que cierran la sesión de un navegador o de todos, y el botón de
+**tema**, que recuerda un aspecto claro u oscuro. No carga nada de internet, y habla el idioma con
+el que se inició Fipni (`FIPNI_LANG`).
 Su pie de página enlaza al código fuente de Fipni, como pide la licencia (consulta
 [LICENSE](../../LICENSE)); el enlace solo lleva allí al pulsarlo.
 
@@ -107,10 +108,10 @@ sudo -u fipni /usr/local/bin/fipni web password --user admin
 
 (Pon el nombre que quieras en lugar de `admin`.) Pide la contraseña dos veces, de al menos 10 caracteres (como mucho 256), y no la muestra al
 escribirla. Un script puede enviarla en una línea a la entrada estándar, sin espacios antes ni
-después. Vuelve a ejecutarlo para
-cambiar la contraseña; sin `--user` conserva el nombre. **Poner o cambiar la contraseña cierra la
-sesión en todos los navegadores**, así que una contraseña que se haya filtrado deja de servir a
-quien la usara, y anula todos los enlaces de un solo uso que aún no se hayan abierto. Fipni sigue funcionando mientras lo haces. Solo se guarda una huella Argon2id de
+después. Vuelve a ejecutarlo para cambiar la contraseña; sin `--user` conserva el nombre. **Poner
+o cambiar la contraseña cierra la sesión en todos los navegadores**, así que una contraseña que se
+haya filtrado deja de servir a quien la usara, y anula todos los enlaces de un solo uso que aún no
+se hayan abierto. Fipni sigue funcionando mientras lo haces. Solo se guarda una huella Argon2id de
 la contraseña, en la base de datos de Fipni: una huella lenta que además necesita mucha memoria,
 para que adivinarla a partir de una copia de la base de datos sea lento. La contraseña nunca se
 muestra, ni se registra, ni se envía a los agentes, ni va en una exportación. Ponerla
@@ -194,7 +195,7 @@ huellas de las claves de los agentes.
 
 **Cerrar sesión** en la barra de arriba termina al momento la sesión de ese navegador: se borra la
 cookie, y reutilizarla ya no abre la página. Es un POST con la misma comprobación CSRF que
-Descartar. Para volver, ejecuta `fipni web` y abre el enlace nuevo.
+Descartar. Para volver, entra en la página de entrada, o ejecuta `fipni web` y abre el enlace nuevo.
 
 El botón de **tema** en la barra de arriba cambia entre un aspecto claro y uno oscuro. La
 elección es una cookie que los scripts no pueden leer. Es un POST con la misma comprobación

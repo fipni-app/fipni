@@ -62,8 +62,8 @@ first; within a day, in the order they were made.
 - Web page: a login page that can be bookmarked, `/web/login`, with a name and password. Set
   them with `fipni web password` on Fipni's computer (the password is typed twice and not
   shown, or sent on one line by a script); only an Argon2id hash is kept, and setting or
-  changing it logs every browser out. A restore clears it, as it ends web logins. The one-time
-  link from `fipni web` still works, and is the way back in.
+  changing it logs every browser out and cancels links not opened yet. A restore clears it, as
+  it ends web logins. The one-time link from `fipni web` still works, and is the way back in.
 - Web page: five wrong tries in 15 minutes lock logging in for 15 minutes, from that address
   and for that name; the one-time link is never locked. A new setting, `trusted_proxies`
   (empty unless set), lets a reverse proxy pass on the browser's address; from anywhere else

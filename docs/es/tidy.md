@@ -224,9 +224,8 @@ coincide ahora solo por su código. Así, una huérfana que descartaste antes de
 a aparecer porque se editó su página, vuelve a quedar oculta.
 
 **Solo tú puedes descartar.** Ninguna dirección REST ni herramienta MCP lo hace. En la página
-de estado, mientras tienes la sesión abierta con un enlace de `fipni web`, cada aviso tiene un
-botón **Descartar**: oculta ese aviso igual que `fipni tidy dismiss`. Ver la página web sigue
-sin cambiar nada.
+de estado, mientras tienes la sesión abierta, cada aviso tiene un botón **Descartar**: oculta ese
+aviso igual que `fipni tidy dismiss`. Ver la página web sigue sin cambiar nada.
 
 ## Arreglar lo que encuentra
 

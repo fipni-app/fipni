@@ -2,9 +2,10 @@
 
 Fipni has a simple web page for people: viewing **only shows, and never changes anything**.
 The exceptions are **Dismiss** on the health page, which hides a tidy-up warning you have
-checked, **Log out**, which ends that browser's session, and the **theme** button, which
-remembers a light or dark look. It
-loads nothing from the internet, and it speaks the language Fipni was started in (`FIPNI_LANG`).
+checked, **Log out**, which ends that browser's session, the two buttons on **Signed-in
+devices**, which log out one browser or all of them, and the **theme** button, which remembers a
+light or dark look. It loads nothing from the internet, and it speaks the language Fipni was
+started in (`FIPNI_LANG`).
 Its footer links to Fipni's source code, as the license asks (see [LICENSE](../LICENSE)); the
 link only leads there when clicked.
 
@@ -99,10 +100,9 @@ sudo -u fipni /usr/local/bin/fipni web password --user admin
 
 (Put the name you want in place of `admin`.) It asks for the password twice, at least 10 characters (at most 256), and does not show it as
 you type. A script can send it on one line to standard input instead, with no space before or
-after it. Run it again to change
-the password; without `--user` it keeps the name. **Setting or changing the password logs every
-browser out**, so a password that leaked stops working for whoever used it, and cancels every
-one-time link not opened yet. Fipni works while you do this. Only an Argon2id hash of the password is kept, in Fipni's database: a slow hash
+after it. Run it again to change the password; without `--user` it keeps the name. **Setting or
+changing the password logs every browser out**, so a password that leaked stops working for
+whoever used it, and cancels every one-time link not opened yet. Fipni works while you do this. Only an Argon2id hash of the password is kept, in Fipni's database: a slow hash
 that also needs a lot of memory, so that guessing from a copy of the database is slow. The
 password is never shown, logged, sent to agents or put in an export. Setting it (`web_password_set`)
 and changing it (`web_password_changed`) are in the activity log, without the name.
@@ -178,7 +178,7 @@ fingerprints of agent keys.
 
 **Log out** in the top bar ends that browser's session at once: the cookie is cleared, and
 replaying it no longer opens the page. It is a POST with the same CSRF check as Dismiss.
-To come back, run `fipni web` and open the new link.
+To come back, log in on the login page, or run `fipni web` and open the new link.
 
 The **theme** button in the top bar switches between a light look and a dark look. The choice
 is a cookie that scripts cannot read. It is a POST with the same CSRF check as Log out, and

@@ -4,8 +4,9 @@
 // on Fipni's computer, or with the name and password that a person set with
 // "fipni web password"; an agent's key never opens it. The changes it can
 // make, all by POST and only for that person's session, are hiding a tidy-up
-// warning the person has checked, logging that browser out, and choosing a
-// light or dark look.
+// warning the person has checked, logging that browser, another one or all of
+// them out, and choosing a light or dark look. Before there is a session, the
+// first-run setup page can set the name and password, once.
 package web
 
 import (
@@ -262,7 +263,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // session is the browser's web session, if the cookie holds a live one. Every
-// live session from "fipni web" is the person's: there is no other web login.
+// live session is the person's: a one-time link, the name and password and the
+// first-run setup page, the only ways to start one, are all theirs.
 func (h *handler) session(r *http.Request) (session string, owner bool, err error) {
 	cookie, err := r.Cookie(CookieName)
 	if err != nil {
