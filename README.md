@@ -119,7 +119,7 @@ It checks the formatting, runs `go vet` and `staticcheck` (more common mistakes,
 
 **It needs the internet on every run, not only the first:** Go fetches `staticcheck` and `govulncheck` by version and asks its module server about them each time, even once it has them, and `govulncheck` reads Go's vulnerability database. Their versions are at the top of `check.sh`; nothing needs installing.
 
-The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files are in `.github/workflows/`): on Linux at every push to `main`, and on a Mac only when started by hand from the Actions tab ("Run workflow").
+The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files are in `.github/workflows/`), on Linux and on a Mac, at every push to `main` and when started by hand from the Actions tab ("Run workflow"). On Windows, at the same times, only `go vet` and the tests run.
 
 <details>
 <summary>More testing & contributor commands</summary>

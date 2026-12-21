@@ -123,7 +123,7 @@ Comprueba el formato, ejecuta `go vet` y `staticcheck` (más errores comunes, y 
 
 **Necesita internet cada vez que se ejecuta, no solo la primera:** Go descarga `staticcheck` y `govulncheck` por versión y pregunta por ellos a su servidor de módulos cada vez, aunque ya los tenga, y `govulncheck` lee la base de datos de vulnerabilidades de Go. Sus versiones están al principio de `check.sh`; no hace falta instalar nada.
 
-El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`): en Linux con cada envío (push) a `main`, y en un Mac solo cuando se inicia a mano desde la pestaña Actions ("Run workflow").
+El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux y en un Mac, con cada envío (push) a `main` y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En Windows, en los mismos momentos, solo se ejecutan `go vet` y las pruebas.
 
 <details>
 <summary>Más pruebas y comandos para quien contribuye</summary>

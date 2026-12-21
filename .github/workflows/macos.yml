@@ -1,9 +1,11 @@
 # Runs ./scripts/check.sh on a Mac (Apple silicon), the same checks as on Linux.
-# It starts only by hand, from the Actions tab ("Run workflow"); the Linux
-# workflow is the one that runs on every push.
+# It starts on every push to main, and by hand from the Actions tab
+# ("Run workflow"). The standard runners cost nothing for a public repository.
 name: macOS
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # The workflow only reads the code: it cannot change anything in the repository.
