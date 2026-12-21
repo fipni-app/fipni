@@ -14,7 +14,8 @@ first; within a day, in the order they were made.
   MCP, this changelog, the roadmap, and a note on how Fipni is built.
 - Health page: a Dismiss button on each tidy-up warning, for the signed-in person.
 - Tidy-up check: quieter defaults, so two sibling starter pages that only share an outline
-  are less often listed as near copies or as a fact written twice.
+  are less often listed as near copies or as a fact written twice. The words that differ
+  must be each page's topic, so a copy in which a fact was later changed is still listed.
 - Web page: a Log out button that ends the browser session, and a read-only search box
   that finds pages by words and, when the AI helper is on, by meaning.
 - Web page: a folder list on the left, breadcrumbs, a light or dark theme button that needs

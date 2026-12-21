@@ -8,6 +8,7 @@ import (
 	"errors"
 	"hash/fnv"
 	"math"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/fipni-app/fipni/internal/ai"
 	"github.com/fipni-app/fipni/internal/links"
 	"github.com/fipni-app/fipni/internal/store"
 )
@@ -581,7 +583,7 @@ func nearCopies(pages []store.Page, alike []alikePair) []NearCopy {
 		n := pair(i, j)
 		// Two pages that are the same outline with only a few topic words
 		// swapped (sibling start-here pages) are not near copies by words.
-		if !topicSwapped(pageWords(pages[i]), pageWords(pages[j])) {
+		if !topicSwapped(pages[i], pages[j]) {
 			n.ByWords = true
 		}
 	})
@@ -749,12 +751,19 @@ const topicSwapWords = 4
 const topicSwapSame = 0.95
 
 // topicSwapped is true when two pages share an outline and differ in at most
-// topicSwapWords words on each side: sibling starter pages such as two
-// *-start-here pages. Real near copies either share almost every word already
-// or differ in more words than that.
-func topicSwapped(a, b []string) bool {
+// topicSwapWords words on each side, and each of those words is the page's
+// topic: it is in that page's title, first heading or last path part. That is
+// sibling starter pages such as backups/start-here and network/start-here.
+// A copy in which a fact was edited (02:00 to 03:00, Alice to Bob) differs in
+// as few words, but they are not its topic, so it is still a near copy. Real
+// near copies either share almost every word already or differ in more words.
+func topicSwapped(pa, pb store.Page) bool {
+	a, b := pageWords(pa), pageWords(pb)
 	onlyA, onlyB := uniqueWords(a, b)
 	if len(onlyA) < 1 || len(onlyB) < 1 || len(onlyA) > topicSwapWords || len(onlyB) > topicSwapWords {
+		return false
+	}
+	if !allTopicWords(onlyA, pa) || !allTopicWords(onlyB, pb) {
 		return false
 	}
 	swapped := map[string]bool{}
@@ -801,8 +810,23 @@ func replaceWords(words []string, swap map[string]bool) []string {
 	return out
 }
 
-func topicSwappedPages(a, b store.Page) bool {
-	return topicSwapped(pageWords(a), pageWords(b))
+// allTopicWords is true when every one of words names the page's topic: it is
+// in the page's title, its first heading, or the last part of its path.
+func allTopicWords(words []string, p store.Page) bool {
+	text := p.Title + "\n" + path.Base(p.Path)
+	if at := links.Headings(p.Content); len(at) > 0 {
+		text += "\n" + ai.HeadingText(p.Content, at[0])
+	}
+	topic := map[string]bool{}
+	for _, w := range wordsOf(text) {
+		topic[w] = true
+	}
+	for _, w := range words {
+		if !topic[w] {
+			return false
+		}
+	}
+	return true
 }
 
 // allTopicSwapped is true when every two of these pages are topic-swapped
@@ -819,7 +843,7 @@ func allTopicSwapped(on []store.Record, pages []store.Page) bool {
 		for j := i + 1; j < len(on); j++ {
 			a, aOK := byID[on[i].ID]
 			b, bOK := byID[on[j].ID]
-			if !aOK || !bOK || !topicSwappedPages(a, b) {
+			if !aOK || !bOK || !topicSwapped(a, b) {
 				return false
 			}
 		}

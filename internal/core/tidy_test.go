@@ -426,13 +426,13 @@ func TestTidyQuieterStarterPages(t *testing.T) {
 		t.Errorf("facts: %+v", r.FactsTwice)
 	}
 
-	if !topicSwapped(pageWords(page("a", startHere("Backups", ""))), pageWords(page("b", startHere("Network", "")))) {
+	if !topicSwapped(page("backups/start-here", startHere("Backups", "")), page("network/start-here", startHere("Network", ""))) {
 		t.Error("sibling start-here pages were not seen as a topic swap")
 	}
-	if topicSwapped(pageWords(page("a", tidyBase)), pageWords(page("b", tidyNearLineAdded()))) {
+	if topicSwapped(page("a", tidyBase), page("b", tidyNearLineAdded())) {
 		t.Error("a real near copy was seen as a topic swap")
 	}
-	if topicSwapped(pageWords(page("a", tidyBase)), pageWords(page("b", tidyNearReworded()))) {
+	if topicSwapped(page("a", tidyBase), page("b", tidyNearReworded())) {
 		t.Error("a reworded near copy was seen as a topic swap")
 	}
 
@@ -453,6 +453,95 @@ func TestTidyQuieterStarterPages(t *testing.T) {
 	shown, err := s.Tidy("alice", time.Now())
 	if err != nil || shown.NearCopiesTotal != 1 || shown.NearCopies[0].Code() != near || shown.FactsTwiceTotal != 1 || shown.FactsTwice[0].Code() != fact {
 		t.Errorf("after undismiss: %+v %v", shown, err)
+	}
+}
+
+// A copy of a page in which a fact was then edited (02:00 to 03:00) is still a
+// near copy, though it differs from its source in only a word or two: those
+// words are not the topic of either page, so this is not two sibling starter
+// pages. The sibling starter pages beside it stay quiet. (Open question 45.)
+func TestTidyEditedCopyIsStillListed(t *testing.T) {
+	s, _, _ := tidyInstall(t)
+	s.mustCreate(t, "alice", "backups/start-here", startHere("Backups", ""))
+	s.mustCreate(t, "alice", "network/start-here", startHere("Network", ""))
+	s.mustCreate(t, "alice", "backup/restart", tidyBase)
+	s.mustCreate(t, "alice", "notes/restart-copy", strings.Replace(tidyBase, "02:00", "03:00", 1))
+
+	r, err := s.Tidy("alice", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.NearCopiesTotal != 1 || len(r.NearCopies) != 1 {
+		t.Fatalf("near copies: %+v", r.NearCopies)
+	}
+	if n := r.NearCopies[0]; n.A.Path != "backup/restart" || n.B.Path != "notes/restart-copy" || !n.ByWords {
+		t.Errorf("near copy: %+v", n)
+	}
+	// The sentences the two share are part of the near copy, and the
+	// starter pages' outline is not a fact: nothing is listed twice.
+	if r.FactsTwiceTotal != 0 {
+		t.Errorf("facts: %+v", r.FactsTwice)
+	}
+
+	// The same rule, pair by pair: only words that name each page's topic
+	// may differ. The topic may be in the first heading or the last path part.
+	edited := func(pairs ...string) store.Page {
+		return page("notes/restart-copy", strings.NewReplacer(pairs...).Replace(tidyBase))
+	}
+	for _, c := range []struct {
+		name    string
+		a, b    store.Page
+		swapped bool
+	}{
+		{"an exact copy", page("a", tidyBase), page("b", tidyBase), false},
+		{"one time edited", page("backup/restart", tidyBase), edited("02:00", "03:00"), false},
+		{"a time and a count edited", page("backup/restart", tidyBase), edited("02:00", "03:00", "fourteen", "seven"), false},
+		{"a name edited", page("backup/restart", tidyBase), edited("home server", "spare server"), false},
+		{"a topic word in the heading", page("x/a", startHere("Backups", "")), page("y/b", startHere("Network", "")), true},
+		{"a topic word in the path only", page("ops/backups", strings.ReplaceAll(startHere("Backups", ""), "# Backups: start here", "# Start here")),
+			page("ops/network", strings.ReplaceAll(startHere("Network", ""), "# Network: start here", "# Start here")), true},
+		{"the topic word on one side only", page("x/a", startHere("Backups", "")),
+			page("y/b", strings.ReplaceAll(startHere("Network", ""), "# Network: start here", "# Start here")), false},
+	} {
+		if got := topicSwapped(c.a, c.b); got != c.swapped {
+			t.Errorf("%s: topicSwapped = %v, want %v", c.name, got, c.swapped)
+		}
+	}
+}
+
+// Sibling starter pages differ in at most 4 words on each side
+// (topicSwapWords), even when every one of those words is the topic. Here the
+// topics are long titles: 4 words each are siblings, 5 words each are not.
+func TestTidyTopicSwapIsAFewWords(t *testing.T) {
+	four := topicSwapped(page("a/start-here", startHere("Photo library backups disk", "")),
+		page("b/start-here", startHere("Music archive copies drive", "")))
+	five := topicSwapped(page("a/start-here", startHere("Nightly photo library backups disk", "")),
+		page("b/start-here", startHere("Weekly music archive copies drive", "")))
+	if !four {
+		t.Error("pages that differ in 4 topic words on each side were not seen as a topic swap")
+	}
+	if five {
+		t.Error("pages that differ in 5 words on each side were seen as a topic swap")
+	}
+}
+
+// Two pages whose only different words are their topics are still not
+// siblings when the rest is not nearly the same: once the topic words are set
+// aside they must be at least 0.95 alike (topicSwapSame). Here the second page
+// adds a line made of words the first already has, in another order.
+func TestTidyTopicSwapNeedsTheRestAlike(t *testing.T) {
+	a := page("backups/start-here", startHere("Backups", ""))
+	same := page("network/start-here", startHere("Network", ""))
+	jumbled := page("network/start-here", startHere("Network",
+		"\nAnything change before below linked pages the read, log activity the then page health the check."))
+	if only, _ := uniqueWords(pageWords(jumbled), pageWords(same)); len(only) != 0 {
+		t.Fatalf("the added line brings new words: %v", only)
+	}
+	if !topicSwapped(a, same) {
+		t.Fatal("sibling start-here pages were not seen as a topic swap")
+	}
+	if topicSwapped(a, jumbled) {
+		t.Error("pages that differ in more than their topic were seen as a topic swap")
 	}
 }
 

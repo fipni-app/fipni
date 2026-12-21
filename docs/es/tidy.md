@@ -40,9 +40,12 @@ primero, y después las páginas sueltas; una línea de carpeta cuenta como una 
   ajustes. En esa medida, dos páginas hechas con la misma [plantilla](knowledge.md#plantillas)
   quedaron muy por debajo del límite.
 - Dos páginas que comparten un esquema y se diferencian en como mucho 4 palabras por lado,
-  como dos páginas `*-start-here` de temas distintos, no se listan como casi copias. Una frase
-  que solo está en páginas así no se lista como dato escrito dos veces. Una copia de verdad, y
-  un dato copiado en dos páginas por lo demás distintas, se siguen listando.
+  como dos páginas `*-start-here` de temas distintos, no se listan como casi copias, siempre
+  que cada una de esas palabras sea el tema de la página: está en su título, en su primer
+  encabezado o en la última parte de su ruta. Una frase que solo está en páginas así no se
+  lista como dato escrito dos veces. Una copia de verdad, una copia en la que luego se cambió
+  un dato (como `02:00` por `03:00`), y un dato copiado en dos páginas por lo demás distintas,
+  se siguen listando.
 - **El mismo dato escrito con otras palabras no se encuentra.** La comprobación compara
   palabras, no significados.
 - Con el [ayudante de IA](ai.md) activado, las páginas que encuentra parecidas por el
