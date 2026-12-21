@@ -28,10 +28,10 @@ doméstica que se conectan por IPv6 suelen contar como uno solo.
 cuántos caracteres envió el agente y cuántos recibió, por agente y por día (la fecha de este
 ordenador). Solo guarda los números, nunca el texto. La persona los ve como una estimación de
 tokens (unos cuatro caracteres cada uno): lo que Fipni le cuesta al agente, no todo lo que usa
-el agente. Los números se suman en memoria y se guardan una vez por minuto y cuando Fipni se
-detiene, así que una petición (también una lectura) no termina con una escritura en disco; la
-página web cuenta también los que aún no se guardaron. Un cierre inesperado o un corte de luz
-puede perder los números del último minuto.
+el agente. Los números se suman en memoria y se guardan una vez por minuto, antes de cada copia
+de seguridad y cuando Fipni se detiene, así que una petición (también una lectura) no termina
+con una escritura en disco; la página web cuenta también los que aún no se guardaron. Un cierre
+inesperado o un corte de luz puede perder los números del último minuto.
 
 **Con MCP el contador parece más pesado de lo que es.** El contador cuenta todo lo que Fipni
 envía, y por MCP eso incluye lo que necesita el propio protocolo, no solo las respuestas: la

@@ -45,6 +45,17 @@ first; within a day, in the order they were made.
   its pages are sent one at a time; a refused page is named in Fipni's messages and waits
   until its text changes or Fipni restarts.
 - `fipni serve` no longer mentions an old shared `token` file from before per-agent keys.
+- AI helper: only a model server that turns a page's text down (400, 413 or 422) leaves the
+  page out. A page that meets a busy server or another error is tried again later, and the
+  error shows on the health page. A page long enough to fill a batch by itself is left out
+  too when it is refused, so the older pages behind it are sent. When saving one page
+  fails, the pages saved before it still count on the health page.
+- Token meter: each backup saves the counts not saved yet first, so it holds them. When
+  Fipni stops, the meter is saved after the last running requests finish, and a failure to
+  close the data folder is logged.
+- Docs: a Spanish typo in the API guide.
+- GitHub Actions: the checks run on macOS at every push to `main`, as on Linux, and a new
+  Windows workflow runs `go vet` and the tests at the same times.
 
 ### 2026-12-20
 
