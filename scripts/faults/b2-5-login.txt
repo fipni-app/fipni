@@ -20,3 +20,4 @@ internal/web/web.go|s/\tif _, owner, err := h.session\(r\); err == nil && owner 
 internal/web/web.go|s/\tif !r.URL.Query\(\).Has\("code"\) \{\n\t\th.loginForm\(w, r, http.StatusOK, ""\)\n\t\treturn\n\t\}\n//|the login page has no form: without a code it is a wrong link
 internal/web/templates/login.html|s/<p class="hint">\{\{t "web_login_forgot"\}\}<\/p>\n//|the login page does not say what to do about a forgotten password
 internal/web/device.go|s/case has\("iPhone", "iPad", "iPod"\):/case has("iPhone"):/|an iPad is listed as a Mac
+internal/web/web.go|s/\tif !h.links.Try\(from\) \{/\tif !h.logins.Try(from) {/|wrong passwords are counted with the links, so a flood of them stops the person's link

@@ -130,9 +130,9 @@ days**, or until you log out.
 that name, whichever address it comes from. While locked, even the right password is refused,
 unchecked. That stops anyone from guessing the password. It also means that anyone who can reach
 the login page can lock you out for a while: then use a link from `fipni web`, which the lockout
-never blocks. The count is kept in memory, so a restart of Fipni clears it. On top of that, as
-for links, ten wrong tries in a minute from one address, or a hundred from all, make everyone
-wait a minute.
+never blocks. The count is kept in memory, so a restart of Fipni clears it. On top of that, ten
+wrong tries in a minute from one address make that address wait a minute, and a hundred from all
+addresses together make everyone wait. Links are counted apart, so yours works then too.
 
 **Forgot the password?** On Fipni's computer, run `fipni web password` again to choose a new
 one, or `fipni web` for a link. The login page says so too.
@@ -165,8 +165,8 @@ every page with it until it ends (after 30 days, at a log out, or at a restore).
 to Fipni, open no other local web server's pages under `/web/`. A wrong link is refused. After
 ten wrong links in a minute from one address, even a good one from there has to wait a minute;
 after a hundred from all addresses together, everyone waits. What counts as an address is in
-[api.md](api.md), under "Failed attempts at joining"; wrong links and failed attempts at joining
-are counted apart.
+[api.md](api.md), under "Failed attempts at joining"; wrong links, wrong passwords and failed
+attempts at joining are counted apart.
 
 A restore ([backups.md](backups.md#restoring)) ends every link and every browser session, and
 clears the web password, as it cancels every agent key: an old backup must not bring back a

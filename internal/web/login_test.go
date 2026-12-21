@@ -301,6 +301,36 @@ func TestSlowDownHoldsForManyAtOnce(t *testing.T) {
 	}
 }
 
+// A flood of wrong passwords stops no one-time link and no setup code, from the
+// same address or, at a hundred in a minute from all, from any. A flood of wrong
+// links does not stop the login form either.
+func TestLinksWorkDuringAPasswordFlood(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", "a good long password")
+	token := s.formToken()
+	wrong, locked, slowed := s.burst(105, func(i int) *httptest.ResponseRecorder {
+		return s.postLogin("me", "wrong password", token, from(fmt.Sprintf("192.0.2.%d:1", i%21+1)))
+	})
+	if wrong != 5 || locked != 95 || slowed != 5 {
+		t.Fatalf("%d checked, %d locked, %d slowed down; want 5, 95, 5", wrong, locked, slowed)
+	}
+	for _, address := range []string{"192.0.2.1:2", "203.0.113.1:1"} {
+		if w := s.get("GET", s.link(time.Now()), "", from(address)); w.Code != http.StatusSeeOther {
+			t.Errorf("a link from %s: %d", address, w.Code)
+		}
+	}
+
+	s = newSite(t)
+	s.setPassword("me", "a good long password")
+	for range 11 {
+		s.get("GET", web.LoginPath+"?code=wrong", "")
+	}
+	want(t, s.get("GET", s.link(time.Now()), ""), http.StatusTooManyRequests, "Too many wrong links")
+	if w := s.postLogin("me", "a good long password", s.formToken()); w.Code != http.StatusSeeOther {
+		t.Errorf("the login form during a flood of links: %d", w.Code)
+	}
+}
+
 // Logging in again and again with the right password is never counted: not
 // for the lockout, nor for the ten tries a minute.
 func TestRightPasswordsAreNotCounted(t *testing.T) {

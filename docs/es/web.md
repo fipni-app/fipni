@@ -141,8 +141,9 @@ dirección, y con ese nombre, venga de la dirección que venga. Mientras dura, i
 contraseña correcta se rechaza, sin comprobarla. Eso impide que alguien adivine la contraseña.
 También quiere decir que cualquiera que llegue a la página de entrada puede dejarte fuera un
 rato: entonces usa un enlace de `fipni web`, que el bloqueo nunca para. La cuenta se lleva en
-memoria, así que reiniciar Fipni la borra. Además, como con los enlaces, diez intentos fallidos
-en un minuto desde una dirección, o cien entre todas, hacen esperar un minuto a todos.
+memoria, así que reiniciar Fipni la borra. Además, diez intentos fallidos en un minuto desde una
+dirección hacen esperar un minuto a esa dirección, y cien entre todas las direcciones hacen
+esperar a todos. Los enlaces se cuentan aparte, así que el tuyo funciona también entonces.
 
 **¿Olvidaste la contraseña?** En el ordenador de Fipni, vuelve a ejecutar `fipni web password`
 para elegir otra, o `fipni web` para un enlace. La página de entrada también lo dice.
@@ -179,8 +180,8 @@ navegador con la sesión de Fipni abierta, no abras bajo `/web/` páginas de otr
 local. Un enlace incorrecto se rechaza. Tras diez enlaces incorrectos en un minuto desde una
 misma dirección, incluso uno bueno desde allí tiene que esperar un minuto; tras cien entre todas
 las direcciones, esperan todos. Qué cuenta como dirección está en [api.md](api.md), en "Los
-intentos fallidos de unirse"; los enlaces incorrectos y los intentos fallidos de unirse se
-cuentan por separado.
+intentos fallidos de unirse"; los enlaces incorrectos, las contraseñas incorrectas y los intentos
+fallidos de unirse se cuentan por separado.
 
 Una restauración ([backups.md](backups.md#restaurar)) anula todos los enlaces, cierra todas
 las sesiones de los navegadores y borra la contraseña web, igual que anula todas las claves de

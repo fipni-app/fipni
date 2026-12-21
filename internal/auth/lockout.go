@@ -16,8 +16,8 @@ import (
 // it would let every try made at the same moment through.
 //
 // Per name, anyone who can reach the login page can lock the person out for
-// a while; the one-time link from "fipni web" still works then, as it is not
-// counted here. It is kept in memory: a restart clears it, and only a person
+// a while; the one-time link from "fipni web" still works then, as wrong
+// passwords and links are counted apart. It is kept in memory: a restart clears it, and only a person
 // restarts Fipni.
 type Lockout struct {
 	Max    int

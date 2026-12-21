@@ -85,7 +85,9 @@ const (
 )
 
 // Failed logins allowed in each loginWindow, from one address and from all
-// addresses together.
+// addresses together. One-time links (and setup codes, which are the same) and
+// passwords are counted apart, each with these limits: a flood of wrong
+// passwords must not stop the person's link, which is the way in during one.
 const (
 	maxLoginFailures    = 10
 	maxAllLoginFailures = 100
@@ -103,7 +105,8 @@ type handler struct {
 	proxies []netip.Prefix // trusted_proxies
 	text    i18n.Printer
 	log     *slog.Logger
-	logins  *auth.Limiter
+	links   *auth.Limiter // wrong one-time links and setup codes
+	logins  *auth.Limiter // wrong passwords
 	lockout *auth.Lockout
 	pages   map[string]*template.Template
 	routes  *http.ServeMux
@@ -113,6 +116,7 @@ type handler struct {
 // New returns the web page's handler, for every address under Prefix.
 func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handler {
 	h := &handler{core: service, proxies: service.TrustedProxies(), text: text, log: log,
+		links:   &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow},
 		logins:  &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow},
 		lockout: &auth.Lockout{Max: maxPasswordFailures, Window: lockWindow, Lock: lockFor},
 		pages:   map[string]*template.Template{}}
@@ -281,7 +285,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	from := limiterKey(clientAddress(r, h.proxies))
-	if !h.logins.Try(from) {
+	if !h.links.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
 		return
@@ -295,7 +299,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, err)
 		return
 	}
-	h.logins.Worked(from)
+	h.links.Worked(from)
 	setSession(w, r, session, expires)
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
 }
@@ -364,7 +368,7 @@ func validToken(token string) bool {
 
 // passwordLogin checks the login form. In order: the POST must come from
 // this site, with the form's CSRF token; the address must not be flooding
-// (auth.Limiter, as for links); the address and the name must not be locked
+// (auth.Limiter, as for links but counted apart); the address and the name must not be locked
 // out (auth.Lockout: 5 wrong passwords in 15 minutes lock for 15); only then
 // is the password checked. The lockout is checked before the password, so a
 // locked try learns nothing, even when it is right. Both count the try before
@@ -463,11 +467,11 @@ func (h *handler) setupGone(w http.ResponseWriter, r *http.Request, err error) {
 	h.message(w, r, http.StatusNotFound, "web_not_found", false)
 }
 
-// setupCodeOK checks a setup code, with the same limit on wrong ones as
-// login links, and answers if it is not good.
+// setupCodeOK checks a setup code, counting wrong ones with the wrong login
+// links, and answers if it is not good.
 func (h *handler) setupCodeOK(w http.ResponseWriter, r *http.Request, code string) bool {
 	from := limiterKey(clientAddress(r, h.proxies))
-	if !h.logins.Try(from) {
+	if !h.links.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
 		return false
@@ -481,7 +485,7 @@ func (h *handler) setupCodeOK(w http.ResponseWriter, r *http.Request, code strin
 		h.message(w, r, http.StatusForbidden, "web_setup_bad", false)
 		return false
 	}
-	h.logins.Worked(from)
+	h.links.Worked(from)
 	return true
 }
 
