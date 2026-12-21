@@ -726,6 +726,7 @@
   "err_rules_version": "%v: %s is at version %d, and the proposal was made at version %d",
   "err_request": "%v: request %d",
   "err_bad_login": "the login link is wrong, used or expired",
+  "err_bad_password_hash": "the stored web password hash cannot be read; set the password again with fipni web password",
   "err_install_id": "the install ID in the database is damaged",
   "err_copying_database": "copying the database: %v",
   "err_no_agent": "no such agent",

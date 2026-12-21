@@ -54,6 +54,13 @@ advice.
 over a network must offer them its source. The web page's footer links to the source
 repository, which makes this easy for the plain program.
 
+## In the program since the web password (2026-12-21)
+Two more packages of `golang.org/x/crypto` v0.55.0, already in the program since M6, are now
+compiled in, to store the web password as an Argon2id hash: `argon2` and `blake2b`, which it
+uses. `go.mod` now names `x/crypto` directly. `NOTICES` was rebuilt with `scripts/notices.sh`
+and did not change: the module's license and `PATENTS` were already there. A look in both
+packages' folders on 2026-12-21 found no license or notice file besides the module's own.
+
 ## In the program since M8
 `github.com/yuin/goldmark` v1.8.7 is now compiled in, to find links between pages. It is MIT
 (as found in M0) and needs no other library. Its license file was read again on 2026-12-01;

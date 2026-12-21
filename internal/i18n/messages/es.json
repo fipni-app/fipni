@@ -726,6 +726,7 @@
   "err_rules_version": "%v: %s está en la versión %d, y la propuesta se hizo en la versión %d",
   "err_request": "%v: solicitud %d",
   "err_bad_login": "el enlace de acceso es incorrecto, ya se usó o ha caducado",
+  "err_bad_password_hash": "no se puede leer la huella guardada de la contraseña web; vuelve a ponerla con fipni web password",
   "err_install_id": "el identificador de instalación de la base de datos está dañado",
   "err_copying_database": "al copiar la base de datos: %v",
   "err_no_agent": "no existe ese agente",
