@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -123,7 +124,7 @@ func TestJoinChecksSaveBeforeTheCode(t *testing.T) {
 		fresh := filepath.Join(folder, "new.key")
 		code, _, errs := runJoin(lang, strings.NewReader(fakeCode+"\n"), "--url", url, "--save", fresh)
 		info, err := os.Stat(fresh)
-		if code != exitOK || err != nil || info.Mode().Perm() != 0o600 || requests.Load() != 1 {
+		if code != exitOK || err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 || requests.Load() != 1 {
 			t.Errorf("%s: a normal join: exit %d, %v, %d requests, %s", lang, code, err, requests.Load(), errs)
 		}
 	}

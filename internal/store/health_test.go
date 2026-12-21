@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -46,8 +47,8 @@ func TestCheckKeepsItsOutcome(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(locked, 0o700) })
-	if os.Geteuid() == 0 {
-		t.Skip("the administrator can read any folder")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs Unix permissions that apply to this user")
 	}
 	clock = clock.Add(time.Hour)
 	if _, err := s.Check(); err == nil {

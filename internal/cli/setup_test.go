@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -177,8 +178,8 @@ func TestSetupRefusals(t *testing.T) {
 // An install that runs as its own user cannot be read by the agent's user:
 // the wizard says whom to run it as.
 func TestSetupOnAFolderOfAnotherUser(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("the administrator can read every folder")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs Unix permissions that apply to this user")
 	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{}`), 0o600); err != nil {
@@ -255,7 +256,7 @@ func TestSetupApplyOnANewInstall(t *testing.T) {
 	}
 	folder, _ := os.Stat(dir)
 	file, _ := os.Stat(filepath.Join(dir, "config.json"))
-	if folder.Mode().Perm() != 0o700 || file.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && (folder.Mode().Perm() != 0o700 || file.Mode().Perm() != 0o600) {
 		t.Errorf("folder %v, file %v: others can read the settings", folder.Mode(), file.Mode())
 	}
 	if files := folderFiles(t, dir); len(files) != 1 {
@@ -548,8 +549,8 @@ func TestSetupApplyUsage(t *testing.T) {
 }
 
 func TestSetupApplyOnAFolderOfAnotherUser(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("the administrator can read every folder")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs Unix permissions that apply to this user")
 	}
 	dir := t.TempDir()
 	if err := os.Chmod(dir, 0); err != nil {
@@ -670,7 +671,7 @@ func TestSetupShow(t *testing.T) {
 	if code, _, _ := setup(t, "en", dir, "show", "more"); code != exitUsage {
 		t.Errorf("show more: exit %d", code)
 	}
-	if os.Geteuid() != 0 {
+	if runtime.GOOS != "windows" && os.Geteuid() != 0 {
 		os.Chmod(dir, 0)
 		defer os.Chmod(dir, 0o700)
 		if code, _, errs := setup(t, "en", dir, "show"); code != exitFailed || !strings.Contains(errs, "fipni setup show") {
