@@ -2,8 +2,9 @@
 // never change anything, and the page loads nothing from the internet. A
 // browser gets in only with a one-time link from "fipni web", a person's
 // command on Fipni's computer; an agent's key never opens it. The changes it
-// can make, both by POST and only for that person's session, are hiding a
-// tidy-up warning the person has checked, and logging that browser out.
+// can make, all by POST and only for that person's session, are hiding a
+// tidy-up warning the person has checked, logging that browser out, and
+// choosing a light or dark look.
 package web
 
 import (
@@ -46,13 +47,18 @@ const (
 	dismissPath = Prefix + "health/dismiss"
 	searchPath  = Prefix + "search"
 	logoutPath  = Prefix + "logout"
+	themePath   = Prefix + "theme"
 )
 
 // maxFormBytes is the most a dismiss or logout form may send.
 const maxFormBytes = 4 << 10
 
-// CookieName holds the browser's session.
-const CookieName = "fipni_web"
+// CookieName holds the browser's session. ThemeCookie holds a chosen light or
+// dark look; with no cookie the page follows the browser's own setting.
+const (
+	CookieName  = "fipni_web"
+	ThemeCookie = "fipni_theme"
+)
 
 // Failed logins allowed in each loginWindow, from one address and from all
 // addresses together.
@@ -110,7 +116,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"plus":           func(a, b int) int { return a + b },
 	}
 	for _, name := range []string{"message", "browse", "page", "history", "health", "meter", "search"} {
-		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/"+name+".html"))
+		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
 
@@ -178,6 +184,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.logout(w, r, session, owner)
 		return
 	}
+	if r.URL.Path == themePath {
+		h.theme(w, r, session, owner)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		header.Set("Allow", "GET, HEAD")
 		h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)
@@ -239,7 +249,30 @@ type view struct {
 	Owner       bool
 	CSRF        string
 	Query       string
+	Theme       string // "light", "dark", or "" to follow the browser
+	Next        string
+	HereFolder  string
+	HerePage    string
+	Crumbs      []crumb
+	Tree        navFolder
 	Data        any
+}
+
+type crumb struct {
+	Name, Href string
+	Here       bool
+}
+
+type navPage struct {
+	Title, Path string
+	Here        bool
+}
+
+type navFolder struct {
+	Name, Path string
+	Here, Open bool
+	Folders    []navFolder
+	Pages      []navPage
 }
 
 func (h *handler) show(w http.ResponseWriter, r *http.Request, status int, name, title string, loggedIn bool, data any) {
@@ -247,10 +280,17 @@ func (h *handler) show(w http.ResponseWriter, r *http.Request, status int, name,
 }
 
 func (h *handler) showView(w http.ResponseWriter, r *http.Request, status int, name string, v view) {
+	v.Theme = chosenTheme(r)
+	v.Next = safeNext(r.URL.RequestURI())
+	v.HereFolder, v.HerePage = hereFrom(r)
+	v.Crumbs = h.crumbs(r, v.Title)
 	if v.LoggedIn {
 		if session, owner, err := h.session(r); err == nil && owner {
 			v.CSRF = csrfToken(session)
 			v.Owner = owner
+			if pages, err := h.core.PersonPages(); err == nil {
+				v.Tree = buildNav(pages, v.HereFolder, v.HerePage)
+			}
 		}
 	}
 	var page bytes.Buffer
@@ -605,4 +645,193 @@ func (h *handler) meter(w http.ResponseWriter, r *http.Request) {
 	}
 	slices.SortFunc(data.Totals, func(a, b store.MeterDay) int { return strings.Compare(a.Agent, b.Agent) })
 	h.show(w, r, http.StatusOK, "meter", h.text.T("web_meter_title"), true, data)
+}
+
+// theme remembers a light or dark look for this browser. Only the person's
+// session may do it, and only by POST from this site, with the session's CSRF
+// token. Viewing stays read-only.
+func (h *handler) theme(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", owner)
+		return
+	}
+	if !owner {
+		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
+		return
+	}
+	if !sameSitePost(r) {
+		h.message(w, r, http.StatusForbidden, "web_theme_refused", true)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	if err := r.ParseForm(); err != nil {
+		h.message(w, r, http.StatusBadRequest, "web_theme_refused", true)
+		return
+	}
+	if !csrfOK(session, r.PostForm.Get("csrf")) {
+		h.message(w, r, http.StatusForbidden, "web_theme_refused", true)
+		return
+	}
+	to := r.PostForm.Get("to")
+	if to != "light" && to != "dark" {
+		h.message(w, r, http.StatusBadRequest, "web_theme_refused", true)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name: ThemeCookie, Value: to, Path: "/",
+		HttpOnly: true,
+		Secure:   r.TLS != nil,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   365 * 24 * 60 * 60,
+	})
+	http.Redirect(w, r, safeNext(r.PostForm.Get("next")), http.StatusSeeOther)
+}
+
+func chosenTheme(r *http.Request) string {
+	cookie, err := r.Cookie(ThemeCookie)
+	if err != nil {
+		return ""
+	}
+	if cookie.Value == "light" || cookie.Value == "dark" {
+		return cookie.Value
+	}
+	return ""
+}
+
+// safeNext is a local path to send the browser back to. Anything that is not
+// a path on this site, such as //elsewhere or a full URL, becomes the web
+// page's home.
+func safeNext(next string) string {
+	if next == "" || strings.ContainsAny(next, "\\\x00\r\n") {
+		return Prefix
+	}
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
+		return Prefix
+	}
+	u, err := url.Parse(next)
+	if err != nil || u.IsAbs() || u.Host != "" || u.Scheme != "" || u.Opaque != "" || u.User != nil {
+		return Prefix
+	}
+	if u.Path == "" || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") || strings.Contains(u.Path, "\\") {
+		return Prefix
+	}
+	out := u.EscapedPath()
+	if u.RawQuery != "" {
+		out += "?" + u.Query().Encode()
+	}
+	if !strings.HasPrefix(out, "/") || strings.HasPrefix(out, "//") {
+		return Prefix
+	}
+	return out
+}
+
+func hereFrom(r *http.Request) (folder, page string) {
+	switch {
+	case strings.HasPrefix(r.URL.Path, pagePath):
+		page = strings.TrimPrefix(r.URL.Path, pagePath)
+		folder = parentFolder(page)
+	case strings.HasPrefix(r.URL.Path, browsePath):
+		folder = strings.TrimPrefix(r.URL.Path, browsePath)
+	}
+	return folder, page
+}
+
+func parentFolder(p string) string {
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		return p[:i]
+	}
+	return ""
+}
+
+func (h *handler) crumbs(r *http.Request, title string) []crumb {
+	home := crumb{Name: h.text.T("web_nav_home"), Href: Prefix}
+	out := []crumb{home}
+	addFolders := func(folder string, lastHere bool) {
+		if folder == "" {
+			return
+		}
+		parts := strings.Split(folder, "/")
+		for i := range parts {
+			path := strings.Join(parts[:i+1], "/")
+			out = append(out, crumb{Name: parts[i], Href: browsePath + links.EscapePath(path), Here: lastHere && i == len(parts)-1})
+		}
+	}
+	switch {
+	case r.URL.Path == Prefix || r.URL.Path == strings.TrimSuffix(Prefix, "/"):
+		out[0].Here = true
+	case strings.HasPrefix(r.URL.Path, browsePath):
+		addFolders(strings.TrimPrefix(r.URL.Path, browsePath), true)
+	case strings.HasPrefix(r.URL.Path, pagePath):
+		p := strings.TrimPrefix(r.URL.Path, pagePath)
+		addFolders(parentFolder(p), false)
+		name := path.Base(p)
+		if title != "" {
+			name = title
+		}
+		out = append(out, crumb{Name: name, Href: pagePath + links.EscapePath(p), Here: true})
+	default:
+		if title != "" {
+			out = append(out, crumb{Name: title, Here: true})
+		} else {
+			out[0].Here = true
+		}
+	}
+	return out
+}
+
+func buildNav(pages []store.Record, hereFolder, herePage string) navFolder {
+	root := navFolder{Open: true}
+	for _, p := range pages {
+		insertPage(&root, p)
+	}
+	sortNav(&root)
+	markOpen(&root, hereFolder, herePage)
+	return root
+}
+
+func insertPage(folder *navFolder, p store.Record) {
+	dir := parentFolder(p.Path)
+	if dir == folder.Path {
+		folder.Pages = append(folder.Pages, navPage{Title: p.Title, Path: p.Path})
+		return
+	}
+	rest := strings.TrimPrefix(dir, folder.Path)
+	rest = strings.TrimPrefix(rest, "/")
+	child, _, _ := strings.Cut(rest, "/")
+	childPath := child
+	if folder.Path != "" {
+		childPath = folder.Path + "/" + child
+	}
+	for i := range folder.Folders {
+		if folder.Folders[i].Path == childPath {
+			insertPage(&folder.Folders[i], p)
+			return
+		}
+	}
+	folder.Folders = append(folder.Folders, navFolder{Name: child, Path: childPath})
+	insertPage(&folder.Folders[len(folder.Folders)-1], p)
+}
+
+func sortNav(folder *navFolder) {
+	slices.SortFunc(folder.Folders, func(a, b navFolder) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(folder.Pages, func(a, b navPage) int { return strings.Compare(a.Title, b.Title) })
+	for i := range folder.Folders {
+		sortNav(&folder.Folders[i])
+	}
+}
+
+func markOpen(folder *navFolder, hereFolder, herePage string) {
+	here := herePage
+	if here == "" {
+		here = hereFolder
+	}
+	folder.Here = folder.Path != "" && folder.Path == hereFolder && herePage == ""
+	folder.Open = folder.Path == "" || here == folder.Path || strings.HasPrefix(here, folder.Path+"/")
+	for i := range folder.Pages {
+		folder.Pages[i].Here = folder.Pages[i].Path == herePage
+	}
+	for i := range folder.Folders {
+		markOpen(&folder.Folders[i], hereFolder, herePage)
+	}
 }

@@ -18,3 +18,5 @@ All notable changes to Fipni are recorded here. The format follows
   that finds pages by words and, when the AI helper is on, by meaning.
 - Tidy-up check: quieter defaults, so two sibling starter pages that only share an outline
   are less often listed as near copies or as a fact written twice.
+- Web page: a folder list on the left, breadcrumbs, a light or dark theme button that needs
+  no scripts, and a refreshed look.

@@ -79,7 +79,7 @@ func TestThePersonBrowsesAndReadsPages(t *testing.T) {
 		`href="/web/page/garden/watering#when"`,              // a page link stays in the web page
 		`href="https://example.org"`,                         // other links are left as written
 		"<table>", "the owner said so in chat", "2026-11-30", // GitHub's tables; the sources
-		"Version 1, saved by alice", "Owner: alice.", "Tags: plants.",
+		"Version 1, saved by alice", "Owner: alice.", "Tags:", `<span class="pill">plants</span>`,
 		`href="/web/history/` + plan.ID + `"`,
 	}, "<script", "javascript:", "<b>bold</b>")
 

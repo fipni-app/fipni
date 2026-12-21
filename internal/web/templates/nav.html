@@ -1,0 +1,15 @@
+{{define "navtree"}}
+<ul class="tree">
+{{- range .Folders}}
+<li>
+<details{{if .Open}} open{{end}}>
+<summary><a class="pill-link{{if .Here}} here{{end}}" href="{{folderhref .Path}}">{{.Name}}</a></summary>
+{{template "navtree" .}}
+</details>
+</li>
+{{- end}}
+{{- range .Pages}}
+<li><a class="pill-link{{if .Here}} here{{end}}" href="{{pagehref .Path}}">{{.Title}}</a></li>
+{{- end}}
+</ul>
+{{end}}

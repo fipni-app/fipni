@@ -2,10 +2,16 @@
 
 Fipni tiene una página web sencilla para personas: verla **solo muestra, y nunca cambia nada**.
 Las excepciones son **Descartar** en la página de estado, que oculta un aviso de limpieza
-que has mirado, y **Cerrar sesión**, que termina la sesión de ese navegador. No
+que has mirado, **Cerrar sesión**, que termina la sesión de ese navegador, y el botón de
+**tema**, que recuerda un aspecto claro u oscuro. No
 carga nada de internet, y habla el idioma con el que se inició Fipni (`FIPNI_LANG`).
 Su pie de página enlaza al código fuente de Fipni, como pide la licencia (consulta
 [LICENSE](../../LICENSE)); el enlace solo lleva allí al pulsarlo.
+
+En una pantalla ancha, la lista de carpetas está a la izquierda y la página que se lee, a la
+derecha, con la ruta, la búsqueda, el botón de tema y Cerrar sesión arriba. En una pantalla
+estrecha, la lista de carpetas se pliega en un **Menú**. Si no se ha elegido un tema, la
+página sigue el ajuste claro u oscuro del navegador.
 
 ## Qué muestra
 
@@ -44,7 +50,7 @@ Su pie de página enlaza al código fuente de Fipni, como pide la licencia (cons
   Con el ayudante activado, los pares de páginas que se parecen (una similitud de
   0,9 o más) están entre las casi copias, marcados por el significado. Solo los muestra: qué
   conservar lo decidís tú y los agentes. Más en [tidy.md](tidy.md).
-- **Buscar:** un recuadro en la cabecera encuentra páginas por palabras, la misma búsqueda
+- **Buscar:** un recuadro en la barra de arriba encuentra páginas por palabras, la misma búsqueda
   que usan los agentes. Primero van las coincidencias, cada una con un enlace, la ruta y un
   fragmento; una página que se sustituyó lo dice. Con el ayudante de IA activado, sigue una
   sección **Por el significado**, con páginas cercanas por el significado aunque no compartan
@@ -105,6 +111,10 @@ Una restauración ([backups.md](backups.md#restaurar)) anula todos los enlaces y
 las sesiones de los navegadores, igual que anula todas las claves de los agentes: después,
 vuelve a ejecutar `fipni web`.
 
-**Cerrar sesión** en la cabecera termina al momento la sesión de ese navegador: se borra la
+**Cerrar sesión** en la barra de arriba termina al momento la sesión de ese navegador: se borra la
 cookie, y reutilizarla ya no abre la página. Es un POST con la misma comprobación CSRF que
 Descartar. Para volver, ejecuta `fipni web` y abre el enlace nuevo.
+
+El botón de **tema** en la barra de arriba cambia entre un aspecto claro y uno oscuro. La
+elección es una cookie que los scripts no pueden leer. Es un POST con la misma comprobación
+CSRF que Cerrar sesión, y solo devuelve el navegador a una ruta de este sitio.

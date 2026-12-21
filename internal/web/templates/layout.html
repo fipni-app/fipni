@@ -1,5 +1,5 @@
 {{define "layout"}}<!DOCTYPE html>
-<html lang="{{.Lang}}">
+<html lang="{{.Lang}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,24 +8,65 @@
 <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
-<header>
-<a class="name" href="/web/">Fipni</a>
 {{- if .LoggedIn}}
-<nav><a href="/web/">{{t "web_nav_pages"}}</a> <a href="/web/health">{{t "web_nav_health"}}</a> <a href="/web/meter">{{t "web_nav_meter"}}</a></nav>
+<div class="shell">
+<aside class="sidebar">
+<a class="name" href="/web/">Fipni</a>
+<details class="menu" open>
+<summary>{{t "web_menu"}}</summary>
+<nav class="primary">
+<a href="/web/">{{t "web_nav_browse"}}</a>
+<a href="/web/health">{{t "web_nav_health"}}</a>
+<a href="/web/meter">{{t "web_nav_meter"}}</a>
+</nav>
+<p class="side-label">{{t "web_folders"}}</p>
+{{template "navtree" .Tree}}
+</details>
+</aside>
+<div class="main">
+<header class="top">
+<nav class="crumbs" aria-label="{{t "web_nav_home"}}">
+{{- range $i, $c := .Crumbs}}{{if $i}} <span class="sep">/</span> {{end}}{{if $c.Here}}<span class="here">{{$c.Name}}</span>{{else}}<a href="{{$c.Href}}">{{$c.Name}}</a>{{end}}{{end}}
+</nav>
+<div class="tools">
 <form class="search" method="get" action="/web/search">
 <label>{{t "web_search"}} <input type="search" name="q" value="{{.Query}}"></label>
 <button type="submit">{{t "web_search"}}</button>
+</form>
+<form class="theme theme-to-dark" method="post" action="/web/theme">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="to" value="dark">
+<input type="hidden" name="next" value="{{.Next}}">
+<button type="submit" title="{{t "web_theme_dark"}}" aria-label="{{t "web_theme_dark"}}">
+<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 14.3A8.5 8.5 0 0 1 9.7 3 7 7 0 1 0 21 14.3z"/></svg>
+</button>
+</form>
+<form class="theme theme-to-light" method="post" action="/web/theme">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="to" value="light">
+<input type="hidden" name="next" value="{{.Next}}">
+<button type="submit" title="{{t "web_theme_light"}}" aria-label="{{t "web_theme_light"}}">
+<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path fill="currentColor" d="M12 2.5h1.2v3H12zm0 16h1.2v3H12zM2.5 12v1.2h3V12zm16 0v1.2h3V12zM5.1 4.2l.8-.8 2.1 2.1-.8.8zm12.9 12.9.8-.8 2.1 2.1-.8.8zM4.2 18.9l2.1-2.1.8.8-2.1 2.1zm12.9-12.9 2.1-2.1.8.8-2.1 2.1z"/></svg>
+</button>
 </form>
 <form class="logout" method="post" action="/web/logout">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 <button type="submit">{{t "web_logout"}}</button>
 </form>
-{{- end}}
+</div>
 </header>
 <main>
 {{template "content" .}}
 </main>
 <footer>{{t "web_footer"}} · <a href="https://github.com/fipni-app/fipni" rel="noreferrer">{{t "web_source"}}</a></footer>
+</div>
+</div>
+{{- else}}
+<main class="plain">
+{{template "content" .}}
+</main>
+<footer>{{t "web_footer"}} · <a href="https://github.com/fipni-app/fipni" rel="noreferrer">{{t "web_source"}}</a></footer>
+{{- end}}
 </body>
 </html>
 {{end}}

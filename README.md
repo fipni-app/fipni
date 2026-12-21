@@ -8,6 +8,8 @@
 
 **English** | [Español](docs/es/README.md)
 
+![Fipni's web page, with a folder list on the left and a sample guide open on the right.](docs/images/fipni-web.png)
+
 > **Early preview.** Fipni is young and still changes often. You build it from source, which takes a minute. There are no installers or ready-made programs yet. Tests pass on Linux and on macOS (Apple silicon). It also builds for Windows, but has not been run there yet.
 
 ## Why Fipni?

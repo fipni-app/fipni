@@ -2,10 +2,16 @@
 
 Fipni has a simple web page for people: viewing **only shows, and never changes anything**.
 The exceptions are **Dismiss** on the health page, which hides a tidy-up warning you have
-checked, and **Log out**, which ends that browser's session. It
+checked, **Log out**, which ends that browser's session, and the **theme** button, which
+remembers a light or dark look. It
 loads nothing from the internet, and it speaks the language Fipni was started in (`FIPNI_LANG`).
 Its footer links to Fipni's source code, as the license asks (see [LICENSE](../LICENSE)); the
 link only leads there when clicked.
+
+On a wide screen a folder list sits on the left, and the page being read sits on the right,
+with breadcrumbs, search, the theme button and Log out along the top. On a narrow screen the
+folder list folds into a **Menu**. With no theme chosen, the page follows the browser's light
+or dark setting.
 
 ## What it shows
 
@@ -39,7 +45,7 @@ link only leads there when clicked.
   With the helper on, pairs of pages that look alike (a
   similarity of 0.9 or more) are among the near copies, marked by meaning. It only shows
   them: what to keep is up to you and the agents. More in [tidy.md](tidy.md).
-- **Search:** a box in the header finds pages by words, the same search agents use. Matches
+- **Search:** a box in the top bar finds pages by words, the same search agents use. Matches
   come first, each with a link, the path and a snippet; a page that was replaced says so. When
   the AI helper is on, a **By meaning** section follows, with pages close in meaning even if
   they share none of the words. Search only reads.
@@ -93,6 +99,10 @@ are counted apart.
 A restore ([backups.md](backups.md#restoring)) ends every link and every browser session, as
 it cancels every agent key: run `fipni web` again afterwards.
 
-**Log out** in the header ends that browser's session at once: the cookie is cleared, and
+**Log out** in the top bar ends that browser's session at once: the cookie is cleared, and
 replaying it no longer opens the page. It is a POST with the same CSRF check as Dismiss.
 To come back, run `fipni web` and open the new link.
+
+The **theme** button in the top bar switches between a light look and a dark look. The choice
+is a cookie that scripts cannot read. It is a POST with the same CSRF check as Log out, and
+it only sends the browser back to a path on this site.

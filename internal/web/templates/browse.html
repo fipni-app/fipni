@@ -1,11 +1,8 @@
 {{define "content"}}{{with .Data}}
 <h1>{{if .Folder}}{{.Folder}}{{else}}{{t "web_title_top"}}{{end}}</h1>
-{{- if .Folder}}
-<p class="crumbs"><a href="/web/">{{t "web_title_top"}}</a>{{range .Crumbs}} / <a href="{{folderhref .}}">{{base .}}</a>{{end}}</p>
-{{- end}}
 {{- if .Listing.Folders}}
 <h2>{{t "web_folders"}}</h2>
-<ul class="folders">{{range .Listing.Folders}}<li><a href="{{folderhref .}}">{{base .}}/</a></li>{{end}}</ul>
+<ul class="folders">{{range .Listing.Folders}}<li><a class="pill-link" href="{{folderhref .}}">{{base .}}/</a></li>{{end}}</ul>
 {{- end}}
 {{- if .Listing.Pages}}
 <h2>{{t "web_pages"}}</h2>

@@ -26,6 +26,12 @@ func (s *Service) PersonRead(pagePath string) (Result, error) {
 // PersonList shows one folder ("" is the top).
 func (s *Service) PersonList(folder string) (Listing, error) { return s.list(folder, false) }
 
+// PersonPages lists every page in use, for the web page's folder tree.
+func (s *Service) PersonPages() ([]store.Record, error) {
+	listing, err := s.list("", true)
+	return listing.Pages, err
+}
+
 // PersonHistory lists a page's versions with who, when and why. It works for
 // pages in the trash too.
 func (s *Service) PersonHistory(id string) ([]store.Version, error) { return s.history(id) }
