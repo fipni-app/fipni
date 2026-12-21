@@ -1,16 +1,18 @@
 # Roadmap
 
-Fipni is an early preview. This page is the public plan: what comes next, then the first
-numbered release, then the steps toward 1.0. Dates can move. The web page stays read-only
-until a later, opt-in change.
+Fipni is an early preview. This page is the public plan: what is done, what comes next (the
+first numbered release), then the steps toward 1.0. Dates can move. Viewing the web page
+stays read-only until a later, opt-in change. What changed, day by day, is in
+[CHANGELOG.md](CHANGELOG.md).
 
-## Next up (before v0.1.0)
+## Done (2026-12-21)
 
-- A one-click **Dismiss** button on the Health page, for the signed-in owner.
+- A one-click **Dismiss** button on the Health page, for the signed-in person.
 - Quieter tidy-up defaults, so the Health page is less noisy on a new wiki.
-- Look and layout polish for the web UI, a log-out button, and a screenshot in the README.
+- Look and layout polish for the web page, a Log out button, search by words on the web
+  page, and a screenshot in the README.
 
-## v0.1.0 — Easier install and desktop comfort
+## Next up: v0.1.0 — Easier install and desktop comfort
 
 - Pre-built binaries and installers for Mac, Windows, and Linux.
 - A desktop tray or menu-bar app.

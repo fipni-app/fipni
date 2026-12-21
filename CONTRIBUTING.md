@@ -35,8 +35,9 @@ detector), builds for each system and runs `govulncheck`. It needs the internet 
 - **One place for permissions.** REST and MCP both call the same code in `internal/core`.
   Permission and approval checks live only there, so one way in is never weaker than the other.
 - **English and Spanish.** Text shown to people goes through `internal/i18n/messages/en.json`
-  and `es.json`: add every new message to both. Each doc in `docs/` has a Spanish copy in
-  `docs/es/` with the same headings and commands (`test/docs_test.go` checks this). If you
+  and `es.json`: add every new message to both. Each doc in `docs/` except `docs/licenses.md`
+  (a record of the build, kept in English) has a Spanish copy in `docs/es/` with the same
+  headings and commands (`test/docs_test.go` checks this). If you
   cannot write Spanish, say so in the pull request and we will help.
 - **The database** changes only through a new numbered migration in
   `internal/store/migrations/`, so stored data survives upgrades.
