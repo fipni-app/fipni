@@ -113,8 +113,9 @@ func (a *Access) UseLoginCode(codeHash string, s NewSession) error {
 }
 
 // SetupWebAdmin is the first-run setup page: it uses up a code, saves the
-// name and password hash, and starts a browser session, all in one step. It
-// fails with ErrWebAdminSet once a password is set, and then uses nothing up.
+// name and password hash, and starts a browser session, all in one step. Every
+// other one-time code stops working too. It fails with ErrWebAdminSet once a
+// password is set, and then uses nothing up.
 func (a *Access) SetupWebAdmin(codeHash, username, passwordHash string, s NewSession) error {
 	return a.change(func(tx *sql.Tx) error {
 		now := a.now()
@@ -130,6 +131,9 @@ func (a *Access) SetupWebAdmin(codeHash, username, passwordHash string, s NewSes
 		}
 		if _, err := tx.Exec("INSERT INTO web_admin (id, username, password_hash, changed) VALUES (1, ?, ?, ?)",
 			username, passwordHash, now.UnixNano()); err != nil {
+			return err
+		}
+		if err := endCodes(tx); err != nil {
 			return err
 		}
 		return startSession(tx, now, s, username, "web_setup")
@@ -222,8 +226,9 @@ func (a *Access) WebAdmin() (username, passwordHash string, found bool, err erro
 
 // SetWebAdmin sets or changes the web page's name and password hash. Only a
 // person's command does ("fipni web password"). Every browser session ends
-// in the same step (the maintainer's choice, 2026-12-21): after a password
-// leaked, whoever used it is out too. ended is how many there were.
+// in the same step (the maintainer's choice, 2026-12-21), and every one-time
+// code not used yet stops working: after a password leaked, whoever used it is
+// out too. ended is how many sessions there were.
 func (a *Access) SetWebAdmin(username, passwordHash string) (ended int64, err error) {
 	err = a.change(func(tx *sql.Tx) error {
 		now := a.now()
@@ -331,7 +336,8 @@ func (a *Access) EndSessionByID(id int64) (found bool, err error) {
 	return found, err
 }
 
-// EndAllSessions ends every browser session: "Log out all devices".
+// EndAllSessions ends every browser session, and every one-time code not used
+// yet: "Log out all devices".
 func (a *Access) EndAllSessions() (ended int64, err error) {
 	err = a.change(func(tx *sql.Tx) error {
 		now := a.now()
@@ -343,10 +349,21 @@ func (a *Access) EndAllSessions() (ended int64, err error) {
 	return ended, err
 }
 
-// endAll deletes every session, and counts those that had not expired.
+// endCodes deletes every one-time code, so no link made before works.
+func endCodes(tx *sql.Tx) error {
+	_, err := tx.Exec("DELETE FROM web_logins")
+	return err
+}
+
+// endAll deletes every session and every one-time code, and counts the
+// sessions that had not expired. Without the codes, a link made before could
+// still log a browser in.
 func endAll(tx *sql.Tx, now time.Time) (int64, error) {
 	var live int64
 	if err := tx.QueryRow("SELECT COUNT(*) FROM web_sessions WHERE expires > ?", now.UnixNano()).Scan(&live); err != nil {
+		return 0, err
+	}
+	if err := endCodes(tx); err != nil {
 		return 0, err
 	}
 	_, err := tx.Exec("DELETE FROM web_sessions")

@@ -99,8 +99,8 @@ sudo -u fipni /usr/local/bin/fipni web password --user admin
 (Put the name you want in place of `admin`.) It asks for the password twice, at least 10 characters (at most 256), and does not show it as
 you type. A script can send it on one line to standard input instead. Run it again to change
 the password; without `--user` it keeps the name. **Setting or changing the password logs every
-browser out**, so a password that leaked stops working for whoever used it. Fipni works while
-you do this. Only an Argon2id hash of the password is kept, in Fipni's database: a slow hash
+browser out**, so a password that leaked stops working for whoever used it, and cancels every
+one-time link not opened yet. Fipni works while you do this. Only an Argon2id hash of the password is kept, in Fipni's database: a slow hash
 that also needs a lot of memory, so that guessing from a copy of the database is slow. The
 password is never shown, logged, sent to agents or put in an export. Setting it (`web_password_set`)
 and changing it (`web_password_changed`) are in the activity log.
@@ -117,7 +117,8 @@ only one of the two works.
 you may be able to read; an agent that found a setup link there could set the password before
 you. So a service only says that no password is set, and how to set one: `fipni web password`,
 or `fipni web` for a link. Once a password is set, the setup page is gone for good, whatever
-link is used: change the password with `fipni web password`.
+link is used, and every other link made before stops working: change the password with
+`fipni web password`.
 
 ### The login page
 
@@ -190,8 +191,8 @@ ends. Your own is marked "this device". A browser can say it is anything, so thi
 tell your devices apart. Sessions from before this list existed show "-" for what was not kept.
 
 **Log out** on a row ends that browser's session at once; on your own row it is the same as Log
-out in the top bar. **Log out all devices** ends every session, yours too. Both are a POST with
-the same CSRF check as Log out. If you find a browser you do not know, log it out and change the
+out in the top bar. **Log out all devices** ends every session, yours too, and cancels every
+one-time link not opened yet. Both are a POST with the same CSRF check as Log out. If you find a browser you do not know, log it out and change the
 password with `fipni web password`, which logs every browser out too.
 
 ## Behind a reverse proxy

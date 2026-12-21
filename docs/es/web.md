@@ -108,7 +108,7 @@ sudo -u fipni /usr/local/bin/fipni web password --user admin
 escribirla. Un script puede enviarla en una línea a la entrada estándar. Vuelve a ejecutarlo para
 cambiar la contraseña; sin `--user` conserva el nombre. **Poner o cambiar la contraseña cierra la
 sesión en todos los navegadores**, así que una contraseña que se haya filtrado deja de servir a
-quien la usara. Fipni sigue funcionando mientras lo haces. Solo se guarda una huella Argon2id de
+quien la usara, y anula todos los enlaces de un solo uso que aún no se hayan abierto. Fipni sigue funcionando mientras lo haces. Solo se guarda una huella Argon2id de
 la contraseña, en la base de datos de Fipni: una huella lenta que además necesita mucha memoria,
 para que adivinarla a partir de una copia de la base de datos sea lento. La contraseña nunca se
 muestra, ni se registra, ni se envía a los agentes, ni va en una exportación. Ponerla
@@ -126,8 +126,8 @@ entonces los dos enlaces, con el mismo código, y solo sirve uno de los dos.
 que funcione como tú podría leer; un agente que encontrara allí un enlace de configuración podría
 poner la contraseña antes que tú. Así que un servicio solo dice que no hay contraseña, y cómo
 ponerla: `fipni web password`, o `fipni web` para un enlace. Una vez puesta la contraseña, la
-página de configuración desaparece para siempre, sea cual sea el enlace: cambia la contraseña con
-`fipni web password`.
+página de configuración desaparece para siempre, sea cual sea el enlace, y los demás enlaces
+creados antes dejan de servir: cambia la contraseña con `fipni web password`.
 
 ### La página de entrada
 
@@ -208,7 +208,8 @@ que no se guardaba.
 
 **Cerrar sesión** en una fila termina al momento la sesión de ese navegador; en tu propia fila es
 lo mismo que Cerrar sesión en la barra de arriba. **Cerrar sesión en todos los dispositivos**
-termina todas las sesiones, también la tuya. Las dos son un POST con la misma comprobación CSRF
+termina todas las sesiones, también la tuya, y anula todos los enlaces de un solo uso que aún no
+se hayan abierto. Las dos son un POST con la misma comprobación CSRF
 que Cerrar sesión. Si encuentras un navegador que no conoces, cierra su sesión y cambia la
 contraseña con `fipni web password`, que también cierra la sesión en todos los navegadores.
 

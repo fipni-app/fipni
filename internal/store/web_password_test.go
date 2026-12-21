@@ -22,11 +22,15 @@ func TestWebAdminSetAndChanged(t *testing.T) {
 	for _, token := range []string{"a", "b"} {
 		linkLogin(t, s, newSession(token, HowLink, time.Now().Add(time.Hour)))
 	}
+	saveCode(t, s, "a setup link shown before")
 	if ended := must[int64](t)(s.SetWebAdmin("me", "hash-1")); ended != 2 {
 		t.Errorf("setting the password ended %d sessions, want 2", ended)
 	}
 	if must[bool](t)(s.ValidSession("a")) || must[bool](t)(s.ValidSession("b")) {
 		t.Fatal("a browser is still logged in after the password was set")
+	}
+	if must[bool](t)(s.LoginCodeValid("a setup link shown before")) {
+		t.Error("a link from before the password was set still works")
 	}
 	user, hash, found := mustAdmin(t)(s.WebAdmin())
 	if !found || user != "me" || hash != "hash-1" {
@@ -36,11 +40,15 @@ func TestWebAdminSetAndChanged(t *testing.T) {
 	if err := s.StartWebSession(newSession("c", HowPassword, time.Now().Add(time.Hour)), "me", "hash-1"); err != nil {
 		t.Fatal(err)
 	}
+	saveCode(t, s, "a link made before")
 	if ended := must[int64](t)(s.SetWebAdmin("other", "hash-2")); ended != 1 {
 		t.Errorf("changing the password ended %d sessions, want 1", ended)
 	}
 	if must[bool](t)(s.ValidSession("c")) {
 		t.Fatal("a browser is still logged in after the password was changed")
+	}
+	if must[bool](t)(s.LoginCodeValid("a link made before")) {
+		t.Error("a link from before the password was changed still works")
 	}
 	if user, hash, _ := mustAdmin(t)(s.WebAdmin()); user != "other" || hash != "hash-2" {
 		t.Fatalf("after the change: %q %q", user, hash)
@@ -86,14 +94,11 @@ func TestNoSessionForAPasswordChangedMeanwhile(t *testing.T) {
 }
 
 // The first-run setup works once, with a live code, and only while no
-// password is set. Refused, it uses nothing up.
+// password is set. It ends every other code. Refused, it uses nothing up.
 func TestSetupWebAdminOnce(t *testing.T) {
 	s := open(t, t.TempDir())
-	for _, code := range []string{"code-1", "code-2"} {
-		if err := s.SaveLoginCode(code, time.Now().Add(time.Hour)); err != nil {
-			t.Fatal(err)
-		}
-	}
+	saveCode(t, s, "code-1")
+	saveCode(t, s, "code-2")
 	wantErr(t, s.SetupWebAdmin("unknown", "me", "hash", newSession("x", HowSetup, time.Now().Add(time.Hour))), ErrBadLogin)
 	if _, _, found := mustAdmin(t)(s.WebAdmin()); found {
 		t.Fatal("a wrong code set the password")
@@ -108,6 +113,10 @@ func TestSetupWebAdminOnce(t *testing.T) {
 	if !ok || got.How != HowSetup || got.Browser != "Firefox" || got.System != "Linux" || got.Address != "192.0.2.7" {
 		t.Fatalf("the setup's session: %+v %v", got, ok)
 	}
+	if must[bool](t)(s.LoginCodeValid("code-2")) {
+		t.Error("another link from before the setup still works")
+	}
+	saveCode(t, s, "code-2")
 	wantErr(t, s.SetupWebAdmin("code-2", "intruder", "hash-2", newSession("s2", HowSetup, time.Now().Add(time.Hour))), ErrWebAdminSet)
 	if user, _, _ := mustAdmin(t)(s.WebAdmin()); user != "me" {
 		t.Fatalf("setup ran twice: %q", user)
@@ -208,17 +217,21 @@ func TestWebSessionsListedAndEnded(t *testing.T) {
 		t.Error("ending a session twice found it")
 	}
 	linkLogin(t, s, newSession("tablet", HowLink, clock.Add(time.Hour)))
+	saveCode(t, s, "a link made before")
 	if ended := must[int64](t)(s.EndAllSessions()); ended != 2 {
 		t.Errorf("log out all ended %d, want 2", ended)
 	}
 	if len(must[[]WebSession](t)(s.WebSessions())) != 0 || must[bool](t)(s.ValidSession("laptop")) {
 		t.Error("a session outlived log out all")
 	}
+	if must[bool](t)(s.LoginCodeValid("a link made before")) {
+		t.Error("a link from before log out all still works")
+	}
 	var actions []string
 	for _, e := range must[[]Entry](t)(s.Activity("", 2)) {
 		actions = append(actions, e.Action)
 	}
-	if len(actions) != 2 || actions[0] != "web_logout_all" || actions[1] != "web_login" {
+	if len(actions) != 2 || actions[0] != "web_logout_all" || actions[1] != "web_link" {
 		t.Errorf("log: %q", actions)
 	}
 	found := false
@@ -287,13 +300,19 @@ func TestUpgradeKeepsWebSessions(t *testing.T) {
 	}
 }
 
+// saveCode saves a one-time code that lasts an hour.
+func saveCode(t *testing.T, s *Store, code string) {
+	t.Helper()
+	if err := s.SaveLoginCode(code, s.Access.now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // linkLogin starts a session with a one-time link, made for it.
 func linkLogin(t *testing.T, s *Store, session NewSession) {
 	t.Helper()
 	code := "code for " + session.TokenHash
-	if err := s.SaveLoginCode(code, s.Access.now().Add(time.Hour)); err != nil {
-		t.Fatal(err)
-	}
+	saveCode(t, s, code)
 	if err := s.UseLoginCode(code, session); err != nil {
 		t.Fatal(err)
 	}

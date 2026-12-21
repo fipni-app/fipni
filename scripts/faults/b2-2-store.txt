@@ -17,3 +17,5 @@ internal/core/web.go|s/WebSessionLife   = 30 \* 24 \* time.Hour/WebSessionLife  
 internal/core/web.go|s/strings.TrimSpace\(name\) != name \x7c\x7c/false \x7c\x7c/|a web name may start or end with a space
 internal/store/web.go|s/\(err == nil && hash != checkedHash\)/(err == nil \&\& hash == "")/|a login under way with the old password gets a session after the password was changed
 internal/core/web.go|s/\t\terr := s.store.StartWebSession\(started, user, hash\)/\t\t_, hash, _, _ = s.store.WebAdmin()\n\t\terr := s.store.StartWebSession(started, user, hash)/|the login hands over the hash stored now, not the one the password was checked against
+internal/store/web.go|s/\tif err := endCodes\(tx\); err != nil \{\n\t\treturn 0, err\n\t\}\n//|a link made before still logs a browser in after the password changed, and after Log out all
+internal/store/web.go|s/\t\tif err := endCodes\(tx\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\treturn startSession/\t\treturn startSession/|the first-run setup leaves other links made before working
