@@ -1,0 +1,4 @@
+internal/web/web.go|s/\tfolder.Open = folder.Path == "" \x7c\x7c here == folder.Path \x7c\x7c strings.HasPrefix\(here, folder.Path\+"\/"\)/\tfolder.Open = folder.Path == ""/|the sidebar does not open the folder of the page being read
+internal/web/web.go|s/\t\tfolder.Pages\[i\].Here = folder.Pages\[i\].Path == herePage/\t\tfolder.Pages[i].Here = false/|the sidebar does not mark the page being read
+internal/web/web.go|s/\t\taddFolders\(parentFolder\(p\), false\)/\t\taddFolders("", false)/|a page's breadcrumbs leave out its folders
+internal/web/web.go|s/\tif dir == folder.Path \{\n\t\tfolder.Pages = append\(folder.Pages, navPage\{Title: p.Title, Path: p.Path\}\)\n\t\treturn\n\t\}/\tif dir == folder.Path {\n\t\treturn\n\t}/|the sidebar lists folders but no pages

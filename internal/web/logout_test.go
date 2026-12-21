@@ -37,7 +37,8 @@ func pageCSRF(t *testing.T, page string) string {
 
 // A signed-in person can log out: the session is ended, the cookie is
 // cleared, and replaying the old cookie no longer opens the page. GET is
-// refused, and so is a POST without the session's CSRF token.
+// refused, and so is a POST without the session's CSRF token or from
+// another site.
 func TestLoggingOutEndsTheSession(t *testing.T) {
 	s := newSite(t)
 	session := s.login()
@@ -56,7 +57,20 @@ func TestLoggingOutEndsTheSession(t *testing.T) {
 	want(t, s.postLogout(session, url.Values{"csrf": {"00"}}.Encode()), http.StatusForbidden, "still logged in")
 	want(t, s.get("GET", "/web/", session), http.StatusOK, "No pages here yet.")
 
-	w := s.postLogout(session, url.Values{"csrf": {csrf}}.Encode())
+	// A POST that another site made is refused, even with the right token.
+	good := url.Values{"csrf": {csrf}}.Encode()
+	for name, change := range map[string]func(*http.Request){
+		"another origin":    func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") },
+		"no origin at all":  func(r *http.Request) { r.Header.Del("Origin"); r.Header.Del("Sec-Fetch-Site") },
+		"a cross-site POST": func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") },
+	} {
+		if w := s.postLogout(session, good, change); w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "still logged in") {
+			t.Errorf("%s: %d %s", name, w.Code, w.Body.String())
+		}
+	}
+	want(t, s.get("GET", "/web/", session), http.StatusOK, "No pages here yet.")
+
+	w := s.postLogout(session, good)
 	want(t, w, http.StatusOK, "You are logged out")
 	cookies := w.Result().Cookies()
 	if len(cookies) != 1 || cookies[0].Name != "fipni_web" || cookies[0].Value != "" || cookies[0].MaxAge >= 0 || cookies[0].Path != "/web/" {

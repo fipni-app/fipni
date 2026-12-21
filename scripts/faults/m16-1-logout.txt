@@ -1,0 +1,5 @@
+internal/core/web.go|s/\treturn s.store.EndSession\(auth.Fingerprint\(session\)\)/\treturn nil/|Log out leaves the session alive, so the old cookie still opens the page
+internal/store/web.go|s/\t\treturn logEntry\(tx, a.now\(\), Entry\{Agent: Person, Action: "web_logout"\}\)/\t\treturn nil/|a logout is not written in the activity log
+internal/web/web.go|s/\tif !csrfOK\(session, r.PostForm.Get\("csrf"\)\) \{\n\t\th.message\(w, r, http.StatusForbidden, "web_logout_refused"/\tif false {\n\t\th.message(w, r, http.StatusForbidden, "web_logout_refused"/|Log out works without the session's CSRF token
+internal/web/web.go|s/\tif !sameSitePost\(r\) \{\n\t\th.message\(w, r, http.StatusForbidden, "web_logout_refused"/\tif false {\n\t\th.message(w, r, http.StatusForbidden, "web_logout_refused"/|Log out takes a POST that another site made
+internal/web/web.go|s/Name: CookieName, Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix\(0, 0\),/Name: "kept", Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix(0, 0),/|Log out does not clear the browser's cookie

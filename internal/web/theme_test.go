@@ -38,8 +38,9 @@ func themeCookie(w *httptest.ResponseRecorder) *http.Cookie {
 }
 
 // A signed-in person can choose a light or dark look. The choice is a cookie,
-// and the next page is marked so CSS can follow it. With no cookie the page
-// follows the browser. GET is refused, a bad CSRF token is refused, and next
+// and the next page is marked so CSS can follow it. With no cookie, or one
+// that is not light or dark, the page follows the browser. GET is refused, so
+// are a bad CSRF token, a POST from another site and any other look, and next
 // never leaves this site.
 func TestTheThemeToggleSetsACookie(t *testing.T) {
 	s := newSite(t)
@@ -59,8 +60,37 @@ func TestTheThemeToggleSetsACookie(t *testing.T) {
 
 	want(t, s.postTheme(session, ""), http.StatusForbidden, "look was not changed")
 	want(t, s.postTheme(session, url.Values{"csrf": {"00"}, "to": {"dark"}, "next": {"/web/"}}.Encode()), http.StatusForbidden, "look was not changed")
+	// A POST that another site made is refused, even with the right token.
+	good := url.Values{"csrf": {csrf}, "to": {"dark"}, "next": {"/web/"}}.Encode()
+	for name, change := range map[string]func(*http.Request){
+		"another origin":    func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") },
+		"no origin at all":  func(r *http.Request) { r.Header.Del("Origin"); r.Header.Del("Sec-Fetch-Site") },
+		"a cross-site POST": func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") },
+	} {
+		w := s.postTheme(session, good, change)
+		if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "look was not changed") || themeCookie(w) != nil {
+			t.Errorf("%s: %d %+v", name, w.Code, themeCookie(w))
+		}
+	}
+	// Only light or dark is stored.
+	for _, to := range []string{"", "purple", "dark\"><script>"} {
+		w := s.postTheme(session, url.Values{"csrf": {csrf}, "to": {to}, "next": {"/web/"}}.Encode())
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "look was not changed") || themeCookie(w) != nil {
+			t.Errorf("to %q: %d %+v", to, w.Code, themeCookie(w))
+		}
+	}
 	if strings.Contains(s.get("GET", "/web/", session).Body.String(), `data-theme=`) {
 		t.Fatal("a refused toggle changed the look")
+	}
+	// A theme cookie that holds anything else is ignored: the page follows
+	// the browser, and the value never reaches the page.
+	for _, value := range []string{"purple", "dark\"><script>", "Dark"} {
+		page := s.get("GET", "/web/", session, func(r *http.Request) {
+			r.AddCookie(&http.Cookie{Name: "fipni_theme", Value: value})
+		}).Body.String()
+		if strings.Contains(page, `data-theme=`) || strings.Contains(page, "purple") {
+			t.Errorf("theme cookie %q reached the page", value)
+		}
 	}
 
 	w := s.postTheme(session, url.Values{"csrf": {csrf}, "to": {"dark"}, "next": {"/web/health"}}.Encode())
@@ -116,6 +146,40 @@ func TestTheSidebarListsFoldersAndPages(t *testing.T) {
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("missing %q in:\n%s", want, page)
+		}
+	}
+}
+
+// Reading a page in a folder within a folder: the sidebar opens every folder
+// on the way to it and leaves the others closed, and the breadcrumbs name each
+// of those folders, then the page.
+func TestTheSidebarOpensTheWayToThePage(t *testing.T) {
+	s := newSite(t)
+	session := s.login()
+	s.create("alice", core.NewPage{Path: "guides/setup/first-steps", Title: "First steps", Content: "Start here."})
+	s.create("alice", core.NewPage{Path: "projects/roadmap", Title: "Roadmap", Content: "Next."})
+	page := s.get("GET", "/web/page/guides/setup/first-steps", session).Body.String()
+	for _, want := range []string{
+		"<details open>\n<summary><a class=\"pill-link\" href=\"/web/browse/guides\">guides</a>",
+		"<details open>\n<summary><a class=\"pill-link\" href=\"/web/browse/guides/setup\">setup</a>",
+		"<details>\n<summary><a class=\"pill-link\" href=\"/web/browse/projects\">projects</a>",
+		`<nav class="crumbs" aria-label="Home"><a href="/web/">Home</a> <span class="sep">/</span> ` +
+			`<a href="/web/browse/guides">guides</a> <span class="sep">/</span> ` +
+			`<a href="/web/browse/guides/setup">setup</a> <span class="sep">/</span> <span class="here">First steps</span>`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("missing %q in:\n%s", want, page)
+		}
+	}
+
+	// Browsing a folder opens it too, and marks it as where you are.
+	folder := s.get("GET", "/web/browse/projects", session).Body.String()
+	for _, want := range []string{
+		"<details open>\n<summary><a class=\"pill-link here\" href=\"/web/browse/projects\">projects</a>",
+		"<details>\n<summary><a class=\"pill-link\" href=\"/web/browse/guides\">guides</a>",
+	} {
+		if !strings.Contains(folder, want) {
+			t.Errorf("missing %q in:\n%s", want, folder)
 		}
 	}
 }

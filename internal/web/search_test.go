@@ -17,8 +17,8 @@ import (
 )
 
 // The web page can search: keyword matches with a link, a path and a
-// snippet; a replaced page says so; empty and overlong words get a friendly
-// message. Search only reads.
+// snippet; a replaced page says so; a search where no page had every word says
+// so; empty and overlong words get a friendly message. Search only reads.
 func TestTheWebPageSearchesByWords(t *testing.T) {
 	s := newSite(t)
 	session := s.login()
@@ -51,6 +51,15 @@ func TestTheWebPageSearchesByWords(t *testing.T) {
 	})
 
 	body(t, s.get("GET", "/web/search?q=zzzxnotaword", session), http.StatusOK, []string{"No pages match those words."})
+
+	// No page has both words, so the page with one is shown, and the page
+	// says that not every word was found. When a page has every word, it
+	// does not say that.
+	body(t, s.get("GET", "/web/search?q="+url.QueryEscape("tomatoes zzzxnotaword"), session), http.StatusOK, []string{
+		"No page had every word, so these have at least one.",
+		`<a href="/web/page/garden/watering">`,
+	})
+	body(t, found, http.StatusOK, nil, "No page had every word")
 
 	es := newSiteWith(t, "es", nil)
 	body(t, es.get("GET", "/web/search", es.login()), http.StatusOK, []string{"Escribe palabras para buscar.", ">Buscar</button>"})

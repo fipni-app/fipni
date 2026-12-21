@@ -1,0 +1,5 @@
+internal/web/web.go|s/searchHit\{Path: hit.Path, Title: hit.Title, Snippet: hit.Snippet, Replaced: found.Replaced\[hit.ID\]\}/searchHit{Path: hit.Path, Title: hit.Title, Snippet: hit.Snippet}/|a replaced page is not marked in the web page's search
+internal/web/web.go|s/\t\t\tif errors.Is\(err, core.ErrInvalid\) \{\n\t\t\t\tdata.TooLong = true\n\t\t\t\tbreak\n\t\t\t\}\n//|overlong search words give an error page instead of a message
+internal/web/web.go|s/\t\tdata.Partial = found.Partial/\t\tdata.Partial = false/|a search where no page had every word does not say so
+internal/web/web.go|s/\t\t\tdata.MeaningOn = true/\t\t\tdata.MeaningOn = false/|with the AI helper on, the web search shows no By meaning section
+internal/web/web.go|s/\tcase q == "":\n\t\tdata.Empty = true\n\tdefault:\n/\tdefault:\n/|an empty search asks for every page instead of saying to type words
