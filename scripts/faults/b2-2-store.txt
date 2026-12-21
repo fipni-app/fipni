@@ -2,7 +2,7 @@ internal/store/web.go|s/\t\tif ended, err = endAll\(tx, now\); err != nil \{\n\t
 internal/store/web.go|s/\t\tif set \{\n\t\t\treturn ErrWebAdminSet\n\t\t\}/\t\t_ = set/|the setup step runs again after a password is set
 internal/store/web.go|s/\t\tif err := useCode\(tx, now, codeHash\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tif _, err := tx.Exec\("INSERT INTO web_admin/\t\tif _, err := tx.Exec("INSERT INTO web_admin/|the setup step takes any code, and uses none up
 internal/store/web.go|s/WHERE token_hash = \? AND expires > \?`, tokenHash, now.UnixNano\(\)\)/WHERE token_hash = ?`, tokenHash)/|an expired session still opens the web page
-internal/store/web.go|s/if now.Sub\(time.Unix\(0, lastSeen\)\) >= lastSeenEvery \{/if true {/|a session's last seen time is written on every page view
+internal/store/web.go|s/if now.Sub\(time.Unix\(0, lastSeen\)\) >= lastSeenEvery && /if /|a session's last seen time is written on every page view
 internal/store/web.go|s/ORDER BY id DESC LIMIT 1 OFFSET \?\)`, KeepLoginEvents\)/ORDER BY id DESC LIMIT 1 OFFSET ?)`, 10*KeepLoginEvents)/|every try to log in is kept, not only the newest 50
 internal/store/web.go|s/tx.Exec\("DELETE FROM web_sessions WHERE id = \?", id\)/tx.Exec("DELETE FROM web_sessions WHERE id <> ?", id)/|revoking one device logs out every other one instead
 internal/store/web.go|s/WHERE expires > \? ORDER BY last_seen DESC, id DESC`/WHERE expires > ? ORDER BY last_seen, id`/|the list of devices shows the one seen longest ago first
@@ -19,3 +19,5 @@ internal/store/web.go|s/\(err == nil && hash != checkedHash\)/(err == nil \&\& h
 internal/core/web.go|s/\t\terr := s.store.StartWebSession\(started, user, hash\)/\t\t_, hash, _, _ = s.store.WebAdmin()\n\t\terr := s.store.StartWebSession(started, user, hash)/|the login hands over the hash stored now, not the one the password was checked against
 internal/store/web.go|s/\tif err := endCodes\(tx\); err != nil \{\n\t\treturn 0, err\n\t\}\n//|a link made before still logs a browser in after the password changed, and after Log out all
 internal/store/web.go|s/\t\tif err := endCodes\(tx\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\treturn startSession/\t\treturn startSession/|the first-run setup leaves other links made before working
+internal/store/web.go|s/\t\t\ta.seenFailed.Store\(now.UnixNano\(\)\)\n\t\t\} else \{/\t\t\treturn WebSession{}, false, err\n\t\t} else {/|a page cannot be read while the "last seen" time cannot be saved
+internal/store/web.go|s/ && now.Sub\(time.Unix\(0, a.seenFailed.Load\(\)\)\) >= lastSeenEvery \{/ {/|while the "last seen" time cannot be saved, every page waits to try again

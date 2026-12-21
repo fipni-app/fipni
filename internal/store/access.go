@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"github.com/fipni-app/fipni/internal/i18n"
@@ -31,6 +32,9 @@ type Access struct {
 	now func() time.Time
 	// meter is the token meter's counts not saved yet (meter.go).
 	meter meterBuffer
+	// seenFailed is when saving a browser's "last seen" time last failed, in
+	// nanoseconds; 0 if it never did (web.go).
+	seenFailed atomic.Int64
 }
 
 // OpenAccess opens only the access part of an existing data folder, without the

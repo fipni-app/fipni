@@ -254,7 +254,11 @@ func (a *Access) SetWebAdmin(username, passwordHash string) (ended int64, err er
 }
 
 // WebSession returns a browser session that is known and has not expired, and
-// saves when it was last seen, at most once a minute.
+// saves when it was last seen, at most once a minute. That it could not be
+// saved (another program is writing for long, or the disk is full) is not an
+// error: reading a page must work then too, and the list of devices shows an
+// older time. It is tried again after a minute, since each try may wait some
+// seconds for its turn to write.
 func (a *Access) WebSession(tokenHash string) (s WebSession, found bool, err error) {
 	now := a.now()
 	var created, lastSeen, expires int64
@@ -267,11 +271,12 @@ func (a *Access) WebSession(tokenHash string) (s WebSession, found bool, err err
 	if err != nil {
 		return WebSession{}, false, err
 	}
-	if now.Sub(time.Unix(0, lastSeen)) >= lastSeenEvery {
+	if now.Sub(time.Unix(0, lastSeen)) >= lastSeenEvery && now.Sub(time.Unix(0, a.seenFailed.Load())) >= lastSeenEvery {
 		if _, err := a.db.Exec("UPDATE web_sessions SET last_seen = ? WHERE id = ?", now.UnixNano(), s.ID); err != nil {
-			return WebSession{}, false, err
+			a.seenFailed.Store(now.UnixNano())
+		} else {
+			lastSeen = now.UnixNano()
 		}
-		lastSeen = now.UnixNano()
 	}
 	s.Created, s.LastSeen, s.Expires = unixOrZero(created), unixOrZero(lastSeen), time.Unix(0, expires)
 	return s, true, nil

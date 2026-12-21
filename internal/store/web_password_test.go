@@ -262,6 +262,48 @@ func TestLastSeenOnceAMinute(t *testing.T) {
 	}
 }
 
+// While another program holds the database, a session is still found, with an
+// older "last seen" time. Saving it is tried once, not at every page, and works
+// again a minute later.
+func TestLastSeenNotSavedIsNoError(t *testing.T) {
+	dir := t.TempDir()
+	s := open(t, dir)
+	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	s.Access.now = func() time.Time { return clock }
+	linkLogin(t, s, newSession("tok", HowLink, clock.Add(time.Hour)))
+	start := clock
+	if _, err := s.Access.db.Exec("PRAGMA busy_timeout = 50"); err != nil { // not 5 seconds
+		t.Fatal(err)
+	}
+	other, err := connect(filepath.Join(dir, DatabaseName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	writing, err := other.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	clock = clock.Add(2 * time.Minute)
+	for range 2 {
+		if got, ok := mustSession(t)(s.WebSession("tok")); !ok || !got.LastSeen.Equal(start) {
+			t.Fatalf("while the database is held: %+v %v", got, ok)
+		}
+	}
+	if err := writing.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	clock = clock.Add(59 * time.Second)
+	if got, _ := mustSession(t)(s.WebSession("tok")); !got.LastSeen.Equal(start) {
+		t.Errorf("tried again within the minute: %v", got.LastSeen)
+	}
+	clock = clock.Add(time.Second)
+	if got, _ := mustSession(t)(s.WebSession("tok")); !got.LastSeen.Equal(clock) {
+		t.Errorf("not saved a minute later: %v", got.LastSeen)
+	}
+}
+
 // A restore clears the web password with the keys: an old backup must not
 // bring back a password changed since.
 func TestRevokeAllKeysClearsTheWebPassword(t *testing.T) {
