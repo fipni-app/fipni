@@ -39,6 +39,19 @@
 <h2>{{t "web_log_title"}}</h2>
 <p>{{t "web_log_lines" .LogLines}}</p>
 
+<h2>{{t "web_logins_title"}}</h2>
+{{- if .Logins}}
+<p>{{t "web_logins_kept" (len .Logins) keptlogins}}</p>
+<table>
+<tr><th>{{t "web_col_when"}}</th><th>{{t "web_col_name"}}</th><th>{{t "web_col_address"}}</th><th>{{t "web_col_how"}}</th><th>{{t "web_col_outcome"}}</th></tr>
+{{- range .Logins}}
+<tr><td>{{when .At}}</td><td>{{if .Username}}{{.Username}}{{else if eq .How "link"}}-{{else}}{{t "web_logins_other_name"}}{{end}}</td><td class="path">{{who .Address}}</td><td>{{t (print "web_how_" .How)}}</td><td>{{if eq .Outcome "success"}}<span class="good">{{t "web_login_success"}}</span>{{else if eq .Outcome "locked"}}<span class="bad">{{t "web_login_was_locked"}}</span>{{else}}<span class="bad">{{t "web_login_failed"}}</span>{{end}}</td></tr>
+{{- end}}
+</table>
+{{- else}}
+<p>{{t "web_logins_none"}}</p>
+{{- end}}
+
 <h2>{{t "web_links_title"}}</h2>
 {{- if .BrokenLinks}}
 <p class="bad">{{t "web_links_count" .BrokenLinksTotal}}</p>

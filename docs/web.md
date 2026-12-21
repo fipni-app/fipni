@@ -27,6 +27,10 @@ or dark setting.
   undo, a move, the trash), and each earlier version to read.
 - **Health:** the latest check (it runs each time Fipni starts, with every backup, and with `fipni check`); the
   latest backup, and when it failed, the last good one; how many lines the activity log has;
+  the recent tries to log in to the web page (the last 50: when, the name, the address, how,
+  and whether it worked, was a wrong name or password, or was refused by the lockout; a name
+  that is not the web page's shows as "(another name)", never as typed, since it could be a
+  password typed in the wrong box);
   the links that lead to no page: how many there are in all, how many are in the pages of each
   folder at the top, and at most 50 of the links themselves, with how many are not shown. The folder with the fewest comes
   first, so a link that someone broke by hand is listed before the many that an import can

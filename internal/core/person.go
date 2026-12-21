@@ -91,10 +91,14 @@ type HealthReport struct {
 	Tidy TidyReport
 	// AI is the optional AI helper's part (M11).
 	AI AIHealth
+	// Logins are the recent tries to log in to the web page, newest first:
+	// the newest store.KeepLoginEvents, those that worked and those that
+	// did not.
+	Logins []store.LoginEvent
 }
 
 // PersonHealth gathers the health page: the latest check and backups, the
-// log's size, the broken links, and the tidy-up check. Pages are read when
+// log's size, the recent web logins, the broken links, and the tidy-up check. Pages are read when
 // asked, so it is never out of date. A page whose file Fipni can no longer read
 // is left out of the tidy-up check: the check at startup reports it.
 func (s *Service) PersonHealth(now time.Time) (HealthReport, error) {
@@ -104,6 +108,9 @@ func (s *Service) PersonHealth(now time.Time) (HealthReport, error) {
 		return r, err
 	}
 	if r.LogLines, err = s.store.LogLines(); err != nil {
+		return r, err
+	}
+	if r.Logins, err = s.store.LoginEvents(); err != nil {
 		return r, err
 	}
 	pages, err := s.store.Texts()

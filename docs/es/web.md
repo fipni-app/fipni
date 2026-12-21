@@ -29,7 +29,11 @@ página sigue el ajuste claro u oscuro del navegador.
   leerla.
 - **Estado:** la última comprobación (se hace cada vez que Fipni arranca, con cada copia de seguridad y con `fipni check`);
   la última copia de seguridad y, si falló, la última buena; cuántas líneas tiene el registro de
-  actividad; los enlaces que no llevan a ninguna página: cuántos hay en total, cuántos hay en las
+  actividad; los intentos recientes de entrar en la página web (los 50 últimos: cuándo, el
+  nombre, la dirección, cómo, y si entró, si el nombre o la contraseña eran incorrectos, o si el
+  bloqueo lo rechazó; un nombre que no es el de la página web sale como "(otro nombre)", nunca
+  como se escribió, porque podría ser una contraseña escrita en la casilla equivocada); los
+  enlaces que no llevan a ninguna página: cuántos hay en total, cuántos hay en las
   páginas de cada carpeta de arriba,
   y como mucho 50 de los enlaces, con cuántos no se muestran. La carpeta que menos tiene va
   primero, así que un enlace que alguien rompió a mano aparece antes que los muchos que puede

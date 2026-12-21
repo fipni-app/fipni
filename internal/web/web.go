@@ -144,6 +144,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"plus":           func(a, b int) int { return a + b },
 		"highlight":      highlight,
 		"device":         deviceName(text),
+		"keptlogins":     func() int { return store.KeepLoginEvents },
 	}
 	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search", "devices"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
