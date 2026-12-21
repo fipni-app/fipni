@@ -103,7 +103,7 @@ browser out**, so a password that leaked stops working for whoever used it, and 
 one-time link not opened yet. Fipni works while you do this. Only an Argon2id hash of the password is kept, in Fipni's database: a slow hash
 that also needs a lot of memory, so that guessing from a copy of the database is slow. The
 password is never shown, logged, sent to agents or put in an export. Setting it (`web_password_set`)
-and changing it (`web_password_changed`) are in the activity log.
+and changing it (`web_password_changed`) are in the activity log, without the name.
 
 ### First-run setup
 

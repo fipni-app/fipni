@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -53,16 +54,18 @@ func TestWebAdminSetAndChanged(t *testing.T) {
 	if user, hash, _ := mustAdmin(t)(s.WebAdmin()); user != "other" || hash != "hash-2" {
 		t.Fatalf("after the change: %q %q", user, hash)
 	}
-	entries := must[[]Entry](t)(s.Activity("", 10))
-	if entries[0].Action != "web_password_changed" || entries[0].Detail != "other" {
-		t.Errorf("newest log line: %+v", entries[0])
+	// Both are in the activity log, without the name: agents can read the log.
+	var actions []string
+	for _, e := range must[[]Entry](t)(s.Activity("", 10)) {
+		if strings.HasPrefix(e.Action, "web_password_") {
+			actions = append(actions, e.Action)
+			if e.Detail != "" {
+				t.Errorf("%s says %q, want nothing", e.Action, e.Detail)
+			}
+		}
 	}
-	found = false
-	for _, e := range entries {
-		found = found || e.Action == "web_password_set"
-	}
-	if !found {
-		t.Error("setting the password is not in the log")
+	if len(actions) != 2 || actions[0] != "web_password_changed" || actions[1] != "web_password_set" {
+		t.Errorf("in the log: %q", actions)
 	}
 }
 

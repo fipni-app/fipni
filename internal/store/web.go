@@ -248,7 +248,9 @@ func (a *Access) SetWebAdmin(username, passwordHash string) (ended int64, err er
 		if ended, err = endAll(tx, now); err != nil {
 			return err
 		}
-		return logEntry(tx, now, Entry{Agent: Person, Action: action, Detail: username})
+		// Without the name: agents can read the activity log, and the name is
+		// half of what the login page asks for.
+		return logEntry(tx, now, Entry{Agent: Person, Action: action})
 	})
 	return ended, err
 }

@@ -112,7 +112,8 @@ quien la usara, y anula todos los enlaces de un solo uso que aún no se hayan ab
 la contraseña, en la base de datos de Fipni: una huella lenta que además necesita mucha memoria,
 para que adivinarla a partir de una copia de la base de datos sea lento. La contraseña nunca se
 muestra, ni se registra, ni se envía a los agentes, ni va en una exportación. Ponerla
-(`web_password_set`) y cambiarla (`web_password_changed`) quedan en el registro de actividad.
+(`web_password_set`) y cambiarla (`web_password_changed`) quedan en el registro de actividad, sin
+el nombre.
 
 ### La primera configuración
 
