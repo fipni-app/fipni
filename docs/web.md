@@ -101,6 +101,20 @@ that also needs a lot of memory, so that guessing from a copy of the database is
 password is never shown, logged, sent to agents or put in an export. Setting it (`web_password_set`)
 and changing it (`web_password_changed`) are in the activity log.
 
+### First-run setup
+
+Until a password is set, there is also a setup page, `/web/setup`, which needs a one-time link
+too. **When you start `fipni serve` in a terminal**, it shows such a link: open it within an
+hour, choose a name and a password (twice), and you are logged in. A link from `fipni web` opens
+it as well while no password is set: `fipni web` then shows both links, with the same code, and
+only one of the two works.
+
+**When Fipni runs as a service**, its output goes to the system log, which an agent running as
+you may be able to read; an agent that found a setup link there could set the password before
+you. So a service only says that no password is set, and how to set one: `fipni web password`,
+or `fipni web` for a link. Once a password is set, the setup page is gone for good, whatever
+link is used: change the password with `fipni web password`.
+
 ### The login page
 
 With a password set, open `/web/login` on Fipni's address (`http://127.0.0.1:8765/web/login` on

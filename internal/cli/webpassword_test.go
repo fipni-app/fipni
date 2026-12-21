@@ -1,12 +1,15 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"io"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/fipni-app/fipni/internal/core"
+	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/store"
 )
 
@@ -118,7 +121,7 @@ func TestWebPasswordAtATerminal(t *testing.T) {
 	in := newInstall(t)
 	oldTerminal, oldRead := terminal, readHidden
 	t.Cleanup(func() { terminal, readHidden = oldTerminal, oldRead })
-	terminal = func(io.Reader) (int, bool) { return 7, true }
+	terminal = func(any) (int, bool) { return 7, true }
 	typing := func(lines ...string) {
 		readHidden = func(fd int) ([]byte, error) {
 			if fd != 7 {
@@ -156,5 +159,72 @@ func TestWebPasswordAtATerminal(t *testing.T) {
 	}
 	if !in.logsIn("me", goodPassword) {
 		t.Fatal("the password typed does not log in")
+	}
+}
+
+// While no password is set, "fipni serve" in a terminal shows a one-time
+// link to the setup page, for an hour; run as a service (no terminal), it
+// only says how to set one, and makes no code, since its output goes to a
+// log an agent may read. With a password set it says nothing about it.
+func TestServeOffersTheSetupPage(t *testing.T) {
+	in := newInstall(t)
+	old := terminal
+	t.Cleanup(func() { terminal = old })
+	say := func(lang string, isTerminal bool) string {
+		terminal = func(any) (int, bool) { return 1, isTerminal }
+		var out bytes.Buffer
+		e := env{getenv: func(string) string { return "" }, text: i18n.New(lang), stdin: strings.NewReader(""), stdout: &out, stderr: &out}
+		if err := e.sayWebSetup(in.store.Access, "127.0.0.1:8765", "10.0.0.5:8766"); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+
+	out := say("en", false)
+	contains(t, "service", out, "The web page has no password yet: run fipni web password --user NAME")
+	if strings.Contains(out, "code=") {
+		t.Fatalf("a service printed a setup code:\n%s", out)
+	}
+	contains(t, "service es", say("es", false), "La página web aún no tiene contraseña: ejecuta fipni web password --user NOMBRE")
+
+	out = say("en", true)
+	links := regexp.MustCompile(`(?m)^    (\S+)/web/setup\?code=(fipni_login_[0-9a-f]{40})$`).FindAllStringSubmatch(out, -1)
+	if len(links) != 2 || links[0][1] != "http://127.0.0.1:8765" || links[1][1] != "https://10.0.0.5:8766" || links[0][2] != links[1][2] {
+		t.Fatalf("links: %q\n%s", links, out)
+	}
+	contains(t, "terminal", out, "To choose its name and password, open this link once", "From another computer")
+	if ok, err := in.service.WebSetupCode(links[0][2]); err != nil || !ok {
+		t.Fatalf("the printed setup code does not open the setup page: %v %v", ok, err)
+	}
+
+	if _, err := core.SetWebPassword(in.store.Access, "me", goodPassword); err != nil {
+		t.Fatal(err)
+	}
+	for _, isTerminal := range []bool{true, false} {
+		if out := say("en", isTerminal); out != "" {
+			t.Errorf("with a password set (terminal %v): %q", isTerminal, out)
+		}
+	}
+}
+
+// "fipni web" also offers the setup page while no password is set, with the
+// same code; not once one is.
+func TestWebLinkOffersSetupWithoutAPassword(t *testing.T) {
+	in := newInstall(t)
+	code, out, errs := in.fipni("en", "web")
+	if code != exitOK {
+		t.Fatalf("exit %d: %s", code, errs)
+	}
+	login := regexp.MustCompile(`/web/login\?code=(fipni_login_[0-9a-f]{40})`).FindStringSubmatch(out)
+	setup := regexp.MustCompile(`(?m)^    http://127.0.0.1:8765/web/setup\?code=(fipni_login_[0-9a-f]{40})$`).FindStringSubmatch(out)
+	if login == nil || setup == nil || login[1] != setup[1] {
+		t.Fatalf("login %q, setup %q:\n%s", login, setup, out)
+	}
+	contains(t, "web", out, "only one of the two works")
+	if _, err := core.SetWebPassword(in.store.Access, "me", goodPassword); err != nil {
+		t.Fatal(err)
+	}
+	if _, out, _ := in.fipni("es", "web"); strings.Contains(out, "/web/setup") {
+		t.Errorf("a setup link with a password set:\n%s", out)
 	}
 }

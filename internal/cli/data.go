@@ -297,6 +297,13 @@ func (e env) serve(ctx context.Context, args []string) int {
 	} else if len(agents) == 0 {
 		e.say("no_agents")
 	}
+	networkAddress := ""
+	if network != nil {
+		networkAddress = network.Addr().String()
+	}
+	if err := e.sayWebSetup(s.Access, listener.Addr().String(), networkAddress); err != nil {
+		return e.failed(err)
+	}
 
 	if every > 0 {
 		e.say("backups_on", settings.BackupEvery, settings.BackupKeep, backupDir)

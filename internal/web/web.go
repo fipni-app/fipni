@@ -40,6 +40,7 @@ import (
 const (
 	Prefix    = "/web/"
 	LoginPath = Prefix + "login"
+	SetupPath = Prefix + "setup"
 
 	stylePath   = Prefix + "style.css"
 	browsePath  = Prefix + "browse/"
@@ -140,7 +141,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"plus":           func(a, b int) int { return a + b },
 		"highlight":      highlight,
 	}
-	for _, name := range []string{"message", "login", "browse", "page", "history", "health", "meter", "search"} {
+	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
@@ -186,6 +187,17 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.login(w, r)
 		case http.MethodPost:
 			h.passwordLogin(w, r)
+		default:
+			header.Set("Allow", "GET, HEAD, POST")
+			h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)
+		}
+		return
+	case SetupPath:
+		switch r.Method {
+		case http.MethodGet, http.MethodHead:
+			h.setupForm(w, r)
+		case http.MethodPost:
+			h.setup(w, r)
 		default:
 			header.Set("Allow", "GET, HEAD, POST")
 			h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)
@@ -401,6 +413,107 @@ func (h *handler) client(r *http.Request) core.WebClient {
 		c.Address = addr.String()
 	}
 	return c
+}
+
+type setupData struct {
+	Code, Name string
+	Problem    string
+}
+
+// setupForm is the first-run setup page: the form for the web page's name
+// and password, opened with a one-time link while none is set. "fipni
+// serve" shows that link when it runs in a terminal; "fipni web" shows it
+// too. Once a password is set the page is gone for good: "fipni web
+// password" changes it from then on. Showing the form uses nothing up.
+func (h *handler) setupForm(w http.ResponseWriter, r *http.Request) {
+	if set, err := h.core.WebPasswordSet(); err != nil || set {
+		h.setupGone(w, r, err)
+		return
+	}
+	code := r.URL.Query().Get("code")
+	if !h.setupCodeOK(w, r, code) {
+		return
+	}
+	h.show(w, r, http.StatusOK, "setup", h.text.T("web_setup_title"), false, setupData{Code: code})
+}
+
+// setupGone answers for a setup page that is closed: "not found".
+func (h *handler) setupGone(w http.ResponseWriter, r *http.Request, err error) {
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	h.message(w, r, http.StatusNotFound, "web_not_found", false)
+}
+
+// setupCodeOK checks a setup code, with the same limit on wrong ones as
+// login links, and answers if it is not good.
+func (h *handler) setupCodeOK(w http.ResponseWriter, r *http.Request, code string) bool {
+	from := limiterKey(clientAddress(r, h.proxies))
+	if !h.logins.Allowed(from) {
+		w.Header().Set("Retry-After", "60")
+		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
+		return false
+	}
+	ok, err := h.core.WebSetupCode(code)
+	if err != nil {
+		h.failed(w, r, err)
+		return false
+	}
+	h.logins.Record(from, ok)
+	if !ok {
+		h.message(w, r, http.StatusForbidden, "web_setup_bad", false)
+	}
+	return ok
+}
+
+// setup saves the name and password from the setup page, and logs this
+// browser in, in one step that also uses up the code. It takes only a POST
+// from this site; the one-time code in the form is the secret that another
+// site cannot know.
+func (h *handler) setup(w http.ResponseWriter, r *http.Request) {
+	if set, err := h.core.WebPasswordSet(); err != nil || set {
+		h.setupGone(w, r, err)
+		return
+	}
+	if !sameSitePost(r) {
+		h.message(w, r, http.StatusForbidden, "web_setup_refused", false)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	if err := r.ParseForm(); err != nil {
+		h.message(w, r, http.StatusBadRequest, "web_setup_refused", false)
+		return
+	}
+	code := r.PostForm.Get("code")
+	if !h.setupCodeOK(w, r, code) {
+		return
+	}
+	name, password := r.PostForm.Get("name"), r.PostForm.Get("password")
+	again := func(status int, problem string) {
+		h.show(w, r, status, "setup", h.text.T("web_setup_title"), false, setupData{Code: code, Name: name, Problem: problem})
+	}
+	if password != r.PostForm.Get("again") {
+		again(http.StatusBadRequest, h.text.T("web_setup_mismatch"))
+		return
+	}
+	session, expires, err := h.core.WebSetup(code, name, password, h.client(r))
+	switch {
+	case errors.Is(err, core.ErrWebName), errors.Is(err, core.ErrWebPasswordShort), errors.Is(err, core.ErrWebPasswordLong):
+		again(http.StatusBadRequest, h.text.Error(err))
+		return
+	case errors.Is(err, store.ErrWebAdminSet):
+		h.setupGone(w, r, nil)
+		return
+	case errors.Is(err, store.ErrBadLogin):
+		h.message(w, r, http.StatusForbidden, "web_setup_bad", false)
+		return
+	case err != nil:
+		h.failed(w, r, err)
+		return
+	}
+	setSession(w, r, session, expires)
+	http.Redirect(w, r, Prefix, http.StatusSeeOther)
 }
 
 // view is what every page template gets.

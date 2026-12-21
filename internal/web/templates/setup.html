@@ -1,0 +1,15 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_setup_title"}}</h1>
+<p>{{t "web_setup_intro"}}</p>
+{{- if .Problem}}
+<p class="bad">{{.Problem}}</p>
+{{- end}}
+<form class="login" method="post" action="/web/setup">
+<input type="hidden" name="code" value="{{.Code}}">
+<label>{{t "web_login_name"}} <input type="text" name="name" value="{{.Name}}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required autofocus></label>
+<label>{{t "web_setup_password"}} <input type="password" name="password" autocomplete="new-password" minlength="10" maxlength="256" required></label>
+<label>{{t "web_setup_again"}} <input type="password" name="again" autocomplete="new-password" minlength="10" maxlength="256" required></label>
+<button type="submit">{{t "web_setup_submit"}}</button>
+</form>
+<p class="hint">{{t "web_setup_hint"}}</p>
+{{end}}{{end}}

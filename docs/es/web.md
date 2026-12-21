@@ -110,6 +110,21 @@ para que adivinarla a partir de una copia de la base de datos sea lento. La cont
 muestra, ni se registra, ni se envía a los agentes, ni va en una exportación. Ponerla
 (`web_password_set`) y cambiarla (`web_password_changed`) quedan en el registro de actividad.
 
+### La primera configuración
+
+Hasta que se pone una contraseña, hay también una página de configuración, `/web/setup`, que
+también necesita un enlace de un solo uso. **Cuando arrancas `fipni serve` en una terminal**,
+muestra ese enlace: ábrelo antes de una hora, elige un nombre y una contraseña (dos veces), y
+entras. Un enlace de `fipni web` también la abre mientras no hay contraseña: `fipni web` muestra
+entonces los dos enlaces, con el mismo código, y solo sirve uno de los dos.
+
+**Cuando Fipni funciona como servicio**, lo que escribe va al registro del sistema, que un agente
+que funcione como tú podría leer; un agente que encontrara allí un enlace de configuración podría
+poner la contraseña antes que tú. Así que un servicio solo dice que no hay contraseña, y cómo
+ponerla: `fipni web password`, o `fipni web` para un enlace. Una vez puesta la contraseña, la
+página de configuración desaparece para siempre, sea cual sea el enlace: cambia la contraseña con
+`fipni web password`.
+
 ### La página de entrada
 
 Con una contraseña puesta, abre `/web/login` en la dirección de Fipni

@@ -89,14 +89,52 @@ func (e env) webLink(dir string) int {
 		fmt.Fprintf(e.stdout, "\n    https://%s%s?code=%s\n\n", settings.NetworkListen, web.LoginPath, login)
 	}
 	e.say("web_link_next")
+	// While no password is set, the same code opens the setup page too.
+	if _, _, set, err := a.WebAdmin(); err != nil {
+		return e.failed(err)
+	} else if !set {
+		e.say("web_link_setup")
+		fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", settings.Listen, web.SetupPath, login)
+		if settings.NetworkListen != "" {
+			fmt.Fprintf(e.stdout, "    https://%s%s?code=%s\n\n", settings.NetworkListen, web.SetupPath, login)
+		}
+	}
 	return exitOK
 }
 
-// terminal says whether r is a terminal a person types at, and its number
-// for reading without showing what is typed. Tests replace it and
-// readHidden.
-var terminal = func(r io.Reader) (fd int, ok bool) {
-	f, isFile := r.(*os.File)
+// sayWebSetup is what "fipni serve" says while the web page has no password.
+// In a terminal, it shows a one-time link to the setup page, as the person is
+// there to read it. Run as a service, its output goes to the system log,
+// which an agent running as the person may be able to read, and could then
+// set the password first: so it only says how to set one (the maintainer's
+// choice, 2026-12-21). listen and network are the addresses served.
+func (e env) sayWebSetup(a *store.Access, listen, network string) error {
+	_, _, set, err := a.WebAdmin()
+	if err != nil || set {
+		return err
+	}
+	if _, ok := terminal(e.stdout); !ok {
+		e.say("serve_web_no_password")
+		return nil
+	}
+	code, expires, err := core.NewWebSetupLink(a, time.Now())
+	if err != nil {
+		return err
+	}
+	e.say("serve_web_setup", e.when(expires))
+	fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", listen, web.SetupPath, code)
+	if network != "" {
+		e.say("serve_web_setup_network")
+		fmt.Fprintf(e.stdout, "\n    https://%s%s?code=%s\n\n", network, web.SetupPath, code)
+	}
+	return nil
+}
+
+// terminal says whether stdin or stdout is a terminal a person types at or
+// reads, and its number for reading without showing what is typed. Tests
+// replace it and readHidden.
+var terminal = func(stream any) (fd int, ok bool) {
+	f, isFile := stream.(*os.File)
 	if !isFile {
 		return 0, false
 	}
