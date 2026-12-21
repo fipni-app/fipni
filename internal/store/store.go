@@ -164,6 +164,9 @@ func (s *Store) removeTempFiles() error {
 func (s *Store) Close() error {
 	var errs []error
 	if s.db != nil {
+		if s.Access != nil {
+			errs = append(errs, s.Access.SaveMeter()) // what the token meter has not saved yet
+		}
 		errs = append(errs, s.db.Close())
 	}
 	if s.root != nil {

@@ -29,6 +29,8 @@ var (
 type Access struct {
 	db  *sql.DB
 	now func() time.Time
+	// meter is the token meter's counts not saved yet (meter.go).
+	meter meterBuffer
 }
 
 // OpenAccess opens only the access part of an existing data folder, without the
@@ -53,8 +55,8 @@ func OpenAccess(dir string) (*Access, error) {
 // Now is the time by Fipni's clock, which tests can set.
 func (a *Access) Now() time.Time { return a.now() }
 
-// Close releases an Access made by OpenAccess.
-func (a *Access) Close() error { return a.db.Close() }
+// Close releases an Access made by OpenAccess, saving the token meter first.
+func (a *Access) Close() error { return errors.Join(a.SaveMeter(), a.db.Close()) }
 
 // Agent is a program that has been invited.
 type Agent struct {

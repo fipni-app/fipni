@@ -1,0 +1,12 @@
+internal/store/meter.go|s/\t\t\td.CharsIn \+= p.CharsIn\n\t\t\td.CharsOut \+= p.CharsOut\n//|a read of the meter leaves out what is not saved yet for a day already saved
+internal/store/meter.go|s/\t\t\tout = append\(out, p\)\n/\t\t\t_ = p\n/|a read of the meter leaves out an agent or day not saved yet
+internal/store/meter.go|s/if key.day >= since && !slices/if !slices/|a read of the meter gives counts not saved yet from older days
+internal/store/meter.go|s/\tslices.SortFunc\(out, func\(x, y MeterDay\) int \{\n.*?\n\t\}\)\n//s|counts not saved yet are not in the meter's order
+internal/store/meter.go|s/\tclear\(a.meter.pending\)\n//|saving the meter keeps the saved counts, so they are counted twice
+internal/store/meter.go|s/(d.Agent, d.Day, d.CharsIn, d.CharsOut\); err != nil \{\n)(\t\t\treturn err)/$1\t\t\tclear(a.meter.pending)\n$2/|a failed save of the meter loses the counts
+internal/store/meter.go|s/(case <-ctx.Done\(\):\n)\t\t\tsave\(\)\n/$1/|the meter is not saved when the server stops
+internal/store/meter.go|s/(case <-tick.C:\n)\t\t\tsave\(\)\n/$1/|the meter is never saved while the server runs
+internal/store/meter.go|s/\t\tif err := a.SaveMeter\(\); err != nil \{\n\t\t\tfailed\(err\)\n\t\t\}\n/\t\ta.SaveMeter()\n/|a failed save of the meter is not reported
+internal/store/meter.go|s/key := meterKey\{agent, a.now\(\).Local\(\).Format\(dayLayout\)\}/key := meterKey{agent, a.now().UTC().Format(dayLayout)}/|the meter counts by the UTC day, not this computer's
+internal/store/store.go|s/\t\t\terrs = append\(errs, s.Access.SaveMeter\(\)\) \/\/ what the token meter has not saved yet\n//|closing the store loses the meter's counts not saved yet
+internal/store/access.go|s/return errors.Join\(a.SaveMeter\(\), a.db.Close\(\)\)/return a.db.Close()/|closing an Access loses the meter's counts not saved yet

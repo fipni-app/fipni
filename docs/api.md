@@ -24,7 +24,10 @@ first half): devices on one home network that connect over IPv6 usually count as
 **The token meter.** For every request with a valid key, REST and MCP alike, Fipni adds up how
 many characters the agent sent and got back, per agent and per day (this computer's date). It
 keeps the numbers only, never the text. The person sees them as an estimate of tokens (about
-four characters each): what Fipni costs the agent, not everything the agent uses.
+four characters each): what Fipni costs the agent, not everything the agent uses. The numbers are
+added up in memory and saved once a minute and when Fipni stops, so a request (a read too) does
+not end with a write to disk; the web page counts those not saved yet. A crash or a power cut
+can lose the last minute's numbers.
 
 | Request | Does |
 |---|---|

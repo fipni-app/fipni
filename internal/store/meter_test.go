@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"path/filepath"
 	"slices"
@@ -69,5 +70,175 @@ func TestUpgradeAddsTheTokenMeter(t *testing.T) {
 	}
 	if got := must[[]MeterDay](t)(s.Meter(1)); len(got) != 1 || got[0].CharsOut != 2 {
 		t.Errorf("after the upgrade: %+v", got)
+	}
+}
+
+// saved reads the token meter as the database has it, without what is kept
+// in memory.
+func saved(t *testing.T, a *Access) []MeterDay {
+	t.Helper()
+	rows, err := a.db.Query("SELECT agent, day, chars_in, chars_out FROM token_meter ORDER BY day DESC, agent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []MeterDay
+	for rows.Next() {
+		var d MeterDay
+		if err := rows.Scan(&d.Agent, &d.Day, &d.CharsIn, &d.CharsOut); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, d)
+	}
+	return out
+}
+
+// A request does not write the token meter to disk: its counts are added up
+// in memory, and saved in one write. Reading the meter includes the counts
+// not saved yet, and never counts one twice.
+func TestMeterIsSavedInBatches(t *testing.T) {
+	s := open(t, t.TempDir())
+	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.Local)
+	s.Access.now = func() time.Time { return clock }
+	day := clock.Format(dayLayout)
+	for range 3 {
+		if err := s.AddToMeter("bob", 10, 100); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := saved(t, s.Access); len(got) != 0 {
+		t.Errorf("written to disk at once: %+v", got)
+	}
+	want := []MeterDay{{Agent: "bob", Day: day, CharsIn: 30, CharsOut: 300}}
+	if got := must[[]MeterDay](t)(s.Meter(1)); !slices.Equal(got, want) {
+		t.Errorf("before saving: %+v", got)
+	}
+	if err := s.SaveMeter(); err != nil {
+		t.Fatal(err)
+	}
+	if got := saved(t, s.Access); !slices.Equal(got, want) {
+		t.Errorf("saved: %+v", got)
+	}
+	if got := must[[]MeterDay](t)(s.Meter(1)); !slices.Equal(got, want) {
+		t.Errorf("after saving: %+v", got)
+	}
+
+	// Saved and not saved add up, for an agent and a day already saved and
+	// for a new one.
+	if err := s.AddToMeter("bob", 1, 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddToMeter("alice", 3, 4); err != nil {
+		t.Fatal(err)
+	}
+	want = []MeterDay{{Agent: "alice", Day: day, CharsIn: 3, CharsOut: 4}, {Agent: "bob", Day: day, CharsIn: 31, CharsOut: 302}}
+	if got := must[[]MeterDay](t)(s.Meter(1)); !slices.Equal(got, want) {
+		t.Errorf("saved and not: %+v", got)
+	}
+	if err := s.SaveMeter(); err != nil {
+		t.Fatal(err)
+	}
+	if got := saved(t, s.Access); !slices.Equal(got, want) {
+		t.Errorf("saved twice: %+v", got)
+	}
+	// Nothing new: nothing is written.
+	if err := s.SaveMeter(); err != nil {
+		t.Fatal(err)
+	}
+	if got := saved(t, s.Access); !slices.Equal(got, want) {
+		t.Errorf("saved three times: %+v", got)
+	}
+}
+
+// What is not saved when Fipni stops is saved by closing the store, and by
+// closing a separate Access.
+func TestMeterIsSavedOnClose(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddToMeter("bob", 5, 50); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	a, err := OpenAccess(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := saved(t, a); len(got) != 1 || got[0].CharsOut != 50 {
+		t.Errorf("after the store closed: %+v", got)
+	}
+	if err := a.AddToMeter("bob", 1, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s = open(t, dir)
+	if got := saved(t, s.Access); len(got) != 1 || got[0].CharsOut != 51 {
+		t.Errorf("after the access closed: %+v", got)
+	}
+}
+
+// KeepMeter saves at every tick and once more when it stops. A save that
+// fails is reported and keeps the counts for the next try.
+func TestKeepMeter(t *testing.T) {
+	s := open(t, t.TempDir())
+	if err := s.AddToMeter("bob", 1, 10); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.KeepMeter(ctx, time.Millisecond, func(err error) { t.Errorf("save: %v", err) })
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for len(saved(t, s.Access)) == 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if got := saved(t, s.Access); len(got) != 1 || got[0].CharsOut != 10 {
+		t.Errorf("not saved at a tick: %+v", got)
+	}
+	cancel()
+	<-done
+
+	// The last save happens when it stops, without waiting for a tick.
+	if err := s.AddToMeter("bob", 1, 5); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel = context.WithCancel(context.Background())
+	cancel()
+	s.KeepMeter(ctx, time.Hour, func(err error) { t.Errorf("save: %v", err) })
+	if got := saved(t, s.Access); len(got) != 1 || got[0].CharsOut != 15 {
+		t.Errorf("not saved when stopping: %+v", got)
+	}
+
+	// A failed save is reported, and the counts wait for the next one.
+	if err := s.AddToMeter("bob", 1, 7); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec("CREATE TRIGGER no_meter BEFORE UPDATE ON token_meter BEGIN SELECT RAISE(ABORT, 'full disk'); END"); err != nil {
+		t.Fatal(err)
+	}
+	var reported error
+	s.KeepMeter(ctx, time.Hour, func(err error) { reported = err })
+	if reported == nil {
+		t.Error("a failed save was not reported")
+	}
+	if got := must[[]MeterDay](t)(s.Meter(1)); len(got) != 1 || got[0].CharsOut != 22 {
+		t.Errorf("the counts were lost: %+v", got)
+	}
+	if _, err := s.db.Exec("DROP TRIGGER no_meter"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveMeter(); err != nil {
+		t.Fatal(err)
+	}
+	if got := saved(t, s.Access); len(got) != 1 || got[0].CharsOut != 22 {
+		t.Errorf("after the failed save: %+v", got)
 	}
 }

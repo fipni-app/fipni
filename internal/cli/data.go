@@ -331,6 +331,21 @@ func (e env) serve(ctx context.Context, args []string) int {
 		e.say("program_changeable", file)
 	}
 
+	// The token meter is added up in memory and saved once a minute; this
+	// stops, saving it, before the store is closed (which saves it too).
+	metering, stopMetering := context.WithCancel(ctx)
+	metered := make(chan struct{})
+	go func() {
+		defer close(metered)
+		s.KeepMeter(metering, store.MeterEvery, func(err error) {
+			logger.Error("could not save the token meter", "error", err)
+		})
+	}()
+	defer func() {
+		stopMetering()
+		<-metered
+	}()
+
 	// The scheduler stops, finishing any backup, before the store is closed
 	// (deferred calls run last-first).
 	scheduling, stopScheduling := context.WithCancel(ctx)
