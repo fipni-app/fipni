@@ -146,9 +146,9 @@ func TestOnlyAOneTimeLinkOpensTheWebPage(t *testing.T) {
 	}
 }
 
-// The web page only reads: anything but GET and HEAD is refused, logged in
-// or not, and the page says it may not be shown inside another site's, run
-// scripts or load anything from elsewhere.
+// Viewing only reads: anything but GET and HEAD is refused, logged in
+// or not, except POST to dismiss a tidy-up warning. The page says it may not
+// be shown inside another site's, run scripts or load anything from elsewhere.
 func TestTheWebPageOnlyReads(t *testing.T) {
 	s := newSite(t)
 	in := s.get("GET", s.link(time.Now()), "")
@@ -164,7 +164,7 @@ func TestTheWebPageOnlyReads(t *testing.T) {
 	}
 	w := s.get("GET", "/web/", session)
 	for name, value := range map[string]string{
-		"Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+		"Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 		"X-Frame-Options":         "DENY",
 		"Referrer-Policy":         "no-referrer",
 		"Cache-Control":           "no-store",

@@ -12,6 +12,8 @@ th { font-weight: 600; background: #f3f3f0; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .path { font-family: ui-monospace, monospace; font-size: 0.9em; color: #555; }
 .meta { color: #666; font-size: 0.9em; }
+form.dismiss { display: inline; }
+form.dismiss button { font: inherit; font-size: 0.85em; padding: 0.05rem 0.4rem; }
 .note { background: #eef4fb; padding: 0.4rem 0.6rem; }
 .warning, .bad { background: #fdecea; padding: 0.4rem 0.6rem; }
 .good { background: #edf7ed; padding: 0.4rem 0.6rem; }

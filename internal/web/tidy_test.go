@@ -4,7 +4,10 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -52,7 +55,7 @@ func TestTheHealthPageTidyUp(t *testing.T) {
 	s := newSiteWith(t, "en", func(c *config.Config) { c.TodoStaleDays = 20 })
 	session := s.login()
 	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{
-		"<h2>Tidy-up check</h2>", "It only reports: Fipni changes nothing.", "A page replaced as a whole is in none of them.", "run fipni tidy dismiss CODE on this computer",
+		"<h2>Tidy-up check</h2>", "The check itself changes nothing.", "A page replaced as a whole is in none of them.", "run fipni tidy dismiss CODE on this computer",
 		"None: another page links to every page.", "None: no two pages have 0.5 or more of their 3-word runs in common.",
 		"None unchanged for more than 20 days.", "None checked more than 180 days ago.", "<h3>Facts written twice</h3>\n<p class=\"good\">None found.</p>",
 		"<h3>Lines on 5 or more pages</h3>\n<p class=\"good\">None found.</p>",
@@ -70,20 +73,25 @@ func TestTheHealthPageTidyUp(t *testing.T) {
 	near := r.NearCopies[0].Code()
 	wants := []string{
 		"No other page links to these. A folder with 10 or more orphans, at least half its pages (its subfolders&#39; counted too), is one row, first; then the pages alone, least recently changed first:",
-		`<td class="path">` + core.OrphanCode(r.Orphans[0]) + `</td><td><a href="/web/page/notes/copy">Restart &lt;i&gt;copy&lt;/i&gt;</a>`,
+		`<td class="path">` + core.OrphanCode(r.Orphans[0]),
 		"Pairs of pages that are near copies, closest first.",
-		`<td class="path">` + near + `</td><td><a href="/web/page/backup/restart">Restart</a> <span class="path">backup/restart</span></td>` +
+		`<td class="path">` + near,
+		`<a href="/web/page/backup/restart">Restart</a> <span class="path">backup/restart</span></td>` +
 			`<td><a href="/web/page/notes/copy">Restart &lt;i&gt;copy&lt;/i&gt;</a> <span class="path">notes/copy</span></td><td class="num">0.817</td><td class="num">-</td></tr>`,
 		"Unfinished to-dos (open, or taken by an agent) with no change for more than 20 days, oldest first:",
-		`<td class="path">` + r.StaleTodos[0].Code() + `</td><td>#1 Old &lt;script&gt;work&lt;/script&gt;</td><td>open</td><td class="num">40</td></tr>`,
+		`<td class="path">` + r.StaleTodos[0].Code(),
+		`#1 Old &lt;script&gt;work&lt;/script&gt;</td><td>open</td><td class="num">40</td></tr>`,
 		"Sources last checked more than 180 days ago:",
-		`<td class="path">` + r.OldSources[0].Code() + `</td><td><a href="/web/page/disks">Disks</a></td><td>the &lt;b&gt;manual&lt;/b&gt;</td><td>2020-01-01</td>`,
+		`<td class="path">` + r.OldSources[0].Code(),
+		`<a href="/web/page/disks">Disks</a></td><td>the &lt;b&gt;manual&lt;/b&gt;</td><td>2020-01-01</td>`,
 		"Sentences on 2 to 4 pages that are the same, or nearly (0.7 or more of their words in common): one row for each fact",
-		`<td class="path">` + r.FactsTwice[0].Code() + `</td><td><a href="/web/page/checklist">Checklist</a> <span class="path">checklist</span><br>` +
+		`<td class="path">` + r.FactsTwice[0].Code(),
+		`<a href="/web/page/checklist">Checklist</a> <span class="path">checklist</span><br>` +
 			`<a href="/web/page/disks">Disks</a> <span class="path">disks</span></td><td><q>` + tidyFact + `</q></td><td class="num">1.000</td></tr>`,
+		`action="/web/health/dismiss"`, ">Dismiss</button>",
 	}
 	body(t, s.get("GET", "/web/health", session), http.StatusOK, wants,
-		"<i>copy</i>", "<script>", "<b>manual</b>", "<form", "<button", "<input", "Dismissed, and still hidden")
+		"<i>copy</i>", "<script>", "<b>manual</b>", "Dismissed, and still hidden")
 
 	// Dismissed by the person's command: gone from the page, and counted.
 	if _, err := core.DismissTidy(s.store.Access, s.dir, config.Default(), []string{near}, time.Now()); err != nil {
@@ -97,7 +105,7 @@ func TestTheHealthPageTidyUp(t *testing.T) {
 	es := newSiteWith(t, "es", nil)
 	tidyPages(es)
 	body(t, es.get("GET", "/web/health", es.login()), http.StatusOK, []string{
-		"<h2>Comprobación de limpieza</h2>", "Solo informa: Fipni no cambia nada.", "Una página sustituida entera no está en ninguna.", "ejecuta fipni tidy dismiss CÓDIGO",
+		"<h2>Comprobación de limpieza</h2>", "La comprobación en sí no cambia nada.", "Una página sustituida entera no está en ninguna.", "ejecuta fipni tidy dismiss CÓDIGO", ">Descartar</button>",
 		"<h3>Páginas huérfanas</h3>", "<h3>Casi copias</h3>", "<th>Palabras en común</th><th>Por el significado</th>",
 		"<h3>Tareas paradas</h3>", "sin cambios desde hace más de 30 días", "<td>abierta</td>",
 		"<h3>Fuentes antiguas</h3>", "<h3>Datos escritos dos veces</h3>", "<th>Código</th>", "<h3>Líneas en 5 páginas o más</h3>",
@@ -131,7 +139,8 @@ func TestTheHealthPageBoilerplate(t *testing.T) {
 	body(t, s.get("GET", "/web/health", s.login()), http.StatusOK, []string{
 		"<h3>Lines on 5 or more pages</h3>",
 		"Sentences on 5 pages or more, the same or nearly: most likely boilerplate",
-		`<td class="path">` + report.Tidy.Boilerplate[0].Code() + `</td><td class="num">6</td><td><a href="/web/page/import/0">Page 0</a> <span class="path">import/0</span><br>` +
+		`<td class="path">` + report.Tidy.Boilerplate[0].Code(),
+		`<td class="num">6</td><td><a href="/web/page/import/0">Page 0</a> <span class="path">import/0</span><br>` +
 			`<a href="/web/page/import/1">Page 1</a> <span class="path">import/1</span><br><a href="/web/page/import/2">Page 2</a> <span class="path">import/2</span></td>` +
 			`<td><q>This page was brought in from the old wiki &amp; may be out of date, so check it.</q></td></tr>`,
 		`<td><q>` + drained + `</q><br><q>` + strings.Replace(drained, "drained", "emptied", 1) + `</q></td><td class="num">0.857</td></tr>`,
@@ -153,7 +162,8 @@ func TestTheHealthPageOrphanFolder(t *testing.T) {
 	}
 	body(t, s.get("GET", "/web/health", s.login()), http.StatusOK, []string{
 		"A folder with 10 or more orphans, at least half its pages",
-		`<tr><td class="path">` + report.Tidy.OrphanFolders[0].Code() + `</td><td>Folder import/: 12 of its 12 pages are orphans, such as ` +
+		`<td class="path">` + report.Tidy.OrphanFolders[0].Code(),
+		`Folder import/: 12 of its 12 pages are orphans, such as ` +
 			`<a href="/web/page/import/00">Old &lt;i&gt;0&lt;/i&gt;</a> <span class="path">import/00</span>, ` +
 			`<a href="/web/page/import/01">Old &lt;i&gt;1&lt;/i&gt;</a> <span class="path">import/01</span>, ` +
 			`<a href="/web/page/import/02">Old &lt;i&gt;2&lt;/i&gt;</a> <span class="path">import/02</span></td><td>-</td></tr>`,
@@ -197,7 +207,8 @@ func TestTheHealthPageMissingQuotes(t *testing.T) {
 	}
 	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{
 		"Quotes that are not, or no longer, on the Fipni page their source names:",
-		`<tr><td class="path">` + r.MissingQuotes[0].Code() + `</td><td><a href="/web/page/a">First &lt;i&gt;one&lt;/i&gt;</a></td><td>/times</td><td><q>&lt;b&gt;02:00&lt;/b&gt;</q></td></tr>`,
+		`<td class="path">` + r.MissingQuotes[0].Code(),
+		`<a href="/web/page/a">First &lt;i&gt;one&lt;/i&gt;</a></td><td>/times</td><td><q>&lt;b&gt;02:00&lt;/b&gt;</q></td></tr>`,
 		`<td>/gone (in the trash)</td><td><q>It was here.</q></td></tr>`,
 		"Not shown: 6 more. fipni tidy --all lists them all.",
 	}, "<b>02:00", none)
@@ -217,4 +228,120 @@ func TestTheHealthPageMissingQuotes(t *testing.T) {
 		}
 	}
 	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{"<h3>Missing quotes</h3>\n" + none}, "they name:", "is on that page")
+}
+
+var csrfField = regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`)
+
+func healthCSRF(t *testing.T, page string) string {
+	t.Helper()
+	m := csrfField.FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("no CSRF token on the health page:\n%s", page)
+	}
+	return m[1]
+}
+
+func (s *site) postDismiss(session, form string, change ...func(*http.Request)) *httptest.ResponseRecorder {
+	s.t.Helper()
+	r := httptest.NewRequest("POST", "/web/health/dismiss", strings.NewReader(form))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Host = "example.com"
+	r.Header.Set("Origin", "http://example.com")
+	r.Header.Set("Sec-Fetch-Site", "same-origin")
+	if session != "" {
+		r.AddCookie(&http.Cookie{Name: "fipni_web", Value: session})
+	}
+	for _, c := range change {
+		c(r)
+	}
+	w := httptest.NewRecorder()
+	s.handler.ServeHTTP(w, r)
+	return w
+}
+
+// The owner sees Dismiss on the health page and can hide a warning; it is
+// gone on reload. A session that is not the owner's does not see the button
+// and cannot dismiss. A missing or wrong CSRF check is refused.
+func TestTheHealthPageDismissesAWarning(t *testing.T) {
+	s := newSite(t)
+	tidyPages(s)
+	session := s.login()
+	report, err := s.service.PersonHealth(time.Now())
+	if err != nil || len(report.Tidy.NearCopies) != 1 {
+		t.Fatalf("near copies: %+v %v", report.Tidy.NearCopies, err)
+	}
+	near := report.Tidy.NearCopies[0]
+	page := s.get("GET", "/web/health", session).Body.String()
+	if !strings.Contains(page, ">Dismiss</button>") || !strings.Contains(page, near.Code()) {
+		t.Fatalf("the owner does not see Dismiss:\n%s", page)
+	}
+	csrf := healthCSRF(t, page)
+	form := url.Values{"csrf": {csrf}, "code": {near.Code()}, "kind": {near.Kind()}, "target": {near.About()}}.Encode()
+
+	w := s.postDismiss(session, form)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/web/health" {
+		t.Fatalf("dismiss: %d %q %s", w.Code, w.Header().Get("Location"), w.Body)
+	}
+	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{
+		"Dismissed, and still hidden: 1.",
+		"None: no two pages have 0.5 or more of their 3-word runs in common.",
+	}, near.Code())
+
+	// GET never dismisses.
+	if w := s.get("GET", "/web/health/dismiss", session); w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("GET dismiss: %d", w.Code)
+	}
+}
+
+func TestTheHealthPageDismissRejectsNonOwnerAndBadCSRF(t *testing.T) {
+	s := newSite(t)
+	tidyPages(s)
+	session := s.login()
+	report, err := s.service.PersonHealth(time.Now())
+	if err != nil || len(report.Tidy.NearCopies) != 1 {
+		t.Fatalf("near copies: %+v %v", report.Tidy.NearCopies, err)
+	}
+	near := report.Tidy.NearCopies[0]
+	page := s.get("GET", "/web/health", session).Body.String()
+	csrf := healthCSRF(t, page)
+	form := url.Values{"csrf": {csrf}, "code": {near.Code()}, "kind": {near.Kind()}, "target": {near.About()}}.Encode()
+
+	// Not signed in: the health page is not shown, and POST is refused.
+	body(t, s.get("GET", "/web/health", ""), http.StatusUnauthorized, []string{"Log in first"}, "Dismiss", near.Code())
+	want(t, s.postDismiss("", form), http.StatusUnauthorized, "Log in first")
+	want(t, s.postDismiss("fipni_session_"+strings.Repeat("0", 64), form), http.StatusUnauthorized, "Log in first")
+	withKey := func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+s.key) }
+	want(t, s.postDismiss("", form, withKey), http.StatusUnauthorized, "Log in first")
+
+	still, err := s.service.PersonTidy(time.Now())
+	if err != nil || still.NearCopiesTotal != 1 {
+		t.Fatalf("a refused dismiss hid the warning: %+v %v", still.NearCopies, err)
+	}
+
+	// Missing or bad CSRF, or a POST from another site.
+	want(t, s.postDismiss(session, url.Values{"code": {near.Code()}, "kind": {near.Kind()}, "target": {near.About()}}.Encode()),
+		http.StatusForbidden, "was not dismissed")
+	want(t, s.postDismiss(session, url.Values{"csrf": {"00"}, "code": {near.Code()}, "kind": {near.Kind()}, "target": {near.About()}}.Encode()),
+		http.StatusForbidden, "was not dismissed")
+	want(t, s.postDismiss(session, form, func(r *http.Request) {
+		r.Header.Set("Origin", "http://evil.example")
+	}), http.StatusForbidden, "was not dismissed")
+	want(t, s.postDismiss(session, form, func(r *http.Request) {
+		r.Header.Del("Origin")
+		r.Header.Del("Sec-Fetch-Site")
+	}), http.StatusForbidden, "was not dismissed")
+	want(t, s.postDismiss(session, form, func(r *http.Request) {
+		r.Header.Set("Sec-Fetch-Site", "cross-site")
+	}), http.StatusForbidden, "was not dismissed")
+
+	// Kind and target must match the warning the code names now.
+	want(t, s.postDismiss(session, url.Values{"csrf": {csrf}, "code": {near.Code()}, "kind": {"orphan"}, "target": {near.About()}}.Encode()),
+		http.StatusBadRequest, "was not dismissed")
+	want(t, s.postDismiss(session, url.Values{"csrf": {csrf}, "code": {near.Code()}, "kind": {near.Kind()}, "target": {"somewhere else"}}.Encode()),
+		http.StatusBadRequest, "was not dismissed")
+
+	still, err = s.service.PersonTidy(time.Now())
+	if err != nil || still.NearCopiesTotal != 1 {
+		t.Fatalf("a refused dismiss hid the warning: %+v %v", still.NearCopies, err)
+	}
 }

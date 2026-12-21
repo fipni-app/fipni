@@ -77,10 +77,10 @@
 <table>
 <tr><th>{{t "web_col_code"}}</th><th>{{t "web_col_page"}}</th><th>{{t "web_col_changed"}}</th></tr>
 {{- range .OrphanFolders}}
-<tr><td class="path">{{.Code}}</td><td>{{t "web_orphan_folder" (print .Folder "/") (len .Pages) .InFolder}} {{range $i, $p := .Examples}}{{if $i}}, {{end}}<a href="{{pagehref $p.Path}}">{{$p.Title}}</a> <span class="path">{{$p.Path}}</span>{{end}}</td><td>-</td></tr>
+<tr><td class="path">{{.Code}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.Code}}"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="target" value="{{.About}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td>{{t "web_orphan_folder" (print .Folder "/") (len .Pages) .InFolder}} {{range $i, $p := .Examples}}{{if $i}}, {{end}}<a href="{{pagehref $p.Path}}">{{$p.Title}}</a> <span class="path">{{$p.Path}}</span>{{end}}</td><td>-</td></tr>
 {{- end}}
 {{- range .Orphans}}
-<tr><td class="path">{{orphancode .}}</td><td><a href="{{pagehref .Path}}">{{.Title}}</a> <span class="path">{{.Path}}</span></td><td>{{when .Updated}}</td></tr>
+<tr><td class="path">{{orphancode .}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{orphancode .}}"><input type="hidden" name="kind" value="{{orphankind}}"><input type="hidden" name="target" value="{{orphanabout .}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td><a href="{{pagehref .Path}}">{{.Title}}</a> <span class="path">{{.Path}}</span></td><td>{{when .Updated}}</td></tr>
 {{- end}}
 </table>
 {{- if gt (plus .OrphanFoldersTotal .OrphansAloneTotal) (plus (len .OrphanFolders) (len .Orphans))}}<p>{{t "web_tidy_more_all" (minus (plus .OrphanFoldersTotal .OrphansAloneTotal) (plus (len .OrphanFolders) (len .Orphans)))}}</p>{{end}}
@@ -94,7 +94,7 @@
 <table>
 <tr><th>{{t "web_col_code"}}</th><th>{{t "web_col_page"}}</th><th>{{t "web_col_page"}}</th><th>{{t "web_col_words"}}</th><th>{{t "web_col_meaning"}}</th></tr>
 {{- range .NearCopies}}
-<tr><td class="path">{{.Code}}</td><td><a href="{{pagehref .A.Path}}">{{.A.Title}}</a> <span class="path">{{.A.Path}}</span></td><td><a href="{{pagehref .B.Path}}">{{.B.Title}}</a> <span class="path">{{.B.Path}}</span></td><td class="num">{{printf "%.3f" .Words}}</td><td class="num">{{if .ByMeaning}}{{printf "%.3f" .Meaning}}{{else}}-{{end}}</td></tr>
+<tr><td class="path">{{.Code}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.Code}}"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="target" value="{{.About}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td><a href="{{pagehref .A.Path}}">{{.A.Title}}</a> <span class="path">{{.A.Path}}</span></td><td><a href="{{pagehref .B.Path}}">{{.B.Title}}</a> <span class="path">{{.B.Path}}</span></td><td class="num">{{printf "%.3f" .Words}}</td><td class="num">{{if .ByMeaning}}{{printf "%.3f" .Meaning}}{{else}}-{{end}}</td></tr>
 {{- end}}
 </table>
 {{- if gt .NearCopiesTotal (len .NearCopies)}}<p>{{t "web_tidy_more_all" (minus .NearCopiesTotal (len .NearCopies))}}</p>{{end}}
@@ -108,7 +108,7 @@
 <table>
 <tr><th>{{t "web_col_code"}}</th><th>{{t "web_col_todo"}}</th><th>{{t "web_col_state"}}</th><th>{{t "web_col_unchanged"}}</th></tr>
 {{- range .StaleTodos}}
-<tr><td class="path">{{.Code}}</td><td>#{{.ID}} {{.Title}}</td><td>{{t (print "todo_state_" .State)}}</td><td class="num">{{.Days}}</td></tr>
+<tr><td class="path">{{.Code}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.Code}}"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="target" value="{{.About}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td>#{{.ID}} {{.Title}}</td><td>{{t (print "todo_state_" .State)}}</td><td class="num">{{.Days}}</td></tr>
 {{- end}}
 </table>
 {{- if gt .StaleTodosTotal (len .StaleTodos)}}<p>{{t "web_tidy_more_all" (minus .StaleTodosTotal (len .StaleTodos))}}</p>{{end}}
@@ -122,7 +122,7 @@
 <table>
 <tr><th>{{t "web_col_code"}}</th><th>{{t "web_col_page"}}</th><th>{{t "web_col_source"}}</th><th>{{t "web_col_checked"}}</th><th>{{t "web_col_days"}}</th></tr>
 {{- range .OldSources}}
-<tr><td class="path">{{.Code}}</td><td><a href="{{pagehref .Page.Path}}">{{.Page.Title}}</a></td><td>{{.Source.From}}</td><td>{{.Source.Checked}}</td><td>{{.Days}}</td></tr>
+<tr><td class="path">{{.Code}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.Code}}"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="target" value="{{.About}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td><a href="{{pagehref .Page.Path}}">{{.Page.Title}}</a></td><td>{{.Source.From}}</td><td>{{.Source.Checked}}</td><td>{{.Days}}</td></tr>
 {{- end}}
 </table>
 {{- if gt .OldSourcesTotal (len .OldSources)}}<p>{{t "web_tidy_more_all" (minus .OldSourcesTotal (len .OldSources))}}</p>{{end}}
@@ -136,7 +136,7 @@
 <table>
 <tr><th>{{t "web_col_code"}}</th><th>{{t "web_col_page"}}</th><th>{{t "web_col_source"}}</th><th>{{t "web_col_quote"}}</th></tr>
 {{- range .MissingQuotes}}
-<tr><td class="path">{{.Code}}</td><td><a href="{{pagehref .Page.Path}}">{{.Page.Title}}</a></td><td>{{.Source.From}}{{if .InTrash}} {{t "web_quotes_trash"}}{{end}}</td><td><q>{{.Source.Quote}}</q></td></tr>
+<tr><td class="path">{{.Code}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.Code}}"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="target" value="{{.About}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td><a href="{{pagehref .Page.Path}}">{{.Page.Title}}</a></td><td>{{.Source.From}}{{if .InTrash}} {{t "web_quotes_trash"}}{{end}}</td><td><q>{{.Source.Quote}}</q></td></tr>
 {{- end}}
 </table>
 {{- if gt .MissingQuotesTotal (len .MissingQuotes)}}<p>{{t "web_tidy_more_all" (minus .MissingQuotesTotal (len .MissingQuotes))}}</p>{{end}}
@@ -150,7 +150,7 @@
 <table>
 <tr><th>{{t "web_col_code"}}</th><th>{{t "web_col_pages"}}</th><th>{{t "web_col_wordings"}}</th><th>{{t "web_col_least_alike"}}</th></tr>
 {{- range .FactsTwice}}
-<tr><td class="path">{{.Code}}</td><td>{{range $i, $p := .Pages}}{{if $i}}<br>{{end}}<a href="{{pagehref $p.Path}}">{{$p.Title}}</a> <span class="path">{{$p.Path}}</span>{{end}}</td><td>{{range $i, $w := .Wordings}}{{if $i}}<br>{{end}}<q>{{$w}}</q>{{end}}{{if gt .WordingsTotal (len .Wordings)}}<br>{{t "web_facts_more_wordings" (minus .WordingsTotal (len .Wordings))}}{{end}}</td><td class="num">{{printf "%.3f" .LeastAlike}}</td></tr>
+<tr><td class="path">{{.Code}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.Code}}"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="target" value="{{.About}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td>{{range $i, $p := .Pages}}{{if $i}}<br>{{end}}<a href="{{pagehref $p.Path}}">{{$p.Title}}</a> <span class="path">{{$p.Path}}</span>{{end}}</td><td>{{range $i, $w := .Wordings}}{{if $i}}<br>{{end}}<q>{{$w}}</q>{{end}}{{if gt .WordingsTotal (len .Wordings)}}<br>{{t "web_facts_more_wordings" (minus .WordingsTotal (len .Wordings))}}{{end}}</td><td class="num">{{printf "%.3f" .LeastAlike}}</td></tr>
 {{- end}}
 </table>
 {{- if gt .FactsTwiceTotal (len .FactsTwice)}}<p>{{t "web_tidy_more_all" (minus .FactsTwiceTotal (len .FactsTwice))}}</p>{{end}}
@@ -164,7 +164,7 @@
 <table>
 <tr><th>{{t "web_col_code"}}</th><th>{{t "web_col_on_pages"}}</th><th>{{t "web_col_such_as"}}</th><th>{{t "web_col_line"}}</th></tr>
 {{- range .Boilerplate}}
-<tr><td class="path">{{.Code}}</td><td class="num">{{len .Pages}}</td><td>{{range $i, $p := .Examples}}{{if $i}}<br>{{end}}<a href="{{pagehref $p.Path}}">{{$p.Title}}</a> <span class="path">{{$p.Path}}</span>{{end}}</td><td><q>{{.Wording}}</q>{{if gt .WordingsTotal 1}}<br>{{t "web_boilerplate_wordings" .WordingsTotal}}{{end}}</td></tr>
+<tr><td class="path">{{.Code}}{{if $.Owner}} <form class="dismiss" method="post" action="/web/health/dismiss"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="code" value="{{.Code}}"><input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="target" value="{{.About}}"><button type="submit">{{t "web_tidy_dismiss"}}</button></form>{{end}}</td><td class="num">{{len .Pages}}</td><td>{{range $i, $p := .Examples}}{{if $i}}<br>{{end}}<a href="{{pagehref $p.Path}}">{{$p.Title}}</a> <span class="path">{{$p.Path}}</span>{{end}}</td><td><q>{{.Wording}}</q>{{if gt .WordingsTotal 1}}<br>{{t "web_boilerplate_wordings" .WordingsTotal}}{{end}}</td></tr>
 {{- end}}
 </table>
 {{- if gt .BoilerplateTotal (len .Boilerplate)}}<p>{{t "web_tidy_more_all" (minus .BoilerplateTotal (len .Boilerplate))}}</p>{{end}}

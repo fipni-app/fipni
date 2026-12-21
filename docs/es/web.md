@@ -1,6 +1,8 @@
 # La página web
 
-Fipni tiene una página web sencilla para personas: **solo muestra, y nunca cambia nada**. No
+Fipni tiene una página web sencilla para personas: verla **solo muestra, y nunca cambia nada**.
+La única excepción es **Descartar** en la página de estado, que oculta un aviso de limpieza
+que has mirado. No
 carga nada de internet, y habla el idioma con el que se inició Fipni (`FIPNI_LANG`).
 Su pie de página enlaza al código fuente de Fipni, como pide la licencia (consulta
 [LICENSE](../../LICENSE)); el enlace solo lleva allí al pulsarlo.
@@ -32,8 +34,9 @@ Su pie de página enlaza al código fuente de Fipni, como pide la licencia (cons
   hace más de `source_max_age_days` días (180 salvo que lo cambies; las fuentes sin fecha no
   cuentan), citas que no están en la página que nombran, datos escritos dos veces y líneas en 5 páginas o más (probablemente texto
   repetido), como mucho 50 de cada, cada uno con un código. Para
-  ocultar un aviso que has mirado y está bien, ejecuta `fipni tidy dismiss CÓDIGO` en este
-  ordenador, como el usuario con el que funciona Fipni; la página dice cuántos están ocultos.
+  ocultar un aviso que has mirado y está bien, usa **Descartar** en esa fila, o ejecuta
+  `fipni tidy dismiss CÓDIGO` en este ordenador, como el usuario con el que funciona Fipni;
+  la página dice cuántos están ocultos. Verla sigue sin cambiar nada.
   Después, el ayudante de IA: desactivado, o adónde va el texto de las páginas; cuántas
   páginas cuentan en la búsqueda por significado y cuántas esperan; si el modelo lee lo
   suficiente de una vez para que una página larga cuente entera ([ai.md](ai.md#páginas-largas)); y

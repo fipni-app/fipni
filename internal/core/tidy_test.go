@@ -394,6 +394,68 @@ func TestTidyNearCopiesAndFacts(t *testing.T) {
 	}
 }
 
+func startHere(topic, extra string) string {
+	return "# " + topic + ": start here\n\n" +
+		"This page is the starting point for " + topic + ". Read the pages linked below before you change anything.\n\n" +
+		"## What this covers\nHow " + topic + " works on this computer, and where the details live.\n\n" +
+		"## Start with\n- The overview of " + topic + "\n- The how-to for " + topic + "\n\n" +
+		"## If something is wrong\nCheck the health page, then the activity log, and ask before you change anything.\n" + extra
+}
+
+// Two sibling starter pages that share an outline and differ in a few topic
+// words are not near copies, and the outline sentences they share are not
+// facts written twice. A real copy, and a fact copied onto two otherwise
+// different pages, are still listed. A warning already dismissed stays hidden.
+func TestTidyQuieterStarterPages(t *testing.T) {
+	s, dir, settings := tidyInstall(t)
+	s.mustCreate(t, "alice", "backups/start-here", startHere("Backups", ""))
+	s.mustCreate(t, "alice", "network/start-here", startHere("Network", ""))
+	s.mustCreate(t, "alice", "backup/restart", tidyBase)
+	s.mustCreate(t, "alice", "notes/copy", tidyNearLineAdded())
+	s.mustCreate(t, "alice", "disks", tidyFactHost)
+	s.mustCreate(t, "alice", "checklist", fmt.Sprintf(tidyChecklist, tidyFact))
+
+	r, err := s.Tidy("alice", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.NearCopiesTotal != 1 || len(r.NearCopies) != 1 || r.NearCopies[0].A.Path != "backup/restart" || r.NearCopies[0].B.Path != "notes/copy" {
+		t.Errorf("near copies: %+v", r.NearCopies)
+	}
+	if r.FactsTwiceTotal != 1 || len(r.FactsTwice) != 1 || fmt.Sprint(paths(r.FactsTwice[0].Pages)) != "[checklist disks]" {
+		t.Errorf("facts: %+v", r.FactsTwice)
+	}
+
+	if !topicSwapped(pageWords(page("a", startHere("Backups", ""))), pageWords(page("b", startHere("Network", "")))) {
+		t.Error("sibling start-here pages were not seen as a topic swap")
+	}
+	if topicSwapped(pageWords(page("a", tidyBase)), pageWords(page("b", tidyNearLineAdded()))) {
+		t.Error("a real near copy was seen as a topic swap")
+	}
+	if topicSwapped(pageWords(page("a", tidyBase)), pageWords(page("b", tidyNearReworded()))) {
+		t.Error("a reworded near copy was seen as a topic swap")
+	}
+
+	// A dismissal of a warning that is still listed keeps its code and stays
+	// hidden: the new filter does not change how dismissals match.
+	near := r.NearCopies[0].Code()
+	fact := r.FactsTwice[0].Code()
+	if _, err := DismissTidy(s.store.Access, dir, settings, []string{near, fact}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	hidden, err := s.Tidy("alice", time.Now())
+	if err != nil || hidden.NearCopiesTotal != 0 || hidden.FactsTwiceTotal != 0 || hidden.Dismissed != 2 {
+		t.Errorf("after dismiss: near %d facts %d dismissed %d, %v", hidden.NearCopiesTotal, hidden.FactsTwiceTotal, hidden.Dismissed, err)
+	}
+	if _, err := UndismissTidy(s.store.Access, []string{near, fact}); err != nil {
+		t.Fatal(err)
+	}
+	shown, err := s.Tidy("alice", time.Now())
+	if err != nil || shown.NearCopiesTotal != 1 || shown.NearCopies[0].Code() != near || shown.FactsTwiceTotal != 1 || shown.FactsTwice[0].Code() != fact {
+		t.Errorf("after undismiss: %+v %v", shown, err)
+	}
+}
+
 // With the AI helper on, its pairs of pages that look alike are added to the
 // near copies, marked as found by meaning; a pair found both ways is listed
 // once. The word results are the same as with the helper off, and pages it

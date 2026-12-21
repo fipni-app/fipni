@@ -1,17 +1,23 @@
-// Package web is the person's read-only web page (M9). It only reads: it
-// answers GET and HEAD, never changes anything, and loads nothing from the
-// internet. A browser gets in only with a one-time link from "fipni web", a
-// person's command on Fipni's computer; an agent's key never opens it.
+// Package web is the person's web page (M9). Viewing only reads: GET and HEAD
+// never change anything, and the page loads nothing from the internet. A
+// browser gets in only with a one-time link from "fipni web", a person's
+// command on Fipni's computer; an agent's key never opens it. The one change
+// it can make is hiding a tidy-up warning the person has checked, by POST
+// from the health page, and only for that person's session.
 package web
 
 import (
 	"bytes"
 	"cmp"
+	"crypto/sha256"
+	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"html/template"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"path"
 	"slices"
 	"strconv"
@@ -36,7 +42,12 @@ const (
 	pagePath    = Prefix + "page/"
 	historyPath = Prefix + "history/"
 	versionPath = Prefix + "version/"
+	healthPath  = Prefix + "health"
+	dismissPath = Prefix + "health/dismiss"
 )
+
+// maxDismissBytes is the most a dismiss form may send.
+const maxDismissBytes = 4 << 10
 
 // CookieName holds the browser's session.
 const CookieName = "fipni_web"
@@ -84,6 +95,8 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		// The tidy-up check (M12): a warning's code, for "fipni tidy dismiss",
 		// and the cut-offs it uses.
 		"orphancode":  core.OrphanCode,
+		"orphanabout": core.OrphanAbout,
+		"orphankind":  func() string { return core.TidyOrphan },
 		"nearcopyat":  func() float64 { return core.NearCopyAt },
 		"facttwiceat": func() float64 { return core.FactTwiceAt },
 		"alikeat":     func() float64 { return core.AlikeAt },
@@ -105,7 +118,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 	h.routes.HandleFunc("GET "+pagePath+"{path...}", h.page)
 	h.routes.HandleFunc("GET "+historyPath+"{id}", h.history)
 	h.routes.HandleFunc("GET "+versionPath+"{id}/{n}", h.version)
-	h.routes.HandleFunc("GET "+Prefix+"health", h.health)
+	h.routes.HandleFunc("GET "+healthPath, h.health)
 	h.routes.HandleFunc("GET "+Prefix+"meter", h.meter)
 	h.routes.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { h.message(w, http.StatusNotFound, "web_not_found", true) })
 	return h
@@ -121,39 +134,65 @@ func when(t time.Time) string {
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
-	// Nothing from elsewhere, no scripts, no forms, and no showing this page
-	// inside another site's.
-	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	// Nothing from elsewhere, no scripts, and no showing this page inside
+	// another site's. Forms may post only back to this site.
+	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	header.Set("X-Frame-Options", "DENY")
 	header.Set("Referrer-Policy", "no-referrer")
 
+	switch r.URL.Path {
+	case LoginPath:
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			header.Set("Allow", "GET, HEAD")
+			h.message(w, http.StatusMethodNotAllowed, "web_read_only", false)
+			return
+		}
+		h.login(w, r)
+		return
+	case stylePath: // the look of the page holds nothing private
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			header.Set("Allow", "GET, HEAD")
+			h.message(w, http.StatusMethodNotAllowed, "web_read_only", false)
+			return
+		}
+		header.Set("Content-Type", "text/css; charset=utf-8")
+		w.Write(h.style)
+		return
+	}
+
+	session, owner, err := h.session(r)
+	if err != nil {
+		h.failed(w, err)
+		return
+	}
+	if r.URL.Path == dismissPath {
+		h.dismiss(w, r, session, owner)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		header.Set("Allow", "GET, HEAD")
 		h.message(w, http.StatusMethodNotAllowed, "web_read_only", false)
 		return
 	}
-	switch r.URL.Path {
-	case LoginPath:
-		h.login(w, r)
-		return
-	case stylePath: // the look of the page holds nothing private
-		header.Set("Content-Type", "text/css; charset=utf-8")
-		w.Write(h.style)
-		return
-	}
-	cookie, err := r.Cookie(CookieName)
-	ok := false
-	if err == nil {
-		if ok, err = h.core.WebSession(cookie.Value); err != nil {
-			h.failed(w, err)
-			return
-		}
-	}
-	if !ok {
+	if !owner {
 		h.message(w, http.StatusUnauthorized, "web_login_needed", false)
 		return
 	}
 	h.routes.ServeHTTP(w, r)
+}
+
+// session is the browser's web session, if the cookie holds a live one. Every
+// live session from "fipni web" is the person's: there is no other web login.
+func (h *handler) session(r *http.Request) (session string, owner bool, err error) {
+	cookie, err := r.Cookie(CookieName)
+	if err != nil {
+		return "", false, nil
+	}
+	ok, err := h.core.WebSession(cookie.Value)
+	if err != nil || !ok {
+		return "", false, err
+	}
+	return cookie.Value, true, nil
 }
 
 // login trades the code in a link from "fipni web" for a session cookie,
@@ -188,12 +227,14 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 type view struct {
 	Lang, Title string
 	LoggedIn    bool
+	Owner       bool
+	CSRF        string
 	Data        any
 }
 
 func (h *handler) show(w http.ResponseWriter, status int, name, title string, loggedIn bool, data any) {
 	var page bytes.Buffer
-	if err := h.pages[name].ExecuteTemplate(&page, "layout", view{h.text.Lang(), title, loggedIn, data}); err != nil {
+	if err := h.pages[name].ExecuteTemplate(&page, "layout", view{Lang: h.text.Lang(), Title: title, LoggedIn: loggedIn, Data: data}); err != nil {
 		h.log.Error("could not show a web page", "page", name, "error", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
@@ -338,7 +379,98 @@ func (h *handler) health(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, err)
 		return
 	}
-	h.show(w, http.StatusOK, "health", h.text.T("web_health_title"), true, report)
+	session, owner, err := h.session(r)
+	if err != nil {
+		h.failed(w, err)
+		return
+	}
+	h.showHealth(w, report, owner, csrfToken(session))
+}
+
+func (h *handler) showHealth(w http.ResponseWriter, report core.HealthReport, owner bool, csrf string) {
+	var page bytes.Buffer
+	v := view{Lang: h.text.Lang(), Title: h.text.T("web_health_title"), LoggedIn: true, Owner: owner, CSRF: csrf, Data: report}
+	if err := h.pages["health"].ExecuteTemplate(&page, "layout", v); err != nil {
+		h.log.Error("could not show a web page", "page", "health", "error", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	w.Write(page.Bytes())
+}
+
+// dismiss hides one tidy-up warning. Only the person's session may do it, and
+// only by POST from this site, with the session's CSRF token, the warning's
+// kind and what it is about. Viewing stays read-only.
+func (h *handler) dismiss(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		h.message(w, http.StatusMethodNotAllowed, "web_read_only", owner)
+		return
+	}
+	if !owner {
+		h.message(w, http.StatusUnauthorized, "web_login_needed", false)
+		return
+	}
+	if !sameSitePost(r) {
+		h.message(w, http.StatusForbidden, "web_dismiss_refused", true)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxDismissBytes)
+	if err := r.ParseForm(); err != nil {
+		h.message(w, http.StatusBadRequest, "web_dismiss_refused", true)
+		return
+	}
+	if !csrfOK(session, r.PostForm.Get("csrf")) {
+		h.message(w, http.StatusForbidden, "web_dismiss_refused", true)
+		return
+	}
+	err := h.core.PersonDismissTidy(r.PostForm.Get("code"), r.PostForm.Get("kind"), r.PostForm.Get("target"), time.Now())
+	if errors.Is(err, core.ErrTidyMismatch) || errors.Is(err, core.ErrNoTidyCode) {
+		h.message(w, http.StatusBadRequest, "web_dismiss_refused", true)
+		return
+	}
+	if err != nil {
+		h.failed(w, err)
+		return
+	}
+	http.Redirect(w, r, healthPath, http.StatusSeeOther)
+}
+
+// csrfToken is the form token for this session. Another site cannot read it:
+// the page is same-origin, and the cookie is HttpOnly.
+func csrfToken(session string) string {
+	sum := sha256.Sum256([]byte("fipni-web-dismiss\x00" + session))
+	return hex.EncodeToString(sum[:])
+}
+
+func csrfOK(session, got string) bool {
+	want := csrfToken(session)
+	if len(got) != len(want) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1
+}
+
+// sameSitePost refuses a POST that another site made. Browsers send Origin on
+// POST, and Sec-Fetch-Site when they have it. Both missing is refused too.
+func sameSitePost(r *http.Request) bool {
+	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+		return false
+	}
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return r.Header.Get("Sec-Fetch-Site") == "same-origin" || r.Header.Get("Sec-Fetch-Site") == "none"
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" || u.Host != r.Host {
+		return false
+	}
+	if r.TLS != nil {
+		return u.Scheme == "https"
+	}
+	return u.Scheme == "http" || u.Scheme == "https"
 }
 
 type meterData struct {

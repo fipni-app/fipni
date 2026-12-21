@@ -36,6 +36,10 @@ counts as one of the 50.
   on real and made-up pages before they were chosen, and are fixed, not settings. In that
   measure, two pages made from the same [template](knowledge.md#templates) scored far below
   the cut-off.
+- Two pages that share an outline and differ in at most 4 words on each side, such as two
+  topic `*-start-here` pages, are not listed as near copies. A sentence that appears only on
+  such pages is not listed as a fact written twice. A real copy, and a fact copied onto two
+  otherwise different pages, are still listed.
 - **The same fact written in other words is not found.** The check compares words, not
   meaning.
 - With the [AI helper](ai.md) on, pages it finds alike by meaning are added to the near copies,
@@ -204,10 +208,10 @@ still removes one, with its old code.
 matched by its code alone. So an orphan you dismissed before M13, which came back because its
 page was edited, is hidden again.
 
-**Only you can dismiss.** No REST address or MCP tool does it, and the web page has no button
-for it. A button would make the web page change things, and the login it relies on is kept in
-your browser's files, which an agent running as your user could read and use to hide
-warnings.
+**Only you can dismiss.** No REST address or MCP tool does it. On the health page, while you
+are signed in with a link from `fipni web`, each warning has a **Dismiss** button: it hides
+that warning the same way as `fipni tidy dismiss`. Viewing the web page still changes
+nothing.
 
 ## Fixing what it finds
 

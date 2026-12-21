@@ -39,6 +39,10 @@ primero, y después las páginas sueltas; una línea de carpeta cuenta como una 
   para un dato) se midieron con páginas reales e inventadas antes de elegirlos, y son fijos, no
   ajustes. En esa medida, dos páginas hechas con la misma [plantilla](knowledge.md#plantillas)
   quedaron muy por debajo del límite.
+- Dos páginas que comparten un esquema y se diferencian en como mucho 4 palabras por lado,
+  como dos páginas `*-start-here` de temas distintos, no se listan como casi copias. Una frase
+  que solo está en páginas así no se lista como dato escrito dos veces. Una copia de verdad, y
+  un dato copiado en dos páginas por lo demás distintas, se siguen listando.
 - **El mismo dato escrito con otras palabras no se encuentra.** La comprobación compara
   palabras, no significados.
 - Con el [ayudante de IA](ai.md) activado, las páginas que encuentra parecidas por el
@@ -214,10 +218,10 @@ usar y sin hacer daño; `fipni tidy undismiss CÓDIGO` todavía quita uno, con s
 coincide ahora solo por su código. Así, una huérfana que descartaste antes de M13, y que volvió
 a aparecer porque se editó su página, vuelve a quedar oculta.
 
-**Solo tú puedes descartar.** Ninguna dirección REST ni herramienta MCP lo hace, y la página
-web no tiene botón para ello. Un botón haría que la página web cambiara cosas, y el acceso en
-el que se basa se guarda en los archivos de tu navegador, que un agente que funcione con tu
-usuario podría leer y usar para ocultar avisos.
+**Solo tú puedes descartar.** Ninguna dirección REST ni herramienta MCP lo hace. En la página
+de estado, mientras tienes la sesión abierta con un enlace de `fipni web`, cada aviso tiene un
+botón **Descartar**: oculta ese aviso igual que `fipni tidy dismiss`. Ver la página web sigue
+sin cambiar nada.
 
 ## Arreglar lo que encuentra
 

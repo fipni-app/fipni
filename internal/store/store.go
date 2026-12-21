@@ -147,6 +147,9 @@ func (s *Store) open(dir string) error {
 
 func (s *Store) absolute(name string) string { return filepath.Join(s.dir, name) }
 
+// Dir is the data folder as an absolute path.
+func (s *Store) Dir() string { return s.dir }
+
 // removeTempFiles deletes half-written temporary files left by a crash. They are
 // Fipni's own and were never part of a page.
 func (s *Store) removeTempFiles() error {

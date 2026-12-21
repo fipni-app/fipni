@@ -1,6 +1,8 @@
 # The web page
 
-Fipni has a simple web page for people: it **only shows, and never changes anything**. It
+Fipni has a simple web page for people: viewing **only shows, and never changes anything**.
+The one exception is **Dismiss** on the health page, which hides a tidy-up warning you have
+checked. It
 loads nothing from the internet, and it speaks the language Fipni was started in (`FIPNI_LANG`).
 Its footer links to Fipni's source code, as the license asks (see [LICENSE](../LICENSE)); the
 link only leads there when clicked.
@@ -28,8 +30,9 @@ link only leads there when clicked.
   are orphans is one row), near copies, stale to-dos,
   sources last checked more than `source_max_age_days` days ago (180 unless you change it;
   sources with no date are not counted), quotes that are not on the page they name, facts written twice and lines on 5 or more pages
-  (likely boilerplate), at most 50 of each, each with a code. To hide a warning you have checked and is fine, run `fipni tidy dismiss CODE` on
-  this computer, as the user Fipni runs as; the page says how many are hidden. Then the AI
+  (likely boilerplate), at most 50 of each, each with a code. To hide a warning you have checked and is fine, use **Dismiss** on that row, or run `fipni tidy dismiss CODE` on
+  this computer, as the user Fipni runs as; the page says how many are hidden. Viewing still
+  changes nothing. Then the AI
   helper: off, or where page text goes; how many pages are counted by meaning and how many
   wait; whether the model reads enough at once to count all of a long page
   ([ai.md](ai.md#long-pages)); and what was sent since Fipni started, with the latest failure.

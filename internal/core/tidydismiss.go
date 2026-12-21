@@ -47,6 +47,10 @@ var tidyLetters = map[string]string{TidyOrphan: "o", TidyNearCopy: "n", TidyStal
 // ErrNoTidyCode is dismissing a code that no warning has now.
 var ErrNoTidyCode = i18n.Err("err_tidy_no_code")
 
+// ErrTidyMismatch is dismissing a warning whose kind or target does not match
+// the warning that has that code now.
+var ErrTidyMismatch = i18n.Err("err_tidy_mismatch")
+
 // tidyMark identifies one warning. Its code stays the same from one check to
 // the next, because it is made from what the warning is about (permanent page
 // IDs, a to-do's number), never from paths or text. Its fingerprints change
@@ -207,6 +211,24 @@ func (t StaleTodo) Code() string       { return t.mark().Code }
 func (o OldSource) Code() string       { return o.mark().Code }
 func (q MissingQuote) Code() string    { return q.mark().Code }
 
+// About is what a warning is about, for the health page's dismiss form: paths,
+// a folder, or a to-do's number. It must match the mark DismissTidy looks up.
+func OrphanAbout(r store.Record) string { return orphanMark(r).About }
+func (n NearCopy) About() string        { return n.mark().About }
+func (f FactTwice) About() string       { return f.mark().About }
+func (b Boilerplate) About() string     { return b.mark().About }
+func (f OrphanFolder) About() string    { return f.mark().About }
+func (t StaleTodo) About() string       { return t.mark().About }
+func (o OldSource) About() string       { return o.mark().About }
+func (q MissingQuote) About() string    { return q.mark().About }
+func (n NearCopy) Kind() string         { return TidyNearCopy }
+func (f FactTwice) Kind() string        { return TidyFactTwice }
+func (b Boilerplate) Kind() string      { return TidyBoilerplate }
+func (f OrphanFolder) Kind() string     { return TidyOrphanFolder }
+func (t StaleTodo) Kind() string        { return TidyStaleTodo }
+func (o OldSource) Kind() string        { return TidyOldSource }
+func (q MissingQuote) Kind() string     { return TidyMissingQuote }
+
 // PersonTidyOf is the tidy-up check for "fipni tidy". It reads the same
 // things as the server's check, from the database and from Fipni's saved
 // copy of each page's current version, so it works while the server runs.
@@ -315,6 +337,30 @@ func DismissTidy(a *store.Access, dir string, settings config.Config, codes []st
 		return nil, err
 	}
 	return done, nil
+}
+
+// PersonDismissTidy hides one warning from the health page. It uses the same
+// DismissTidy as "fipni tidy dismiss", after checking that the code still
+// names a warning of this kind and about this target. A wrong code, kind or
+// target changes nothing.
+func (s *Service) PersonDismissTidy(code, kind, about string, now time.Time) error {
+	in, err := personTidyInput(s.store.Access, s.store.Dir(), s.settings, now)
+	if err != nil {
+		return err
+	}
+	codes := typedCodes([]string{code})
+	if len(codes) != 1 || codes[0] == "" {
+		return store.BadTidyCodes(ErrNoTidyCode, []string{strings.TrimSpace(code)})
+	}
+	m, found := marksByCode(tidyAll(in, s.settings.SourceMaxAgeDays, now))[codes[0]]
+	if !found {
+		return store.BadTidyCodes(ErrNoTidyCode, codes)
+	}
+	if m.Kind != kind || m.About != about {
+		return ErrTidyMismatch
+	}
+	_, err = DismissTidy(s.store.Access, s.store.Dir(), s.settings, codes, now)
+	return err
 }
 
 // UndismissTidy shows dismissed warnings again, for "fipni tidy undismiss
