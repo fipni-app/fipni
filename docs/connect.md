@@ -62,6 +62,56 @@ variable. An agent running as the same user as Fipni can also change Fipni's dat
 run `fipni invite` for itself. Agents that run as the same user can read each other's key
 files, so for secrets they count as one ([secrets.md](secrets.md#what-this-protects-and-what-it-does-not)).
 
+## OpenCode
+
+OpenCode can use Fipni over MCP or over REST. Give it its own key, as above. For REST, a
+read-only or scoped key is enough, such as `--rights pages-read` or
+`--rights pages-read,pages-write`.
+
+### Over MCP
+
+Put this in `~/.config/opencode/opencode.json`. It holds the **name** of a variable, not the
+key. `"oauth": false` is needed because Fipni uses that key, not a sign-in in the browser:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "fipni": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8765/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:FIPNI_KEY}"
+        }
+      }
+    }
+  }
+}
+```
+
+Start OpenCode with the key in that variable (bash shell):
+
+```bash
+FIPNI_KEY="$(cat ~/opencode.key)" opencode
+```
+
+From another computer, use the `https://` address. OpenCode must then trust `fipni-cert.pem`.
+On Linux, set `NODE_EXTRA_CA_CERTS` to the full path of that file. When OpenCode is started
+from a desktop launcher, put this in `~/.bashrc`:
+
+```bash
+export NODE_EXTRA_CA_CERTS=/path/to/cert.pem
+```
+
+Do not paste a key into a chat or a config file.
+
+### Over REST
+
+Leave MCP off for Fipni. In `~/.config/opencode/AGENTS.md`, tell OpenCode to read
+[rest-guide.md](rest-guide.md) before working, and to keep the key in its file. OpenCode then
+uses the REST API with curl, as that guide shows.
+
 ## Other agent apps
 
 An app on another computer needs either:
@@ -69,8 +119,9 @@ An app on another computer needs either:
   `fipni-cert.pem`; or
 - the ability to make HTTPS requests that trust that file, for the [REST API](api.md) (a short guide for agents: [rest-guide.md](rest-guide.md)).
 
-In this Claude Code test, MCP cost less: a small job measured on 2026-12-20 cost about a quarter more
-over REST than over MCP. Other apps may differ. REST is for agents that cannot use MCP.
+**REST or MCP.** Use REST for a local model: its smaller context window gets bogged down by
+MCP tool schemas. Use MCP for a cloud app. In this Claude Code test, MCP cost less: a small job measured on 2026-12-20 cost about a quarter more
+over REST than over MCP. Other apps may differ. REST is also for agents that cannot use MCP.
 
 Only Claude Code has been tested over MCP. Apps that can only start a local MCP program
 ("stdio") cannot connect in this version.

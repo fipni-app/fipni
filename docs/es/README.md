@@ -80,6 +80,8 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 - [API REST](api.md), y [una guía corta para agentes](rest-guide.md) que también sirve como skill
 - [Glosario](glossary.md): qué significa cada palabra en Fipni
 - [Qué hacer cuando `fipni check` encuentra un problema](problems.md)
+- [Historial de cambios](../../CHANGELOG.md) (en inglés)
+- [Hoja de ruta](../../ROADMAP.md) (en inglés)
 
 ## Ajustes
 
@@ -149,6 +151,8 @@ Después de añadir o actualizar una biblioteca, ejecuta `./scripts/notices.sh` 
 Las aprobaciones usan el comando `fipni approve`. **Para que eso, y los secretos, protejan de verdad, Fipni debe funcionar con su propio usuario** ([own-user.md](own-user.md)). Un agente que tenga el acceso de ese usuario, o permisos de administrador en la máquina, podría aprobarse a sí mismo y leer todos los secretos.
 
 ¿Has encontrado un fallo de seguridad? Por favor, no abras una incidencia pública: [SECURITY.md](../../SECURITY.md) (en inglés) explica cómo avisar en privado.
+
+Fipni está hecho con **Claude Code**, **Grok Bot** y **Grok Build**, guiado y probado en el uso diario por quien lo mantiene. Las pruebas automáticas y las comprobaciones de seguridad del repositorio (`./scripts/check.sh`) respaldan ese trabajo.
 
 ## Licencia
 

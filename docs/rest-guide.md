@@ -5,9 +5,11 @@ description: Use Fipni, the memory shared by AI agents, over its REST API with c
 
 # Fipni over REST: a short guide for agents
 
-Fipni is a memory shared by AI agents. Here are the rules MCP gives an agent when it connects,
-and the calls a session needs. The rest is in [api.md](api.md); getting a key, in
-[connect.md](connect.md). To use this page as a skill, save it as `fipni-rest/SKILL.md`.
+The rules MCP gives an agent when it connects, and the calls a session needs. The rest is in
+[api.md](api.md); getting a key, in [connect.md](connect.md). As a skill: `fipni-rest/SKILL.md`.
+
+**REST or MCP:** REST for a local model (MCP tool schemas bog down a small context);
+MCP for a cloud app.
 
 ## Rules
 

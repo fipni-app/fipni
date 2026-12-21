@@ -76,6 +76,8 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 - [REST API](docs/api.md), and [a short guide for agents](docs/rest-guide.md) that also works as a skill
 - [Glossary](docs/glossary.md): what each word means in Fipni
 - [What to do when `fipni check` finds a problem](docs/problems.md)
+- [Changelog](CHANGELOG.md)
+- [Roadmap](ROADMAP.md)
 
 ## Configuration
 
@@ -145,6 +147,8 @@ After adding or upgrading a library, run `./scripts/notices.sh` and read the cha
 Approvals use the `fipni approve` command. **For that, and secrets, to be real protection, Fipni must run under its own user** ([own-user.md](docs/own-user.md)). An agent that has that user's access, or administrator rights on the machine, could approve itself and read every secret.
 
 Found a security hole? Please do not open a public issue: [SECURITY.md](SECURITY.md) says how to report it privately.
+
+Fipni is made with **Claude Code**, **Grok Bot**, and **Grok Build**, guided and tested in daily use by its maintainer. The repository's automated test and security checks (`./scripts/check.sh`) back that work.
 
 ## License
 

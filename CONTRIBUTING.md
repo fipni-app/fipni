@@ -8,7 +8,7 @@ A security hole is the exception: never in a public issue. See [SECURITY.md](SEC
 
 ## Build and check
 
-Building needs Go 1.26 or newer ([README.md](README.md), "Build and run"):
+Building needs Go 1.26 or newer ([README.md](README.md), "Quick Start (60 seconds)"):
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -23,7 +23,7 @@ Before you open a pull request, run the full check and make sure it ends with
 
 It checks formatting, runs `go vet`, `staticcheck` and every test (once more under the race
 detector), builds for each system and runs `govulncheck`. It needs the internet ([README.md](README.md),
-"Check the code").
+"Development & Testing").
 
 ## How changes are made
 

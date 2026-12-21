@@ -65,6 +65,57 @@ datos de Fipni directamente, o ejecutar `fipni invite` para sí mismo. Los agent
 con el mismo usuario pueden leer los archivos de clave de los otros, así que para los secretos
 cuentan como uno solo ([secrets.md](secrets.md#qué-protege-esto-y-qué-no)).
 
+## OpenCode
+
+OpenCode puede usar Fipni por MCP o por REST. Dale su propia clave, como arriba. Para REST
+basta una clave de solo lectura o con pocos permisos, como `--rights pages-read` o
+`--rights pages-read,pages-write`.
+
+### Por MCP
+
+Pon esto en `~/.config/opencode/opencode.json`. Contiene el **nombre** de una variable, no la
+clave. Hace falta `"oauth": false` porque Fipni usa esa clave, no un inicio de sesión en el
+navegador:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "fipni": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8765/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:FIPNI_KEY}"
+        }
+      }
+    }
+  }
+}
+```
+
+Inicia OpenCode con la clave en esa variable (shell bash):
+
+```bash
+FIPNI_KEY="$(cat ~/opencode.key)" opencode
+```
+
+Desde otro ordenador, usa la dirección `https://`. OpenCode tiene entonces que confiar en
+`fipni-cert.pem`. En Linux, define `NODE_EXTRA_CA_CERTS` con la ruta completa de ese archivo.
+Cuando OpenCode se inicia desde un lanzador del escritorio, pon esto en `~/.bashrc`:
+
+```bash
+export NODE_EXTRA_CA_CERTS=/path/to/cert.pem
+```
+
+No pegues una clave en un chat ni en un archivo de configuración.
+
+### Por REST
+
+Deja MCP apagado para Fipni. En `~/.config/opencode/AGENTS.md`, dile a OpenCode que lea
+[rest-guide.md](rest-guide.md) antes de trabajar, y que deje la clave en su archivo. OpenCode
+usa entonces la API REST con curl, como muestra esa guía.
+
 ## Otras aplicaciones de agentes
 
 Una aplicación en otro ordenador necesita una de estas dos cosas:
@@ -72,9 +123,10 @@ Una aplicación en otro ordenador necesita una de estas dos cosas:
   `fipni-cert.pem`; o
 - poder hacer peticiones HTTPS que confíen en ese archivo, para la [API REST](api.md) (una guía corta para agentes: [rest-guide.md](rest-guide.md)).
 
-En esta prueba con Claude Code, MCP costó menos: un trabajo pequeño medido el 2026-12-20 costó
+**REST o MCP.** Usa REST con un modelo local: su ventana de contexto, más pequeña, se atasca
+con los esquemas de las herramientas MCP. Usa MCP con una aplicación en la nube. En esta prueba con Claude Code, MCP costó menos: un trabajo pequeño medido el 2026-12-20 costó
 alrededor de una cuarta parte más por REST que por MCP. En otras aplicaciones puede ser distinto. REST
-es para los agentes que no pueden usar MCP.
+también es para los agentes que no pueden usar MCP.
 
 Solo se ha probado Claude Code por MCP. Las aplicaciones que solo pueden iniciar un programa
 MCP local ("stdio") no pueden conectarse en esta versión.

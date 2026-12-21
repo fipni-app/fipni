@@ -5,9 +5,11 @@ description: Usa Fipni, la memoria que comparten los agentes de IA, por REST con
 
 # Fipni por REST: una guía corta para agentes
 
-Las reglas que MCP da a un agente al conectarse a Fipni, y las llamadas que necesita una sesión.
-El resto está en [api.md](api.md); cómo conseguir una clave, en [connect.md](connect.md). Para
-usarla como skill, guárdala como `fipni-rest-es/SKILL.md`.
+Las reglas que MCP da al conectar, y las llamadas de una sesión. El resto, en [api.md](api.md);
+la clave, en [connect.md](connect.md). Como skill: `fipni-rest-es/SKILL.md`.
+
+**REST o MCP:** REST con un modelo local (los esquemas MCP atascan un contexto pequeño);
+MCP con una app en la nube.
 
 ## Reglas
 
@@ -38,14 +40,13 @@ fipni_api() {  # fipni_api MÉTODO RUTA [JSON]
 }
 ```
 
-Si tu shell olvida entre comandos, pon estas líneas antes de cada uno. Desde otro ordenador: la
-dirección `https`, y `--cacert fipni-cert.pem` tras `curl -q` ([network.md](network.md)).
+Si el shell olvida entre comandos, pon estas líneas antes de cada uno. Desde otro ordenador:
+`https`, y `--cacert fipni-cert.pem` tras `curl -q` ([network.md](network.md)).
 
 ## Las llamadas
 
-Cada línea es un ejemplo aparte, no un script: pon tus valores. El código HTTP va a la salida de
-errores; cada filtro deja a la vista el `error`. **Nunca filtres `error`, `warnings` ni una
-`note`.**
+Cada línea es un ejemplo: pon tus valores. El código HTTP va a la salida de errores; cada
+filtro deja a la vista el `error`. **Nunca filtres `error`, `warnings` ni una `note`.**
 
 ```sh
 fipni_api GET /api/v1/start | jq .
