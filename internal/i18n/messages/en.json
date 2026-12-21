@@ -715,7 +715,7 @@
   "note_meaning_waiting": "%d page(s) are not counted by meaning yet (new or just changed: the AI helper does them in the background, within seconds while it works); by_meaning leaves them out, the word results do not",
   "err_config_approval_for": "config.json: approval_for must be %q, %q or %q; got %q",
   "err_config_names_need_network": "config.json: network_names needs network_listen",
-  "err_config_trusted_proxy": "config.json: trusted_proxies holds %q, which is not an address such as 127.0.0.1 or a range such as 10.0.0.0/8",
+  "err_config_trusted_proxy": "config.json: trusted_proxies holds %q, which is not an address or a range of addresses: give the proxy's own address, such as 127.0.0.1, not your whole network",
   "err_config_bad_name": "config.json: network_names: %q is not a host name in small letters",
   "err_config_network_listen": "network_listen %q is not allowed: give one private address of this computer (not 0.0.0.0, not a public address, not a name)",
   "err_listen_address": "listen address %q: %v",

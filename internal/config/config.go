@@ -78,8 +78,9 @@ type Config struct {
 	// helper can be turned off by emptying AIURL alone.
 	AIModel string `json:"ai_model"`
 
-	// TrustedProxies are the addresses (such as "127.0.0.1") or ranges (such
-	// as "10.0.0.0/8") of reverse proxies in front of Fipni. Only a request
+	// TrustedProxies are the addresses (such as "127.0.0.1") or small ranges
+	// (such as "10.0.0.8/30") of reverse proxies in front of Fipni, not of the
+	// network the browsers are on. Only a request
 	// that comes straight from one of them may say, in X-Forwarded-For or
 	// X-Real-IP, which browser it carries; the web page's login lockout then
 	// counts that browser's address. From anywhere else those headers are

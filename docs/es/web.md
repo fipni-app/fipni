@@ -222,8 +222,8 @@ contraseña con `fipni web password`, que también cierra la sesión en todos lo
 
 Si pones un proxy inverso (como Caddy o nginx) delante de Fipni, todos los navegadores parecen
 venir de la dirección del proxy. Para que Fipni vea la dirección propia de cada navegador, para
-el bloqueo de entrada y la lista de dispositivos con sesión, pon el proxy en `config.json`, una
-dirección o un rango:
+el bloqueo de entrada y la lista de dispositivos con sesión, pon la dirección del propio proxy en
+`config.json`:
 
 ```json
 { "trusted_proxies": ["127.0.0.1"] }
@@ -233,5 +233,19 @@ Solo una petición que llega directamente de un proxy de la lista puede decir qu
 en `X-Forwarded-For` (leída desde la derecha, la primera dirección que no es un proxy de la
 lista) o `X-Real-IP`. Desde cualquier otro sitio esas cabeceras se ignoran, así que un navegador
 no puede decir que tiene otra dirección para saltarse el bloqueo. La lista está vacía si no la
-pones tú, y `fipni setup` nunca la cambia. Pon solo proxies que manejes tú: cualquier programa
-en una dirección de la lista podría decir que es cualquier navegador. Fipni la lee al arrancar.
+pones tú, y `fipni setup` nunca la cambia. Una entrada puede ser un rango, como `10.0.0.8/30`,
+pero pon solo proxies que manejes tú, **la dirección del propio proxy y no toda tu red**: cualquier
+programa o navegador en una dirección de la lista podría decir que es cualquier otro. Fipni lee la
+lista al arrancar.
+
+**Con nginx**, añade estas dos líneas junto a `proxy_pass`:
+
+```nginx
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+```
+
+Sin la primera, nginx pone su propio nombre para Fipni en lugar de la dirección que pidió tu
+navegador, y Fipni rechaza el formulario de entrada como si viniera de otra página. Si abres nginx
+en un puerto que no sea el 80 o el 443, escribe `$http_host` en lugar de `$host`, que deja fuera
+el puerto. La segunda pasa la dirección del navegador, que nginx no pasa por sí solo.

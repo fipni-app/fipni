@@ -262,7 +262,7 @@ func TestTrustedProxies(t *testing.T) {
 	}
 	for _, bad := range []string{"localhost", "10.0.0.0/33", "10.0.0.1:80", "", "fe80::1%eth0", "10.0.0"} {
 		_, err := Parse([]byte(`{"trusted_proxies":["` + bad + `"]}`))
-		if err == nil || !strings.Contains(err.Error(), "trusted_proxies") {
+		if err == nil || !strings.Contains(err.Error(), "trusted_proxies") || !strings.Contains(err.Error(), "not your whole network") {
 			t.Errorf("%q: %v", bad, err)
 		}
 	}

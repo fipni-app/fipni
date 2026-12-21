@@ -202,8 +202,7 @@ password with `fipni web password`, which logs every browser out too.
 
 If you put a reverse proxy (such as Caddy or nginx) in front of Fipni, every browser seems to
 come from the proxy's address. To let Fipni see each browser's own address, for the login
-lockout and the list of signed-in devices, list the proxy in `config.json`, an address or a
-range:
+lockout and the list of signed-in devices, put the proxy's own address in `config.json`:
 
 ```json
 { "trusted_proxies": ["127.0.0.1"] }
@@ -213,5 +212,18 @@ Only a request that comes straight from a listed proxy may say which browser it 
 `X-Forwarded-For` (read from the right, the first address that is not a listed proxy) or
 `X-Real-IP`. From anywhere else those headers are ignored, so a browser cannot claim another
 address to get round the lockout. The list is empty unless you set it, and `fipni setup` never
-changes it. List only proxies you run: any program at a listed address could claim to be any
-browser. Fipni reads it when it starts.
+changes it. An entry can be a range, such as `10.0.0.8/30`, but list only proxies you run, **the
+proxy's own address and not your whole network**: any program or browser at a listed address
+could claim to be any other. Fipni reads the list when it starts.
+
+**With nginx**, add these two lines next to `proxy_pass`:
+
+```nginx
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+```
+
+Without the first, nginx puts its own name for Fipni in place of the address your browser asked
+for, and Fipni refuses the login form as coming from another page. If you open nginx at a port
+other than 80 or 443, write `$http_host` instead of `$host`, which leaves the port out. The
+second passes on the browser's address, which nginx does not do by itself.

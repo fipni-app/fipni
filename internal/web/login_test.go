@@ -349,6 +349,33 @@ func TestRightPasswordsAreNotCounted(t *testing.T) {
 	}
 }
 
+// Behind a reverse proxy, the login form works when the proxy passes on the
+// Host the browser asked for (docs/web.md says how in nginx), with the port if
+// there is one. If it puts its own there instead, the form seems to come from
+// another site.
+func TestLoginBehindAProxyNeedsTheBrowsersHost(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", "a good long password")
+	token := s.formToken()
+	for _, c := range []struct {
+		host, origin string
+		status       int
+	}{
+		{"wiki.example", "https://wiki.example", http.StatusSeeOther},
+		{"wiki.example:8443", "https://wiki.example:8443", http.StatusSeeOther},
+		{"127.0.0.1:8765", "https://wiki.example", http.StatusForbidden},
+		{"wiki.example", "https://wiki.example:8443", http.StatusForbidden},
+	} {
+		w := s.postLogin("me", "a good long password", token, func(r *http.Request) {
+			r.Host = c.host
+			r.Header.Set("Origin", c.origin)
+		})
+		if w.Code != c.status {
+			t.Errorf("Host %s, Origin %s: %d, want %d", c.host, c.origin, w.Code, c.status)
+		}
+	}
+}
+
 // Behind a trusted proxy, two browsers are counted apart, by the address the
 // proxy forwards.
 func TestLockoutBehindATrustedProxy(t *testing.T) {
