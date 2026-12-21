@@ -59,6 +59,21 @@ first; within a day, in the order they were made.
 - Windows: when a folder appears at `fipni join --save` while the code is pasted, the words
   say it is a folder and that the code was not used, as on Linux and macOS. The setup tests
   use full paths that Windows takes.
+- Web page: a login page that can be bookmarked, `/web/login`, with a name and password. Set
+  them with `fipni web password` on Fipni's computer (the password is typed twice and not
+  shown, or sent on one line by a script); only an Argon2id hash is kept, and setting or
+  changing it logs every browser out. A restore clears it, as it ends web logins. The one-time
+  link from `fipni web` still works, and is the way back in.
+- Web page: five wrong tries in 15 minutes lock logging in for 15 minutes, from that address
+  and for that name; the one-time link is never locked. A new setting, `trusted_proxies`
+  (empty unless set), lets a reverse proxy pass on the browser's address; from anywhere else
+  `X-Forwarded-For` and `X-Real-IP` are ignored.
+- Web page: a first-run setup page, `/web/setup`, to choose the name and password once, with
+  a one-time link that `fipni serve` shows when it runs in a terminal (as a service it only
+  says how to set one) and that `fipni web` shows while no password is set.
+- Web page: sessions last 30 days instead of 12 hours, and a "Signed-in devices" page lists
+  every browser logged in, with Log out for each and "Log out all devices".
+- Health page: the last 50 tries to log in to the web page, and how each ended.
 
 ### 2026-12-20
 

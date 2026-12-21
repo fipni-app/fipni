@@ -143,11 +143,12 @@ para una instalación que guarda secretos: te pide tu clave de recuperación (m�
 Se comprueba la copia entera antes de que aparezca nada. Una copia dañada o incompleta se
 rechaza y no se crea nada. Después Fipni informa de la misma comprobación que `fipni check`.
 
-**Restaurar anula todas las claves de los agentes y las invitaciones abiertas, y cierra
-todas las sesiones de la página web** (sus enlaces y las sesiones de los navegadores), para
-que no pueda volver un acceso que retiraste. Se conservan los agentes, los dueños de las
-páginas y el registro de actividad: ejecuta `fipni invite NOMBRE` de nuevo para cada agente, y
-`fipni web` para un enlace nuevo. Cada invitación
+**Restaurar anula todas las claves de los agentes y las invitaciones abiertas, cierra
+todas las sesiones de la página web** (sus enlaces y las sesiones de los navegadores) **y borra
+la contraseña web**, para que no pueda volver un acceso que retiraste. Se conservan los
+agentes, los dueños de las páginas y el registro de actividad: ejecuta `fipni invite NOMBRE` de
+nuevo para cada agente, `fipni web` para un enlace nuevo, y `fipni web password --user NOMBRE`
+para volver a poner la contraseña web. Cada invitación
 nueva conserva los permisos que tenía ese agente (la invitación lo dice: "los mismos permisos que
 antes"); para dar otros, añade `--rights`. **En el lado del agente, el archivo de la clave antigua
 sigue ahí, y esa clave ya no funciona.** Bórralo antes de `fipni join`, o da otro nombre a `--save`:

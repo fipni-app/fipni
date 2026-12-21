@@ -136,10 +136,11 @@ an install that keeps secrets: it asks for your recovery key (below).
 The whole backup is checked before anything appears. A damaged or incomplete one is refused and
 nothing is created. Fipni then reports the same check as `fipni check`.
 
-**Restore cancels every agent key and open invite, and ends every web page login** (its
-links and browser sessions), so that access you removed cannot come back. Agents, page owners
-and the activity log are kept: run `fipni invite NAME` for each agent again, and `fipni web` for
-a new link. Each new invite keeps the rights that agent had (the invite says so: "the same rights
+**Restore cancels every agent key and open invite, ends every web page login** (its
+links and browser sessions) **and clears the web password**, so that access you removed cannot
+come back. Agents, page owners and the activity log are kept: run `fipni invite NAME` for each
+agent again, `fipni web` for a new link, and `fipni web password --user NAME` to set the web
+password again. Each new invite keeps the rights that agent had (the invite says so: "the same rights
 as before"); to give other rights, add `--rights`. **On the agent's side, the old key file is still
 there, and its key no longer works.** Delete it before `fipni join`, or give `--save` another name:
 `fipni join` never writes over a file, and says so before it asks for the invite code, which is

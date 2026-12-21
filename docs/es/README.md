@@ -66,7 +66,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 - [Conectar un agente (MCP)](connect.md)
 - [Agentes en otros ordenadores](network.md)
 - [Ejecutar Fipni con su propio usuario](own-user.md): hace falta para que las aprobaciones sirvan de algo cuando los agentes pueden ejecutar comandos en el ordenador de Fipni
-- [La página web](web.md): una página de solo lectura para personas; se entra con `fipni web`
+- [La página web](web.md): una página de solo lectura para personas; se entra con un nombre y una contraseña (`fipni web password`) o con un enlace de un solo uso (`fipni web`)
 
 ### Agentes, seguridad y secretos
 

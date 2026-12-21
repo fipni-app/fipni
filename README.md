@@ -62,7 +62,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 - [Connect an agent (MCP)](docs/connect.md)
 - [Agents on other computers](docs/network.md)
 - [Running Fipni under its own user](docs/own-user.md): needed for approvals to mean anything when agents can run commands on Fipni's computer
-- [The web page](docs/web.md): a read-only page for people; log in with `fipni web`
+- [The web page](docs/web.md): a read-only page for people; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)
 
 ### Agents, safety & secrets
 
