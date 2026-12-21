@@ -205,12 +205,19 @@ func (e env) serve(ctx context.Context, args []string) int {
 	if !ok {
 		return exitUsage
 	}
+	logger := slog.New(slog.NewTextHandler(e.stderr, nil))
 	// The lock comes first: everything below assumes we are the only writer.
 	s, err := store.Open(dir)
 	if err != nil {
 		return e.failed(err)
 	}
-	defer s.Close()
+	defer func() {
+		// Closing saves the last of the token meter: a failure is logged, not
+		// lost.
+		if err := s.Close(); err != nil {
+			logger.Error("could not close the data folder", "error", err)
+		}
+	}()
 	if err := e.sayUpgradeCopies(s, true); err != nil {
 		return e.failed(err)
 	}
@@ -237,7 +244,6 @@ func (e env) serve(ctx context.Context, args []string) int {
 	}
 	e.report(problems)
 
-	logger := slog.New(slog.NewTextHandler(e.stderr, nil))
 	listener, err := net.Listen("tcp", settings.Listen)
 	if err != nil {
 		return e.failed(err)
@@ -331,9 +337,11 @@ func (e env) serve(ctx context.Context, args []string) int {
 		e.say("program_changeable", file)
 	}
 
-	// The token meter is added up in memory and saved once a minute; this
-	// stops, saving it, before the store is closed (which saves it too).
-	metering, stopMetering := context.WithCancel(ctx)
+	// The token meter is added up in memory and saved once a minute. This
+	// stops, saving it, only after the servers have finished the requests
+	// that were running (they add to it), and before the store is closed,
+	// which saves it too: not at Ctrl+C.
+	metering, stopMetering := context.WithCancel(context.Background())
 	metered := make(chan struct{})
 	go func() {
 		defer close(metered)
