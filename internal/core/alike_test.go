@@ -68,7 +68,7 @@ func TestAlikePairsOfPagesNotRead(t *testing.T) {
 	page := func(id string) store.Page {
 		return store.Page{Record: store.Record{ID: id, Path: id, Title: id}}
 	}
-	got := nearCopies([]store.Page{page("a"), page("b")}, []alikePair{{"gone", "b", 1}, {"b", "gone", 1}})
+	got := nearCopies([]store.Page{page("a"), page("b")}, []alikePair{{"gone", "b", 1}, {"b", "gone", 1}}, newSwaps(nil))
 	if len(got) != 0 {
 		t.Errorf("%+v", got)
 	}

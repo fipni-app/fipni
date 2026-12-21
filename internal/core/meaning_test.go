@@ -392,9 +392,9 @@ func TestAlikePairs(t *testing.T) {
 	model, _ := fakeModel(t, nil)
 	s, _ := withAI(t, model.URL)
 	s.mustJoin(t, "bot")
-	save := func(path string, numbers ...float32) {
+	saveWith := func(path, content string, numbers ...float32) {
 		t.Helper()
-		r, err := s.Create("bot", NewPage{Path: path, Title: path})
+		r, err := s.Create("bot", NewPage{Path: path, Title: path, Content: content})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -402,6 +402,7 @@ func TestAlikePairs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	save := func(path string, numbers ...float32) { t.Helper(); saveWith(path, "", numbers...) }
 	save("base", 1, 0)
 	save("at", 0.9, float32(math.Sqrt(1-0.81)))
 	// On the other side of "base", so it is far from "at" (0.62).
@@ -417,9 +418,11 @@ func TestAlikePairs(t *testing.T) {
 	}
 
 	// 11 more pages all alike: 55 pairs among them, plus "base" and "at"
-	// with each other and with none of these (they point elsewhere).
+	// with each other and with none of these (they point elsewhere). Each
+	// has a word of its own that is not its topic, so they are not sibling
+	// starter pages, which are never near copies.
 	for i := range 11 {
-		save(fmt.Sprintf("same/%02d", i), 0, 1)
+		saveWith(fmt.Sprintf("same/%02d", i), fmt.Sprintf("Kept by team %c.", 'a'+i), 0, 1)
 	}
 	h, _ = s.PersonHealth(time.Now())
 	if h.Tidy.NearCopiesTotal != 56 || len(h.Tidy.NearCopies) != maxTidy {

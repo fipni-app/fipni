@@ -1,8 +1,10 @@
-internal/core/tidy.go|s/\t\tif !topicSwapped\(pages\[i\], pages\[j\]\) \{/\t\tif true {/|sibling starter pages are listed as near copies again
-internal/core/tidy.go|s/if allNear\(on, isNear\) \x7c\x7c allTopicSwapped\(on, pages\) \{/if allNear(on, isNear) {/|a sentence only on sibling starter pages is a fact written twice again
+internal/core/tidy.go|s/\t\tif !sw.swapped\(pages\[i\], pages\[j\]\) \{/\t\tif true {/|sibling starter pages are listed as near copies again
+internal/core/tidy.go|s/if allNear\(on, isNear\) \x7c\x7c sw.all\(on\) \{/if allNear(on, isNear) {/|a sentence only on sibling starter pages is a fact written twice again
 internal/core/tidy.go|s/\t\tif n.ByWords \x7c\x7c n.ByMeaning \{/\t\tif true {/|a pair that is near neither by words nor by meaning is listed
 internal/core/tidy.go|s/const topicSwapWords = 4/const topicSwapWords = 1000/|pages that differ in many words count as an outline with the topic swapped
 internal/core/tidy.go|s/\treturn union > 0 && float64\(inter\)\/float64\(union\) >= topicSwapSame/\treturn union > 0 \&\& inter >= 0/|two pages with a few different words count as swapped siblings however different the rest is
-internal/core/tidy.go|s/\tif !allTopicWords\(onlyA, pa\) \x7c\x7c !allTopicWords\(onlyB, pb\) \{/\tif false {/|a copy with an edited fact counts as sibling starter pages, so it is not listed
+internal/core/tidy.go|s/\tif !allIn\(onlyA, sw.topic\(pa\)\) \x7c\x7c !allIn\(onlyB, sw.topic\(pb\)\) \{/\tif false {/|a copy with an edited fact counts as sibling starter pages, so it is not listed
 internal/core/tidy.go|s/\t\ttext \+= "\\n" \+ ai\.HeadingText\(p\.Content, at\[0\]\)/\t\t_ = ai.HeadingText(p.Content, at[0])/|a word in the first heading does not count as the page's topic
 internal/core/tidy.go|s/\ttext := p\.Title \+ "\\n" \+ path\.Base\(p\.Path\)/\ttext := p.Title + "\\n" + path.Base("")/|the last part of the path does not count as the page's topic
+internal/core/tidy.go|s/\t\tif sw.swapped\(pages\[i\], pages\[j\]\) \{\n\t\t\tcontinue\n\t\t\}\n//|the AI helper's pair of sibling starter pages is listed as a near copy by meaning
+internal/core/tidy.go|s/\tif !sharesAWord\(a, b\) \{/\tif false {/|two pages that share no word, such as two empty ones, count as sibling starter pages

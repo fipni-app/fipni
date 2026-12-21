@@ -425,7 +425,8 @@ func tidyAll(in tidyInput, sourceDays int, now time.Time) tidyLists {
 	// Nor is a replaced fact compared: only what still holds can be written
 	// twice.
 	holds := withoutReplacedFacts(in.pages)
-	near := nearCopies(holds, in.alike)
+	sw := newSwaps(holds)
+	near := nearCopies(holds, in.alike, sw)
 	// Only near copies by words are left out of the facts: the helper's
 	// pairs are added on top, and must not change what words find. A near
 	// copy the person dismissed still is one, so it stays out too.
@@ -437,7 +438,7 @@ func tidyAll(in tidyInput, sourceDays int, now time.Time) tidyLists {
 	}
 	all.near = near
 
-	all.facts, all.boilerplate = factsTwice(holds, isNear)
+	all.facts, all.boilerplate = factsTwice(holds, isNear, sw)
 	return all
 }
 
@@ -561,8 +562,10 @@ func oldSources(pages []store.Page, maxDays int, now time.Time) []OldSource {
 }
 
 // nearCopies finds pairs of pages that share most of their 3-word runs, and
-// adds the AI helper's pairs of pages that look alike.
-func nearCopies(pages []store.Page, alike []alikePair) []NearCopy {
+// adds the AI helper's pairs of pages that look alike. Two pages that are the
+// same outline with only a few topic words swapped (sibling start-here pages)
+// are neither: they are alike on purpose.
+func nearCopies(pages []store.Page, alike []alikePair, sw *swaps) []NearCopy {
 	sets := make([][]uint64, len(pages))
 	for i, p := range pages {
 		sets[i] = shingles(pageWords(p))
@@ -581,9 +584,7 @@ func nearCopies(pages []store.Page, alike []alikePair) []NearCopy {
 	}
 	similarPairs(sets, nearCopyAtMilli, func(i, j, _, _ int) {
 		n := pair(i, j)
-		// Two pages that are the same outline with only a few topic words
-		// swapped (sibling start-here pages) are not near copies by words.
-		if !topicSwapped(pages[i], pages[j]) {
+		if !sw.swapped(pages[i], pages[j]) {
 			n.ByWords = true
 		}
 	})
@@ -594,10 +595,14 @@ func nearCopies(pages []store.Page, alike []alikePair) []NearCopy {
 	for _, two := range alike {
 		i, foundA := at[two.a]
 		j, foundB := at[two.b]
-		if foundA && foundB { // else a page Fipni cannot read now
-			n := pair(i, j)
-			n.ByMeaning, n.Meaning = true, two.similarity
+		if !foundA || !foundB { // a page Fipni cannot read now
+			continue
 		}
+		if sw.swapped(pages[i], pages[j]) {
+			continue
+		}
+		n := pair(i, j)
+		n.ByMeaning, n.Meaning = true, two.similarity
 	}
 	out := []NearCopy{}
 	for _, n := range found {
@@ -628,7 +633,7 @@ type wording struct {
 // with the sentences, not with the pairs of pages, so a line on 1,500 pages
 // is one group, not a million pairs. A group whose pages are all near copies
 // of each other by words is left out: they share most sentences anyway.
-func factsTwice(pages []store.Page, isNear map[[2]string]bool) ([]FactTwice, []Boilerplate) {
+func factsTwice(pages []store.Page, isNear map[[2]string]bool, sw *swaps) ([]FactTwice, []Boilerplate) {
 	var ws []wording
 	at := map[string]int{}
 	for i, p := range pages {
@@ -694,7 +699,7 @@ func factsTwice(pages []store.Page, isNear map[[2]string]bool) ([]FactTwice, []B
 			continue
 		}
 		slices.SortFunc(on, func(a, b store.Record) int { return strings.Compare(a.Path, b.Path) })
-		if allNear(on, isNear) || allTopicSwapped(on, pages) {
+		if allNear(on, isNear) || sw.all(on) {
 			continue
 		}
 		slices.SortFunc(members, func(a, b int) int {
@@ -750,20 +755,56 @@ const topicSwapWords = 4
 // set aside, to count as that swap rather than as two different pages.
 const topicSwapSame = 0.95
 
-// topicSwapped is true when two pages share an outline and differ in at most
+// swaps tells, during one check, which pages are topic-swapped siblings. The
+// near copies and the facts written twice both ask, so each pair is worked
+// out once, and so is each page's topic: finding a page's first heading reads
+// the whole page.
+type swaps struct {
+	byID   map[string]store.Page
+	pairs  map[[2]string]bool
+	topics map[string]map[string]bool
+}
+
+func newSwaps(pages []store.Page) *swaps {
+	sw := &swaps{byID: make(map[string]store.Page, len(pages)), pairs: map[[2]string]bool{}, topics: map[string]map[string]bool{}}
+	for _, p := range pages {
+		sw.byID[p.ID] = p
+	}
+	return sw
+}
+
+// swapped is true when two pages share an outline and differ in at most
 // topicSwapWords words on each side, and each of those words is the page's
 // topic: it is in that page's title, first heading or last path part. That is
 // sibling starter pages such as backups/start-here and network/start-here.
 // A copy in which a fact was edited (02:00 to 03:00, Alice to Bob) differs in
 // as few words, but they are not its topic, so it is still a near copy. Real
 // near copies either share almost every word already or differ in more words.
-func topicSwapped(pa, pb store.Page) bool {
+func (sw *swaps) swapped(pa, pb store.Page) bool {
+	key := [2]string{pa.ID, pb.ID}
+	if pb.ID < pa.ID {
+		key = [2]string{pb.ID, pa.ID}
+	}
+	got, found := sw.pairs[key]
+	if !found {
+		got = sw.check(pa, pb)
+		sw.pairs[key] = got
+	}
+	return got
+}
+
+func (sw *swaps) check(pa, pb store.Page) bool {
 	a, b := pageWords(pa), pageWords(pb)
 	onlyA, onlyB := uniqueWords(a, b)
 	if len(onlyA) < 1 || len(onlyB) < 1 || len(onlyA) > topicSwapWords || len(onlyB) > topicSwapWords {
 		return false
 	}
-	if !allTopicWords(onlyA, pa) || !allTopicWords(onlyB, pb) {
+	// The outline is the words both have. Pages that share none, such as two
+	// empty pages with other titles, have no outline in common.
+	if !sharesAWord(a, b) {
+		return false
+	}
+	if !allIn(onlyA, sw.topic(pa)) || !allIn(onlyB, sw.topic(pb)) {
 		return false
 	}
 	swapped := map[string]bool{}
@@ -798,6 +839,14 @@ func uniqueWords(a, b []string) (onlyA, onlyB []string) {
 	return onlyA, onlyB
 }
 
+func sharesAWord(a, b []string) bool {
+	inA := make(map[string]bool, len(a))
+	for _, w := range a {
+		inA[w] = true
+	}
+	return slices.ContainsFunc(b, func(w string) bool { return inA[w] })
+}
+
 func replaceWords(words []string, swap map[string]bool) []string {
 	out := make([]string, len(words))
 	for i, w := range words {
@@ -810,9 +859,12 @@ func replaceWords(words []string, swap map[string]bool) []string {
 	return out
 }
 
-// allTopicWords is true when every one of words names the page's topic: it is
-// in the page's title, its first heading, or the last part of its path.
-func allTopicWords(words []string, p store.Page) bool {
+// topic is the words that name the page's topic: those in its title, its
+// first heading, and the last part of its path.
+func (sw *swaps) topic(p store.Page) map[string]bool {
+	if topic, found := sw.topics[p.ID]; found {
+		return topic
+	}
 	text := p.Title + "\n" + path.Base(p.Path)
 	if at := links.Headings(p.Content); len(at) > 0 {
 		text += "\n" + ai.HeadingText(p.Content, at[0])
@@ -821,29 +873,30 @@ func allTopicWords(words []string, p store.Page) bool {
 	for _, w := range wordsOf(text) {
 		topic[w] = true
 	}
+	sw.topics[p.ID] = topic
+	return topic
+}
+
+func allIn(words []string, set map[string]bool) bool {
 	for _, w := range words {
-		if !topic[w] {
+		if !set[w] {
 			return false
 		}
 	}
 	return true
 }
 
-// allTopicSwapped is true when every two of these pages are topic-swapped
-// siblings, so a sentence they share is their outline, not a fact written twice.
-func allTopicSwapped(on []store.Record, pages []store.Page) bool {
+// all is true when every two of these pages are topic-swapped siblings, so a
+// sentence they share is their outline, not a fact written twice.
+func (sw *swaps) all(on []store.Record) bool {
 	if len(on) < 2 {
 		return false
 	}
-	byID := map[string]store.Page{}
-	for _, p := range pages {
-		byID[p.ID] = p
-	}
 	for i := range on {
 		for j := i + 1; j < len(on); j++ {
-			a, aOK := byID[on[i].ID]
-			b, bOK := byID[on[j].ID]
-			if !aOK || !bOK || !topicSwapped(a, b) {
+			a, aOK := sw.byID[on[i].ID]
+			b, bOK := sw.byID[on[j].ID]
+			if !aOK || !bOK || !sw.swapped(a, b) {
 				return false
 			}
 		}

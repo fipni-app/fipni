@@ -37,9 +37,11 @@ counts as one of the 50.
   measure, two pages made from the same [template](knowledge.md#templates) scored far below
   the cut-off.
 - Two pages that share an outline and differ in at most 4 words on each side, such as two
-  topic `*-start-here` pages, are not listed as near copies, as long as each of those words is
-  the page's topic: it is in that page's title, its first heading or the last part of its path.
-  A sentence that appears only on such pages is not listed as a fact written twice. A real
+  topic `*-start-here` pages, are not listed as near copies, by words or by the AI helper's
+  meaning, as long as each of those words is the page's topic: it is in that page's title, its
+  first heading or the last part of its path. Pages that share no word at all, such as two
+  empty pages, share no outline. A sentence that appears only on such pages is not listed as a
+  fact written twice. A real
   copy, a copy in which a fact was then changed (such as `02:00` to `03:00`), and a fact copied
   onto two otherwise different pages, are still listed.
 - **The same fact written in other words is not found.** The check compares words, not

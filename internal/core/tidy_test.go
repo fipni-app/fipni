@@ -426,13 +426,13 @@ func TestTidyQuieterStarterPages(t *testing.T) {
 		t.Errorf("facts: %+v", r.FactsTwice)
 	}
 
-	if !topicSwapped(page("backups/start-here", startHere("Backups", "")), page("network/start-here", startHere("Network", ""))) {
+	if !newSwaps(nil).swapped(page("backups/start-here", startHere("Backups", "")), page("network/start-here", startHere("Network", ""))) {
 		t.Error("sibling start-here pages were not seen as a topic swap")
 	}
-	if topicSwapped(page("a", tidyBase), page("b", tidyNearLineAdded())) {
+	if newSwaps(nil).swapped(page("a", tidyBase), page("b", tidyNearLineAdded())) {
 		t.Error("a real near copy was seen as a topic swap")
 	}
-	if topicSwapped(page("a", tidyBase), page("b", tidyNearReworded())) {
+	if newSwaps(nil).swapped(page("a", tidyBase), page("b", tidyNearReworded())) {
 		t.Error("a reworded near copy was seen as a topic swap")
 	}
 
@@ -503,7 +503,7 @@ func TestTidyEditedCopyIsStillListed(t *testing.T) {
 		{"the topic word on one side only", page("x/a", startHere("Backups", "")),
 			page("y/b", strings.ReplaceAll(startHere("Network", ""), "# Network: start here", "# Start here")), false},
 	} {
-		if got := topicSwapped(c.a, c.b); got != c.swapped {
+		if got := newSwaps(nil).swapped(c.a, c.b); got != c.swapped {
 			t.Errorf("%s: topicSwapped = %v, want %v", c.name, got, c.swapped)
 		}
 	}
@@ -513,9 +513,9 @@ func TestTidyEditedCopyIsStillListed(t *testing.T) {
 // (topicSwapWords), even when every one of those words is the topic. Here the
 // topics are long titles: 4 words each are siblings, 5 words each are not.
 func TestTidyTopicSwapIsAFewWords(t *testing.T) {
-	four := topicSwapped(page("a/start-here", startHere("Photo library backups disk", "")),
+	four := newSwaps(nil).swapped(page("a/start-here", startHere("Photo library backups disk", "")),
 		page("b/start-here", startHere("Music archive copies drive", "")))
-	five := topicSwapped(page("a/start-here", startHere("Nightly photo library backups disk", "")),
+	five := newSwaps(nil).swapped(page("a/start-here", startHere("Nightly photo library backups disk", "")),
 		page("b/start-here", startHere("Weekly music archive copies drive", "")))
 	if !four {
 		t.Error("pages that differ in 4 topic words on each side were not seen as a topic swap")
@@ -537,10 +537,10 @@ func TestTidyTopicSwapNeedsTheRestAlike(t *testing.T) {
 	if only, _ := uniqueWords(pageWords(jumbled), pageWords(same)); len(only) != 0 {
 		t.Fatalf("the added line brings new words: %v", only)
 	}
-	if !topicSwapped(a, same) {
+	if !newSwaps(nil).swapped(a, same) {
 		t.Fatal("sibling start-here pages were not seen as a topic swap")
 	}
-	if topicSwapped(a, jumbled) {
+	if newSwaps(nil).swapped(a, jumbled) {
 		t.Error("pages that differ in more than their topic were seen as a topic swap")
 	}
 }
@@ -894,5 +894,27 @@ func TestTidy5000Pages(t *testing.T) {
 	// still logged above.
 	if took > 30*time.Second && !raceEnabled {
 		t.Errorf("took %v", took)
+	}
+}
+
+// Sibling starter pages read alike to the AI helper too, so its pair of them
+// is no near copy by meaning either. Its other pairs are still listed: two
+// different pages, and two empty pages with other titles, which share no word
+// and so no outline.
+func TestTidyHelperPairsSkipSiblingStarterPages(t *testing.T) {
+	backups := page("backups/start-here", startHere("Backups", ""))
+	network := page("network/start-here", startHere("Network", ""))
+	other := page("garden/water", "Water the tomatoes on Fridays, after the sun is down.")
+	at, base := page("at", ""), page("base", "")
+	at.Title, base.Title = "at", "base"
+	pages := []store.Page{backups, network, other, at, base}
+	got := nearCopies(pages, []alikePair{{backups.ID, network.ID, 0.99}, {backups.ID, other.ID, 0.95}, {at.ID, base.ID, 0.9}}, newSwaps(pages))
+	var listed []string
+	for _, n := range got {
+		listed = append(listed, fmt.Sprintf("%s+%s meaning=%v words=%v", n.A.Path, n.B.Path, n.ByMeaning, n.ByWords))
+	}
+	want := []string{"backups/start-here+garden/water meaning=true words=false", "at+base meaning=true words=false"}
+	if fmt.Sprint(listed) != fmt.Sprint(want) {
+		t.Errorf("near copies:\n got %v\nwant %v", listed, want)
 	}
 }
