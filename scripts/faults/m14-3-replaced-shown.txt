@@ -23,8 +23,8 @@ internal/core/core.go|s/r := s.shown\(p\)\n\t\t\tr.MovedFrom/r := s.result(p)\n\
 internal/core/find.go|s/(for _, h := range result.Hits \{\n)\t\tfound = append\(found, h.Record\)/$1\t\t_ = h/|a page found by words does not say it was replaced
 internal/core/find.go|s/(for _, h := range result.ByMeaning \{\n)\t\tfound = append\(found, h.Record\)/$1\t\t_ = h/|a page found only by meaning does not say it was replaced
 internal/core/session.go|s/total, s.replacedAmong\(pages\)\}/total, nil}/|the session start does not say that a decision was replaced
-internal/core/tidy.go|s/nearCopies\(holds, in.alike\)/nearCopies(withoutReplacedFacts(everyPage), in.alike)/|a replaced page is called a near copy
-internal/core/tidy.go|s/factsTwice\(holds, isNear\)/factsTwice(in.pages, isNear)/|a replaced fact is called written twice
+internal/core/tidy.go|s/nearCopies\(holds, in.alike, sw\)/nearCopies(withoutReplacedFacts(everyPage), in.alike, sw)/|a replaced page is called a near copy
+internal/core/tidy.go|s/factsTwice\(holds, isNear, sw\)/factsTwice(in.pages, isNear, sw)/|a replaced fact is called written twice
 internal/mcp/mcp.go|s/r.MovedFrom, replacedOf\(r.Replaced\)\}, nil/r.MovedFrom, nil}, nil/|read_page does not say that a page was replaced
 internal/mcp/mcp.go|s/h.Record\), h.Snippet, replacedOf\(found.Replaced\[h.ID\]\)\}/h.Record), h.Snippet, nil}/|the search tool does not say that a page was replaced
 internal/mcp/mcp.go|s/h.Heading, h.Snippet, replacedOf\(found.Replaced\[h.ID\]\)\}/h.Heading, h.Snippet, nil}/|the search tool does not say it for a page found by meaning

@@ -5,7 +5,7 @@ internal/core/alike.go|s/min\(mean\(closestToA\), mean\(closestToB\)\)/max(mean(
 internal/core/alike.go|s/min\(mean\(closestToA\), mean\(closestToB\)\)/mean(closestToA)/|only one way round is compared
 internal/core/alike.go|s/j == 0 \x7c\x7c similarity > closestToA/similarity > closestToA/|chunks that are opposites count as unrelated
 internal/core/alike.go|s/in.aiWaiting = state.Waiting/in.aiWaiting = 0 * state.Waiting/|the tidy-up check does not say how many pages wait
-internal/core/tidy.go|s/foundA \&\& foundB \{/(foundA \&\& foundB) \x7c\x7c true {/|a pair with a page Fipni cannot read is listed as another page
+internal/core/tidy.go|s/if !foundA \x7c\x7c !foundB \{/if (!foundA \x7c\x7c !foundB) \&\& false {/|a pair with a page Fipni cannot read is listed as another page
 internal/core/meaning.go|s/\!found \x7c\x7c similarity > best.similarity/!found \x7c\x7c best.similarity > 2/|a page is ranked by its first chunk, not its closest
 internal/core/meaning.go|s/\!found \x7c\x7c similarity > best.similarity/!found \x7c\x7c best.similarity < 2/|a page is ranked by its last chunk, not its closest
 internal/core/meaning.go|s/page.Hash != h.Hash \x7c\x7c //|a snippet is cut from a newer text by the places of the old

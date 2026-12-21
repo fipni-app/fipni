@@ -14,7 +14,7 @@ internal/core/tidydismiss.go|s/"version "\+strconv.Itoa\(t.Version\)/"version"/|
 internal/core/tidydismiss.go|s/\[\]string\{o.Page.ID, o.Source.From\}, fingerprint, o.Page.Path/[]string{o.Page.ID, o.Source.From}, fingerprint[:0], o.Page.Path/|a dismissed old source stays hidden after it changes
 internal/core/tidydismiss.go|s/\[\]string\{o.Page.ID, o.Source.From\}/[]string{o.Page.ID}/|two old sources of one page share a code
 internal/core/tidydismiss.go|s/newMark\(TidyOrphan, \[\]string\{r.ID\}/newMark(TidyOrphan, []string{r.Path}/|an orphan's code changes when it moves
-internal/core/tidydismiss.go|s/\t\tif !found \{/\t\tif false \&\& !found {/|a code no warning has is accepted
+internal/core/tidydismiss.go|s/\t\tif !ok \{\n\t\t\tbad = append/\t\tif false \&\& !ok {\n\t\t\tbad = append/|a code no warning has is accepted
 internal/core/tidydismiss.go|s/code = strings.ToLower\(strings.TrimSpace\(code\)\)/code = strings.TrimSpace(strings.ToLower(code)[:0] + code)/|a code typed in capitals is refused
 internal/core/tidydismiss.go|s/\t\t\tgot.Already = true\n\t\t\} else \{\n\t\t\tsave/\t\t\tgot.Already = true\n\t\t}\n\t\t{\n\t\t\tsave/|dismissing twice saves and logs twice
 internal/core/tidydismiss.go|s/About: m.About, Fingerprints: m.Fingerprints\}\)/About: m.About, Fingerprints: ""})/|a dismissal never hides anything

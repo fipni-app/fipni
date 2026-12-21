@@ -7,8 +7,8 @@ internal/web/templates/health.html|s/\{\{- if or .Orphans .OrphanFolders\}\}/{{-
 internal/web/templates/health.html|s/\{\{- if .StaleTodos\}\}/{{- if false}}/|stale to-dos are never shown
 internal/web/templates/health.html|s/\{\{- if .OldSources\}\}/{{- if false}}/|old sources are never shown
 internal/web/templates/health.html|s/\{\{- if .FactsTwice\}\}/{{- if false}}/|facts written twice are never shown
-internal/web/templates/health.html|s/<td class="path">\{\{.Code\}\}<\/td><td>#/<td class="path"><\/td><td>#/|a stale to-do's code is not shown
-internal/web/templates/health.html|s/<td class="path">\{\{.Code\}\}<\/td><td><a href="\{\{pagehref .Page.Path\}\}">/<td class="path"><\/td><td><a href="{{pagehref .Page.Path}}">/|an old source's code is not shown
+internal/web/templates/health.html|s/<td class="path">\{\{.Code\}\}(\{\{if \$.Owner\}\}[^\n]*?<\/td><td>#)/<td class="path">$1/|a stale to-do's code is not shown
+internal/web/templates/health.html|s/<td class="path">\{\{.Code\}\}(\{\{if \$.Owner\}\}[^\n]*?<\/td><td><a href="\{\{pagehref .Page.Path\}\}">\{\{.Page.Title\}\}<\/a><\/td><td>\{\{.Source.From\}\}<\/td>)/<td class="path">$1/|an old source's code is not shown
 internal/web/templates/health.html|s/\{\{if .ByMeaning\}\}\{\{printf "%.3f" .Meaning\}\}/{{if .ByMeaning}}{{printf "%.3f" .Words}}/|a pair alike by meaning shows its words' score instead
 internal/web/templates/health.html|s/\{\{- if gt \(plus .OrphanFoldersTotal .OrphansAloneTotal\) \(plus \(len .OrphanFolders\) \(len .Orphans\)\)\}\}/{{- if false}}/|the page does not say how many orphans are not shown
 internal/web/templates/health.html|s/\{\{- if .Dismissed\}\}/{{- if false}}/|the page does not say how many warnings are dismissed

@@ -1,6 +1,6 @@
 internal/core/tidydismiss.go|s/return m.Fingerprints == "" \x7c\x7c fingerprints/return fingerprints/|an orphan dismissed before M13 shows again after an edit
 internal/core/tidydismiss.go|s/return newMark\(TidyOrphan, \[\]string\{r.ID\}, "", r.Path\)/return newMark(TidyOrphan, []string{r.ID}, r.Hash, r.Path)/|a dismissed orphan shows again when its page is edited
-internal/core/tidydismiss.go|s/\t\tif isDismissed\(in.dismissed, m\) \{\n\t\t\tgot.Already = true/\t\tif false \&\& isDismissed(in.dismissed, m) {\n\t\t\tgot.Already = true/|dismissing a dismissed orphan again saves it again
+internal/core/tidydismiss.go|s/\t\tif isDismissed\(dismissed, m\) \{\n\t\t\tgot.Already = true/\t\tif false \&\& isDismissed(dismissed, m) {\n\t\t\tgot.Already = true/|dismissing a dismissed orphan again saves it again
 internal/core/tidydismiss.go|s/return personTidy\(a, dir, settings, now, math.MaxInt\)/return personTidy(a, dir, settings, now, maxTidy+math.MaxInt*0)/|fipni tidy --all cuts the lists at 50
 internal/core/tidy.go|s/\treturn tidyUpTo\(in, staleDays, sourceDays, now, maxTidy\)/\treturn tidyUpTo(in, staleDays, sourceDays, now, math.MaxInt)/|the health page and agents get every warning, uncut
 internal/cli/tidy.go|s/\(name == "data" \x7c\x7c name == "kind"\) && i\+1 < len\(args\)/name == "data" \&\& i+1 < len(args)/|the kind after --kind is read as a word

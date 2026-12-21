@@ -1,11 +1,11 @@
 internal/server/server.go|s/\t\tif strings.HasPrefix\(r.URL.Path, web.Prefix\) \{/\t\tif strings.HasPrefix(r.URL.Path, web.Prefix+"nothing\/") {/|the web page is behind the agent key door, not its own
-internal/web/web.go|s/\tif !ok \{\n\t\th.message\(w, http.StatusUnauthorized, "web_login_needed", false\)/\tif !ok \&\& false {\n\t\th.message(w, http.StatusUnauthorized, "web_login_needed", false)/|the web page opens without logging in
-internal/web/web.go|s/\t\tif ok, err = h.core.WebSession\(cookie.Value\); err != nil \{/\t\tif ok, err = cookie.Value != "", nil; err != nil {/|any cookie value opens the web page
+internal/web/web.go|s/\tif !owner \{\n\t\th.message\(w, r, http.StatusUnauthorized, "web_login_needed", false\)/\tif !owner \&\& false {\n\t\th.message(w, r, http.StatusUnauthorized, "web_login_needed", false)/|the web page opens without logging in
+internal/web/web.go|s/\tok, err := h.core.WebSession\(cookie.Value\)/\tok, err := cookie.Value != "", error(nil)/|any cookie value opens the web page
 internal/web/web.go|s/\tif r.Method != http.MethodGet && r.Method != http.MethodHead \{/\tif r.Method == "TRACE" {/|the web page answers POST, PUT and DELETE
 internal/web/web.go|s/\t\theader.Set\("Allow", "GET, HEAD"\)\n//|a refused method does not say what is allowed
 internal/web/web.go|s/frame-ancestors 'none'"\)/"); _ = 0/|another site may show the web page inside its own
 internal/web/web.go|s/\theader.Set\("X-Frame-Options", "DENY"\)\n//|older browsers may show the web page inside another site's
-internal/web/web.go|s/\theader.Set\("Referrer-Policy", "no-referrer"\)\n//|the page's address is sent on to other sites
+internal/web/web.go|s/\theader.Set\("Referrer-Policy", "same-origin"\)\n//|the page's address is sent on to other sites
 internal/web/web.go|s/HttpOnly: true, /HttpOnly: false,/|scripts can read the session cookie
 internal/web/web.go|s/Secure:   r.TLS != nil, /Secure:   false,        /|over the encrypted address, the cookie may be sent without encryption
 internal/web/web.go|s/SameSite: http.SameSiteLaxMode,/SameSite: http.SameSiteNoneMode,/|other sites' requests carry the session cookie

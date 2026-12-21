@@ -2,7 +2,7 @@ internal/core/tidy.go|s/\t\t\tk, found := at\[key\]/\t\t\tk, found := -1, false/
 internal/core/tidy.go|s/if n := len\(ws\[k\].pages\); n == 0 \x7c\x7c ws\[k\].pages\[n-1\] != i \{/if true {/|a page that says a sentence three times counts three times
 internal/core/tidy.go|s/if ra, rb := find\(a\), find\(b\); ra != rb \{\n\t\t\tparent\[rb\] = ra/if ra, rb := find(a), find(b); ra != rb {\n\t\t\t_ = parent/|alike wordings are not put in one group
 internal/core/tidy.go|s/\t\t\tlowest = min\(lowest, least\[k\]\)/\t\t\tlowest = min(lowest, 1)/|a fact's least alike is not taken from its wordings
-internal/core/tidy.go|s/\t\tif allNear\(on, isNear\) \{/\t\tif false \&\& allNear(on, isNear) {/|a fact on pages that are all near copies is listed
+internal/core/tidy.go|s/\t\tif allNear\(on, isNear\) \x7c\x7c sw.all\(on\) \{/\t\tif (false \&\& allNear(on, isNear)) \x7c\x7c sw.all(on) {/|a fact on pages that are all near copies is listed
 internal/core/tidy.go|s/if !isNear\[\[2\]string\{on\[i\].ID, on\[j\].ID\}\] \{/if !isNear[[2]string{on[j].ID, on[i].ID}] {/|pages that are near copies are looked up the wrong way round
 internal/core/tidy.go|s/\t\tif len\(on\) >= BoilerplateAt \{/\t\tif len(on) > BoilerplateAt {/|a line on exactly 5 pages is a fact written twice
 internal/core/tidy.go|s/const BoilerplateAt = 5/const BoilerplateAt = 4/|a fact on 4 pages counts as boilerplate

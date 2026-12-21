@@ -5,7 +5,7 @@ internal/core/tidy.go|s/const minFactWords = 8/const minFactWords = 5/|short sen
 internal/core/tidy.go|s/const maxFactRunes = 300/const maxFactRunes = 200/|sentences are cut shorter than 300 characters
 internal/core/tidy.go|s/const maxTidy = 50/const maxTidy = 60/|more than 50 of each kind are listed
 internal/core/tidy.go|s/prefix := rarest\[:len\(s\)-need\+1\]/prefix := rarest[:max(1, len(s)-need)]/|the index holds too few words, and misses pairs
-internal/core/tidy.go|s/\t\tif len\(on\) < 2 \{\n(.*?)\t\tif allNear\(on, isNear\) \{/\t\tif len(on) < 1 {\n$1\t\tif len(on) > 1 \&\& allNear(on, isNear) {/s|two sentences of one page count as a fact twice
+internal/core/tidy.go|s/\t\tif len\(on\) < 2 \{\n(.*?)\t\tif allNear\(on, isNear\) \x7c\x7c sw.all\(on\) \{/\t\tif len(on) < 1 {\n$1\t\tif len(on) > 1 \&\& (allNear(on, isNear) \x7c\x7c sw.all(on)) {/s|two sentences of one page count as a fact twice
 internal/core/tidy.go|s/inter\*1000 >= atMilli\*union \{/inter*1000 > atMilli*union {/|a pair exactly at the cut-off is not listed
 internal/core/tidy.go|s/\t\tfor _, e := range prefix \{\n\t\t\tindex\[e\] = append\(index\[e\], i\)\n\t\t\}\n//|nothing is indexed, so nothing is found
 internal/core/tidy.go|s/return inter, len\(a\) \+ len\(b\) - inter/return inter, len(a) + len(b)/|the share in common is counted out of too many
@@ -23,12 +23,12 @@ internal/core/tidy.go|s/staleQuery\(now, s.settings.TodoStaleDays\)/staleQuery(n
 internal/core/tidy.go|s/r := TidyReport\{TodoStaleDays: staleDays,/r := TidyReport{TodoStaleDays: 30,/|the report names the wrong number of days for stale to-dos
 internal/core/tidy.go|s/s.settings.TodoStaleDays, s.settings.SourceMaxAgeDays, now\), nil/s.settings.TodoStaleDays, 180, now), nil/|the person's source_max_age_days is ignored by the tidy-up check
 internal/core/tidy.go|s/r.OldSourcesTotal, r.OldSources = len\(r.OldSources\), r.OldSources\[:min\(len\(r.OldSources\), limit\)\]/r.OldSourcesTotal, r.OldSources = 0, r.OldSources[:min(len(r.OldSources), limit)]/|the old sources' total is lost
-internal/core/tidy.go|s/pair\(i, j\).ByWords = true/pair(i, j).ByWords = false/|near copies by words are not marked
+internal/core/tidy.go|s/\t\t\tn.ByWords = true/\t\t\tn.ByWords = false/|near copies by words are not marked
 internal/core/tidy.go|s/for _, two := range alike \{/for _, two := range alike[:0] {/|the AI helper's pairs are not added
 internal/core/tidy.go|s/n.ByMeaning, n.Meaning = true, two.similarity/n.ByMeaning, n.Meaning = false, two.similarity/|near copies by meaning are not marked
 internal/core/tidy.go|s/Meaning: in.aiOn, MeaningWaiting/Meaning: false, MeaningWaiting/|the report says the helper's pairs were not added
 internal/core/tidy.go|s/cmp.Compare\(max\(y.Words, y.Meaning\), max\(x.Words, x.Meaning\)\)/cmp.Compare(max(x.Words, x.Meaning), max(y.Words, y.Meaning))/|the least alike near copies come first
-internal/core/tidy.go|s/\t\tif allNear\(on, isNear\) \{\n\t\t\tcontinue/\t\tif false \&\& allNear(on, isNear) {\n\t\t\tcontinue/|near copies are listed again as facts twice
+internal/core/tidy.go|s/\t\tif allNear\(on, isNear\) \x7c\x7c sw.all\(on\) \{\n\t\t\tcontinue/\t\tif (false \&\& allNear(on, isNear)) \x7c\x7c sw.all(on) {\n\t\t\tcontinue/|near copies are listed again as facts twice
 internal/core/tidy.go|s/\t\tleast\[a\] = min\(least\[a\], share\(inter, union\)\)/\t\tleast[a] = min(least[a], 1)/|a fact shows as the same words when its wordings differ
 internal/core/tidy.go|s/WordingsTotal: len\(members\), LeastAlike: lowest/WordingsTotal: 1, LeastAlike: lowest/|the number of wordings of a fact is not counted
 internal/core/tidy.go|s/return cmp.Or\(cmp.Compare\(y.LeastAlike, x.LeastAlike\)/return cmp.Or(cmp.Compare(x.LeastAlike, y.LeastAlike)/|the least alike facts come first
