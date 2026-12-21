@@ -160,6 +160,19 @@ func (c *Client) embed(ctx context.Context, prefix string, texts []string) ([][]
 	return all, nil
 }
 
+// StatusError is a model server's answer that was not 200 OK. It keeps the
+// status, so that the worker can tell a text the server refused from a server
+// in trouble. Its text is the message it holds; Unwrap gives that message as a
+// list of one, so that it is still shown in the person's language
+// (i18n.Printer.Error shows such a list each in turn).
+type StatusError struct {
+	Code int
+	err  error
+}
+
+func (e *StatusError) Error() string   { return e.err.Error() }
+func (e *StatusError) Unwrap() []error { return []error{e.err} }
+
 type answer struct {
 	Model string `json:"model"`
 	Data  []struct {
@@ -188,7 +201,7 @@ func (c *Client) request(ctx context.Context, input []string) ([][]float32, erro
 	defer reply.Body.Close()
 	if reply.StatusCode != http.StatusOK {
 		// The answer's text is not shown: a server may repeat what was sent.
-		return nil, i18n.Err("err_ai_status", c.address, reply.StatusCode)
+		return nil, &StatusError{Code: reply.StatusCode, err: i18n.Err("err_ai_status", c.address, reply.StatusCode)}
 	}
 	data, err := io.ReadAll(io.LimitReader(reply.Body, maxAnswer+1))
 	if err != nil {

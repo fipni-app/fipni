@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -18,6 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/store"
 )
 
@@ -505,6 +507,83 @@ func TestWorkerSendsAroundAPageTheModelRefuses(t *testing.T) {
 	}
 	if len(w.refused) != 0 {
 		t.Errorf("still listed as refused after it was sent: %v", w.refused)
+	}
+}
+
+// Only a model server that turns down a page's text blames the page: a page
+// that meets a busy server once (503) while the others go one at a time is not
+// left out, and goes with the next try. The failure is still kept for the
+// health page, in the person's language too.
+func TestWorkerTriesAgainAPageTheServerWasBusyFor(t *testing.T) {
+	f := newFake(t)
+	var mu sync.Mutex
+	busy := true
+	refuse := refuseText("unreadable")
+	f.answer = func(w http.ResponseWriter, model string, input []string) {
+		if len(input) == 1 && strings.Contains(input[0], "flaky") {
+			mu.Lock()
+			once := busy
+			busy = false
+			mu.Unlock()
+			if once {
+				http.Error(w, "busy", http.StatusServiceUnavailable)
+				return
+			}
+		}
+		refuse(w, model, input)
+	}
+	s, _ := newStore(t)
+	create(t, s, "a", "A", "flaky text")
+	bad := create(t, s, "bad", "Bad", "unreadable text")
+	create(t, s, "c", "C", "more fine text")
+	w, logs := worker(t, f, s)
+	ctx := context.Background()
+
+	_, err := w.Once(ctx)
+	if err == nil || !strings.Contains(err.Error(), "status 503") {
+		t.Fatalf("once: %v", err)
+	}
+	if es := i18n.New(i18n.Spanish).Error(err); !strings.Contains(es, "respondió con el estado 503") {
+		t.Errorf("not in Spanish: %s", es)
+	}
+	if n := len(f.sent()); n != 4 {
+		t.Errorf("%d requests, want the batch and then each of the 3 pages", n)
+	}
+	if st := state(t, s); st.Done != 1 || st.Waiting != 2 {
+		t.Errorf("state: %+v", st)
+	}
+	if len(w.refused) != 1 || w.refused[bad.ID] == "" {
+		t.Errorf("left out: %v, want only the refused page", w.refused)
+	}
+	if out := logs.String(); strings.Count(out, "page not sent") != 1 || !strings.Contains(out, "path=bad") {
+		t.Errorf("log:\n%s", out)
+	}
+
+	// The next try sends it, without the refused page.
+	if _, err := w.Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if sent := f.sent(); len(sent) != 5 || strings.Join(sent[4].input, "|") != "A\n\nflaky text" {
+		t.Errorf("the next try: %+v", sent[4:])
+	}
+	if st := state(t, s); st.Done != 2 || st.Waiting != 1 {
+		t.Errorf("state after the next try: %+v", st)
+	}
+}
+
+// Which answers blame the page that was sent.
+func TestRefusal(t *testing.T) {
+	for code, want := range map[int]bool{
+		400: true, 413: true, 422: true,
+		401: false, 403: false, 404: false, 408: false, 429: false,
+		500: false, 502: false, 503: false, 504: false,
+	} {
+		if got := refusal(&StatusError{Code: code, err: errors.New("x")}); got != want {
+			t.Errorf("status %d: %v, want %v", code, got, want)
+		}
+	}
+	if refusal(errors.New("no answer")) || refusal(nil) {
+		t.Error("an error without a status blames the page")
 	}
 }
 

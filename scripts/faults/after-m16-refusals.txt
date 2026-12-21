@@ -1,0 +1,10 @@
+internal/ai/worker.go|s/\t\t\tif refusal\(err\) \{\n/\t\t\tif true {\n/|a page the server was busy for is left out as if refused
+internal/ai/worker.go|s/\t\t\t\} else if later == nil \{\n\t\t\t\tlater = err\n/\t\t\t} else if later == nil {\n/|a page the server was busy for is not reported on the health page
+internal/ai/worker.go|s/\tw.sent\(done, chunks, w.Client.Model\(\)\)\n\treturn later\n/\tw.sent(done, chunks, w.Client.Model())\n\treturn nil\n/|a page the server was busy for is not reported on the health page
+internal/ai/worker.go|s/http.StatusUnprocessableEntity:/http.StatusUnprocessableEntity, http.StatusServiceUnavailable:/|a busy server (503) blames the page
+internal/ai/worker.go|s/case http.StatusBadRequest, /case /|a bad request (400) does not blame the page
+internal/ai/worker.go|s/, http.StatusRequestEntityTooLarge, /, /|a text too large (413) does not blame the page
+internal/ai/worker.go|s/, http.StatusUnprocessableEntity:/:/|a text that cannot be read (422) does not blame the page
+internal/ai/worker.go|s/\tif !errors.As\(err, &answered\) \{\n\t\treturn false\n\t\}\n/\tif !errors.As(err, \&answered) {\n\t\treturn true\n\t}\n/|an error without a status, such as no answer, blames the page
+internal/ai/ai.go|s/&StatusError\{Code: reply.StatusCode, /&StatusError{Code: 0, /|the status is not kept, so no page is ever left out
+internal/ai/ai.go|s/func \(e \*StatusError\) Unwrap\(\) \[\]error \{ return \[\]error\{e.err\} \}/func (e *StatusError) Unwrap() error { return e.err }/|a status error is shown in English to a Spanish reader

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"net/http"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -201,13 +202,17 @@ func (w *Worker) Once(ctx context.Context) (more bool, err error) {
 }
 
 // oneByOne sends a failed batch's pages one at a time. A page the model
-// refuses while others go through is named in the log and left out until it
-// changes. If every page fails, the model is not working at all: nothing is
-// left out, and the batch's failure is returned, to be tried again later.
+// refuses (refusal) while others go through is named in the log and left out
+// until it changes. A page that fails another way, such as a server that is
+// busy for a moment, is not to blame: it waits for the next try, and that
+// failure is returned once the others are done. If every page fails, the model
+// is not working at all: nothing is left out, and the batch's failure is
+// returned, to be tried again later.
 func (w *Worker) oneByOne(ctx context.Context, pages []toSend, failed error) error {
 	var done, chunks int
 	var refused []toSend
 	var why []error
+	var later error // the first failure that was no refusal
 	for _, page := range pages {
 		numbers, err := w.Client.Documents(ctx, page.texts)
 		if ctx.Err() != nil {
@@ -219,7 +224,11 @@ func (w *Worker) oneByOne(ctx context.Context, pages []toSend, failed error) err
 			return err
 		}
 		if err != nil {
-			refused, why = append(refused, page), append(why, err)
+			if refusal(err) {
+				refused, why = append(refused, page), append(why, err)
+			} else if later == nil {
+				later = err
+			}
 			continue
 		}
 		if err := w.save(page, numbers); err != nil {
@@ -239,7 +248,7 @@ func (w *Worker) oneByOne(ctx context.Context, pages []toSend, failed error) err
 		w.Log.Warn("AI helper: page not sent; it waits until it changes", "path", page.path, "error", why[i])
 	}
 	w.sent(done, chunks, w.Client.Model())
-	return nil
+	return later
 }
 
 // save keeps one page's numbers: each chunk's own, and their average for
@@ -276,6 +285,24 @@ func (w *Worker) sent(pages, chunks int, model string) {
 func unreached(err error) bool {
 	var n net.Error
 	return errors.As(err, &n)
+}
+
+// refusal says whether err is the model server turning down the text it was
+// sent: 400 (a bad request), 413 (too large) or 422 (cannot be read). Only then
+// is a page to blame. Any other answer, such as 429 (too many requests) or 500
+// to 504 (the server in trouble), and no answer at all, can pass by itself: the
+// page is tried again later. 401, 403 and 404 (no entry, or no such model) are
+// about the server, never one page.
+func refusal(err error) bool {
+	var answered *StatusError
+	if !errors.As(err, &answered) {
+		return false
+	}
+	switch answered.Code {
+	case http.StatusBadRequest, http.StatusRequestEntityTooLarge, http.StatusUnprocessableEntity:
+		return true
+	}
+	return false
 }
 
 // average makes one list of numbers for a whole page from its chunks' lists,

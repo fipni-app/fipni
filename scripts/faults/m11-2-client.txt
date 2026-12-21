@@ -16,7 +16,7 @@ internal/ai/ai.go|s/ \x7c\x7c \*item.Index >= len\(input\)//|an index out of ran
 internal/ai/ai.go|s/item.Index == nil \x7c\x7c //|a result with no index is accepted
 internal/ai/ai.go|s/\t\tif len\(list\) != len\(numbers\[0\]\) \{/\t\tif false \&\& len(list) != len(numbers[0]) {/|lists of different lengths are accepted
 internal/ai/ai.go|s/\tif reply.StatusCode != http.StatusOK \{/\tif reply.StatusCode >= 500 {/|an error answer other than 5xx is read as numbers
-internal/ai/ai.go|s/return nil, i18n.Err\("err_ai_status", c.address, reply.StatusCode\)/b, _ := io.ReadAll(reply.Body)\n\t\treturn nil, i18n.Err("err_ai_status", c.address, string(b))/|the server's error text, which may repeat page text, is shown
+internal/ai/ai.go|s/return nil, &StatusError\{Code: reply.StatusCode, err: i18n.Err\("err_ai_status", c.address, reply.StatusCode\)\}/b, _ := io.ReadAll(reply.Body)\n\t\treturn nil, \&StatusError{Code: reply.StatusCode, err: i18n.Err("err_ai_status", c.address, string(b))}/|the server's error text, which may repeat page text, is shown
 internal/ai/ai.go|s/if len\(data\) > maxAnswer \{/if len(data) > maxAnswer*2 {/|an answer past the size limit is used
 internal/ai/ai.go|s/\t\tif math.IsNaN\(x\) \x7c\x7c math.IsInf\(x, 0\) \x7c\x7c math.Abs\(x\) > math.MaxFloat32 \{/\t\tif math.IsNaN(x) {/|numbers too large for float32 are accepted
 internal/ai/ai.go|s/\tif length == 0 \x7c\x7c math.IsInf\(length, 0\) \{/\tif math.IsInf(length, 0) {/|a list of zeros is accepted
