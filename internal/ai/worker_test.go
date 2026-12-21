@@ -625,6 +625,49 @@ func TestWorkerBlamesNoLonePage(t *testing.T) {
 	}
 }
 
+// failingSave is the store, except that saving one page's numbers fails, as
+// on a full disk.
+type failingSave struct {
+	*store.Store
+	fails string // the page's ID
+}
+
+func (f failingSave) SaveAIVector(v store.AIVector) error {
+	if v.PageID == f.fails {
+		return errors.New("disk full")
+	}
+	return f.Store.SaveAIVector(v)
+}
+
+// When saving one page's numbers fails, the pages saved before it count on
+// the health page: in a whole batch, and one page at a time.
+func TestWorkerCountsThePagesSavedBeforeAFailure(t *testing.T) {
+	for _, refused := range []bool{false, true} {
+		f := newFake(t)
+		f.answer = refuseText("unreadable")
+		s, _ := newStore(t)
+		fails := create(t, s, "fails", "Fails", "the oldest, saved last")
+		if refused {
+			create(t, s, "bad", "Bad", "unreadable text") // the batch fails, so pages go one at a time
+		}
+		create(t, s, "a", "A", "the newest, saved first")
+		w, _ := worker(t, f, s)
+		w.Pages = failingSave{s, fails.ID}
+		if _, err := w.Once(context.Background()); err == nil || !strings.Contains(err.Error(), "disk full") {
+			t.Fatalf("one at a time %v: %v", refused, err)
+		}
+		if n := len(f.sent()); refused && n != 4 || !refused && n != 1 {
+			t.Errorf("one at a time %v: %d requests", refused, n)
+		}
+		if st := state(t, s); st.Done != 1 {
+			t.Errorf("one at a time %v: state %+v", refused, st)
+		}
+		if st := w.Status(); st.Sent != 1 {
+			t.Errorf("one at a time %v: the page saved first is not counted: %+v", refused, st)
+		}
+	}
+}
+
 // Which answers blame the page that was sent.
 func TestRefusal(t *testing.T) {
 	for code, want := range map[int]bool{

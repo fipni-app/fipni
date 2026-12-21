@@ -198,8 +198,9 @@ func (w *Worker) Once(ctx context.Context) (more bool, err error) {
 		return more, w.oneByOne(ctx, pages, err)
 	}
 	next := 0 // the first of numbers that belongs to the page at hand
-	for _, page := range pages {
+	for i, page := range pages {
 		if err := w.save(page, numbers[next:next+len(page.texts)]); err != nil {
+			w.sent(i, next, model) // the pages saved before this one count
 			return false, err
 		}
 		next += len(page.texts)
@@ -239,6 +240,7 @@ func (w *Worker) oneByOne(ctx context.Context, pages []toSend, failed error) err
 			continue
 		}
 		if err := w.save(page, numbers); err != nil {
+			w.sent(done, chunks, w.Client.Model()) // the pages saved before this one count
 			return err
 		}
 		done++

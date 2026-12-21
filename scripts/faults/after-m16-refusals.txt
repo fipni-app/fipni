@@ -12,3 +12,5 @@ internal/ai/worker.go|s/if len\(pages\) == 1 && more && refusal\(err\) && ctx.Er
 internal/ai/worker.go|s/if len\(pages\) == 1 && more && refusal/if len(pages) == 1 \&\& refusal/|a lone page that does not fill a batch is blamed when it is refused
 internal/ai/worker.go|s/ && more && refusal\(err\) && ctx.Err\(\) == nil \{/ \&\& more \&\& ctx.Err() == nil {/|a long page the server was busy for is left out as if refused
 internal/ai/worker.go|s/\t\t\tw.leaveOut\(pages\[0\], err\)\n\t\t\treturn true, nil\n/\t\t\tw.leaveOut(pages[0], err)\n\t\t\treturn false, nil\n/|after leaving out a long page, the pages behind it wait for the next round
+internal/ai/worker.go|s/\t\t\tw.sent\(i, next, model\) \/\/ the pages saved before this one count\n/\t\t\t_ = i\n/|when saving a page of a batch fails, the pages saved before it are not counted
+internal/ai/worker.go|s/\t\t\tw.sent\(done, chunks, w.Client.Model\(\)\) \/\/ the pages saved before this one count\n//|when saving a page fails one at a time, the pages saved before it are not counted
