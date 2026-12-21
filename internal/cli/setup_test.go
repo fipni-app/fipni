@@ -100,7 +100,10 @@ func TestSetupQuestionsBeforeTheFirstStart(t *testing.T) {
 func TestSetupQuestionsShowTheSettingsNow(t *testing.T) {
 	fakeAddresses(t)
 	dir := t.TempDir()
-	settings := []byte(`{"backup_every":"6h","backup_keep":3,"backup_dir":"/mnt/other/fipni-backups",
+	// A full path on any system: /mnt/... is not one on Windows.
+	backups := filepath.Join(t.TempDir(), "fipni-backups")
+	quoted, _ := json.Marshal(backups)
+	settings := []byte(`{"backup_every":"6h","backup_keep":3,"backup_dir":` + string(quoted) + `,
 		"network_listen":"10.0.0.5:8766","network_names":["fipni.example"],"depth_warning":7,"source_max_age_days":30,"todo_stale_days":12,
 		"approval_for":"all_changes","agents_may_stop":false,"brake_window":"off",
 		"ai_url":"http://192.168.1.30:1234/","ai_model":"m"}`)
@@ -113,7 +116,7 @@ func TestSetupQuestionsShowTheSettingsNow(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
-	contains(t, "questions", out, "come from its config.json", "(now: 6h)", "(now: 3)", "(now: /mnt/other/fipni-backups)",
+	contains(t, "questions", out, "come from its config.json", "(now: 6h)", "(now: 3)", "(now: "+backups+")",
 		"(now: 10.0.0.5:8766)", "(now: fipni.example)", "(now: 7)", "(now: 30 days)", "(now: 12 days)", "private addresses: none found",
 		"approval_for is all_changes (", "agents_may_stop is false (", "brake_window and brake_changes, is off",
 		"the AI helper (ai_url and ai_model), now http://192.168.1.30:1234.",
@@ -402,11 +405,12 @@ func TestSetupApplyKeepsEverythingElse(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(own), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	code, out, errs := setup(t, "en", dir, "apply", "--backup-every", "off", "--backup-dir", "/mnt/usb/fipni")
+	usb := filepath.Join(t.TempDir(), "usb", "fipni") // a full path on any system
+	code, out, errs := setup(t, "en", dir, "apply", "--backup-every", "off", "--backup-dir", usb)
 	if code != exitOK {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
-	contains(t, "apply", out, "backup_every: 6h -> off", "backup_dir: "+dir+"-backups -> /mnt/usb/fipni",
+	contains(t, "apply", out, "backup_every: 6h -> off", "backup_dir: "+dir+"-backups -> "+usb,
 		"Careful: 10.0.0.5 is not one of this computer's addresses")
 	var was, now map[string]json.RawMessage
 	json.Unmarshal([]byte(own), &was)
@@ -606,7 +610,13 @@ func TestSetupQuestionsExamplesWork(t *testing.T) {
 				continue
 			}
 			tried++
-			if code, _, errs := setup(t, lang, dir, "apply", "--"+m[1], m[2]); code != exitOK {
+			answer := m[2]
+			if runtime.GOOS == "windows" && strings.HasPrefix(answer, "/") {
+				// A full path in the examples, /full/path, is written the
+				// Unix way; on Windows it is one only on a drive.
+				answer = filepath.VolumeName(dir) + filepath.FromSlash(answer)
+			}
+			if code, _, errs := setup(t, lang, dir, "apply", "--"+m[1], answer); code != exitOK {
 				t.Errorf("%s: the example --%s %s is refused: %s", lang, m[1], m[2], errs)
 			}
 		}
