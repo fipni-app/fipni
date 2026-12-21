@@ -3,6 +3,8 @@
 **Self-hosted shared memory, wiki, and safety layer for AI agents.**
 
 [![Linux CI](https://github.com/fipni-app/fipni/actions/workflows/linux.yml/badge.svg)](https://github.com/fipni-app/fipni/actions/workflows/linux.yml)
+[![macOS CI](https://github.com/fipni-app/fipni/actions/workflows/macos.yml/badge.svg)](https://github.com/fipni-app/fipni/actions/workflows/macos.yml)
+[![Windows CI](https://github.com/fipni-app/fipni/actions/workflows/windows.yml/badge.svg)](https://github.com/fipni-app/fipni/actions/workflows/windows.yml)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8.svg)](https://go.dev/dl/)
 
