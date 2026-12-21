@@ -11,7 +11,7 @@ import (
 
 func (in install) rulesOf(who string) string {
 	in.t.Helper()
-	rules, err := in.service.Rules(who, "en")
+	rules, err := core.RulesFor(in.store.Access, who, "en")
 	if err != nil {
 		in.t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestRulesCommand(t *testing.T) {
 	in.fipni("en", "rules", "on", "house")
 	_, out, _ = in.fipniInput("# House\n- Answer at length.\n", "en", "rules", "set", "house")
 	contains(t, "set again", out, "(version 2,", "It is on for every agent; agents get the new text")
-	if rules, _ := in.service.Rules("alice", "en"); len(rules) != 1 || !strings.Contains(rules[0].Text, "at length") {
+	if rules, _ := core.RulesFor(in.store.Access, "alice", "en"); len(rules) != 1 || !strings.Contains(rules[0].Text, "at length") {
 		t.Errorf("alice: %+v", rules)
 	}
 	_, out, _ = in.fipni("en", "rules")

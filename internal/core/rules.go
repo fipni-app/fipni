@@ -6,7 +6,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/store"
 	"github.com/fipni-app/fipni/presets"
 )
@@ -222,18 +221,4 @@ func HeavyRules(a *store.Access, lang string) (map[string]int, error) {
 		}
 	}
 	return out, nil
-}
-
-// Rules returns the packs on for an agent, which every agent with a key is
-// given, whatever its rights: they tell it how to behave.
-func (s *Service) Rules(who, lang string) ([]AgentRule, error) {
-	if err := known(who); err != nil {
-		return nil, err
-	}
-	if _, err := AgentPrincipal(s.store.Access, who); errors.Is(err, store.ErrNoSuchAgent) {
-		return nil, i18n.Err("err_no_key", ErrForbidden, who)
-	} else if err != nil {
-		return nil, err
-	}
-	return RulesFor(s.store.Access, who, lang)
 }

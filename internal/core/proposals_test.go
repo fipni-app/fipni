@@ -91,11 +91,11 @@ func TestAProposalChangesAPack(t *testing.T) {
 	if _, err := ApplyRulesProposal(s.store.Access, p.ID); err != nil {
 		t.Fatal(err)
 	}
-	rules, _ := s.Rules("bob", "en")
+	rules := s.rulesOf(t, "bob", "en")
 	if len(rules) != 1 || rules[0].Text != "# Mine\n- one\n- two\n" {
 		t.Errorf("bob gets: %+v", rules)
 	}
-	if rules, _ := s.Rules("alice", "en"); len(rules) != 0 {
+	if rules := s.rulesOf(t, "alice", "en"); len(rules) != 0 {
 		t.Errorf("alice gets: %+v", rules)
 	}
 }

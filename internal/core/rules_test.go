@@ -19,7 +19,7 @@ func ruleNames(rules []AgentRule) string {
 
 func (s *Service) rulesOf(t *testing.T, who, lang string) []AgentRule {
 	t.Helper()
-	rules, err := s.Rules(who, lang)
+	rules, err := RulesFor(s.store.Access, who, lang)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,20 +201,23 @@ func TestBadRulePacksAreRefused(t *testing.T) {
 	}
 }
 
-// Every agent with a key gets its rules, whatever its rights: they tell it
-// how to behave. Nobody else gets anything.
+// Every agent with a key gets its rules at the start of a session, whatever
+// its rights: they tell it how to behave. Nobody else gets anything.
 func TestWhoGetsRules(t *testing.T) {
 	s := newService(t)
 	s.joinWith(t, "names", RightSecretNames)
 	if _, err := UseRules(s.store.Access, "careful", ""); err != nil {
 		t.Fatal(err)
 	}
-	if got := ruleNames(s.rulesOf(t, "names", "en")); got != "careful" {
+	if got := ruleNames(s.start(t, "names").Rules); got != "careful" {
 		t.Errorf("an agent without page rights: %s", got)
 	}
 	for _, who := range []string{"", "nokey", store.Person} {
-		_, err := s.Rules(who, "en")
+		got, err := s.StartSession(who, "en")
 		want(t, err, ErrForbidden)
+		if len(got.Rules) != 0 {
+			t.Errorf("%q got rules: %v", who, ruleNames(got.Rules))
+		}
 	}
 }
 
