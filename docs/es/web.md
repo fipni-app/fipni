@@ -110,6 +110,28 @@ para que adivinarla a partir de una copia de la base de datos sea lento. La cont
 muestra, ni se registra, ni se envía a los agentes, ni va en una exportación. Ponerla
 (`web_password_set`) y cambiarla (`web_password_changed`) quedan en el registro de actividad.
 
+### La página de entrada
+
+Con una contraseña puesta, abre `/web/login` en la dirección de Fipni
+(`http://127.0.0.1:8765/web/login` en este ordenador) y guárdala en marcadores. Escribe el
+nombre y la contraseña. La sesión sigue abierta **30 días**, o hasta que la cierres.
+
+**Cinco intentos fallidos en 15 minutos bloquean la entrada durante 15 minutos**: desde esa
+dirección, y con ese nombre, venga de la dirección que venga. Mientras dura, incluso la
+contraseña correcta se rechaza, sin comprobarla. Eso impide que alguien adivine la contraseña.
+También quiere decir que cualquiera que llegue a la página de entrada puede dejarte fuera un
+rato: entonces usa un enlace de `fipni web`, que el bloqueo nunca para. La cuenta se lleva en
+memoria, así que reiniciar Fipni la borra. Además, como con los enlaces, diez intentos fallidos
+en un minuto desde una dirección, o cien entre todas, hacen esperar un minuto a todos.
+
+**¿Olvidaste la contraseña?** En el ordenador de Fipni, vuelve a ejecutar `fipni web password`
+para elegir otra, o `fipni web` para un enlace. La página de entrada también lo dice.
+
+El formulario está protegido como el resto de la página web: solo acepta un POST de este sitio,
+y lleva un código que también está en una cookie que solo recibe la página de entrada
+(`fipni_login`), así que otro sitio no puede enviarlo por ti. Un nombre incorrecto tarda en
+rechazarse lo mismo que una contraseña incorrecta, así que el tiempo no dice cuál falló.
+
 ## Por qué funciona así
 
 Algunos agentes pueden ejecutar comandos como tu propio usuario. Si la página web no
@@ -117,7 +139,10 @@ necesitara entrar, cualquiera de ellos podría leer todas las páginas a través
 clave, saltándose los permisos de su clave, después de que se revocara su clave o con el
 interruptor de emergencia activado, y no quedaría nada en el registro. Un enlace necesita los
 datos de Fipni, que solo puede abrir el usuario de Fipni ([own-user.md](own-user.md)), así que
-los agentes no pueden crear uno. La clave de un agente nunca abre la página web.
+los agentes no pueden crear uno. Lo mismo pasa con poner la contraseña. **La contraseña es la
+única forma de entrar que un agente podría llegar a saber**: guárdala en un gestor de contraseñas
+o en tu navegador, nunca en un archivo o un chat que un agente pueda leer. La clave de un agente
+nunca abre la página web.
 
 Crear un enlace (`web_link`), entrar (`web_login`) y cerrar la sesión (`web_logout`) quedan
 en el registro de actividad (`fipni log`). Solo se guardan huellas de los enlaces y de las

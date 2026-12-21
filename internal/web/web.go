@@ -1,15 +1,17 @@
 // Package web is the person's web page (M9). Viewing only reads: GET and HEAD
 // never change anything, and the page loads nothing from the internet. A
-// browser gets in only with a one-time link from "fipni web", a person's
-// command on Fipni's computer; an agent's key never opens it. The changes it
-// can make, all by POST and only for that person's session, are hiding a
-// tidy-up warning the person has checked, logging that browser out, and
-// choosing a light or dark look.
+// browser gets in with a one-time link from "fipni web", a person's command
+// on Fipni's computer, or with the name and password that a person set with
+// "fipni web password"; an agent's key never opens it. The changes it can
+// make, all by POST and only for that person's session, are hiding a tidy-up
+// warning the person has checked, logging that browser out, and choosing a
+// light or dark look.
 package web
 
 import (
 	"bytes"
 	"cmp"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
@@ -33,8 +35,8 @@ import (
 	"github.com/fipni-app/fipni/internal/store"
 )
 
-// Prefix is where the web page lives. LoginPath is where a link from
-// "fipni web" leads.
+// Prefix is where the web page lives. LoginPath is the login page, which a
+// link from "fipni web" also leads to.
 const (
 	Prefix    = "/web/"
 	LoginPath = Prefix + "login"
@@ -63,9 +65,19 @@ const (
 
 // CookieName holds the browser's session. ThemeCookie holds a chosen light or
 // dark look; with no cookie the page follows the browser's own setting.
+// LoginCookie holds the login form's CSRF token, before there is a session.
 const (
 	CookieName  = "fipni_web"
 	ThemeCookie = "fipni_theme"
+	LoginCookie = "fipni_login"
+)
+
+// The login page's lockout (auth.Lockout): this many wrong passwords within
+// lockWindow, from one address or for one name, lock it for lockFor.
+const (
+	maxPasswordFailures = 5
+	lockWindow          = 15 * time.Minute
+	lockFor             = 15 * time.Minute
 )
 
 // Failed logins allowed in each loginWindow, from one address and from all
@@ -88,6 +100,7 @@ type handler struct {
 	text    i18n.Printer
 	log     *slog.Logger
 	logins  *auth.Limiter
+	lockout *auth.Lockout
 	pages   map[string]*template.Template
 	routes  *http.ServeMux
 	style   []byte
@@ -96,7 +109,9 @@ type handler struct {
 // New returns the web page's handler, for every address under Prefix.
 func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handler {
 	h := &handler{core: service, proxies: service.TrustedProxies(), text: text, log: log,
-		logins: &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow}, pages: map[string]*template.Template{}}
+		logins:  &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow},
+		lockout: &auth.Lockout{Max: maxPasswordFailures, Window: lockWindow, Lock: lockFor},
+		pages:   map[string]*template.Template{}}
 	funcs := template.FuncMap{
 		"t":           text.T,
 		"when":        when,
@@ -125,7 +140,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"plus":           func(a, b int) int { return a + b },
 		"highlight":      highlight,
 	}
-	for _, name := range []string{"message", "browse", "page", "history", "health", "meter", "search"} {
+	for _, name := range []string{"message", "login", "browse", "page", "history", "health", "meter", "search"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
@@ -166,12 +181,15 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	switch r.URL.Path {
 	case LoginPath:
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			header.Set("Allow", "GET, HEAD")
+		switch r.Method {
+		case http.MethodGet, http.MethodHead:
+			h.login(w, r)
+		case http.MethodPost:
+			h.passwordLogin(w, r)
+		default:
+			header.Set("Allow", "GET, HEAD, POST")
 			h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)
-			return
 		}
-		h.login(w, r)
 		return
 	case stylePath: // the look of the page holds nothing private
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -227,10 +245,15 @@ func (h *handler) session(r *http.Request) (session string, owner bool, err erro
 	return cookie.Value, true, nil
 }
 
-// login trades the code in a link from "fipni web" for a session cookie,
-// then sends the browser on to the page, so the used code does not stay in
-// the address bar.
+// login is the login page. With a code, from a link that "fipni web" made,
+// it trades the code for a session cookie, then sends the browser on to the
+// page, so the used code does not stay in the address bar. Without one, it
+// shows the form for a name and password.
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
+	if !r.URL.Query().Has("code") {
+		h.loginForm(w, r, http.StatusOK, "")
+		return
+	}
 	from := limiterKey(clientAddress(r, h.proxies))
 	if !h.logins.Allowed(from) {
 		w.Header().Set("Retry-After", "60")
@@ -247,18 +270,133 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, err)
 		return
 	}
+	setSession(w, r, session, expires)
+	http.Redirect(w, r, Prefix, http.StatusSeeOther)
+}
+
+// setSession gives the browser its session cookie.
+func setSession(w http.ResponseWriter, r *http.Request, session string, expires time.Time) {
 	http.SetCookie(w, &http.Cookie{
 		Name: CookieName, Value: session, Path: Prefix, Expires: expires,
 		HttpOnly: true,                 // no script can read it
 		Secure:   r.TLS != nil,         // over the encrypted address, never sent without encryption
 		SameSite: http.SameSiteLaxMode, // sent when following a link, not with requests other sites make
 	})
+}
+
+type loginData struct {
+	PasswordSet bool
+	CSRF        string
+	Problem     string
+}
+
+// loginForm shows the login page, with a problem to say if problem is set.
+// A browser already logged in goes on to the web page instead. The form's
+// CSRF token is in a cookie only this page gets, and in the form: a POST
+// must bring both, the same. Another site can neither read the cookie nor
+// set it, so it cannot fill in the form (to log the browser in as someone
+// else, say).
+func (h *handler) loginForm(w http.ResponseWriter, r *http.Request, status int, problem string) {
+	if _, owner, err := h.session(r); err == nil && owner && problem == "" {
+		http.Redirect(w, r, Prefix, http.StatusSeeOther)
+		return
+	}
+	set, err := h.core.WebPasswordSet()
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	data := loginData{PasswordSet: set}
+	if problem != "" {
+		data.Problem = h.text.T(problem)
+	}
+	if set {
+		data.CSRF = loginToken(r)
+		http.SetCookie(w, &http.Cookie{
+			Name: LoginCookie, Value: data.CSRF, Path: LoginPath, MaxAge: int(time.Hour / time.Second),
+			HttpOnly: true, Secure: r.TLS != nil,
+			SameSite: http.SameSiteStrictMode, // never sent with a request another site starts
+		})
+	}
+	h.show(w, r, status, "login", h.text.T("web_login_title"), false, data)
+}
+
+// loginToken is the login form's CSRF token: the browser's own, if it has a
+// good one, or a new one.
+func loginToken(r *http.Request) string {
+	if cookie, err := r.Cookie(LoginCookie); err == nil && validToken(cookie.Value) {
+		return cookie.Value
+	}
+	b := make([]byte, 32)
+	rand.Read(b) // never fails: Go stops the program if randomness is unavailable
+	return hex.EncodeToString(b)
+}
+
+func validToken(token string) bool {
+	return len(token) == 64 && strings.Trim(token, "0123456789abcdef") == ""
+}
+
+// passwordLogin checks the login form. In order: the POST must come from
+// this site, with the form's CSRF token; the address must not be flooding
+// (auth.Limiter, as for links); the address and the name must not be locked
+// out (auth.Lockout: 5 wrong passwords in 15 minutes lock for 15); only then
+// is the password checked. The lockout is checked before the password, so a
+// locked try learns nothing, even when it is right.
+func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
+	if !sameSitePost(r) {
+		h.loginForm(w, r, http.StatusForbidden, "web_login_refused")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	if err := r.ParseForm(); err != nil {
+		h.loginForm(w, r, http.StatusBadRequest, "web_login_refused")
+		return
+	}
+	cookie, err := r.Cookie(LoginCookie)
+	if err != nil || !validToken(cookie.Value) ||
+		subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(r.PostForm.Get("csrf"))) != 1 {
+		h.loginForm(w, r, http.StatusForbidden, "web_login_refused")
+		return
+	}
+	client := h.client(r)
+	from := limiterKey(clientAddress(r, h.proxies))
+	if !h.logins.Allowed(from) {
+		w.Header().Set("Retry-After", "60")
+		h.loginForm(w, r, http.StatusTooManyRequests, "web_slow_down")
+		return
+	}
+	name, password := r.PostForm.Get("name"), r.PostForm.Get("password")
+	if h.lockout.Locked(from, name) {
+		h.logins.Record(from, false)
+		if err := h.core.WebLoginLocked(name, client); err != nil {
+			h.log.Error("could not record a login try", "error", err)
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(int(lockFor/time.Second)))
+		h.loginForm(w, r, http.StatusTooManyRequests, "web_login_locked")
+		return
+	}
+	session, expires, err := h.core.WebPasswordLogin(name, password, client)
+	if errors.Is(err, store.ErrBadLogin) {
+		h.logins.Record(from, false)
+		h.lockout.Fail(from, name)
+		h.loginForm(w, r, http.StatusUnauthorized, "web_login_wrong")
+		return
+	}
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	h.lockout.Clear(from, name)
+	setSession(w, r, session, expires)
+	http.SetCookie(w, &http.Cookie{Name: LoginCookie, Value: "", Path: LoginPath, MaxAge: -1,
+		HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode})
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
 }
 
 // client is what is known about the browser making a request.
 func (h *handler) client(r *http.Request) core.WebClient {
 	c := core.WebClient{}
+	c.Browser, c.System = device(r.UserAgent())
 	if addr := clientAddress(r, h.proxies); addr.IsValid() {
 		c.Address = addr.String()
 	}

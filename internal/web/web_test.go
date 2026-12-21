@@ -147,18 +147,21 @@ func TestOnlyAOneTimeLinkOpensTheWebPage(t *testing.T) {
 }
 
 // Viewing only reads: anything but GET and HEAD is refused, logged in
-// or not, except POST to dismiss a tidy-up warning, POST to log out, and POST
-// to choose a light or dark look. The page says it may not be shown inside
+// or not, except POST to log in, to dismiss a tidy-up warning, to log out,
+// and to choose a light or dark look. The page says it may not be shown inside
 // another site's, run scripts or load anything from elsewhere.
 func TestTheWebPageOnlyReads(t *testing.T) {
 	s := newSite(t)
 	in := s.get("GET", s.link(time.Now()), "")
 	session := in.Result().Cookies()[0].Value
 	for _, method := range []string{"POST", "PUT", "DELETE", "PATCH"} {
-		for _, url := range []string{"/web/", web.LoginPath} {
+		for url, allow := range map[string]string{"/web/": "GET, HEAD", web.LoginPath: "GET, HEAD, POST"} {
+			if method == "POST" && url == web.LoginPath {
+				continue // the login form
+			}
 			w := s.get(method, url, session)
 			want(t, w, http.StatusMethodNotAllowed, "changes nothing")
-			if w.Header().Get("Allow") != "GET, HEAD" {
+			if w.Header().Get("Allow") != allow {
 				t.Errorf("%s %s: Allow %q", method, url, w.Header().Get("Allow"))
 			}
 		}

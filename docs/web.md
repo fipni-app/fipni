@@ -101,13 +101,37 @@ that also needs a lot of memory, so that guessing from a copy of the database is
 password is never shown, logged, sent to agents or put in an export. Setting it (`web_password_set`)
 and changing it (`web_password_changed`) are in the activity log.
 
+### The login page
+
+With a password set, open `/web/login` on Fipni's address (`http://127.0.0.1:8765/web/login` on
+this computer) and bookmark it. Type the name and password. You stay logged in for **30
+days**, or until you log out.
+
+**Five wrong tries in 15 minutes lock logging in for 15 minutes**: from that address, and with
+that name, whichever address it comes from. While locked, even the right password is refused,
+unchecked. That stops anyone from guessing the password. It also means that anyone who can reach
+the login page can lock you out for a while: then use a link from `fipni web`, which the lockout
+never blocks. The count is kept in memory, so a restart of Fipni clears it. On top of that, as
+for links, ten wrong tries in a minute from one address, or a hundred from all, make everyone
+wait a minute.
+
+**Forgot the password?** On Fipni's computer, run `fipni web password` again to choose a new
+one, or `fipni web` for a link. The login page says so too.
+
+The form is protected like the rest of the web page: it only takes a POST from this site, and
+it carries a token that is also in a cookie only the login page gets (`fipni_login`), so another
+site cannot send it for you. A wrong name takes as long to refuse as a wrong password, so the
+time does not tell which was wrong.
+
 ## Why it works this way
 
 Some agents can run commands as your own user. If the web page needed no login, any of them
 could read every page through it, without a key, around the rights on its key, after its key
 was revoked or with the kill switch on, and nothing would be logged. A link needs Fipni's data,
-which only Fipni's user can open ([own-user.md](own-user.md)), so agents cannot make one. An
-agent's key never opens the web page.
+which only Fipni's user can open ([own-user.md](own-user.md)), so agents cannot make one. So
+does setting the password. **The password is the one way in that an agent could learn**: keep it
+in a password manager or your browser, never in a file or a chat an agent can read. An agent's
+key never opens the web page.
 
 Making a link (`web_link`), logging in (`web_login`) and logging out (`web_logout`) are in
 the activity log (`fipni log`). Only fingerprints of links and sessions are stored, as for

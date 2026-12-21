@@ -1,0 +1,17 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_login_title"}}</h1>
+{{- if .Problem}}
+<p class="bad">{{.Problem}}</p>
+{{- end}}
+{{- if .PasswordSet}}
+<form class="login" method="post" action="/web/login">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>{{t "web_login_name"}} <input type="text" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required autofocus></label>
+<label>{{t "web_login_password"}} <input type="password" name="password" autocomplete="current-password" maxlength="256" required></label>
+<button type="submit">{{t "web_login_submit"}}</button>
+</form>
+<p class="hint">{{t "web_login_forgot"}}</p>
+{{- else}}
+<p>{{t "web_login_no_password"}}</p>
+{{- end}}
+{{end}}{{end}}
