@@ -59,7 +59,9 @@ página sigue el ajuste claro u oscuro del navegador.
 - **Contador de tokens:** en los últimos 30 días, cuántos caracteres envió cada agente a Fipni
   y cuántos recibió, por día y en total, con una estimación en tokens (unos cuatro caracteres
   cada uno). Fipni solo ve su propio tráfico: esto es lo que Fipni le cuesta a un agente, no
-  todo lo que usa el agente.
+  todo lo que usa el agente. Para un agente con MCP cuenta también lo que envía el propio MCP (la
+  lista de herramientas, y cada respuesta dos veces), así que puede parecer mucho más pesado que
+  un agente con REST: la página lo dice, y [api.md](api.md) explica por qué.
 
 La papelera no está en la página web; los agentes la tienen.
 

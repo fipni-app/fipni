@@ -584,6 +584,7 @@
   "web_ai_error": "The latest try failed, at %s: %s. The pages wait; Fipni tries again every 30 seconds.",
   "web_meter_title": "Token meter",
   "web_meter_intro": "How many characters each agent sent to Fipni and got back, over the last %d days, with an estimate in tokens at about 4 characters each. Fipni only sees its own traffic, so this is what Fipni costs an agent, not everything it uses.",
+  "web_meter_mcp": "For an agent that uses MCP, these numbers also count what MCP itself sends: the list of Fipni's tools, tens of thousands of characters, each time the agent's app asks for it (at least once a session), and each tool's answer twice, as text and as data. The app may not give all of it to its model, so next to an agent that uses REST, an MCP agent can look many times heavier than it is.",
   "web_meter_totals": "Last %d days, by agent",
   "web_meter_by_day": "By day",
   "web_meter_none": "Nothing counted yet.",

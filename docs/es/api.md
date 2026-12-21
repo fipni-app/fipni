@@ -33,6 +33,17 @@ detiene, así que una petición (también una lectura) no termina con una escrit
 página web cuenta también los que aún no se guardaron. Un cierre inesperado o un corte de luz
 puede perder los números del último minuto.
 
+**Con MCP el contador parece más pesado de lo que es.** El contador cuenta todo lo que Fipni
+envía, y por MCP eso incluye lo que necesita el propio protocolo, no solo las respuestas: la
+lista de herramientas, decenas de miles de caracteres y casi todo la forma de la entrada y de la
+respuesta de cada herramienta, cada vez que la aplicación del agente la pide (al menos una vez
+por sesión); las instrucciones al conectar; y cada respuesta de una herramienta dos veces, como
+texto y como datos estructurados. Una aplicación no tiene por qué dar todo eso a su modelo: en un
+trabajo medido, Claude Code dio a su modelo una pequeña parte de lo que contó el contador, y el
+mismo trabajo costó menos por MCP que por REST, donde el contador mostró unas 15 veces menos
+caracteres. Así que compara un agente con MCP y uno con REST por lo que informan sus
+aplicaciones, no por este contador. El contador de tokens de la página web también lo dice.
+
 | Petición | Qué hace |
 |---|---|
 | `GET /api/v1/pages?folder=F&recursive=true` | Lista una carpeta (los dos ajustes son opcionales) |

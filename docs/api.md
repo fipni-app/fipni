@@ -29,6 +29,16 @@ added up in memory and saved once a minute and when Fipni stops, so a request (a
 not end with a write to disk; the web page counts those not saved yet. A crash or a power cut
 can lose the last minute's numbers.
 
+**MCP looks heavier on the meter than it is.** The meter counts everything Fipni sends, and over
+MCP that includes what the protocol itself needs, not only answers: the list of tools, tens of
+thousands of characters and mostly the shape of each tool's input and answer, each time the
+agent's app asks for it (at least once a session); the instructions at connect; and each tool's
+answer twice, as text and as structured data. An app need not give all of it to its model: in a
+measured job, Claude Code gave its model a small part of what the meter counted, and the same job
+cost less over MCP than over REST, where the meter showed about 15 times fewer characters. So
+compare an MCP agent with a REST agent by what their apps report, not by this meter. The web
+page's token meter says so too.
+
 | Request | Does |
 |---|---|
 | `GET /api/v1/pages?folder=F&recursive=true` | List a folder (both settings optional) |

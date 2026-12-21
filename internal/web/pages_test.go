@@ -237,7 +237,8 @@ func TestTheHealthPageFollowsTheSettings(t *testing.T) {
 func TestTheTokenMeterPage(t *testing.T) {
 	s := newSite(t)
 	session := s.login()
-	body(t, s.get("GET", "/web/meter", session), http.StatusOK, []string{"Nothing counted yet."})
+	body(t, s.get("GET", "/web/meter", session), http.StatusOK, []string{"Nothing counted yet.",
+		"For an agent that uses MCP, these numbers also count what MCP itself sends"})
 	for _, add := range []struct {
 		agent   string
 		in, out int64
@@ -279,6 +280,7 @@ func TestTheWebPageInSpanish(t *testing.T) {
 	session := s.login()
 	body(t, s.get("GET", "/web/", session), http.StatusOK, []string{"Todas las páginas", "Contador de tokens", "Todavía no hay páginas aquí."})
 	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{"La última comprobación", "Registro de actividad", "línea(s) hasta ahora.", "Enlaces rotos", "Fuentes antiguas"})
+	body(t, s.get("GET", "/web/meter", session), http.StatusOK, []string{"Para un agente que usa MCP, estos números cuentan también"})
 	s.create("alice", core.NewPage{Path: "juegos/uno", Title: "Uno", Content: "x"})
 	if _, _, _, err := core.ShareFolder(s.store.Access, "juegos", "bob"); err != nil {
 		t.Fatal(err)

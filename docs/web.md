@@ -52,7 +52,10 @@ or dark setting.
   asked, the section says so. Search only reads.
 - **Token meter:** for the last 30 days, how many characters each agent sent to Fipni and got
   back, per day and in all, with an estimate in tokens (about four characters each). Fipni sees
-  only its own traffic: this is what Fipni costs an agent, not everything the agent uses.
+  only its own traffic: this is what Fipni costs an agent, not everything the agent uses. For an
+  agent on MCP it also counts what MCP itself sends (the list of tools, and each answer twice),
+  so it can look many times heavier than an agent on REST: the page says so, and
+  [api.md](api.md) says why.
 
 The trash is not on the web page; agents have it.
 

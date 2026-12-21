@@ -1,0 +1,2 @@
+internal/web/templates/meter.html|s/<p class="meta">\{\{t "web_meter_mcp"\}\}<\/p>\n//|the token meter page does not say why MCP looks heavier
+internal/i18n/messages/es.json|s/"web_meter_mcp": "Para un agente que usa MCP, estos números cuentan también/"web_meter_mcp": "For an agent that uses MCP, these numbers also count/|the token meter's note on MCP is in English on the Spanish page

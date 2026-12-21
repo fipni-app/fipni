@@ -1,6 +1,7 @@
 {{define "content"}}{{with .Data}}
 <h1>{{t "web_meter_title"}}</h1>
 <p class="meta">{{t "web_meter_intro" .Days}}</p>
+<p class="meta">{{t "web_meter_mcp"}}</p>
 {{- if .Rows}}
 <h2>{{t "web_meter_totals" .Days}}</h2>
 <table>
