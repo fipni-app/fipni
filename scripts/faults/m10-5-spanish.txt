@@ -1,0 +1,5 @@
+internal/i18n/messages/es.json|s/está ahora en la versión %d\./está ahora en la revisión %d./|a replaced word (revisión) comes back in the messages
+internal/i18n/messages/es.json|s/Freno de cambios: desactivado/Freno de emergencia: desactivado/|the brake is called by the kill switch's word again
+presets/rules/es/careful.md|s/consúltalo antes con la persona para la que trabajas,/consúltalo antes con tu persona,/|"tu persona" comes back in a built-in rule pack
+presets/templates/es/mistake.md|s/proponérsela a la persona para la que trabajas/proponérsela a tu persona/|"tu persona" comes back in a built-in template
+internal/i18n/messages/es.json|s/"  La pide:    %s"/"  La pide:   %s"/|the labels of fipni show no longer line up in Spanish

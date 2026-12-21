@@ -1,0 +1,10 @@
+docs/api.md|s/`GET \/api\/v1\/start`/`GET \/api\/v1\/begin`/g|the start summary route is not in api.md
+docs/api.md|s/\x7c `POST \/api\/v1\/handoffs` \x7c[^\n]*\n//|the handoff route is not in api.md
+docs/api.md|s/\x7c `POST \/api\/v1\/todos\/\{number\}\/\{action\}` \x7c[^\n]*\n//|the route that changes a to-do is not in api.md
+docs/api.md|s/\x7c `GET \/api\/v1\/secrets\/\{name\}` \x7c[^\n]*\n//|an older route is not in api.md
+docs/connect.md|s/`start_session`/`begin_session`/g|start_session is not in connect.md
+docs/connect.md|s/\x7c `hand_off` \x7c[^\n]*\n//|hand_off is not in connect.md
+docs/connect.md|s/\x7c `list_todos`, `read_todo` \x7c/\x7c `list_todos` \x7c/|read_todo is not in connect.md
+internal/i18n/messages/en.json|s/\\n  todos /\\n  tasks /g|the English help leaves out todos
+internal/i18n/messages/es.json|s/\\n  rules /\\n  reglas /g|the Spanish help leaves out rules
+internal/i18n/messages/en.json|s/\\n  approvals        list approval requests/\\n  requests         list approval requests/|the English help leaves out an older command

@@ -1,0 +1,2 @@
+internal/core/brief.go|s/text, ok := s.store.SavedVersion\(r\)/text, _, err := s.store.SavedText(r.Path)\n\t\tok := err == nil/|the text of another page at its path is shown as current work
+internal/core/brief.go|s/Total: len\(tagged\)/Total: 0/|the brief does not count its pages

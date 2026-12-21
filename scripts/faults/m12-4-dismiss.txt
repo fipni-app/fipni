@@ -1,0 +1,54 @@
+internal/store/migrations/0016_tidy.sql|s/CREATE TABLE tidy_dismissed \(/CREATE TABLE tidy_dismissed_later (/|migration 16 does not make the dismissals' table
+internal/store/tidy.go|s/\t\t\tif err := logEntry\(tx, a.now\(\), Entry\{Agent: Person, Action: "tidy_dismiss", Path: d.Code, Detail: d.Kind \+ " " \+ d.About\}\); err != nil \{\n\t\t\t\treturn err\n\t\t\t\}\n//|a dismissal is not logged
+internal/store/tidy.go|s/Entry\{Agent: Person, Action: "tidy_dismiss"/Entry{Agent: "alice", Action: "tidy_dismiss"/|a dismissal is logged as an agent's
+internal/store/tidy.go|s/\t\t\tif err := logEntry\(tx, a.now\(\), Entry\{Agent: Person, Action: "tidy_undismiss", Path: d.Code, Detail: d.Kind \+ " " \+ d.About\}\); err != nil \{\n\t\t\t\treturn err\n\t\t\t\}\n//|undismissing is not logged
+internal/store/tidy.go|s/tx.Exec\("DELETE FROM tidy_dismissed WHERE code = \?", d.Code\)/tx.Exec("SELECT ?", d.Code)/|undismissing leaves the warning hidden
+internal/store/tidy.go|s/fingerprints = excluded.fingerprints, //|dismissing again keeps the old fingerprints
+internal/store/tidy.go|s/\t\tif errors.Is\(err, sql.ErrNoRows\) \{/\t\tif false \&\& errors.Is(err, sql.ErrNoRows) {/|undismissing a code that is not dismissed gives the database's error, not the person's
+internal/core/tidydismiss.go|s/TidyFactTwice: "f", TidyBoilerplate/TidyFactTwice: "n", TidyBoilerplate/|facts written twice get the near copies' letter, so a pair can have one code for both
+internal/core/tidydismiss.go|s/hex.EncodeToString\(sum\[:4\]\)/hex.EncodeToString(sum[:2])/|codes are 4 hex digits, so many warnings share one
+internal/core/tidydismiss.go|s/\tif b.ID < a.ID \{\n\t\ta, b = b, a\n\t\}\n//|a pair's code changes with which page comes first
+internal/core/tidydismiss.go|s/a.Hash\+" "\+b.Hash, about/a.Hash, about/|a pair comes back only when its first page by ID changes
+internal/core/tidydismiss.go|s/a.Hash\+" "\+b.Hash, about/b.Hash, about/|a pair comes back only when its second page by ID changes
+internal/core/tidydismiss.go|s/"version "\+strconv.Itoa\(t.Version\)/"version"/|a dismissed to-do stays hidden after it changes
+internal/core/tidydismiss.go|s/\[\]string\{o.Page.ID, o.Source.From\}, fingerprint, o.Page.Path/[]string{o.Page.ID, o.Source.From}, fingerprint[:0], o.Page.Path/|a dismissed old source stays hidden after it changes
+internal/core/tidydismiss.go|s/\[\]string\{o.Page.ID, o.Source.From\}/[]string{o.Page.ID}/|two old sources of one page share a code
+internal/core/tidydismiss.go|s/newMark\(TidyOrphan, \[\]string\{r.ID\}/newMark(TidyOrphan, []string{r.Path}/|an orphan's code changes when it moves
+internal/core/tidydismiss.go|s/\t\tif !found \{/\t\tif false \&\& !found {/|a code no warning has is accepted
+internal/core/tidydismiss.go|s/code = strings.ToLower\(strings.TrimSpace\(code\)\)/code = strings.TrimSpace(strings.ToLower(code)[:0] + code)/|a code typed in capitals is refused
+internal/core/tidydismiss.go|s/\t\t\tgot.Already = true\n\t\t\} else \{\n\t\t\tsave/\t\t\tgot.Already = true\n\t\t}\n\t\t{\n\t\t\tsave/|dismissing twice saves and logs twice
+internal/core/tidydismiss.go|s/About: m.About, Fingerprints: m.Fingerprints\}\)/About: m.About, Fingerprints: ""})/|a dismissal never hides anything
+internal/core/tidydismiss.go|s/ \x7c\x7c \(err == nil && saved.Hash != t.Hash\)//|fipni tidy uses a saved copy that is not the version in the database
+internal/core/tidydismiss.go|s/\tif in.dismissed, err = a.TidyDismissals\(\); err != nil \{\n\t\treturn in, err\n\t\}\n//|fipni tidy shows dismissed warnings
+internal/core/tidydismiss.go|s/\tif client := ai.New\(settings\); client != nil \{/\tif client := ai.New(settings); false \&\& client != nil {/|fipni tidy leaves out the AI helper's pairs
+internal/core/tidydismiss.go|s/in := tidyInput\{movedTo: func\(p string\) string \{ return livePageFrom\(a, p\) \},/in := tidyInput{movedTo: func(p string) string { return "" },/|fipni tidy calls a page linked by an old path an orphan
+internal/core/tidydismiss.go|s/staleQuery\(now, settings.TodoStaleDays\)/staleQuery(now, 30)/|fipni tidy ignores todo_stale_days
+internal/core/tidydismiss.go|s/return tidyUpTo\(in, settings.TodoStaleDays, settings.SourceMaxAgeDays, now, limit\), nil/return tidyUpTo(in, settings.TodoStaleDays, 180, now, limit), nil/|fipni tidy ignores source_max_age_days
+internal/core/tidydismiss.go|s/\tfor _, t := range all.stale \{\n\t\tmarks = append\(marks, t.mark\(\)\)\n\t\}\n//|a stale to-do cannot be dismissed
+internal/core/tidydismiss.go|s/\tfor _, f := range all.facts \{\n\t\tmarks = append\(marks, f.mark\(\)\)\n\t\}\n//|a fact written twice cannot be dismissed
+internal/core/tidydismiss.go|s/a.UndismissTidy\(typedCodes\(codes\)...\)/a.UndismissTidy(codes...)/|undismissing a code typed in capitals is refused
+internal/core/tidy.go|s/\tif in.dismissed, err = s.store.TidyDismissals\(\); err != nil \{\n\t\treturn emptyTidy\(s\), err\n\t\}\n//|agents see dismissed warnings
+internal/core/tidy.go|s/\tr.Orphans = alone\[:min\(len\(alone\), limit-len\(r.OrphanFolders\)\)\]/\tr.Orphans = alone[:min(len(alone), limit-len(r.OrphanFolders))]\n\tr.Orphans = keep(r.Orphans, orphanMark, shown)\n\tr.OrphansTotal = len(all.orphans)/|dismissed orphans are taken out after the cut at 50, so the list is short and the total counts them
+internal/core/tidy.go|s/OldestChangeFirst: true, Limit: math.MaxInt32/OldestChangeFirst: true, Limit: maxTidy/|only 50 stale to-dos are read, so dismissing one leaves the list short and the total wrong
+internal/core/tidy.go|s/\t\t\tr.Dismissed\+\+\n//|the number of dismissed warnings is lost
+internal/core/tidydismiss.go|s/return m.Fingerprints == "" \x7c\x7c/return true \x7c\x7c m.Fingerprints == "" \x7c\x7c/|a dismissed warning never comes back
+internal/core/tidy.go|s/\torphans := keep\(all.orphans, orphanMark, shown\)/\torphans := all.orphans/|dismissed orphans are still listed
+internal/core/tidy.go|s/\tnear := keep\(all.near, NearCopy.mark, shown\)/\tnear := all.near/|dismissed near copies are still listed
+internal/core/tidy.go|s/\tfacts := keep\(all.facts, FactTwice.mark, shown\)/\tfacts := all.facts/|dismissed facts written twice are still listed
+internal/core/tidy.go|s/\tr.OldSources = keep\(all.old, OldSource.mark, shown\)/\tr.OldSources = all.old/|dismissed old sources are still listed
+internal/core/tidy.go|s/\tr.StaleTodos = keep\(all.stale, StaleTodo.mark, shown\)/\tr.StaleTodos = all.stale/|dismissed stale to-dos are still listed
+internal/api/api.go|s/"dismissed": got.Dismissed,/"dismissed": 0,/|REST loses the number of dismissed warnings
+internal/mcp/mcp.go|s/MeaningWaiting: got.MeaningWaiting, Dismissed: got.Dismissed,/MeaningWaiting: got.MeaningWaiting,/|MCP loses the number of dismissed warnings
+internal/cli/cli.go|s/\tcase "tidy":\n\t\treturn e.tidyCommand\(rest\)\n//|there is no fipni tidy
+internal/cli/tidy.go|s/\tsettings, err := config.Load\(dir\)\n\tif err != nil \{\n\t\treturn e.failed\(err\)\n\t\}\n/\tsettings := config.Default()\n/|fipni tidy ignores the person's config.json
+internal/cli/tidy.go|s/\(takesCodes && len\(words\) < 2\) \x7c\x7c //|fipni tidy dismiss with no code is not refused as mistyped
+internal/cli/tidy.go|s/\t\tif got.Already \{/\t\tif false \&\& got.Already {/|fipni tidy says a warning was dismissed again when nothing was saved
+internal/cli/tidy.go|s/\tif total > shown \{/\tif false \&\& total > shown {/|fipni tidy does not say how many more a list has
+internal/cli/tidy.go|s/\tif r.Dismissed > 0 \{\n\t\te.say\("tidy_dismissed", r.Dismissed\)\n\t\}\n//|fipni tidy does not say how many warnings are dismissed
+internal/cli/tidy.go|s/\tif r.Meaning \{\n\t\te.say\("tidy_meaning_on", r.MeaningWaiting\)\n\t\}\n//|fipni tidy does not say the AI helper is on
+internal/cli/tidy.go|s/\t\tif n.ByMeaning \{/\t\tif false \&\& n.ByMeaning {/|fipni tidy does not say a pair was found by meaning
+internal/cli/tidy.go|s/\t\tfor _, w := range f.Wordings \{/\t\tfor _, w := range f.Wordings[:1] {/|fipni tidy shows only one of a fact's wordings
+internal/i18n/messages/en.json|s/"tidy_fact_sentence": "      %q"/"tidy_fact_sentence": "      %s"/|a sentence an agent wrote reaches the terminal raw
+internal/i18n/messages/en.json|s/"tidy_source_line": "  %s  %q: %q/"tidy_source_line": "  %s  %q: %s/|a source an agent wrote reaches the terminal unquoted
+internal/i18n/messages/es.json|s/  "err_tidy_not_dismissed": [^\n]*\n//|the refusal to undismiss is missing in Spanish
+internal/i18n/messages/es.json|s/  "tidy_usage": [^\n]*\n//|how to use fipni tidy is missing in Spanish

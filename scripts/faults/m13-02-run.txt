@@ -1,0 +1,44 @@
+internal/store/secrets.go|s/VALUES \(\?, \?, 1, \?, \?, \?, \?, 0\)/VALUES (?, ?, 1, ?, ?, ?, ?, 1)/|a new secret is allowed for fipni run from the start
+internal/store/secrets.go|s/if created != made.UnixNano\(\) \{/if false {/|the allowance goes to whichever secret has the name by now
+internal/store/secrets.go|s/\t\tif already = allowed != 0; already \{\n\t\t\treturn nil\n\t\t\}\n//|allowing a second time is logged again and moves the date
+internal/store/secrets.go|s/return logEntry\(tx, now, Entry\{Agent: Person, Action: "run_allow", Path: name\}\)/return nil/|allowing a secret for fipni run is not logged
+internal/store/secrets.go|s/fromNanos\(updated\), fromNanos\(runAllowed\)/fromNanos(updated), fromNanos(0 * runAllowed)/|the store forgets that a secret was allowed
+internal/store/migrations/0017_run_allowed.sql|s/NOT NULL DEFAULT 0;/NOT NULL DEFAULT 1;/|after the upgrade every secret counts as allowed
+internal/core/secrets.go|s/if sec.RunAllowed.IsZero\(\) \{/if false {/|fipni run hands out a secret nobody allowed
+internal/core/secrets.go|s/if len\(notAllowed\) > 0 \{/if len(notAllowed) > len(names)-1 {/|one allowed secret is enough for fipni run to hand out the others
+internal/core/runnames.go|s/"PATH", "HOME", "ENV", "IFS", /"HOME", "ENV", "IFS", /|PATH gets no hint
+internal/core/runnames.go|s/if strings.HasPrefix\(name, start\) \{/if strings.HasPrefix(name, start) \&\& false {/|a name that starts like one programs obey gets no hint
+internal/core/runnames.go|s/if strings.HasSuffix\(name, end\) \{/if strings.HasSuffix(name, end) \&\& false {/|a name that ends like one programs obey gets no hint
+internal/core/runnames.go|s/\treturn false\n\}\n\z/\treturn true\n}\n/|every name gets the hint
+internal/cli/secrets.go|s/if core.ObeyedByPrograms\(name\) \{/if false {/|allow-run shows no hint
+internal/cli/secrets.go|s/strings.ToLower\(strings.TrimSpace\(line\)\)\) \{/"y") {/|any answer allows the secret
+internal/cli/secrets.go|s/strings.ToLower\(strings.TrimSpace\(line\)\)\) \{/strings.TrimSpace(line)) {/|a capital Y is not taken as yes
+internal/cli/secrets.go|s/\tif line == "" \{\n\t\t\/\/ Nothing was typed at all/\tif false {\n\t\t\/\/ Nothing was typed at all/|no answer at all is not told apart from the answer no
+internal/cli/secrets.go|s/\tif !s.RunAllowed.IsZero\(\) \{\n\t\te.say\("allow_run_already"/\tif false {\n\t\te.say("allow_run_already"/|a secret that is allowed already is asked about again
+internal/cli/secrets.go|s/\t\tif !s.RunAllowed.IsZero\(\) \{\n\t\t\trun = /\t\tif false {\n\t\t\trun = /|fipni secrets does not show which secrets are allowed
+internal/cli/secrets.go|s/core.AllowRun\(a, name, s.Created\)/core.AllowRun(a, name, s.Updated)/|the allowance is not tied to the secret that was shown
+internal/cli/secrets.go|s/"allow-run": 1/"allow-run": 2/|allow-run takes the wrong number of names
+internal/cli/run.go|s/if errors.As\(err, &notAllowed\) \{/if false {/|fipni run does not say how to allow a secret
+internal/cli/run.go|s/file, err := startable\(command\[0\]\)/file, err := exec.LookPath(command[0])/|fipni run starts a program that others could replace
+internal/cli/run.go|s/cmd := exec.CommandContext\(ctx, file, command\[1:\]...\)\n\tcmd.Args\[0\] = command\[0\]/cmd := exec.CommandContext(ctx, command[0], command[1:]...)\n\t_ = file/|fipni run starts the name it was given, not the file it checked
+internal/cli/run.go|s/\tcmd.Args\[0\] = command\[0\]\n//|the program is not told the name it was called by
+internal/cli/sys_unix.go|s/return \(owner != 0 && owner != uid\) \x7c\x7c mode.Perm\(\)&0o022 != 0/return owner != 0 \&\& owner != uid/|a file or folder that others may write to passes
+internal/cli/sys_unix.go|s/return \(owner != 0 && owner != uid\) \x7c\x7c mode.Perm\(\)&0o022 != 0/return mode.Perm()\&0o022 != 0/|someone else's file passes
+internal/cli/sys_unix.go|s/mode.Perm\(\)&0o022 != 0/mode.Perm()\&0o002 != 0/|a file its group may write to passes
+internal/cli/sys_unix.go|s/append\(folders, file\)/append(folders[:0], file)/|only the program's file is looked at, no folder
+internal/cli/sys_unix.go|s/append\(folders, file\)/append(folders[len(folders)-1:], file)/|only the program's own folder is looked at, none above it
+internal/cli/sys_unix.go|s/slices.Backward\(append\(folders, file\)\)/slices.Backward(folders)/|the program's own file is not looked at, only the folders
+internal/cli/sys_unix.go|s/if info.Mode\(\)&fs.ModeSymlink == 0 \{/if info.Mode()\&fs.ModeSymlink == 0 \x7c\x7c true {/|a link is not followed to the file that would run
+internal/cli/sys_unix.go|s/(\t\ttarget, err := os.Readlink\(next\)\n)/\t\tfolders = folders[:0]\n$1/|the folders on the way to a link are forgotten once the link is followed
+internal/cli/sys_unix.go|s/(\t\ttarget, err := os.Readlink\(next\)\n)/\t\tfolders = folders[:len(folders)-1]\n$1/|the folder a link is in is not looked at
+internal/cli/sys_unix.go|s/\t\tcase "..":\n\t\t\tat = filepath.Dir\(at\)\n/\t\tcase "..":\n/|a step back on the way to a program is left out
+internal/cli/sys_unix.go|s/\t\tif filepath.IsAbs\(target\) \{\n\t\t\tat = top\n\t\t\}\n//|a link that starts from the top folder is followed from where the link is
+internal/cli/sys_unix.go|s/if !filepath.IsAbs\(found\) \{/if false {/|a program named from the folder you are in is looked for from the top folder
+internal/cli/sys_unix.go|s/strconv.Quote\(path\), err\)/strconv.Quote("")[2:]+path, err)/|a failure on the way to a program prints the path as it is
+internal/cli/sys_unix.go|s/\t\terr = step.Err\n/\t\t_ = step.Err\n/|a failure on the way to a program prints the path twice, once as it is
+internal/i18n/messages/en.json|s/was not started: %q can be changed/was not started: %s can be changed/|a refused program's file or folder is printed as it is
+internal/i18n/messages/es.json|s/  "allow_run_hint": "[^\n]*\n//|the Spanish has no hint for names programs obey
+internal/i18n/messages/es.json|s/  "answers_yes": "s si sí y yes",/  "answers_yes": "y yes",/|s is not taken as yes in Spanish
+internal/i18n/messages/en.json|s/(  "allow_run_no": "[^\n]*\n)/$1  "err_no_secret": "written a second time",\n/|a message is written twice in a file
+internal/api/api.go|s/\z/\nvar _ = func() { core.AllowRun(nil, "", time.Time{}) }\n/|the REST door can allow a secret for fipni run
+internal/mcp/mcp.go|s/\z/\nvar _ = func() { core.AllowRun(nil, "", time.Time{}) }\n/|the MCP door can allow a secret for fipni run

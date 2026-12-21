@@ -1,0 +1,9 @@
+internal/cli/redact.go|s/\te\.say\("redact_done"\)\n\treturn e\.sayCopiesNotRedacted\(s\)/\te.say("redact_done")\n\treturn exitOK/|a redaction says nothing of the copies from before upgrades
+internal/cli/redact.go|s/(e\.say\("redact_nothing_left", record\.Path\)\n\t\t\te\.sayRequests\("redact_requests", waiting\)\n\t\t\treturn )e\.sayCopiesNotRedacted\(s\)/$1exitOK/|a redaction that found nothing left says nothing of the copies
+internal/cli/redact.go|s/\t\te\.say\("redact_nothing", record\.Path\)/\t\te.say("redact_nothing", record.Path)\n\t\te.sayCopiesNotRedacted(s)/|a dry run that finds nothing names the copies
+internal/cli/redact.go|s/(\t\te\.say\("redact_dry_run".*?\n)/$1\t\te.sayCopiesNotRedacted(s)\n/|a dry run names the copies
+internal/cli/redact.go|s/\tif len\(copies\) == 0 \{/\tif len(copies) < 0 {/|a redaction warns of copies when there are none
+internal/cli/redact.go|s/range copies \{/range copies[:1] {/|only the first copy is named
+internal/cli/redact.go|s/e\.when\(c\.Made\)/e.when(time.Now())/; s/import \(/import (\n\t"time"/|a copy is named with another date than its own
+internal/cli/redact.go|s/\te\.say\("redact_copies_help"\)\n//|what deleting a copy costs is not said
+internal/i18n/messages/es.json|s/Pueden conservar texto que se tachó/No conservan texto que se tachó/|the Spanish warning says the opposite

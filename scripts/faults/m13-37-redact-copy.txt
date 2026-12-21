@@ -1,0 +1,3 @@
+internal/store/redact.go|s/if n == r.Revision && \(!found \x7c\x7c fingerprint\(data\) != r.Hash\) \{/if false \&\& n == r.Revision \&\& (!found \x7c\x7c fingerprint(data) != r.Hash) {/|a redaction uses a damaged copy of the current version
+internal/store/redact.go|s/if n == r.Revision && \(!found \x7c\x7c fingerprint\(data\) != r.Hash\) \{/if n == r.Revision \&\& !found {/|a redaction uses a copy of the current version that does not match the page file
+internal/store/redact.go|s/if n == r.Revision && \(!found \x7c\x7c fingerprint\(data\) != r.Hash\) \{/if n == r.Revision \&\& found \&\& fingerprint(data) != r.Hash {/|a missing copy of the current version is reported as no such page

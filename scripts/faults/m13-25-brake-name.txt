@@ -1,0 +1,2 @@
+internal/core/agents.go|s/ \x7c\x7c name == store.Brake \{/ {/|an agent may be called brake again
+internal/core/agents.go|s/invalid\("err_agent_name", store.Person, store.Brake\)/invalid("err_agent_name", store.Person, store.Person)/|the message does not name brake

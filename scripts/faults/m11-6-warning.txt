@@ -1,0 +1,14 @@
+internal/config/config.go|s/\treturn ip != nil && ip.IsLoopback\(\)/\treturn ip == nil \x7c\x7c ip != nil/|every address counts as this computer, so the warning never shows
+internal/config/config.go|s/\tif strings.EqualFold\(host, "localhost"\) \{/\tif false {/|localhost counts as another computer
+internal/config/config.go|s/\treturn ip != nil && ip.IsLoopback\(\)/\treturn ip != nil \&\& ip.IsPrivate()/|a home-network address counts as this computer
+internal/cli/setup.go|s/\te.say\("setup_not_asked_ai", aiURL\)\n/\t_ = aiURL\n/|the questions leave out the AI helper's warning
+internal/cli/setup.go|s/\tif !settings.AIOn\(\) \{\n\t\taiURL = e.text.T\("setup_off"\)/\tif settings.AIOn() {\n\t\taiURL = e.text.T("setup_off")/|the questions say off when on, and show nothing when off
+internal/cli/setup.go|s/\te.aiElsewhere\(settings\)\n\treturn exitOK/\treturn exitOK/|the questions do not warn that text leaves this computer
+internal/cli/setup.go|s/\tif settings.AIOn\(\) && !settings.AIHere\(\) \{/\tif settings.AIOn() \&\& settings.AIHere() {/|the warning is given for this computer and not for others
+internal/cli/setup.go|s/\tif settings.AIOn\(\) && !settings.AIHere\(\) \{/\tif !settings.AIHere() {/|the warning is given with the helper off
+internal/cli/setup.go|s/\t\te.say\("setup_show_ai_on", settings.AIAddress\(\)\)/\t\te.say("setup_show_ai_off")/|show says off when the helper is on
+internal/cli/setup.go|s/\t\te.aiElsewhere\(settings\)\n\t\} else \{\n\t\te.say\("setup_show_ai_off"\)/\t} else {\n\t\te.say("setup_show_ai_off")/|show does not warn that text leaves this computer
+internal/cli/setup.go|s/\t\te.say\("setup_show_ai_off"\)\n//|show says nothing about the helper when it is off
+internal/cli/data.go|s/\t\te.aiElsewhere\(settings\)\n//|fipni serve does not warn that text leaves this computer
+internal/i18n/messages/es.json|s/  "setup_not_asked_ai": [^\n]*\n//|the questions' warning missing in Spanish
+internal/i18n/messages/en.json|s/so page text and search words leave this computer/so page text and search words may leave/|the startup warning no longer says text leaves this computer

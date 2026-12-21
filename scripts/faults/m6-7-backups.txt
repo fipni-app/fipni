@@ -1,0 +1,13 @@
+internal/backup/backup.go|s/\tif name == store.DatabaseName \x7c\x7c name == oldDatabaseName \x7c\x7c name == "config.json" \{/\tif name == store.DatabaseName \x7c\x7c name == oldDatabaseName \x7c\x7c name == "config.json" \x7c\x7c name == "secrets.key" {/|restore accepts an unlock key file
+internal/store/snapshot.go|s/snapshotFiles = \[\]string\{"config.json"\}/snapshotFiles = []string{"config.json", "secrets.key"}/|backups copy the unlock key
+internal/core/secrets.go|s/\tif got, err := secrets.RecipientOf\(recovery\); err != nil \x7c\x7c got != recoveryRecipient \{/\tif _, err := secrets.RecipientOf(recovery); err != nil {/|any key is taken as the recovery key
+internal/core/secrets.go|s/\tif err == nil \{\n\t\treturn 0, invalid\("err_nothing_to_recover"\)\n\t\}\n//|recovering an unlocked install is allowed
+internal/core/secrets.go|s/\t\tto := \[\]string\{recoveryRecipient\}/\t\tto := []string{}/|recovered values are not locked to the recovery key
+internal/core/secrets.go|s/\t\tfor _, agent := range append\(\[\]string\{sec.Creator\}, sec.Readers...\) \{\n\t\t\tif recipients\[agent\] == "" \{/\t\tfor _, agent := range []string{sec.Creator} {\n\t\t\tif recipients[agent] == "" {/|recovery drops the readers
+internal/core/secrets.go|s/\t\tif newRecipient != unlockRecipient \{/\t\tif false \&\& newRecipient != unlockRecipient {/|recovery trusts whatever key was saved
+internal/store/secrets.go|s/\t\tif count != len\(values\) \{\n\t\t\treturn ErrSecretChanged\n\t\t\}\n//|recovery does not notice a secret added meanwhile
+internal/store/secrets.go|s/WHERE name = \? AND version = \?",\n\t\t\t\tv.Value, now.UnixNano\(\), Person, v.Name, v.Version\)/WHERE name = ?",\n\t\t\t\tv.Value, now.UnixNano(), Person, v.Name)/|recovery ignores versions
+internal/store/secrets.go|s/\t\tif _, err := tx.Exec\("DELETE FROM agent_identities"\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tfor _, id := range identities \{\n\t\t\tif _, err := tx.Exec\("INSERT INTO/\t\tfor _, id := range identities {\n\t\t\tif _, err := tx.Exec("INSERT OR IGNORE INTO/|recovery keeps the old identities
+internal/store/secrets.go|s/\t\tif count != 0 \{\n\t\t\treturn ErrSecretsSetUp\n\t\t\}\n//|a fresh start is allowed with secrets left
+internal/core/secrets.go|s/\t\tif _, err := readyKeys\(a, load\); !errors.Is\(err, ErrSecretsLocked\) \{\n\t\t\treturn "", store.ErrSecretsSetUp\n\t\t\}\n//|init runs again on an unlocked install
+internal/cli/backup.go|s/\t\t\te.say\("restore_secrets"\)\n//|restore does not say secrets are locked

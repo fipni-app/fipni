@@ -1,0 +1,2 @@
+internal/links/links.go|s/if !seen\[l.Path\] \{/if !slices.Contains(out, l.Path) {/|Targets looks through the paths it has listed for each link, so a page of many different links is slow to read
+internal/links/links.go|s/\t\t\tseen\[l.Path\] = true\n//|Targets does not remember the paths it has listed, so it lists a page more than once

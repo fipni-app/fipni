@@ -1,0 +1,15 @@
+internal/store/db.go|s/\t\tif !made \{\n/\t\tif !made && false {\n/|an upgrade does not tell that its copy was already there
+internal/store/db.go|s/\t\tif !made \{\n/\t\tif !made \x7c\x7c true {\n/|an upgrade that made its copy says it was already there
+internal/store/db.go|s/err == nil \{\n\t\treturn false, nil\n\t\} else if !errors\.Is/err == nil \&\& false {\n\t\treturn false, nil\n\t} else if err != nil \&\& !errors.Is/|an older copy is replaced at an upgrade
+internal/store/db.go|s/ \x7c\x7c strconv\.Itoa\(layout\) != number \{/ {/|a file with a name Fipni never gives is listed as a copy
+internal/store/db.go|s/if !ok \x7c\x7c err != nil/if !ok \&\& false \x7c\x7c err != nil/|any file whose name is a number is listed as a copy
+internal/store/db.go|s/Made: info\.ModTime\(\)/Made: info.ModTime().AddDate(0, 0, 1)/|a copy is listed with another date than its own
+internal/store/db.go|s/return from\[a\.Name\] - from\[b\.Name\]/return strings.Compare(a.Name, b.Name)/|the copies are listed by the letters of their names, not by their number
+internal/store/db.go|s/Stood: entry\.Name\(\) == s\.stood/Stood: s.stood != ""/|the other copies are said to have been in the way too
+internal/cli/data.go|s/if err := e\.sayUpgradeCopies\(s, true\); err != nil \{/if err := error(nil); err != nil {/|a start says nothing about the copies
+internal/cli/data.go|s/if err := e\.sayUpgradeCopies\(s, false\); err != nil \{/if err := error(nil); err != nil {/|fipni check does not warn when its upgrade made no copy
+internal/cli/data.go|s/if list && len\(copies\) > 0 \{/if len(copies) > 0 {/|fipni check lists the copies each time
+internal/cli/data.go|s/if list && len\(copies\) > 0 \{/if list {/|a start with no copy prints the heading of the list
+internal/cli/data.go|s/\t\tif c\.Stood \{\n/\t\tif c.Stood \x7c\x7c true {\n/|every start warns, also when nothing was upgraded
+internal/cli/data.go|s/(\tif err := e\.sayUpgradeCopies\(s, true\); err != nil \{\n\t\treturn e\.failed\(err\)\n\t\}\n)(.*?)(\tlogger := slog\.New)/$2$1$3/s|the start names the copies only after the settings and the check
+internal/i18n/messages/en.json|s/ was already there, dated %s\. Unless/ was already there (%s). Unless/|the warning does not say the copy's date plainly

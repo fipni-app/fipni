@@ -1,0 +1,10 @@
+presets/rules/en/cleanup.md|s/\n- A missing quote[^\n]*//|the cleanup pack says nothing about missing quotes
+presets/rules/es/cleanup.md|s/\n- Una cita que no está[^\n]*//|the Spanish cleanup pack says nothing about missing quotes
+presets/rules/en/cleanup.md|s/ Never change the page it names just to make the quote match\.//|the cleanup pack no longer says to leave the page a quote names alone
+presets/rules/es/cleanup.md|s/ Nunca cambies la página que nombra solo para que la cita coincida\.//|the Spanish cleanup pack no longer says it
+presets/rules/en/cleanup.md|s/ If that page is in the trash, [^.]*\.//|the cleanup pack says nothing about a quote whose page is in the trash
+presets/rules/es/cleanup.md|s/ Si esa página está en la papelera, [^.]*\.//|the Spanish cleanup pack says nothing about it
+presets/rules/en/cleanup.md|s/check whether your fact still holds, and fix your page/fix the quote/|the cleanup pack no longer says to check the fact again
+presets/rules/es/cleanup.md|s/comprueba si tu dato sigue valiendo y corrige tu página/corrige la cita/|the Spanish cleanup pack no longer says to check the fact again
+presets/rules/en/cleanup.md|s/copy its exact words/leave the quote as it is/|the cleanup pack lets a quote in other words stay
+presets/rules/es/cleanup.md|s/copia sus palabras exactas/deja la cita como está/|the Spanish cleanup pack lets a quote in other words stay

@@ -1,0 +1,13 @@
+internal/i18n/errors.go|s/\tif e, ok := err.\(\*Error\); ok \{/\tif e, ok := err.(*Error); ok \&\& p.lang == English {/|errors are never shown in Spanish
+internal/i18n/errors.go|s/\t\t\t\ta = p.Error\(inner\)/\t\t\t\ta = inner.Error()/|an error held inside another stays in English
+internal/i18n/errors.go|s/\t\t\twrapped = append\(wrapped, err\)/\t\t\twrapped = append(wrapped, err)[:0]/|errors.Is no longer finds an error held inside
+internal/i18n/errors.go|s/func \(e \*Error\) Error\(\) string \{ return New\(English\).Error\(e\) \}/func (e *Error) Error() string { return New(Spanish).Error(e) }/|logs and agents' detail turn Spanish
+internal/i18n/errors.go|s/\t\tif strings.Join\(english, "\\n"\) == err.Error\(\) \{/\t\tif false {/|errors joined together stay in English
+internal/cli/data.go|s/\t\tfmt.Fprintln\(e.stderr, e.text.T\("failed", e.text.Error\(err\)\)\)\n\t\}\n\treturn exitFailed/\t\tfmt.Fprintln(e.stderr, e.text.T("failed", err))\n\t}\n\treturn exitFailed/|commands show errors in English
+internal/cli/setup.go|s/e.text.T\("setup_refused", e.text.Error\(err\)\)/e.text.T("setup_refused", err)/|the wizard shows a refused answer in English
+internal/cli/undo.go|s/\t\t\t\t\twhy = e.text.Error\(step.Err\)/\t\t\t\t\twhy = step.Err.Error()/|a failed undo step says why in English
+internal/core/undo.go|s/steps\[i\].Error, steps\[i\].Err = err.Error\(\), err/steps[i].Error = err.Error()/|a failed undo step loses its error, and says why in English
+internal/store/todos.go|s/ErrNoSuchTodo   = i18n.Err\("err_no_todo"\)/ErrNoSuchTodo   = errors.New("no such to-do")/|a new error written in English only
+internal/i18n/messages/es.json|s/  "err_no_todo": "no existe esa tarea",\n//|a message missing in Spanish
+internal/i18n/messages/es.json|s/"err_no_agent_revoke": "%v: %q \(o ya está revocado\)"/"err_no_agent_revoke": "%v (o ya está revocado)"/|a Spanish message lost a blank
+internal/config/config.go|s/strings.CutPrefix\(err.Error\(\), "json: unknown field "\); found \{/strings.CutPrefix(err.Error(), "json: unknown field "); found \&\& false {/|a mistyped setting shows Go's English message

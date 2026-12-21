@@ -1,0 +1,7 @@
+internal/cli/web.go|s/\t\} else if !running \{/\t} else if !running \&\& false {/|fipni web makes a link while no Fipni runs
+internal/cli/web.go|s/\t\} else if !running \{/\t} else if running {/|fipni web refuses while Fipni runs, and makes a link while it is stopped
+internal/cli/web.go|s/\t\tfmt.Fprintln\(e.stderr, e.text.T\("web_not_running", settings.Listen\)\)\n\t\treturn exitFailed/\t\tfmt.Fprintln(e.stderr, e.text.T("web_not_running", settings.Listen))\n\t\treturn exitOK/|fipni web ends well although it made no link
+internal/cli/web.go|s/e.text.T\("web_not_running", settings.Listen\)/e.text.T("web_not_running", "")/|the message does not name Fipni's address
+internal/store/store.go|s/\tif errors.Is\(err, ErrInUse\) \{\n\t\treturn true, nil\n\t\}\n\treturn false, err/\treturn false, err/|Running never says a Fipni holds the lock
+internal/store/store.go|s/\t\treturn false, nil \/\/ no Fipni has ever opened this folder/\t\treturn true, nil \/\/ no Fipni has ever opened this folder/|a folder no Fipni has opened counts as running
+internal/store/store.go|s/(func Running\(dir string\) \(bool, error\) \{\n(?:.*\n)*?)\tdefer lock.Close\(\)\n/$1/|looking keeps the lock, so Fipni cannot start after it

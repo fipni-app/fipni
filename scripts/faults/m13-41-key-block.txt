@@ -1,0 +1,2 @@
+internal/core/redact.go|s/if end := blockEnd\(in, i\); end >= 0 \{/if end := blockEnd(in, i); end >= 0 \&\& !slices.Contains(lines, i+1) {/|a named line that starts a key block takes only that line
+internal/core/redact.go|s/(\t\t\/\/ A key block first:.*?\n)(\t\tif end := blockEnd\(in, i\); end >= 0 \{\n.*?\n\t\t\}\n)(\t\tif slices.Contains\(lines, i\+1\) \{\n.*?\n\t\t\}\n)/$1$3$2/s|a named line is taken before a key block is looked for

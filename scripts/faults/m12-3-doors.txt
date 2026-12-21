@@ -1,0 +1,25 @@
+internal/api/api.go|s/\tmux.HandleFunc\("GET \/api\/v1\/tidy", s.tidy\)\n//|REST has no tidy-up check
+internal/api/api.go|s/mux.HandleFunc\("GET \/api\/v1\/tidy"/mux.HandleFunc("POST \/api\/v1\/tidy"/|the tidy-up check over REST is a POST
+internal/api/api.go|s/got, err := s.core.Tidy\(auth.Agent\(r.Context\(\)\), time.Now\(\)\)/got, err := s.core.PersonTidy(time.Now())/|REST skips the check on the agent's right
+internal/api/api.go|s/near = append\(near, nearCopyBody\{info\(n.A\), info\(n.B\), n.Words, n.ByWords/near = append(near, nearCopyBody{info(n.A), info(n.B), n.Meaning, n.ByWords/|REST gives the wrong words score
+internal/api/api.go|s/n.ByWords, n.ByMeaning, n.Meaning\}\)/n.ByWords, true, n.Meaning})/|REST says every near copy was found by meaning
+internal/api/api.go|s/"near_copies_total": got.NearCopiesTotal/"near_copies_total": 0/|REST loses the near copies' total
+internal/api/api.go|s/staleTodoBody\{summarizeTodo\(core.TodoView\{Todo: t.Todo\}\), t.Days\}/staleTodoBody{summarizeTodo(core.TodoView{Todo: t.Todo}), 0}/|REST loses a stale to-do's days
+internal/api/api.go|s/"stale_todos_total": got.StaleTodosTotal/"stale_todos_total": 0/|REST loses the stale to-dos' total
+internal/api/api.go|s/old = append\(old, oldSourceBody\{info\(o.Page\), o.Source, o.Days\}\)/old = append(old, oldSourceBody{info(o.Page), store.Source{From: o.Source.From}, o.Days})/|REST loses when a source was checked
+internal/api/api.go|s/factTwiceBody\{infos\(f.Pages\), f.Wordings, f.WordingsTotal, f.LeastAlike\}/factTwiceBody{infos(f.Pages), f.Wordings, 0, f.LeastAlike}/|REST loses how many wordings a fact has
+internal/api/api.go|s/"orphans": infos\(got.Orphans\)/"orphans": infos(got.Orphans[:0])/|REST lists no orphans
+internal/api/api.go|s/"meaning_waiting": got.MeaningWaiting,/"meaning_waiting": got.MeaningWaiting + 1,/|REST miscounts the pages the helper has not counted
+internal/api/api.go|s/"near_copy_at": core.NearCopyAt/"near_copy_at": core.FactTwiceAt/|REST names the wrong cut-off
+internal/api/api.go|s/"note": s.text.T\("tidy_note"\)/"note": ""/|REST leaves out the note on how to fix
+internal/mcp/mcp.go|s/looks\("tidy_check",/looks("tidy",/|the MCP tool has another name
+internal/mcp/mcp.go|s/got, err := t.core.Tidy\(t.who, time.Now\(\)\)/got, err := t.core.PersonTidy(time.Now())/|MCP skips the check on the agent's right
+internal/mcp/mcp.go|s/\t\tout.Orphans = append\(out.Orphans, summarize\(r\)\)/\t\t_ = r/|MCP lists no orphans
+internal/mcp/mcp.go|s/nearCopyOut\{summarize\(n.A\), summarize\(n.B\), n.Words, n.ByWords,/nearCopyOut{summarize(n.A), summarize(n.B), n.Words, false,/|MCP says no near copy was found by words
+internal/mcp/mcp.go|s/staleTodoOut\{summarizeTodo\(core.TodoView\{Todo: s.Todo\}\), s.Days\}/staleTodoOut{summarizeTodo(core.TodoView{Todo: s.Todo}), 0}/|MCP loses a stale to-do's days
+internal/mcp/mcp.go|s/sourceIO\(o.Source\), o.Days/sourceIO{From: o.Source.From}, o.Days/|MCP loses when a source was checked
+internal/mcp/mcp.go|s/factTwiceOut\{summaries\(f.Pages\), f.Wordings, f.WordingsTotal,/factTwiceOut{summaries(f.Pages), f.Wordings, 0,/|MCP loses how many wordings a fact has
+internal/mcp/mcp.go|s/StaleTodosTotal: got.StaleTodosTotal,/StaleTodosTotal: 0,/|MCP loses the stale to-dos' total
+internal/mcp/mcp.go|s/AlikeAt: core.AlikeAt, Note: t.text.T\("tidy_note"\)\}/AlikeAt: core.AlikeAt}/|MCP leaves out the note on how to fix
+internal/mcp/mcp.go|s/NearCopyAt: core.NearCopyAt, FactTwiceAt: core.FactTwiceAt,/NearCopyAt: core.NearCopyAt, FactTwiceAt: core.NearCopyAt,/|MCP names the wrong cut-off
+internal/i18n/messages/es.json|s/  "tidy_note": [^\n]*\n//|the note missing in Spanish

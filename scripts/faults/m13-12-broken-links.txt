@@ -1,0 +1,8 @@
+internal/core/person.go|s/r.BrokenLinks\[:min\(len\(r.BrokenLinks\), maxTidy\)\]/r.BrokenLinks[:len(r.BrokenLinks)]/|the health page lists every broken link, with no limit
+internal/core/person.go|s/r.BrokenLinks\[:min\(len\(r.BrokenLinks\), maxTidy\)\]/r.BrokenLinks[:min(len(r.BrokenLinks), maxTidy+1)]/|the health page lists 51 broken links
+internal/core/person.go|s/r.BrokenLinksTotal, r.BrokenLinks = len\(r.BrokenLinks\), /_, r.BrokenLinks = len(r.BrokenLinks), /|the broken links are not counted
+internal/core/person.go|s/r.BrokenLinks = len\(r.BrokenLinks\), r.BrokenLinks\[:min/r.BrokenLinks = min(len(r.BrokenLinks), maxTidy), r.BrokenLinks[:min/|only the broken links that are listed are counted
+internal/web/templates/health.html|s/\{\{t "web_links_count" .BrokenLinksTotal\}\}/{{t "web_links_count" (len .BrokenLinks)}}/|the health page gives the number of rows as the number of broken links
+internal/web/templates/health.html|s/\{\{- if gt .BrokenLinksTotal \(len .BrokenLinks\)\}\}/{{- if false}}/|the health page does not say how many broken links are not shown
+internal/web/templates/health.html|s/\{\{- if gt .BrokenLinksTotal \(len .BrokenLinks\)\}\}/{{- if ge .BrokenLinksTotal (len .BrokenLinks)}}/|the health page says "0 more" when every broken link is shown
+internal/web/templates/health.html|s/\{\{t "web_tidy_more" \(minus .BrokenLinksTotal \(len .BrokenLinks\)\)\}\}/{{t "web_tidy_more" .BrokenLinksTotal}}/|the health page gives the total as the number of broken links not shown

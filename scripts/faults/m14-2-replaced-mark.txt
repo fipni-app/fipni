@@ -1,0 +1,34 @@
+internal/links/replaced.go|s/\(\?i\)\^\(\?:replaced(.*?)sustituid/^(?:Replaced$1Sustituid/|a mark in small letters is not read
+internal/links/replaced.go|s/\x7csustituid\[oa\]\(\?:\\s\+el\)\?//|the Spanish mark is not read
+internal/links/replaced.go|s/sustituid\[oa\]/sustituido/|"Sustituida" is not read
+internal/links/replaced.go|s/\(\?:\[\\s:\]\+\x7c\$\)/[\\s:]*/|any longer word that starts like the mark's word counts
+internal/links/replaced.go|s/ \x7c\x7c bold.Level != 2//|text in italics counts as a mark
+internal/links/replaced.go|s/if link == nil && !dayLike.MatchString\(m.Day\) \{/if false {/|ordinary bold words that start with the word count as a mark
+internal/links/replaced.go|s/if link == nil && !dayLike.MatchString\(m.Day\) \{/if link == nil {/|a mark with no link is passed over in silence
+internal/links/replaced.go|s/if link == nil && !dayLike.MatchString\(m.Day\) \{/if !dayLike.MatchString(m.Day) {/|a mark with no day is passed over in silence
+internal/links/replaced.go|s/m.Link, m.Linked = PageAddress\(link.Destination\)/m.Link, _ = PageAddress(link.Destination)\n\t\t\tm.Linked = true/|a link out of Fipni counts as a link to a page
+internal/links/replaced.go|s/m.Placed = m.Whole \x7c\x7c endsBlock/m.Placed = endsBlock/|a mark for the whole page is said to be out of place
+internal/links/replaced.go|s/m.Placed = m.Whole \x7c\x7c endsBlock\(bold, after, source\)/m.Placed = m.Whole \x7c\x7c endsBlock(bold, after, source) \x7c\x7c after != nil/|a mark in the middle of a paragraph is fine
+internal/links/replaced.go|s/\t\tcounted = m.at\n//|the line said is wrong from the second mark on
+internal/links/replaced.go|s/ \x7c\x7c bold.PreviousSibling\(\) == nil//|a mark on its own in the middle of a page is fine
+internal/links/replaced.go|s/ \x7c\x7c block.Kind\(\) == ast.KindHeading//|a mark in a heading is fine
+internal/links/replaced.go|s/"\.,;\)\] \\t"/" \\t"/|a full stop after the mark puts it out of place
+internal/links/replaced.go|s/onlyOf\(next, source, ": \\t"\)/onlyOf(next, source, " \\t")/|a colon outside the bold text hides the link
+internal/links/replaced.go|s/case ast.KindParagraph, ast.KindBlockquote:/case ast.KindParagraph:/|a notice in a quote block is not about the whole page
+internal/links/replaced.go|s/\t\tdefault:\n\t\t\treturn false\n/\t\tdefault:\n/|the first item of a list marks the whole page
+internal/links/replaced.go|s/ok && title.Level == 1 && /ok \&\& /|a mark under a lower heading is about the whole page
+internal/links/replaced.go|s/ && title.PreviousSibling\(\) == nil//|a mark under a title further down is about the whole page
+internal/core/core.go|s/\tr := s.saved\(p\)\n\tr.Warnings = append\(r.Warnings, s.quote/\tr := s.result(p)\n\tr.Warnings = append(r.Warnings, s.quote/|a new page with a bad mark gives no warning
+internal/core/core.go|s/\tr := s.saved\(p\)\n/\tr := s.result(p)\n/|a change with a bad mark gives no warning
+internal/core/core.go|s/func \(s \*Service\) read\(pagePath string\)(.*?)\treturn s.shown\(p\), nil/func (s *Service) read(pagePath string)$1\treturn s.saved(p), nil/s|reading a page with a bad mark warns too
+internal/core/core.go|s/WarningMarkDay, WarningMarkLink/WarningMarkLink/|the warning about the day does not name the line
+internal/core/core.go|s/case WarningMarkFuture, WarningMarkNoPage, /case WarningMarkFuture, /|the warning about a link does not say where it leads
+internal/core/replaced.go|s/AddDate\(0, 0, 1\)/AddDate(0, 0, 0)/|tomorrow's day, already here in other places, counts as the future
+internal/core/replaced.go|s/AddDate\(0, 0, 1\)/AddDate(0, 0, 2)/|a day further ahead than tomorrow is accepted
+internal/core/replaced.go|s/now.UTC\(\)/now/|what counts as the future depends on where the computer is
+internal/core/replaced.go|s/\} else if day.Format\(sourceDateShape\) > latestDay\(now\) \{/} else if false \&\& day.Format(sourceDateShape) > latestDay(now) {/|a day in the future is accepted
+internal/core/replaced.go|s/err != nil \x7c\x7c here \x7c\x7c livePageFrom\(a, pagePath\) != ""/err != nil \x7c\x7c here/|a link to the old path of a moved page counts as dead
+internal/core/replaced.go|s/return err != nil \x7c\x7c here \x7c\x7c/return err != nil \x7c\x7c here \x7c\x7c true \x7c\x7c/|a link that leads to no page is accepted
+internal/core/replaced.go|s/\t\tif len\(out\) > maxMarkWarnings \{/\t\tif false {/|the list of warnings is never cut short
+internal/core/replaced.go|s/len\(out\) > maxMarkWarnings/len(out) >= maxMarkWarnings/|a list that just fits is said to be cut short
+internal/core/replaced.go|s/found\[m.Link.Path\] = inUse/found[m.Link.Path] = true/|only the first of several links to a missing page is warned about

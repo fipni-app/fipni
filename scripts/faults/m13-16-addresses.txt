@@ -1,0 +1,32 @@
+internal/auth/auth.go|s/\t\tif f.from == from \{/\t\tif f.from == from \x7c\x7c true {/|failures are counted for everyone together again
+internal/auth/auth.go|s/\tif len\(l.failures\) >= l.MaxAll \{/\tif false {/|there is no ceiling for all addresses together
+internal/auth/auth.go|s/\tif len\(l.failures\) >= l.MaxAll \{/\tif len(l.failures) > l.MaxAll {/|the ceiling lets one more through
+internal/auth/auth.go|s/\treturn count < l.Max/\treturn count <= l.Max/|an address gets one try more
+internal/auth/auth.go|s/\tfrom := address\(remote\)/\tfrom := remote/|the count is looked up by the connection, not the address
+internal/auth/auth.go|s/failure\{time.Now\(\), address\(remote\)\}/failure{time.Now(), remote}/|a failure is kept by its connection, not its address
+internal/auth/auth.go|s/\tif ok \{\n\t\treturn/\tif ok \&\& remote == "" {\n\t\treturn/|tries that worked are counted too
+internal/auth/auth.go|s/time.Since\(l.failures\[0\].at\) > l.Window/time.Since(l.failures[0].at) > 2*l.Window/|the wait is twice as long
+internal/auth/auth.go|s/time.Since\(l.failures\[0\].at\) > l.Window/time.Since(l.failures[0].at) > l.Window\/2/|failures are forgotten too early
+internal/auth/auth.go|s/\t\tl.failures = l.failures\[1:\]/\t\tl.failures = nil/|all failures are forgotten with the oldest
+internal/auth/auth.go|s/ip := at.Addr\(\).Unmap\(\)/ip := at.Addr()/|all IPv4 addresses written as IPv6 count as one
+internal/auth/auth.go|s/ip.Prefix\(64\)/ip.Prefix(128)/|each IPv6 address has a count of its own
+internal/auth/auth.go|s/ip.Prefix\(64\)/ip.Prefix(48)/|different IPv6 networks count as one
+internal/auth/auth.go|s/\t\treturn ip.String\(\)/\t\treturn ""/|all IPv4 addresses count as one
+internal/auth/auth.go|s/(ParseAddrPort\(remote\)\n\tif err != nil \{\n\t\treturn )""/$1remote/|each thing that is no address has a count of its own
+internal/server/server.go|s/\tmaxJoinFailures    = 10/\tmaxJoinFailures    = 11/|joining: an address gets 11 tries
+internal/server/server.go|s/\tmaxJoinFailures    = 10/\tmaxJoinFailures    = 9/|joining: an address gets 9 tries
+internal/server/server.go|s/\tmaxAllJoinFailures = 100/\tmaxAllJoinFailures = 101/|joining: the ceiling is 101
+internal/server/server.go|s/\tmaxAllJoinFailures = 100/\tmaxAllJoinFailures = 99/|joining: the ceiling is 99
+internal/server/server.go|s/\tjoinWindow( +)= time.Minute/\tjoinWindow$1= time.Nanosecond/|joining: failures are forgotten at once
+internal/server/server.go|s/joins.Allowed\(r.RemoteAddr\)/joins.Allowed(r.Header.Get("X-Forwarded-For") + r.RemoteAddr)/|joining: a request can claim another address
+internal/web/web.go|s/\tmaxLoginFailures    = 10/\tmaxLoginFailures    = 11/|the web login: an address gets 11 tries
+internal/web/web.go|s/\tmaxLoginFailures    = 10/\tmaxLoginFailures    = 9/|the web login: an address gets 9 tries
+internal/web/web.go|s/\tmaxAllLoginFailures = 100/\tmaxAllLoginFailures = 101/|the web login: the ceiling is 101
+internal/web/web.go|s/\tmaxAllLoginFailures = 100/\tmaxAllLoginFailures = 99/|the web login: the ceiling is 99
+internal/web/web.go|s/\tloginWindow( +)= time.Minute/\tloginWindow$1= time.Nanosecond/|the web login: failures are forgotten at once
+internal/web/web.go|s/h.logins.Allowed\(r.RemoteAddr\)/h.logins.Allowed(r.Header.Get("X-Forwarded-For") + r.RemoteAddr)/|the web login: a request can claim another address
+internal/server/server.go|s/!joins.Allowed\(r.RemoteAddr\)/!joins.Allowed(r.Host)/|joining looks at the address asked for, not the one it comes from
+internal/web/web.go|s/h.logins.Record\(r.RemoteAddr, /h.logins.Record(r.Host, /|a wrong link is counted under the wrong address
+internal/api/api.go|s/\t\trecord\(r.RemoteAddr, err == nil\)/\t\trecord(r.Host, err == nil)/|a wrong code is counted under the wrong address
+internal/api/api.go|s/\t\trecord\(r.RemoteAddr, err == nil\)/\t\trecord(r.RemoteAddr, true)/|a wrong code is not counted
+internal/api/api.go|s/\t\t\trecord\(r.RemoteAddr, false\)\n//|a try that cannot be read is not counted

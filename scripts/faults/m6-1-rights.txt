@@ -1,0 +1,23 @@
+internal/core/core.go|s/(func \(s \*Service\) create\(.*?\n)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n/$1/s|create skips the write right
+internal/core/core.go|s/(func \(s \*Service\) update\(.*?\n)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{/$1\tif err := known(who); err != nil {/s|update skips the write right
+internal/core/core.go|s/(func \(s \*Service\) delete\(.*?\n)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{/$1\tif err := known(who); err != nil {/s|delete skips the write right
+internal/core/core.go|s/(func \(s \*Service\) restore\(.*?\n)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{/$1\tif err := known(who); err != nil {/s|restore skips the write right
+internal/core/core.go|s/(func \(s \*Service\) Read\(who, pagePath string\) \(Result, error\) \{\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n/$1/|Read skips the read right
+internal/core/core.go|s/(func \(s \*Service\) List\(who, folder string, recursive bool\) \(Listing, error\) \{\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn Listing\{Folders: \[\]string\{\}, Pages: \[\]store.Record\{\}\}, err\n\t\}\n/$1/|List skips the read right
+internal/core/core.go|s/(func \(s \*Service\) Trash\(who string\) \(\[\]store.Record, error\) \{\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/|Trash skips the read right
+internal/core/core.go|s/(func \(s \*Service\) History\(who, id string\) \(\[\]store.Version, error\) \{\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/|History (once Revisions) skips the read right
+internal/core/core.go|s/(func \(s \*Service\) Revision\(who, id string, n int\) \(store.Page, error\) \{\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn store.Page\{\}, err\n\t\}\n/$1/|Revision skips the read right
+internal/core/find.go|s/(func \(s \*Service\) Search\(.*?\n.*?\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn none, err\n\t\}\n/$1/|Search skips the read right
+internal/core/find.go|s/(func \(s \*Service\) Tags\(who string\) \(\[\]TagCount, error\) \{\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/|Tags skips the read right
+internal/core/agents.go|s/(func \(s \*Service\) Activity\(.*?\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/|Activity skips the read right
+internal/core/agents.go|s/if !inviter.within\(checked\) \{/if false \&\& !inviter.within(checked) {/|inviter ceiling removed
+internal/core/agents.go|s/if g.Name == name \{/if false \&\& g.Name == name {/|agents may take an invited name
+internal/core/agents.go|s/inviter := PersonPrincipal\(\)\n\tif by != store.Person \{/inviter := PersonPrincipal()\n\tif false {/|agent inviter treated as a person
+internal/core/rights.go|s/return Principal\{\}, i18n\.Err\("err_rights_unreadable", name, err\)/return Principal{Name: name, Rights: AllRights}, nil/|unreadable rights count as all
+internal/core/rights.go|s/if need, ok := needs\[r\]; ok && !asked\[need\] \{/if need, ok := needs[r]; false \&\& ok \&\& !asked[need] {/|rights dependencies not checked
+internal/core/rights.go|s/if errors\.Is\(err, store\.ErrNoSuchAgent\) \{\n\t\treturn i18n\.Err\("err_no_key", ErrForbidden, who\)/if errors.Is(err, store.ErrNoSuchAgent) {\n\t\treturn nil/|a name without a key gets every right
+internal/core/rights.go|s/if !p.Has\(right\) \{/if false \&\& !p.Has(right) {/|allow never refuses
+internal/store/access.go|s/key_hash = excluded.key_hash, rights = excluded.rights,/key_hash = excluded.key_hash,/|a replaced key keeps its old rights
+internal/store/access.go|s/VALUES \(\?, \?, \?, \?, \?\)\n\t\t\tON CONFLICT/VALUES (?, ?, ?, 'pages-read,pages-write,secret-names,secret-create,secret-read', ?)\n\t\t\tON CONFLICT/|joining ignores the invite's rights
+internal/store/access.go|s/WHERE name = \? AND revoked = 0 AND key_hash <> ''", name\).Scan\(&rights\)/WHERE name = ?", name).Scan(\&rights)/|revoked agents keep rights
+internal/core/errors.go|s/\t\{ErrNoRight, "no_right"\},\n//|no_right code missing

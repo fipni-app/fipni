@@ -1,0 +1,36 @@
+internal/store/change.go|s/if entry != nil && entry\.Action == ActionTransferOwner \{/if false {/|a transfer brings back the warnings dismissed for its pages
+internal/store/change.go|s/if entry != nil && entry\.Action == ActionTransferOwner \{/if entry != nil {/|any change of a page keeps its warnings dismissed
+internal/store/change.go|s/(\tif entry != nil && entry\.Action == ActionTransferOwner \{.*?\n\t\}\n)(.*?)(\tif _, err := tx\.Exec\("DELETE FROM search)/$2$1$3/s|the fingerprints are looked up after the page's record has changed
+internal/store/change.go|s/\tif change\.TransferOwner \{\n\t\taction = ActionTransferOwner/\tif change.TransferOwner {\n\t\taction = "update"/|a transfer is logged as an ordinary update
+internal/store/tidy.go|s/replace\(fingerprints, \(SELECT hash FROM pages WHERE id = \?\), \?\)/iif((SELECT hash FROM pages WHERE id = ?) = '', '', ?)/|every dismissal gets the fingerprint of the page transferred
+internal/store/safety.go|s/'accept', 'redact', '" \+ ActionTransferOwner \+ "'"/'accept', 'redact'"/|undoing the old owner's work gives the page back to it
+internal/store/safety.go|s/'revert', 'redact', '" \+ ActionTransferOwner \+ "'"/'revert', 'redact'"/|page history does not say who changed the owner
+internal/store/safety.go|s/const counted = agentPageChanges \+ "/const counted = agentPageChanges + ", '" + ActionTransferOwner + "'/|the brake counts a transfer
+internal/store/store.go|s/PagesInUse\(\) \(\[\]Record, error\) \{ return a\.many\("deleted_at = ''"\)/PagesInUse() ([]Record, error) { return a.many("1 = 1")/|pages in the trash are transferred too
+internal/core/transfer.go|s/\tif from == to \{/\tif false {/|a transfer from an agent to itself goes ahead
+internal/core/transfer.go|s/errors\.Is\(err, store\.ErrNoSuchAgent\) \{/errors.Is(err, store.ErrNoSuchAgent) \&\& to == "" {/; s/\} else if err != nil \{\n\t\treturn plan, err\n\t\}\n\tprefix/}\n\tprefix/|pages go to an agent that has no access
+internal/core/transfer.go|s/a\.AgentRights\(to\); errors/a.ActiveAgent(to); errors/|pages go to an agent whose key was cancelled, or to no agent at all
+internal/core/transfer.go|s/prefix = folder \+ "\/"/prefix = folder/|a folder takes in others whose names start the same
+internal/core/transfer.go|s/if !strings\.HasPrefix\(p\.Path, prefix\) \{/if false \&\& !strings.HasPrefix(p.Path, prefix) {/|a transfer of one folder takes every page
+internal/core/transfer.go|s/if err := store\.ValidPath\(folder\); err != nil \{/if err := error(nil); err != nil {/|a folder's name is not checked
+internal/core/transfer.go|s/\tif !found \{/\tif false \&\& !found {/|a mistyped folder looks like one with nothing to change
+internal/core/transfer.go|s/ClearBackup: p\.BackupOwner == to/ClearBackup: false/|one agent ends up both owner and backup owner
+internal/core/transfer.go|s/ClearBackup: p\.BackupOwner == to/ClearBackup: true/|every page loses its backup owner
+internal/core/transfer.go|s/\t\tcase p\.BackupOwner:\n\t\t\tplan\.BackupOnly\+\+/\t\tcase p.BackupOwner:\n\t\t\tplan.Steps = append(plan.Steps, TransferStep{PageID: p.ID, Path: p.Path, Expect: p.Revision})/|pages where the old owner is only the backup change owner too
+internal/core/transfer.go|s/\t\t\tplan\.BackupOnly\+\+/\t\t\tplan.BackupOnly += 0/|pages left because of the backup owner are not counted
+internal/core/transfer.go|s/, PageID: step\.PageID\}/}/|another page that took the path meanwhile changes owner
+internal/core/transfer.go|s/Update\(step\.Path, step\.Expect, change\); err != nil \{/Update(step.Path, step.Expect, change); err != nil {\n\t\t\treturn plan, err/|one page that cannot be saved stops the rest
+internal/core/transfer.go|s/By: store\.Person,/By: from,/|a transfer is saved under the old owner's name
+internal/core/transfer.go|s/Note: "owner " \+ from \+ " to " \+ to, //|the log does not say from whom to whom
+internal/cli/transfer.go|s/ \x7c\x7c \(folder\.given && r\.Folder == ""\)//|an empty --folder means every page
+internal/cli/transfer.go|s/\tif !yes \{/\tif false {/|a transfer is carried out without --yes
+internal/cli/transfer.go|s/ --folder " \+ r\.Folder/ " + r.Folder/|the command the dry run prints does not work
+internal/cli/transfer.go|s/command\+" --yes"/command/|the command the dry run prints is the dry run again
+internal/cli/transfer.go|s/\t\t\te\.say\("transfer_again"\)\n\t\t\treturn exitFailed/\t\t\te.say("transfer_again")\n\t\t\treturn exitOK/|a transfer that left pages out counts as a success
+internal/cli/transfer.go|s/if step\.ClearBackup && step\.Error == "" \{/if step.ClearBackup {/|a page that was not changed is said to lose its backup owner
+internal/cli/transfer.go|s/why = e\.text\.Error\(step\.Err\)/why = step.Error/|the reason a page was not changed is always in English
+internal/cli/transfer.go|s/\t\t\tif !store\.ValidAgentName\(name\) \{/\t\t\tif false {/|the server does not check the names in a request
+internal/cli/data.go|s/, "transfer-owner": answerTransfer\(service\)//|a running server does not know the request
+internal/i18n/messages/en.json|s/\\n  transfer-owner --from/\\n  transfer --from/|the help names another command
+docs/es/connect.md|s/fipni transfer-owner/fipni transferir/g|the Spanish docs name another command
+internal/cli/transfer.go|s/if err := e\.sayUpgradeCopies\(s, false\); err != nil \{/if err := error(nil); err != nil {/|a transfer whose upgrade made no copy does not warn

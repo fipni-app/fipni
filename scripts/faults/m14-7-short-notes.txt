@@ -1,0 +1,24 @@
+internal/core/session.go|s/TodoTextMax = 300/TodoTextMax = 301/|a note may be one character longer
+internal/core/session.go|s/TodoTextMax = 300/TodoTextMax = 299/|a note is one character shorter
+internal/core/session.go|s/note, noteCut := fitWords\(v.Note, TodoTextMax\)/note, noteCut := v.Note, false/|notes come whole
+internal/core/session.go|s/reply, replyCut := fitWords\(v.Reply, TodoTextMax\)/reply, replyCut := v.Reply, false/|replies come whole
+internal/core/session.go|s/fitWords\(v.Note, TodoTextMax\)/fitLines(v.Note, TodoTextMax, false)/|a note of one long line comes empty
+internal/core/session.go|s/fitWords\(v.Reply, TodoTextMax\)/fitWords(v.Reply, TodoTextMax-len(note))/|the note and the reply share the room
+internal/core/session.go|s/v.Note, v.Reply = note, reply/v.Note, v.Reply = reply, note/|the note and the reply change places
+internal/core/session.go|s/v.Note, v.Reply = note, reply/v.Note = note; _ = reply/|a reply is told as cut and comes whole
+internal/core/session.go|s/SessionTodo\{v, noteCut \x7c\x7c replyCut\}/SessionTodo{v, noteCut \&\& replyCut}/|a cut is told only when both are cut
+internal/core/session.go|s/SessionTodo\{v, noteCut \x7c\x7c replyCut\}/SessionTodo{v, noteCut \x7c\x7c replyCut \&\& false}/|a cut reply is not told
+internal/core/session.go|s/SessionTodo\{v, noteCut \x7c\x7c replyCut\}/SessionTodo{v, replyCut \x7c\x7c noteCut \&\& false}/|a cut note is not told
+internal/core/session.go|s/SessionTodo\{v, noteCut \x7c\x7c replyCut\}/SessionTodo{v, noteCut \x7c\x7c replyCut \x7c\x7c true}/|a whole to-do says that it is cut
+internal/core/session.go|s/shortTodo\(v\)\)/SessionTodo{v, false})/|the three lists are not cut
+internal/core/brief.go|s/(func fitWords.*?)if all \{/$1if all \&\& false {/s|a text that fits is told as cut
+internal/core/brief.go|s/(func fitWords.*?)wholeWords\(fits, upTo\), true/${1}fits + upTo[:0], true/s|a note is cut inside a word
+internal/core/brief.go|s/(func fitWords.*?)wholeWords\(fits, upTo\), true/${1}wholeWords(fits, upTo), false/s|a cut note does not say so
+internal/core/brief.go|s/(func fitWords.*?)wholeWords\(fits, upTo\)/${1}wholeWords(fits, fits+upTo[:0])/s|a word that just fits is cut away
+internal/core/brief.go|s/LastIndexAny\(upTo, " \\t\\n"\)/LastIndexAny(upTo, " \\t")/|the end of a line does not part words
+internal/core/brief.go|s/words := strings.TrimRight\(upTo\[:i\], " \\t\\r\\n"\)/words := upTo[:i]/|blank space is left at a cut
+internal/core/brief.go|s/, end == len\(text\)\n/, false\n/|nothing ever fits whole
+internal/api/api.go|s/sessionTodo\{fullTodo\(v.TodoView\), v.Cut\}/sessionTodo{fullTodo(v.TodoView), false}/|REST does not tell a cut
+internal/mcp/mcp.go|s/sessionTodo\{fullTodo\(v.TodoView\), v.Cut\}/sessionTodo{fullTodo(v.TodoView), false}/|MCP does not tell a cut
+internal/mcp/mcp.go|s/ start_session shows at most 300 characters of each to-do's note and reply; where cut is true, read_todo gives the rest: read it before you act on that to-do.//|agents are not told where the rest of a note is
+internal/mcp/mcp.go|s/ When you write one, put what matters most first.//|agents are not told that the start of a note counts most

@@ -1,0 +1,8 @@
+docs/es/tidy.md|s/\n## Descartar un aviso\n/\n/|a heading is missing from the Spanish tidy.md
+docs/tidy.md|s/fipni tidy undismiss o-3fd55cf0    # show it again/fipni tidy undismiss o-36ec704a    # show it again/|a command in tidy.md differs from the Spanish copy
+docs/es/tidy.md|s/```bash\nfipni rules on cleanup\nfipni rules on --agent pc-pilot cleanup\n```\n//|the Spanish tidy.md loses a code block
+docs/es/tidy.md|s/.*//s|the Spanish tidy.md is emptied
+README.md|s/\(docs\/tidy\.md\)/(docs\/tidy-up.md)/|the README links to a page that does not exist
+docs/web.md|s/\(tidy\.md\)/(tidy.md#dismissing)/|web.md links to a heading tidy.md does not have
+docs/es/tidy.md|s/api\.md#la-comprobación-de-limpieza/api.md#the-tidy-up-check/|the Spanish tidy.md links to the English heading in the Spanish api.md
+internal/i18n/messages/en.json|s/\\n  tidy dismiss CODE/\\n  tidy hide CODE/|the help names a command no doc explains

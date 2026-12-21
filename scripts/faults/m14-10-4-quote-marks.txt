@@ -1,0 +1,15 @@
+internal/links/quote.go|s/, p.readsWhole\)/, nil)/|half a word that has a mark after it counts as a word
+internal/links/quote.go|s/return from == to \x7c\x7c !cuts\(read.text\[:from\], read.text\[from:\]\) && /return from == to \x7c\x7c /|the start of a quote may be inside a word that has a mark in it
+internal/links/quote.go|s/ && !cuts\(read.text\[:to\], read.text\[to:\]\)\n/\n/|the end of a quote may be inside a word that has a mark in it
+internal/links/quote.go|s/return from == to \x7c\x7c !cuts/return !cuts/|the address of a link beside a word is not found
+internal/links/quote.go|s/read.find\(written.at\[end-1\]\+1\)/read.find(written.at[end-1])/|the end of a quote is looked for one letter too early
+internal/links/quote.go|s/\t\tcase \*east.TaskCheckBox:\n.*?here.addFor\(box, n.Pos\(\)\)\n//s|a quote with a ticked box is on a page where it is not ticked
+internal/links/quote.go|s/if n.IsChecked \{/if !n.IsChecked {/|a box is read the wrong way round
+internal/links/quote.go|s/at = append\(at, p.at\[start-1\]\)/at = append(at, p.at[0])/|the places of the spaces are not in the order of the page
+internal/links/quote.go|s/(p.add\(source\[done:start\], )done\)/${1}part.Start)/|the words between two escaped marks are put in the wrong place
+internal/links/quote.go|s/(p.add\(source\[done:part.Stop\], )done\)/${1}part.Start)/|the words after an escaped mark are put in the wrong place
+internal/links/quote.go|s/n.Pos\(\)\+max\(bytes.Index\(source\[n.Pos\(\):\], label\), 0\)/n.Pos()/|an address in brackets is put one letter too early
+internal/links/quote.go|s/here.addFor\(" ", n.Segment.Stop\)/here.addFor(" ", n.Segment.Start)/|the space of a line break is not in the order of the page
+internal/links/quote.go|s/\\\\\[!-\/:-@\\\[-\\x60\{-~\]\x7c&#/&#/|a backslash before a mark is read as one
+internal/links/quote.go|s/\x7c&#\?\[0-9A-Za-z\]\+;`/`/|a letter written by its name is not read
+internal/links/quote.go|s/\t\tif len\(p.words\) > 0 \{/\t\tif true {\n\t\t\tp.from = append(p.from, p.at)/|a block without words puts the places out of order

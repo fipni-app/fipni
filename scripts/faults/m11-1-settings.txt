@@ -1,0 +1,15 @@
+internal/config/config.go|s/\tif err := c.CheckAI\(\); err != nil \{\n\t\treturn c, err\n\t\}\n//|the AI helper's settings are never checked
+internal/config/config.go|s/func \(c Config\) AIOn\(\) bool \{ return c.AIURL != "" \}/func (c Config) AIOn() bool { return true }/|the helper is on by default
+internal/config/config.go|s/u.User != nil \x7c\x7c //|a name and password are allowed in ai_url
+internal/config/config.go|s/return i18n.Err\("err_config_ai_url"\)/return i18n.Err("err_config_ai_url", c.AIURL)/|a refused ai_url is shown, password and all
+internal/config/config.go|s/\(u.Path != "" && u.Path != "\/"\) \x7c\x7c //|a path in ai_url is allowed, so Fipni would call the wrong address
+internal/config/config.go|s/u.RawQuery != "" \x7c\x7c u.ForceQuery \x7c\x7c //|a query in ai_url is allowed
+internal/config/config.go|s/strings.TrimSpace\(c.AIModel\) == "" \x7c\x7c //|the helper turns on with no model named
+internal/config/config.go|s/strings.ContainsFunc\(c.AIModel, unicode.IsControl\)/strings.ContainsFunc(c.AIModel, unicode.IsControl) \&\& false/|a model name can hold a new line and fake a startup line
+internal/config/config.go|s/return strings.TrimSuffix\(c.AIURL, "\/"\)/return c.AIURL/|the address keeps its closing slash, and Fipni would call a double slash
+internal/cli/setup.go|s/strings.HasPrefix\(arg, "-"\) && slices.Contains\(aiOptions, name\)/false/|the wizard does not refuse the AI helper's settings by name
+internal/cli/setup.go|s/var aiOptions = \[\]string\{"ai-url", "ai-model"\}/var aiOptions = []string{"ai-url"}/|the wizard does not refuse ai_model by name
+internal/cli/setup.go|s/\t\t\{"ai_url", aiURL\},\n//|setup show leaves out ai_url
+internal/cli/data.go|s/\tif settings.AIOn\(\) \{\n\t\te.say\("ai_on"/\tif false {\n\t\te.say("ai_on"/|the startup text says off when the helper is on
+internal/cli/data.go|s/\t\te.say\("ai_off"\)\n//|the startup text says nothing when the helper is off
+internal/i18n/messages/es.json|s/  "ai_off": [^\n]*\n//|a message missing in Spanish

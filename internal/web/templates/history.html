@@ -1,0 +1,11 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_history_title" .Title}}</h1>
+{{- if .Path}}<p class="path"><a href="{{pagehref .Path}}">{{.Path}}</a></p>{{else}}<p class="note">{{t "web_history_trashed"}}</p>{{end}}
+<table>
+<tr><th>{{t "web_col_version"}}</th><th>{{t "web_col_by"}}</th><th>{{t "web_col_when"}}</th><th>{{t "web_col_what"}}</th></tr>
+{{- range .Versions}}
+<tr><td><a href="{{versionhref $.Data.ID .Revision}}">{{.Revision}}</a></td><td>{{who .UpdatedBy}}</td><td>{{when .Updated}}</td>
+<td>{{range .Changes}}<div>{{.Agent}}: {{.Action}}{{if .Detail}} ({{.Detail}}){{end}} <span class="meta">{{when .At}}</span></div>{{else}}<span class="meta">{{t "web_history_no_log"}}</span>{{end}}</td></tr>
+{{- end}}
+</table>
+{{end}}{{end}}

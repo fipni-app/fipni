@@ -1,0 +1,15 @@
+presets/rules/en/cleanup.md|s/ only when your person asks for a tidy-up\./ whenever you finish a task./|the cleanup pack runs the check after every task, not only when the person asks
+presets/rules/es/cleanup.md|s/ solo cuando la persona para la que trabajas pida una limpieza\./ al terminar cada tarea./|the Spanish cleanup pack runs the check after every task
+presets/rules/en/cleanup.md|s/, and wait for their yes//|the cleanup pack no longer says to wait for the person's yes
+presets/rules/es/cleanup.md|s/, y espera su sí//|the Spanish cleanup pack no longer says to wait for the person's yes
+presets/rules/en/cleanup.md|s/ This holds for your own pages too\.//|the cleanup pack lets agents fix their own pages without asking
+presets/rules/es/cleanup.md|s/ Vale también para tus propias páginas\.//|the Spanish cleanup pack lets agents fix their own pages without asking
+presets/rules/en/cleanup.md|s/`tidy_check`/`tidy`/|the cleanup pack names an MCP tool that does not exist
+presets/rules/es/cleanup.md|s{`GET /api/v1/tidy`}{`GET /api/v1/tidy-up`}|the Spanish cleanup pack names a REST address that does not exist
+presets/rules/en/cleanup.md|s/only they can hide it, with `fipni tidy dismiss`/hide it with `tidy_dismiss`/|the cleanup pack tells agents they can dismiss warnings themselves
+presets/rules/es/cleanup.md|s/solo ella puede ocultarlo, con `fipni tidy dismiss`/ocúltalo con `tidy_dismiss`/|the Spanish cleanup pack tells agents they can dismiss warnings themselves
+presets/rules/en/cleanup.md|s/`propose_rules`/`propose_rule`/|the cleanup pack names the wrong tool for proposing a rule
+presets/rules/en/cleanup.md|s/update its `checked` date/update the page/|the cleanup pack no longer says to update a source's checked date
+presets/rules/es/cleanup.md|s/díselo a la persona para la que trabajas: solo/díselo a tu persona: solo/|"tu persona" comes back in the Spanish cleanup pack
+presets/rules/es/cleanup.md|s/\n- Si el mismo tipo[^\n]*//|the Spanish cleanup pack has a rule fewer than the English one
+presets/rules/es/cleanup.md|s/^# Limpieza/# Cleanup/|agents of a Spanish server get an English title on the cleanup pack

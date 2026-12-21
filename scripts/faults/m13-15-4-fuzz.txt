@@ -1,0 +1,4 @@
+internal/core/redact.go|s/for _, m := range slices.Backward\(p.matches\(line\)\) \{/for _, m := range p.matches(line) {/|pieces of one line are replaced from the first, so later places are wrong
+internal/core/redact.go|s/if end := blockEnd\(in, i\); end >= 0 \{/if end := blockEnd(in, i); end >= 0 \&\& false {/|a key block is not taken out whole
+internal/core/scan.go|s/out = append\(out, Finding\{field, i \+ 1, p.kind\}\)/out = append(out, Finding{field, i + 2, p.kind})/|a finding names the line after its own
+internal/core/redact.go|s/\t\tif p.end != "" \{\n\t\t\tcontinue/\t\tif p.end != "" \x7c\x7c p.kind == SecretPassword {\n\t\t\tcontinue/|a password given a value is left in

@@ -1,0 +1,18 @@
+internal/core/session.go|s/if p\.Has\(RightPagesWrite\) \{/if true {/|a key that cannot write pages is told of shared folders
+internal/core/session.go|s/if p\.Has\(RightPagesWrite\) \{/if false {/|the session start never lists shared folders
+internal/core/shared.go|s/return s\.settings\.ApprovalFor == config\.ApprovalOthersPages/return s.settings.ApprovalFor == config.ApprovalOthersPages \x7c\x7c s != nil/|agents are told they may edit freely while every change waits
+internal/core/shared.go|s/return s\.settings\.ApprovalFor == config\.ApprovalOthersPages/return s.settings.ApprovalFor != config.ApprovalAllChanges/|shared folders are shown while approvals are off
+internal/core/shared.go|s/\tif !s\.sharingCounts\(\) \{\n\t\treturn nil, nil/\tif false {\n\t\treturn nil, nil/|the web page says edits do not wait while every change waits
+internal/core/shared.go|s/\t\tif f\.Agent == who \{/\t\tif f.Agent != "" {/|an agent is told of folders shared with others
+internal/core/shared.go|s/if !inFolder\(pagePath, f\.Folder\) \{/if false {/|the web page shows every shared folder on every page
+internal/core/shared.go|s/if !inFolder\(pagePath, f\.Folder\) \{/if !strings.HasPrefix(pagePath, f.Folder) {/|the web page takes a folder for another whose name starts the same
+internal/core/shared.go|s/out\[len\(out\)-1\]\.Folder != f\.Folder \{/false {/|agents of a folder inside are shown for the outer one
+internal/core/shared.go|s/last\.Agents = append\(last\.Agents, f\.Agent\)/last.Agents = []string{f.Agent}/|the web page names only the last agent
+internal/api/api.go|s/"shared_folders": append\(\[\]string\{\}, got\.Shared\.\.\.\), //|REST does not give the shared folders
+internal/api/api.go|s/append\(\[\]string\{\}, got\.Shared\.\.\.\)/append([]string(nil), got.Shared...)/|REST gives null for an empty list
+internal/mcp/mcp.go|s/Shared: append\(\[\]string\{\}, s\.Shared\.\.\.\), //|MCP does not give the shared folders
+internal/mcp/mcp.go|s/start_session lists them in shared_folders/ask which/|agents are not told what the list is for
+internal/web/web.go|s/PersonShares\(p\.Path\)/PersonShares(r.PathValue("path"))/|a page moved out of a shared folder still says it is in it
+internal/web/web.go|s/data := pageData\{Page: old\}/shares, _ := h.core.PersonShares(old.Path)\n\tdata := pageData{Page: old, Shares: shares}/|an earlier version says it is in a shared folder
+internal/web/templates/page.html|s/\{\{- range \.Shares\}\}.*?\{\{- end\}\}\n//s|the web page does not show the line
+internal/api/api.go|s/\nfunc /\nvar _ = (*core.Service).PersonShares\n\nfunc /|an agent door can reach the person's list

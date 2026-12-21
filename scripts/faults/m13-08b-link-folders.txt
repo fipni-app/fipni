@@ -1,0 +1,16 @@
+internal/core/person.go|s/\tr.BrokenLinkFolders = fewestFirst\(r.BrokenLinks\)\n/\tfewestFirst(r.BrokenLinks)\n/|the health page has no count of broken links for each folder
+internal/core/person.go|s/cmp.Or\(cmp.Compare\(a.Count, b.Count\), /cmp.Or(cmp.Compare(b.Count, a.Count), /|the folder with the most broken links comes first
+internal/core/person.go|s/, strings.Compare\(a.Folder, b.Folder\)\)/, 0)/|folders with as many broken links as each other are in no fixed order
+internal/core/person.go|s/\tslices.SortStableFunc\(broken, /\tslices.SortStableFunc(slices.Clone(broken), /|the list of broken links does not follow the order of the folders
+internal/core/person.go|s/\tslices.SortStableFunc\(broken, /\tslices.SortFunc(broken, /|within a folder the broken links lose the order of their pages
+internal/core/person.go|s/\ttop, _, inFolder := strings.Cut\(pagePath, "\/"\)/\ttop, inFolder := pagePath, strings.Contains(pagePath, "\/")/|a page's whole path is taken for its top folder
+internal/core/person.go|s/\t\treturn ""\n\t\}\n\treturn top/\t\treturn top\n\t}\n\treturn top/|a page in no folder is counted as a folder of its own
+internal/core/person.go|s/\t\tcount\[topFolder\(b.From.Path\)\]\+\+/\t\tcount[topFolder(b.To)]++/|broken links are counted by the folder they lead to, not by the folder of the page they are in
+internal/web/templates/health.html|s/<td class="num">\{\{.Count\}\}<\/td>/<td class="num">0<\/td>/|a folder's count of broken links is not shown
+internal/web/templates/health.html|s/\{\{if .Folder\}\}<a href="\{\{folderhref .Folder\}\}">\{\{.Folder\}\}\/<\/a>\{\{else\}\}\{\{t "web_links_no_folder"\}\}\{\{end\}\}/<a href="{{folderhref .Folder}}">{{.Folder}}\/<\/a>/|the pages in no folder are shown as a folder without a name
+internal/web/templates/health.html|s/<a href="\{\{folderhref .Folder\}\}">\{\{.Folder\}\}\//<a href="{{pagehref .Folder}}">{{.Folder}}\//|a folder's count links to a page, not to the folder
+internal/web/templates/health.html|s/<p>\{\{t "web_links_folders"\}\}<\/p>\n//|the health page does not say what the counts for each folder are
+internal/web/templates/health.html|s/<p>\{\{t "web_links_order"\}\}<\/p>\n//|the health page does not say what order the broken links are in
+internal/web/templates/health.html|s/<tr><th>\{\{t "web_col_folder"\}\}<\/th><th>\{\{t "web_links_title"\}\}<\/th><\/tr>\n//|the table of folders has no headings
+internal/i18n/messages/es.json|s/"web_links_no_folder": "\(páginas sin carpeta\)"/"web_links_no_folder": "(pages in no folder)"/|the pages in no folder are named in English on the Spanish page
+internal/i18n/messages/es.json|s/"web_col_folder": "Carpeta"/"web_col_folder": "Folder"/|the folder column has an English heading on the Spanish page

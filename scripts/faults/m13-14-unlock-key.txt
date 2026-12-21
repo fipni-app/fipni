@@ -1,0 +1,7 @@
+internal/core/secrets.go|s/\t\tk, err = readyKeys\(s.store.Access, s.unlockIdentity\)\n/\t\tk, err = readyKeys(s.store.Access, func() (string, error) { return "", fs.ErrNotExist })\n/|a key that stopped matching is not read again in the same request
+internal/core/secrets.go|s/errors.Is\(err, ErrSecretsLocked\) && s.forgetUnlockKey\(\)/false/|a kept key that stops matching is never dropped
+internal/core/secrets.go|s/errors.Is\(err, ErrSecretsLocked\) && s.forgetUnlockKey\(\)/errors.Is(err, ErrSecretsNotSetUp) \&\& s.forgetUnlockKey()/|a kept key is dropped at the wrong refusal
+internal/core/secrets.go|s/\ts.unlock.cached = ""\n\treturn had/\treturn had/|dropping the kept key keeps it
+internal/core/secrets.go|s/had := s.unlock.cached != ""/had := false/|a kept key is never said to be there, so the file is not read again
+internal/core/secrets.go|s/\ts.unlock.cached = identity\n/\t_ = identity\n/|a key that matches is not kept: the file is read for every request
+internal/core/secrets.go|s/\tif err == nil \{\n\t\ts.keepUnlockKey\(k.unlock\)/\tif err == nil \&\& false {\n\t\ts.keepUnlockKey(k.unlock)/|a key that matches is never kept

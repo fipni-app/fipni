@@ -1,0 +1,24 @@
+internal/cli/setup.go|s/\t\tif strings.HasPrefix\(arg, "-"\) && slices.Contains\(safetyOptions, name\) \{/\t\tif false {/|the wizard does not refuse safety settings by name
+internal/cli/setup.go|s/\t\tname = strings.ReplaceAll\(name, "_", "-"\)\n//|a safety setting written with _ slips past the refusal
+internal/cli/setup.go|s/name, _, _ := strings.Cut\(strings.TrimLeft\(arg, "-"\), "="\)/name := strings.TrimLeft(arg, "-")/|a safety setting written with = slips past the refusal
+internal/cli/setup.go|s/, "brake-window", "brake-changes"\}/, "brake-window"}/|the brake's limit is not counted as a safety setting
+internal/cli/setup.go|s/\tif len\(given\) == 0 \{\n\t\tfmt.Fprintln\(e.stderr, e.text.T\("setup_usage"\)\)/\tif false {\n\t\tfmt.Fprintln(e.stderr, e.text.T("setup_usage"))/|apply with no answers is not a typing mistake
+internal/cli/setup.go|s/\tif flags.NArg\(\) > 0 \{/\tif false {/|apply ignores a stray word
+internal/cli/setup.go|s/if before, err = config.Parse\(old\); err != nil \{/if before, err = config.Parse(old); false {/|a config.json with a mistake is not sent back to the person
+internal/cli/setup.go|s/\tafter, err := config.Parse\(data\)\n/\tafter, _ := config.Parse(data)\n/|answers Fipni would refuse at startup are written
+internal/cli/setup.go|s/\t\terr = backupsOutside\(after, dir\)/\t\terr = nil/|a backup folder inside the data folder is written
+internal/cli/setup.go|s/\tif err == nil && inside \{/\tif false \&\& inside {/|backupsOutside lets a folder inside the data folder through
+internal/cli/setup.go|s/\tif err := os.Rename\(temp.Name\(\), file\); err != nil \{/\tos.Chmod(temp.Name(), 0o644)\n\tif err := os.Rename(temp.Name(), file); err != nil {/|config.json can be read by other users
+internal/cli/setup.go|s/os.MkdirAll\(dir, 0o700\)/os.MkdirAll(dir, 0o755)/|a new data folder can be opened by other users
+internal/cli/setup.go|s/\tif len\(changes\) == 0 \{/\tif false {/|the same answers again rewrite the file
+internal/cli/setup.go|s/\t\tif was != now \{/\t\tif true {/|settings that did not change are listed as changes
+internal/cli/setup.go|s/\t\tif answer == "default" \{/\t\tif answer == "never" {/|--backup-dir default does not go back to the default
+internal/cli/setup.go|s/\t\tif answer == "off" \{/\t\tif answer == "never" {/|--network-listen off does not turn the network off
+internal/cli/setup.go|s/\t\tif answer == "none" \x7c\x7c len\(names\) == 0 \{/\t\tif len(names) == 0 {/|--network-names none is saved as a name
+internal/cli/setup.go|s/\t\t\tif name = strings.TrimSpace\(name\); name != "" \{/\t\t\tif name != "" {/|spaces around names are kept
+internal/cli/setup.go|s/\t\treturn json.Marshal\(n\)/\t\treturn json.Marshal(strconv.Itoa(n))/|numbers are written as text, which Fipni refuses
+internal/cli/setup.go|s/!slices.Contains\(here, host\) && !slices.Contains\(here, "\["\+host\+"\]"\) \{/false \&\& len(here) > 0 {/|no warning for an address that is not on this computer
+internal/cli/setup.go|s/!slices.Contains\(here, host\) && !slices.Contains\(here, "\["\+host\+"\]"\) \{/true \x7c\x7c len(here) > 0 {/|a warning even for this computer's own address
+internal/cli/setup.go|s/\tcase errors.Is\(err, fs.ErrPermission\):\n\t\tfmt.Fprintln\(e.stderr, e.text.T\("setup_no_access", dir, "apply ..."\)\)/\tcase false:\n\t\tfmt.Fprintln(e.stderr, e.text.T("setup_no_access", dir, "apply ..."))/|apply on a folder of another user gets no hint
+internal/cli/setup.go|s/\tif after.NetworkListen != "" \{\n\t\te.say\("setup_next_network"\)/\tif after.NetworkListen == "x" {\n\t\te.say("setup_next_network")/|turning the network on gives no next step for other computers
+internal/i18n/messages/en.json|s/\\n  4. See the safety settings with fipni setup show, and change them by hand in config.json if you want to \(docs\/safety.md\)//|the next steps no longer point the person at the safety settings

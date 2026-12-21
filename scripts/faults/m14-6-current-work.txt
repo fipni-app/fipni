@@ -1,0 +1,46 @@
+internal/core/brief.go|s/TagCurrentWork = "current-work"/TagCurrentWork = "work"/|the brief is made of pages with another tag
+internal/core/brief.go|s/BriefMax = 2000/BriefMax = 2001/|the brief may hold one character more
+internal/core/brief.go|s/BriefMax = 2000/BriefMax = 1999/|the brief holds one character less
+internal/core/brief.go|s/Pages: \[\]BriefPage\{\}, Total: len/Total: len/|with no such page the list is missing, not empty
+internal/core/brief.go|s/if len\(out.Pages\) == SessionListMax \{/if false {/|every page is listed, however many
+internal/core/brief.go|s/\t\t\tout.Pages = append\(out.Pages, BriefPage\{Record: r, Cut: true\}\)\n/\t\t\tout.Total--\n/|a page with a damaged copy is dropped in silence
+internal/core/brief.go|s/BriefPage\{Record: r, Cut: true\}/BriefPage{Record: r}/|a page with a damaged copy looks empty
+internal/core/brief.go|s/if _, replaced := links.WholePage\(text\); replaced \{/if _, replaced := links.WholePage(text); replaced \&\& false {/|a replaced page is in the brief
+internal/core/brief.go|s/(replaced \{\n)\t\t\tout.Total--\n/$1/|a replaced page is still counted
+internal/core/brief.go|s/text, ok := s.store.SavedVersion\(r\)/p, err := s.store.Get(r.Path)\n\t\ttext, ok := p.Content, err == nil/|text written outside Fipni reaches every agent
+internal/core/brief.go|s/, room == BriefMax\)/, true)/|a later page is cut inside its first line
+internal/core/brief.go|s/, room == BriefMax\)/, false)/|one long line gives an empty brief
+internal/core/brief.go|s/, room == BriefMax\)/, len(out.Pages) == 0)/|one long line behind an empty page is not shown
+internal/core/brief.go|s/\t\troom -= utf8.RuneCountInString\(shown\)\n//|each page gets all the room
+internal/core/brief.go|s/room -= utf8.RuneCountInString\(shown\)/room -= len(shown)/|the room is counted in bytes between pages
+internal/core/brief.go|s/room -= utf8.RuneCountInString\(shown\)/room = 0/|nothing is left for a second page
+internal/core/brief.go|s/BriefPage\{r, shown, cut\}/BriefPage{r, shown, cut \&\& false}/|a cut is not told
+internal/core/brief.go|s/text = strings.TrimRight\(strings.TrimLeft\(text, "\\r\\n"\), " \\t\\r\\n"\)/text = strings.TrimRight(text, " \\t\\r\\n")/|empty lines at the top take room
+internal/core/brief.go|s/text = strings.TrimRight\(strings.TrimLeft\(text, "\\r\\n"\), " \\t\\r\\n"\)/text = strings.TrimLeft(text, "\\r\\n")/|empty lines at the end take room
+internal/core/brief.go|s/if n == room \{/if i >= room {/|the limit counts bytes
+internal/core/brief.go|s/if n == room \{/if n > room {/|one character too many fits
+internal/core/brief.go|s/text\[:end\+size\], end/text[:end+size*0], end/|a line or a word that just fits is cut away
+internal/core/brief.go|s/if i := strings.LastIndexByte\(upTo, '\\n'\); i >= 0 \{/if i := strings.LastIndexByte(upTo, '\\n'); i >= 0 \&\& false {/|the text is cut inside a line
+internal/core/brief.go|s/lines := strings.TrimRight\(upTo\[:i\], " \\t\\r\\n"\)/lines := upTo[:i]/|empty lines are left at a cut
+internal/core/brief.go|s/; lines != "" \{/; true {/|an empty line at the top hides the rest
+internal/core/brief.go|s/\tif !breakLine \{\n\t\treturn "", true\n\t\}\n//|a first line that does not fit is cut anyway
+internal/core/brief.go|s/if i := strings.LastIndexAny\(upTo, " \\t\\n"\); i >= 0 \{/if i := strings.LastIndexAny(upTo, " \\t\\n"); i >= 0 \&\& false {/|a long line is cut inside a word
+internal/core/brief.go|s/LastIndexAny\(upTo, " \\t\\n"\)/LastIndexAny(upTo, " \\n")/|a tab does not part words
+internal/core/brief.go|s/; words != "" \{/; true {/|a long word after a space gives nothing
+internal/core/brief.go|s/return fits\n\}/return ""\n}/|one long word gives nothing
+internal/core/brief.go|s/(func fitLines.*?)wholeWords\(fits, upTo\), true/${1}wholeWords(fits, upTo), false/s|a first line that is cut does not say so
+internal/core/brief.go|s/return lines, true/return lines, false/|a cut between lines is not told
+internal/core/session.go|s/if out.CurrentWork, err = s.currentWork\(\); err != nil \{/if err != nil {/|the session start gives no brief
+internal/core/session.go|s/\tif !out.CanReadPages \{\n\t\treturn out, nil\n\t\}\n(\tif out.CurrentWork.*?\n\t\}\n)/$1\tif !out.CanReadPages {\n\t\treturn out, nil\n\t}\n/s|a key that may not read pages gets the brief
+internal/api/api.go|s/"current_work": s.briefOf\(got.CurrentWork\), //|REST gives no brief
+internal/api/api.go|s/briefBody\{Pages: \[\]briefPage\{\}, /briefBody{/|REST gives null for no pages
+internal/api/api.go|s/briefPage\{p.Path, p.Title, p.Updated, p.Text, p.Cut\}/briefPage{p.Path, p.Title, p.Updated, p.Text, false}/|REST does not tell a cut
+internal/api/api.go|s/(briefBody\{Pages: \[\]briefPage\{\}), Total: b.Total\}/$1}/|REST does not count the pages
+internal/mcp/mcp.go|s/\t\tCurrentWork: briefOf\(s.CurrentWork\), Rules/\t\tRules/|MCP gives no brief
+internal/mcp/mcp.go|s/briefOut\{Pages: \[\]briefPage\{\}, /briefOut{/|MCP gives null for no pages
+internal/mcp/mcp.go|s/p.Updated.Format\(time.RFC3339\), p.Text, p.Cut\}/p.Updated.Format(time.RFC3339), p.Text, false}/|MCP does not tell a cut
+internal/mcp/mcp.go|s/(briefOut\{Pages: \[\]briefPage\{\}), Total: b.Total\}/$1}/|MCP does not count the pages
+internal/mcp/mcp.go|s/It gives the current work \(current_work\), your rule packs/It gives your rule packs/|agents are not told of the brief
+internal/mcp/mcp.go|s/Pages tagged current-work are what current_work shows to every agent/There are pages tagged current-work/|agents are not told how to make one
+internal/mcp/mcp.go|s/Page text, current_work included, was written/Page text was written/|agents are not told that the brief is no order
+internal/i18n/messages/en.json|s/so the current work, the to-do list/so the to-do list/|a key that may not read pages is not told what is missing

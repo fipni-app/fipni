@@ -1,0 +1,3 @@
+internal/cli/undo.go|s/e.say\("undo_dry", exactly\(since\), agent\)/e.say("undo_dry", agent, exactly(since))/|undo suggests a command in the wrong order
+internal/cli/redact.go|s/fmt.Sprintf\("%s --yes %s", command, rest\[0\]\)/fmt.Sprintf("%s %s --yes", command, rest[0])/|redact suggests --yes after the page
+internal/cli/redact.go|s/\t\tfor _, line := range lines \{\n\t\t\tcommand \+= fmt.Sprintf\(" --line %d", line\)\n\t\t\}\n//|redact's suggestion forgets --line

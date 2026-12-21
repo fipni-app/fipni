@@ -1,0 +1,3 @@
+internal/core/approvals.go|s/if page == nil \x7c\x7c action == "create" \{/if page == nil \x7c\x7c action == "create" \x7c\x7c action == "restore_page" {/|bringing another agent's page back needs no approval
+internal/core/core.go|s/s.approvalReason\(who, "restore_page", &trashed\)/s.approvalReason(who, "restore_page", nil)/|the rule is not shown the page that is to come back
+internal/core/core.go|s/return Result\{\}, s.ask\(who, "restore_page", trashed, Requested\{NewPath: newPath\}, reason\)/return Result{}, s.ask(who, "restore_page", trashed, Requested{}, reason)/|a request to bring a page back forgets where it should go

@@ -1,0 +1,28 @@
+internal/core/scan.go|s/case datedPass\(line, m\[0\]\) \x7c\x7c /case /|a dated list of packages is refused
+internal/core/scan.go|s/ \x7c\x7c opensCommand\(line, from\)//|a command after "password:" is refused
+internal/core/scan.go|s/(\t\t\t)\/\/ Not the secret, but the rest/$1done = len(line)\n$&/|what passes hides a secret after it
+internal/core/scan.go|s/line\[max\(0, at-len\(" The 2026-12-17 "\)\):\]/line[max(0, at-len("The 2026-12-17 ")):]/|"the" may be the end of another word
+internal/core/scan.go|s/line\[max\(0, at-len\(" The 2026-12-17 "\)\):\]/line[min(len(line), at):]/; s/\^\\s\?\(\?i:the\) \\d\{4\}-\(\?:0\[1-9\]\x7c1\[0-2\]\)-\(\?:0\[1-9\]\x7c\[12\]\\d\x7c3\[01\]\) pass/^pass/|a list of packages needs no date
+internal/core/scan.go|s/\^\\s\?\(\?i:the\) \\d/^.*?\\d/|a dated list of packages needs no "the"
+internal/core/scan.go|s/\(\?i:the\) \\d/The \\d/|"the" in small letters does not count
+internal/core/scan.go|s/(\(\?i:the\) \\d\{4\}-)\(\?:0\[1-9\]\x7c1\[0-2\]\)/$1\\d\\d/|the date of a list may have any month
+internal/core/scan.go|s/ pass: \[a-z\]/ pass(?:word)?: [a-z]/|"password" in a dated list passes
+internal/core/scan.go|s/ pass: \[a-z\]/ pass(?:: \x7c=)[a-z]/|pass= in a dated list passes
+internal/core/scan.go|s/pass: \[a-z\]\[a-z0-9/pass: [A-Za-z][a-z0-9/|a package may start with a capital
+internal/core/scan.go|s/\[a-z0-9\.\+-\]\*/[a-z0-9.+!-]*/|a package may hold another sign
+internal/core/scan.go|s/\[a-z0-9\.\+-\]\*/[a-z0-9.-]*/|a package may not hold a +
+internal/core/scan.go|s/\[a-z0-9\.\+-\]\*/[a-z0-9.+]*/|a package may not hold a -
+internal/core/scan.go|s/\(\?: \\d\[\\d\.\]\*\)\?, `/, `/|a package may not have a version
+internal/core/scan.go|s/\(\?: \\d\[\\d\.\]\*\)\?, `/(?: \\w[\\w.]*)?, `/|any word may stand for the version
+internal/core/scan.go|s/\(\?: \\d\[\\d\.\]\*\)\?, `/`/|a dated package needs no comma after it
+internal/core/scan.go|s/line\[from-1\] == '`' && //|a command need not be written as code
+internal/core/scan.go|s/ \)\+\[a-z\]`/)+`/|settings need no command after them
+internal/core/scan.go|s/ \)\+\[a-z\]`/ )+`/|a second setting may be anything
+internal/core/scan.go|s/ \)\+\[a-z\]`/ )[a-z]`/|only one setting may stand before a command
+internal/core/scan.go|s/=\(\?::\\d\+\(\?:\\\.\\d\+\)\?\x7c\/\[\\w\.\/-\]\+\) /=\\S+ /|a setting may be anything
+internal/core/scan.go|s/:\\d\+\(\?:\\\.\\d\+\)\?\x7c/:\\w+\x7c/|a screen's number may hold letters
+internal/core/scan.go|s/:\\d\+\(\?:\\\.\\d\+\)\?\x7c/:\\d+\x7c/|a screen's number may not have a second part
+internal/core/scan.go|s/:\\d\+\(\?:\\\.\\d\+\)\?\x7c//|a screen's number does not count
+internal/core/scan.go|s/\x7c\/\[\\w\.\/-\]\+\) /) /|a file path does not count
+internal/core/scan.go|s/\/\[\\w\.\/-\]\+\) /\/\\S+) /|a file path may hold any sign
+internal/core/scan.go|s/`\^\(\?:\[A-Z\]\[A-Z0-9_\]\*=/`^(?:\\w+=/|a setting may be named in small letters

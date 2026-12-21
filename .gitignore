@@ -1,0 +1,19 @@
+# Built programs
+/fipni
+/fipni.exe
+/dist/
+
+# Local test data: real knowledge, keys and databases must never be committed
+/data/
+/data-backups/
+/data.restoring-*/
+# Backup files, wherever they are put
+fipni-*.zip
+*.db
+*.db-*
+# Except the made-up data folder from M12, for the upgrade tests from a database
+# made by M12 (test/upgrade_m12_test.go)
+!/test/testdata/m12/fipni.db
+*.key
+*.pem
+.env

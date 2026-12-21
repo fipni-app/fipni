@@ -1,0 +1,8 @@
+internal/cli/undo.go|s/const sinceLayout = "2006-01-02 15:04:05 -07:00"/const sinceLayout = "2006-01-02 15:04"/|undo shows its time to the minute, so the suggested command starts earlier than the plan shown
+internal/cli/undo.go|s/const sinceLayout = "2006-01-02 15:04:05 -07:00"/const sinceLayout = "2006-01-02 15:04:05"/|undo shows its time without the offset, so it is read differently on another clock
+internal/cli/undo.go|s/return now.Add\(-d\).Truncate\(time.Second\), nil/return now.Add(-d), nil/|"2h" keeps fractions of a second that the suggested command cannot repeat
+internal/cli/undo.go|s/\t\t\treturn t.Truncate\(time.Second\), nil/\t\t\treturn t, nil/|a typed time with a fraction of a second keeps it
+internal/cli/undo.go|s/return t.Truncate\(time.Second\), nil\n\t\}\n\treturn time.Time/return t, nil\n\t}\n\treturn time.Time/|an RFC 3339 time with a fraction of a second keeps it
+internal/cli/undo.go|s/, sinceLayout, "2006-01-02"\}/, "2006-01-02"}/|undo cannot read the time it suggests
+internal/cli/undo.go|s/e.say\("undo_dry", exactly\(since\), agent\)/e.say("undo_dry", e.when(since), agent)/|the suggested command rounds the time to the minute again
+internal/cli/undo.go|s/e.say\("undo_would", agent, exactly\(since\)\)/e.say("undo_would", agent, e.when(since))/|the dry run's heading hides the seconds the plan starts from

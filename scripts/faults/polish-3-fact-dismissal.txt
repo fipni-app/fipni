@@ -1,0 +1,12 @@
+internal/core/tidydismiss.go|s/f.said, strings.Join\(paths, " "\)/strings.Join(hashes, " "), strings.Join(paths, " ")/|any edit of its pages brings a dismissed fact back, as before
+internal/core/tidydismiss.go|s/f.said, strings.Join\(paths, " "\)/"", strings.Join(paths, " ")/|the code alone hides a fact, so pages that stop agreeing stay hidden
+internal/core/tidydismiss.go|s/\tm.Older = strings.Join\(hashes, " "\)\n/\t_ = hashes\n/|a fact in several wordings, dismissed by an earlier Fipni, shows again without an edit
+internal/core/tidydismiss.go|s/ && m.Kind != TidyFactTwice && m/ && m/|dismissing a fact says it stays hidden whatever changes
+internal/core/tidydismiss.go|s/\(m.Older != "" && fingerprints == m.Older\)/(fingerprints != "" \&\& m.Older != "")/|a fact in several wordings, dismissed by an earlier Fipni, never comes back
+internal/core/tidy.go|s/\t\tif len\(members\) > 1 \{\n\t\t\tf.said/\t\tif len(members) > 2 {\n\t\t\tf.said/|a fact in two wordings has no fingerprint
+internal/core/tidy.go|s/pages\[i\].ID\+" "\+words/pages[i].ID[:0]+words/|pages that swap their wordings stay hidden
+internal/core/tidy.go|s/pages\[i\].ID\+" "\+words/pages[i].ID+words[:0]/|a page that changes the rarer wording stays hidden
+internal/core/tidy.go|s/pages\[i\].ID\+" "\+words/pages[i].ID+pages[i].Hash+words/|any edit brings back a fact in several wordings
+internal/core/tidy.go|s/\tslices.Sort\(lines\)\n\tsum/\tsum/|who says what depends on the order the wordings are listed in
+internal/cli/tidy.go|s/got.Kind == core.TidyFactTwice/false/|dismissing a fact says any change of its pages brings it back
+internal/i18n/messages/es.json|s/  "tidy_dismissed_fact": [^\n]*\n//|what brings a dismissed fact back is missing in Spanish

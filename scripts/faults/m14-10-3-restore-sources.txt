@@ -1,0 +1,4 @@
+internal/core/core.go|s/errors.Join\(scan\(&saved.Title, &saved.Content\), scanSources\(saved.Sources\)\)/scan(\&saved.Title, \&saved.Content)/|a page comes back from the trash with a secret in its sources
+internal/core/core.go|s/errors.Join\(scan\(&saved.Title, &saved.Content\), scanSources\(saved.Sources\)\)/scanSources(saved.Sources)/|a page comes back from the trash with a secret in its text
+internal/core/core.go|s/scanSources\(saved.Sources\)\); err != nil \{\n/scanSources(saved.Sources)); err != nil \&\& approval == 0 {\n/|an approved request brings back a page with a secret in its sources
+internal/core/core.go|s/(\tif err := errors.Join\(scan\(&saved.Title, &saved.Content\), scanSources\(saved.Sources\)\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n)(\tif approval == 0 \{.*?\n\t\}\n)/$2$1/s|an approval is asked for a page that could not come back

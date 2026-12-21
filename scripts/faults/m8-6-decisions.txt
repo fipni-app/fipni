@@ -1,0 +1,13 @@
+internal/store/sessions.go|s/WHERE deleted_at = '' AND instr\(tags, \?\) > 0", `"`\+tag\+`"`\)/WHERE instr(tags, ?) > 0", `"`+tag+`"`)/|a trashed decision is listed
+internal/store/sessions.go|s/if !r.Updated.Before\(since\) && slices.Contains\(r.Tags, tag\) \{/if slices.Contains(r.Tags, tag) {/|old decisions are listed at every start
+internal/store/sessions.go|s/if c := y.Updated.Compare\(x.Updated\); c != 0 \{/if c := x.Updated.Compare(y.Updated); c != 0 {/|decisions are listed oldest first
+internal/store/sessions.go|s/\tif len\(found\) > limit \{/\tif len(found) > 4*limit {/|the list of decisions is not cut short
+internal/store/sessions.go|s/\ttotal := len\(found\)\n/\ttotal := min(len(found), limit)\n/|the total counts only the decisions listed
+internal/core/session.go|s/\}\{\{&out.Decisions, TagDecision\}, \{&out.Mistakes, TagMistake\}\} \{/}{{\&out.Decisions, TagDecision}, {\&out.Mistakes, TagDecision}} {/|mistakes are looked for by the decision tag
+internal/core/session.go|s/pages, total, err := s.store.TaggedSince\(l.tag, out.Since, SessionListMax\)/pages, total, err := s.store.TaggedSince(l.tag, out.Since.Add(-FirstSessionLookback), SessionListMax)/|decisions are listed from a day before the last start
+internal/core/session.go|s/PageList\{append\(\[\]store.Record\{\}, pages...\), total, /PageList{pages, total, /|an empty list of decisions comes back as none
+internal/mcp/mcp.go|s/Decisions: pageListOf\(s.Decisions\), Mistakes: pageListOf\(s.Mistakes\)\}/Decisions: pageListOf(s.Decisions), Mistakes: pageListOf(s.Decisions)}/|MCP gives decisions as mistakes
+internal/mcp/mcp.go|s/out := pageListOut\{Pages: \[\]listedPage\{\}, Total: l.Total\}/out := pageListOut{Pages: []listedPage{}, Total: len(l.Pages)}/|MCP gives the listed count as the total
+internal/mcp/mcp.go|s/and decisions and mistakes recorded since: read the ones/and recorded since: read the ones/|agents are not told about decisions and mistakes at the start
+internal/mcp/mcp.go|s/so does a mistake, from the mistake template, your own included/so does a mistake, from the mistake template/|agents are not told to record their own mistakes
+internal/api/api.go|s/"mistakes": pageListOf\(got.Mistakes\)/"mistakes": pageListOf(got.Decisions)/|REST gives decisions as mistakes

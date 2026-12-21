@@ -1,0 +1,36 @@
+presets/presets.go|s/\/\/go:embed rules\/\*\/\*.md templates\/\*\/\*.md/\/\/go:embed rules\/*\/*.md/|the built-in templates are not in the program
+presets/presets.go|s/data, err := files.ReadFile\(kind \+ "\/" \+ lang \+ "\/" \+ name \+ ".md"\)/data, err := files.ReadFile(kind + "\/en\/" + name + ".md")/|templates and packs are always in English
+internal/core/templates.go|s/\t\tdecoder.KnownFields\(true\)\n//|a template's info block may hold anything
+internal/core/templates.go|s/\t\t\treturn out, invalid\("err_template_no_close"\)/\t\t\tfound = true/|an info block that is not closed is taken as the outline
+internal/core/templates.go|s/utf8.RuneCountInString\(out.Description\) > maxTemplateDescription \x7c\x7c/utf8.RuneCountInString(out.Description) > maxTemplateDescription+1000 \x7c\x7c/|a long description is accepted
+internal/core/templates.go|s/strings.ContainsFunc\(out.Description, func\(r rune\) bool \{ return unicode.IsControl\(r\)/strings.ContainsFunc(out.Description, func(r rune) bool { return false \&\& unicode.IsControl(r)/|a description of two lines is accepted
+internal/core/templates.go|s/\tout.Tags = tags\n/\tout.Tags = append(tags[:0:0], out.Tags...)\n/|a template's tags are not tidied
+internal/core/templates.go|s/\tif strings\.TrimSpace\(body\) == "" \{\n\t\treturn out, invalid\("err_template_no_outline"\)/\tif body == "" {\n\t\treturn out, invalid("err_template_no_outline")/|a blank outline is accepted
+internal/core/templates.go|s/\tif !store.ValidName\(name\) \{\n\t\treturn invalid\("err_template_name"/\tif strings.Trim(name, "abcdefghijklmnopqrstuvwxyz0123456789-_ ABCDEFGHIJKLMNOPQRSTUVWXYZ") != "" {\n\t\treturn invalid("err_template_name"/|a template name with capitals and spaces is accepted
+internal/core/templates.go|s/\tif len\(text\) > MaxTemplateBytes \{/\tif len(text) > 4*MaxTemplateBytes {/|a template over 32 KiB is accepted
+internal/core/templates.go|s/\tif !utf8\.ValidString\(text\) \x7c\x7c strings\.ContainsRune\(text, 0\) \{\n\t\treturn invalid\("err_template_text"\)/\tif strings.ContainsRune(text, 0) {\n\t\treturn invalid("err_template_text")/|a template that is not valid text is accepted
+internal/core/templates.go|s/\tif found := FindSecrets\("template", text\); len\(found\) > 0 \{/\tif found := FindSecrets("template", text); len(found) > 99 {/|templates are not scanned for secrets
+internal/core/templates.go|s/\t_, err := ParseTemplate\(text\)\n\treturn err/\t_, _ = ParseTemplate(text)\n\treturn nil/|a template that cannot be read is saved
+internal/core/templates.go|s/\tif presets.IsTemplate\(name\) \{\n\t\treturn store.Template\{\}, invalid/\tif false \&\& presets.IsTemplate(name) {\n\t\treturn store.Template{}, invalid/|a built-in template's name can be taken
+internal/core/templates.go|s/\tif presets.IsTemplate\(name\) \{\n\t\treturn invalid\("err_template_builtin_remove", name\)/\tif false \&\& presets.IsTemplate(name) {\n\t\treturn invalid("err_template_builtin_remove", name)/|removing a built-in template is not refused clearly
+internal/core/templates.go|s/\t\tt.Name = p.Name\n/\t\tt.Name = p.Name + ""[:0]\n\t\tt.BuiltIn = true\n/|the person's own templates are listed as built in
+internal/core/templates.go|s/\tt.Name, t.BuiltIn = name, builtIn/\tt.Name, t.BuiltIn = name, true \x7c\x7c builtIn/|every template is shown as built in
+internal/core/templates.go|s/\t\tall\[i\].Text = ""/\t\t_ = all[i]/|the list gives every outline in full
+internal/core/templates.go|s/(func \(s \*Service\) Templates\(.*?)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/s|templates are listed without the right to read pages
+internal/core/templates.go|s/(func \(s \*Service\) Template\(.*?)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn TemplateInfo\{\}, err\n\t\}\n/$1/s|a template is read without the right to read pages
+internal/core/errors.go|s/\t\{store.ErrNoSuchTemplate, "not_found"\},\n//|an unknown template is an internal error
+internal/store/templates.go|s/version = version \+ 1/version = version/|a replaced template keeps its version number
+internal/store/templates.go|s/return logEntry\(tx, a.now\(\), Entry\{Agent: Person, Action: "template_set", Path: name\}\)/return nil/|saving a template is not logged
+internal/store/templates.go|s/return logEntry\(tx, a.now\(\), Entry\{Agent: Person, Action: "template_remove", Path: name\}\)/return nil/|removing a template is not logged
+internal/store/templates.go|s/if n, err := result.RowsAffected\(\); err != nil \x7c\x7c n != 1 \{/if n, err := result.RowsAffected(); err != nil \x7c\x7c n > 1 {/|removing a template that is not there says nothing
+internal/cli/templates.go|s/wanted, known := map\[string\]int\{"": 0, "show": 1, "set": 1, "remove": 1\}\[word\]/wanted, known := map[string]int{"": 0, "show": 1, "set": 1, "remove": 1, "on": 1}[word]/|fipni templates takes a word it does not know
+internal/cli/templates.go|s/\t\t\tfmt.Fprintln\(e.stdout, "  \x7c "\+visible\(line\)\)/\t\t\tfmt.Fprintln(e.stdout, "  \x7c "+line)/|fipni templates show prints hidden characters as they are
+internal/cli/templates.go|s/\t\tif t.Description != "" \{\n\t\t\tfmt.Fprintln/\t\tif false {\n\t\t\tfmt.Fprintln/|fipni templates show leaves out the description
+internal/cli/templates.go|s/\t\tif t.BuiltIn \{\n\t\t\tkind = "templates_builtin"/\t\tif !t.BuiltIn {\n\t\t\tkind = "templates_builtin"/|fipni templates calls built-in ones yours
+internal/cli/templates.go|s/t, err := core.SetTemplate\(a, name, string\(data\)\)/t, err := core.SetTemplate(a, name, string(data)+"")\n\tt.Version = 0/|fipni templates set does not say the version
+internal/cli/cli.go|s/\tcase "templates":\n\t\treturn e.templatesCommand\(rest\)\n//|there is no fipni templates command
+internal/mcp/mcp.go|s/t.core.Templates\(t.who, t.text.Lang\(\)\)/t.core.Templates(t.who, "en")/|MCP lists templates in English whatever the language
+internal/mcp/mcp.go|s/tpl, err := t.core.Template\(t.who, in.Name, t.text.Lang\(\)\)/tpl, err := t.core.Template(t.who, in.Name, "en")/|MCP gives a template in English whatever the language
+internal/mcp/mcp.go|s/read it with read_template, fill it in, and give the page the template's tags/read it with read_template/|agents are not told to use the template's tags
+internal/api/api.go|s/all, err := s.core.Templates\(auth.Agent\(r.Context\(\)\), s.text.Lang\(\)\)/all, err := s.core.Templates(auth.Agent(r.Context()), "en")/|REST lists templates in English whatever the language
+internal/api/api.go|s/t, err := s.core.Template\(auth.Agent\(r.Context\(\)\), r.PathValue\("name"\), s.text.Lang\(\)\)/t, err := s.core.Template(auth.Agent(r.Context()), r.PathValue("name"), "en")/|REST gives a template in English whatever the language

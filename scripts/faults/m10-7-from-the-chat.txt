@@ -1,0 +1,3 @@
+internal/cli/setup.go|s/\tflags.StringVar\(&dir, "data", dir, ""\) \/\/ also after "apply"\n//|apply no longer takes --data after the word
+internal/cli/setup.go|s/\t\tflags.StringVar\(&dir, "data", dir, ""\)\n\t\tif err := flags.Parse\(rest\)/\t\tif err := flags.Parse(rest)/|questions and show no longer take --data after the word
+internal/cli/setup.go|s/\tdelete\(given, "data"\)\n//|--data alone counts as an answer

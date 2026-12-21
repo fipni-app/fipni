@@ -1,0 +1,3 @@
+internal/i18n/messages/en.json|s/old sources, missing quotes, facts/old sources, facts/|fipni help does not name missing quotes
+internal/i18n/messages/es.json|s/ citas que no están, datos\\n/ datos\\n/|fipni help does not name missing quotes in Spanish
+internal/i18n/messages/en.json|s/"web_quotes_none": "[^"]*"/"web_quotes_none": "None: every quote from a Fipni page is on that page."/|the health page says that a quote is there when its warning was only dismissed

@@ -1,0 +1,24 @@
+internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{/\tif false \&\& len(bad) > 0 {/|a wrong code among several is passed over, and the good ones are dismissed
+internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{/\tif len(bad) > 0 \&\& len(done) == 0 {/|dismissing is refused only when every code is wrong
+internal/core/tidydismiss.go|s/\tif len\(bad\) > 0 \{\n/\tif len(bad) > 0 {\n\t\t_ = a.DismissTidy(save...)\n/|a refused dismissal has saved the good codes
+internal/core/tidydismiss.go|s/bad = append\(bad, code\)/bad = append(bad[:0], code)/|the refusal to dismiss names only the last wrong code
+internal/core/tidydismiss.go|s/\t\tif !slices.Contains\(out, code\) \{/\t\tif true \x7c\x7c !slices.Contains(out, code) {/|a code given twice is dismissed and logged twice
+internal/core/tidydismiss.go|s/code = strings.ToLower\(strings.TrimSpace\(code\)\)/code = strings.ToLower(code)/|a code with a space around it is refused
+internal/core/tidydismiss.go|s/\tif err := a.DismissTidy\(save...\); err != nil \{\n\t\treturn nil, err/\tif err := a.DismissTidy(save...); err != nil {\n\t\treturn done, nil/|a dismissal that the database refused is said to be done
+internal/store/tidy.go|s/\t\tif len\(bad\) > 0 \{/\t\tif false \&\& len(bad) > 0 {/|a code that is not dismissed is passed over, and the others are undismissed
+internal/store/tidy.go|s/\t\tif len\(bad\) > 0 \{/\t\tif len(bad) == len(codes) {/|undismissing is refused only when every code is wrong
+internal/store/tidy.go|s/bad = append\(bad, code\)/bad = append(bad[:0], code)/|the refusal to undismiss names only the last wrong code
+internal/store/tidy.go|s/for _, d := range dismissals \{/for _, d := range dismissals[:min(1, len(dismissals))] {/|only the first of several dismissals is saved
+internal/store/tidy.go|s/\t\tfor _, d := range out \{/\t\tfor _, d := range out[:min(1, len(out))] {/|only the first of several codes is undismissed
+internal/store/tidy.go|s/(d.Fingerprints, a.now\(\).UnixNano\(\)\); err != nil \{\n\t\t\t\t)return err/$1return nil/|when saving the second dismissal fails, the first is kept and no error is given
+internal/store/tidy.go|s/(Action: "tidy_dismiss", [^\n]*\n\t\t\t\t)return err/$1return nil/|a dismissal is kept when its log line cannot be written
+internal/store/tidy.go|s/(WHERE code = \?", d.Code\); err != nil \{\n\t\t\t\t)return err/$1return nil/|when undismissing the second code fails, the first is undismissed and no error is given
+internal/store/tidy.go|s/(Action: "tidy_undismiss", [^\n]*\n\t\t\t\t)return err/$1return nil/|an undismissal is kept when its log line cannot be written
+internal/store/tidy.go|s/\tif err != nil \{\n\t\treturn nil, err\n\t\}\n\treturn out, nil\n\}\n$/\treturn out, err\n}\n/|a refused undismiss gives what it did not do
+internal/store/tidy.go|s/append\(quoted, strconv.Quote\(c\)\)/append(quoted, strconv.Quote(c)[:0]+c)/|a wrong code is named without quotes, raw
+internal/cli/tidy.go|s/settings, words\[1:\], now/settings, words[1:2], now/|fipni tidy dismiss takes only the first code, in silence
+internal/cli/tidy.go|s/UndismissTidy\(a, words\[1:\]\)/UndismissTidy(a, words[1:2])/|fipni tidy undismiss takes only the first code, in silence
+internal/cli/tidy.go|s/(e.say\("tidy_already", got.Code\)\n\t\t\t\t)continue/$1return exitOK/|after a code dismissed already, the answer leaves out the rest
+internal/cli/tidy.go|s/ \x7c\x7c \(!takesCodes && len\(words\) > 0\)//|a word fipni tidy does not know runs the check
+internal/i18n/messages/en.json|s/"err_tidy_codes": "%v: %s. Nothing was changed."/"err_tidy_codes": "%v: %s"/|the refusal does not say that nothing was changed
+internal/i18n/messages/es.json|s/  "err_tidy_codes": [^\n]*\n//|the refusal of wrong codes is missing in Spanish

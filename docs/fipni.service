@@ -1,0 +1,41 @@
+# Fipni as a service on Linux (systemd), under its own user "fipni".
+# Install: see docs/own-user.md. Copy to /etc/systemd/system/fipni.service.
+
+[Unit]
+Description=Fipni, a shared memory for AI agents
+# Wait for the network, and for Tailscale if it is used. If network_listen is
+# set and its address is not up yet, Fipni stops, and Restart below tries again.
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+User=fipni
+Group=fipni
+# The data folder is .fipni in the fipni user's home, /var/lib/fipni.
+ExecStart=/usr/local/bin/fipni serve
+Environment=FIPNI_LANG=en
+Restart=on-failure
+RestartSec=10s
+# Files Fipni makes are for its own user only.
+UMask=0077
+
+# Fipni needs nothing but its own folder. These settings take the rest away,
+# so a fault in Fipni can do less harm.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/fipni
+# A backup_dir outside /var/lib/fipni must be named here too, with a "-" in
+# front so that Fipni still starts while the drive is missing, for example:
+#   ReadWritePaths=/var/lib/fipni -/media/usb/fipni-backups
+# A folder under /home cannot be used (ProtectHome). See docs/backups.md.
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

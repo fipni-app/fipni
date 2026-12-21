@@ -1,0 +1,157 @@
+// Package server puts REST and MCP behind one front door, so that both get the
+// same checks on who is calling and on what is sent.
+package server
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/fipni-app/fipni/internal/api"
+	"github.com/fipni-app/fipni/internal/auth"
+	"github.com/fipni-app/fipni/internal/core"
+	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/mcp"
+	"github.com/fipni-app/fipni/internal/store"
+	"github.com/fipni-app/fipni/internal/web"
+)
+
+// MaxBodyBytes leaves room for the largest page after JSON escaping, which can
+// make text up to six times longer.
+const MaxBodyBytes = 6*core.MaxContentBytes + 64<<10
+
+// Joining needs no key, so what it accepts is limited tightly.
+const (
+	maxJoinBytes       = 4 << 10
+	maxJoinFailures    = 10  // in each joinWindow, from one address
+	maxAllJoinFailures = 100 // the same, from all addresses together
+	joinWindow         = time.Minute
+)
+
+// New returns the handler for everything Fipni serves, on this computer and on
+// the network alike. Every request needs an agent's key, including to
+// addresses that do not exist. The exceptions are joining, and the person's
+// web page under /web/, which needs a browser session instead.
+func New(service *core.Service, text i18n.Printer, log *slog.Logger, version string) http.Handler {
+	joins := &auth.Limiter{Max: maxJoinFailures, MaxAll: maxAllJoinFailures, Window: joinWindow}
+	join := api.NewJoin(service, text, log, joins.Record)
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", mcp.New(service, text, log, version, MaxBodyBytes))
+	mux.Handle("/", api.New(service, text, log))
+	pages := web.New(service, text, log)
+
+	// body reads the request and checks its size and text encoding. It also
+	// gives its length in characters, for the token meter.
+	body := func(w http.ResponseWriter, r *http.Request, limit int64) (chars int64, ok bool) {
+		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+		switch {
+		case errors.As(err, new(*http.MaxBytesError)):
+			api.WriteError(w, text, http.StatusRequestEntityTooLarge, "too_large", "")
+		case err != nil:
+			api.WriteError(w, text, http.StatusBadRequest, "invalid", "the request could not be read")
+		case !utf8.Valid(data):
+			// Go's JSON reader would quietly replace bad bytes, changing the text.
+			api.WriteError(w, text, http.StatusBadRequest, "invalid", "the request is not valid UTF-8 text")
+		default:
+			r.Body = io.NopCloser(bytes.NewReader(data))
+			r.ContentLength = int64(len(data))
+			return int64(utf8.RuneCount(data)), true
+		}
+		return 0, false
+	}
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+
+		if r.Method == http.MethodPost && r.URL.Path == api.JoinPath {
+			// A browser adds Origin to requests a web page makes. Agents do not.
+			if r.Header.Get("Origin") != "" {
+				api.WriteError(w, text, http.StatusForbidden, "forbidden", "joining from a web page is not allowed")
+				return
+			}
+			if !joins.Allowed(r.RemoteAddr) {
+				w.Header().Set("Retry-After", "60")
+				api.WriteError(w, text, http.StatusTooManyRequests, "slow_down", "")
+				return
+			}
+			if _, ok := body(w, r, maxJoinBytes); ok {
+				join.ServeHTTP(w, r)
+			}
+			return
+		}
+
+		// The person's web page has its own door: a browser session from a
+		// "fipni web" link, never an agent's key.
+		if r.URL.Path == "/web" {
+			http.Redirect(w, r, web.Prefix, http.StatusMovedPermanently)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, web.Prefix) {
+			pages.ServeHTTP(w, r)
+			return
+		}
+
+		// The key is checked before anything is read from the request.
+		key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		var who string
+		var err error = store.ErrNoSuchAgent
+		if ok {
+			who, err = service.Authenticate(key)
+		}
+		if errors.Is(err, store.ErrNoSuchAgent) {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			api.WriteError(w, text, http.StatusUnauthorized, "unauthorized", "")
+			return
+		}
+		var stopped *core.Stopped
+		if errors.As(err, &stopped) {
+			api.WriteError(w, text, http.StatusServiceUnavailable, core.ErrorCode(err), err.Error())
+			return
+		}
+		if err != nil {
+			log.Error("could not check a key", "error", err)
+			api.WriteError(w, text, http.StatusInternalServerError, core.CodeInternal, "")
+			return
+		}
+		charsIn, ok := body(w, r, MaxBodyBytes)
+		if !ok {
+			return
+		}
+		out := &counter{ResponseWriter: w}
+		mux.ServeHTTP(out, r.WithContext(auth.WithAgent(r.Context(), who)))
+		// The token meter: one place for both doors. A failure to count is
+		// logged; the agent already has its answer.
+		if err := service.CountTraffic(who, charsIn, out.chars); err != nil {
+			log.Error("could not add to the token meter", "agent", who, "error", err)
+		}
+	})
+}
+
+// counter passes a response on and counts its characters: the bytes that
+// start one in UTF-8, which is right even when a character is split across
+// two writes. Flush and Unwrap pass through, so MCP's streamed replies still
+// go out as they are written.
+type counter struct {
+	http.ResponseWriter
+	chars int64
+}
+
+func (c *counter) Write(p []byte) (int, error) {
+	n, err := c.ResponseWriter.Write(p)
+	for _, b := range p[:n] {
+		if b&0xC0 != 0x80 { // not a continuation byte
+			c.chars++
+		}
+	}
+	return n, err
+}
+
+func (c *counter) Flush() { http.NewResponseController(c.ResponseWriter).Flush() }
+
+func (c *counter) Unwrap() http.ResponseWriter { return c.ResponseWriter }

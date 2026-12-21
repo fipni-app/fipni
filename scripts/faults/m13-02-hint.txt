@@ -1,0 +1,4 @@
+internal/i18n/messages/en.json|s/ For a name like this, what steers a program is the value: [^.]*\.//|the hint does not say that a later change of the value keeps the allowance
+internal/i18n/messages/es.json|s/ Con un nombre así, lo que dirige a un programa es el valor: [^.]*\.//|the Spanish hint does not say that a later change of the value keeps the allowance
+internal/i18n/messages/en.json|s/keeps this allowance, and fipni show never shows the new value, so you would approve that change without seeing it\./keeps this allowance./|the hint does not say that fipni show never shows the new value
+internal/i18n/messages/es.json|s/mantiene este permiso, y fipni show nunca muestra el valor nuevo, así que aprobarías ese cambio sin verlo\./mantiene este permiso./|the Spanish hint does not say that fipni show never shows the new value

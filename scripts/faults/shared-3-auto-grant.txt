@@ -1,0 +1,27 @@
+internal/core/autogrant.go|s/\tif !p\.Has\(RightSecretRead\) \{/\tif false \&\& !p.Has(RightSecretRead) {/|an agent that may not read secrets gets automatic access
+internal/core/autogrant.go|s/r\.HasKey && slices\.Contains\(rights, RightSecretRead\)/r.HasKey && rights != nil/|new secrets go to an agent that lost the right
+internal/core/autogrant.go|s/r\.Agent != creator && //|the creator is listed as a reader of its own secret
+internal/core/autogrant.go|s/return !canRead\(agent, s\)/return canRead(agent, s)/|auto-grant lists the wrong secrets as closed
+internal/core/autogrant.go|s/return slices\.Contains\(s\.Readers, agent\)/return canRead(agent, s)/|auto-ungrant offers to take back the agent's own secrets
+internal/core/secrets.go|s/recipientsOf\(s\.store\.Access, k, who, readers\)/recipientsOf(s.store.Access, k, who, nil)/|the agent is listed, but the value is not locked to it
+internal/core/secrets.go|s/\tsec, err := s\.store\.AddSecret\(/\tseen, _ = s.store.AutoReaders()\n\tsec, err := s.store.AddSecret(/|a list that changed midway goes unnoticed, as it is read afresh
+internal/store/autoreaders.go|s/if !slices\.Equal\(current, seen\) \{/if false \&\& !slices.Equal(current, seen) {/|the list is not compared again while saving
+internal/store/autoreaders.go|s/!slices\.Equal\(current, seen\)/!slices.EqualFunc(current, seen, func(x, y AutoReader) bool { return x.Agent == y.Agent })/|a right lost midway goes unnoticed
+internal/store/autoreaders.go|s/ AND a\.revoked = 0//|an agent revoked midway still counts
+internal/store/autoreaders.go|s/ AND a\.key_hash <> ''//|an agent without a key still counts
+internal/store/autoreaders.go|s/i18n\.Err\("err_auto_readers_changed", ErrSecretChanged\)/i18n.Err("err_auto_readers_changed", "x")/|the creator is not told to try again
+internal/store/autoreaders.go|s/secret, agent, now\.UnixNano\(\)\); err != nil/"OTHER", agent, now.UnixNano()); err != nil/|the reader is saved for another secret
+internal/store/autoreaders.go|s/Action: "auto_grant_secret", Path: secret, Detail: agent/Action: "auto_grant_secret", Path: secret/|the log does not say who got the secret
+internal/store/autoreaders.go|s/\t\treturn logEntry\(tx, now, Entry\{Agent: Person, Action: "auto_grant_on"[^\n]*/\t\treturn nil/|giving automatic access is not logged
+internal/store/autoreaders.go|s/\t\treturn logEntry\(tx, a\.now\(\), Entry\{Agent: Person, Action: "auto_grant_off"[^\n]*/\t\treturn nil/|ending automatic access is not logged
+internal/store/autoreaders.go|s/return errors\.Join\(ErrNotAutoReader, err\)/return errors.Join(err)/|ending what was never given looks like a success
+internal/store/autoreaders.go|s/DELETE FROM auto_readers WHERE agent = \?"/DELETE FROM auto_readers WHERE ? <> ''"/|ending it for one agent ends it for all
+internal/store/autoreaders.go|s/if err != nil \x7c\x7c n == 0 \{/if err != nil \x7c\x7c n < 0 {/|giving it twice counts as a change
+internal/store/access.go|s/DELETE FROM auto_readers WHERE agent = \?/DELETE FROM auto_readers WHERE agent = ? AND 0/|revoking an agent leaves it on the list
+internal/store/access.go|s/DELETE FROM auto_readers WHERE agent = \?"/DELETE FROM auto_readers WHERE ? <> ''"/|revoking one agent ends automatic access for all
+internal/store/migrations/0020_auto_readers.sql|s/\);\n$/);\nINSERT INTO auto_readers SELECT name, 1 FROM agents;\n/|an upgrade gives automatic access to every agent
+internal/cli/secrets.go|s/case !r\.HasKey:/case false:/|fipni secrets gives the wrong reason for an agent without a key
+internal/cli/secrets.go|s/case core\.ReadsNewSecrets\(r\):/case true:/|fipni secrets says an agent gets new secrets when it does not
+internal/cli/secrets.go|s/"auto_grant_open", "ungrant"/"auto_grant_open", "grant"/|auto-ungrant suggests the wrong command
+internal/cli/secrets.go|s/"auto-grant": 1, "auto-ungrant": 1/"auto-grant": 2, "auto-ungrant": 2/|the commands take the wrong number of words
+internal/api/api.go|s/\nfunc /\nvar _ = core.AutoGrant\n\nfunc /|an agent door can reach automatic access

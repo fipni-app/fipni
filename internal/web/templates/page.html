@@ -1,0 +1,31 @@
+{{define "content"}}{{with .Data}}
+<h1>{{.Page.Title}}</h1>
+<p class="path">{{.Page.Path}}</p>
+{{- if .Current}}
+<p class="note">{{t "web_version_note" .Page.Revision .Current}}{{if .CurrentPath}} <a href="{{pagehref .CurrentPath}}">{{t "web_version_current"}}</a>{{end}}</p>
+{{- end}}
+{{- if .MovedFrom}}
+<p class="note">{{t "web_page_moved" .MovedFrom}}</p>
+{{- end}}
+{{- with .Replaced}}
+<p class="note">{{if .Day}}{{t "web_page_replaced_on" .Day}}{{else}}{{t "web_page_replaced"}}{{end}}{{if .Newer}} {{t "web_page_newer"}} <a href="{{pagehref .Newer}}">{{.Newer}}</a>{{end}}</p>
+{{- end}}
+{{- if .Page.ChangedOutside}}
+<p class="warning">{{t "web_page_changed_outside"}}</p>
+{{- end}}
+<p class="meta">{{t "web_page_version" .Page.Revision (who .Page.UpdatedBy) (when .Page.Updated)}}
+{{- if .Page.Owner}} {{t "web_page_owner" .Page.Owner}}{{end}}
+{{- if .Page.BackupOwner}} {{t "web_page_backup_owner" .Page.BackupOwner}}{{end}}
+{{- if .Page.Tags}} {{t "web_page_tags" (join .Page.Tags)}}{{end}}</p>
+{{- range .Shares}}
+<p class="meta">{{t "web_page_shared" .Folder (join .Agents)}}</p>
+{{- end}}
+<article>
+{{.HTML}}
+</article>
+{{- if .Page.Sources}}
+<h2>{{t "web_page_sources"}}</h2>
+<ul class="sources">{{range .Page.Sources}}<li>{{.From}}{{if .Checked}} <span class="meta">({{t "web_source_checked" .Checked}})</span>{{end}}{{if .Quote}}<br><q>{{.Quote}}</q>{{end}}</li>{{end}}</ul>
+{{- end}}
+<p><a href="{{historyhref .Page.ID}}">{{t "web_page_history_link"}}</a></p>
+{{end}}{{end}}

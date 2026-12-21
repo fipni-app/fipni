@@ -1,0 +1,3 @@
+internal/store/change.go|s/\tif finished \{\n\t\tif _, err := tx.Exec\("DELETE FROM intents/\tif finished \x7c\x7c true {\n\t\tif _, err := tx.Exec("DELETE FROM intents/|saving a record for any reason clears the page's note of an unfinished change
+internal/store/change.go|s/return s.put\(in.After, entry, in.Approval, in.MovedFrom, true\)/return s.put(in.After, entry, in.Approval, in.MovedFrom, false)/|finishing a change leaves its note, so the page stays blocked
+internal/store/search.go|s/ AND id NOT IN \(SELECT page_id FROM intents\)"\)/")/|filling the search index does not pass over a page with an unfinished change

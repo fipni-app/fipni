@@ -1,0 +1,17 @@
+internal/store/store.go|s/UpdatedBy: h.UpdatedBy, Updated: h.Updated, Changes/UpdatedBy: r.UpdatedBy, Updated: h.Updated, Changes/|each version names who saved the latest one
+internal/store/store.go|s/UpdatedBy: h.UpdatedBy, Updated: h.Updated, Changes/UpdatedBy: h.UpdatedBy, Updated: r.Updated, Changes/|each version gives the latest one's time
+internal/store/safety.go|s/"page_id = \? AND action IN \("\+versionChanges/"? != '' AND action IN ("+versionChanges/|a page's history shows other pages' changes
+internal/store/safety.go|s/\+versionChanges\+"\) ORDER BY id", pageID\)/+versionChanges+") ORDER BY id DESC", pageID)/|a version's changes come newest first
+internal/store/safety.go|s/, 'accept', 'revert', 'redact', '"/, 'accept', 'revert', '"/|a person's redaction is left out of the history
+internal/store/safety.go|s/const versionChanges = pageChanges \+ ", /const versionChanges = pageChanges + ", 'ask_approval', 'approve', /|asking for and approving a change show as changes
+internal/store/safety.go|s/const versionChanges = pageChanges \+ /const versionChanges = agentPageChanges + /|link fixes after a move are left out of the history
+internal/core/core.go|s/versions\[i\].Changes = append\(versions\[i\].Changes, e\)/versions[i*0].Changes = append(versions[i*0].Changes, e)/|every change is put on the first version
+internal/api/api.go|s/"revisions": numbers, "history": history/"revisions": numbers/|REST leaves out the history
+internal/api/api.go|s/numbers = append\(numbers, v.Revision\)/numbers = append(numbers, 1)/|REST's old list of numbers changes
+internal/api/api.go|s/versionInfo\{v.Revision, v.UpdatedBy, v.Updated, changes\}/versionInfo{v.Revision, "", v.Updated, changes}/|REST leaves out who saved each version
+internal/api/api.go|s/versionInfo\{v.Revision, v.UpdatedBy, v.Updated, changes\}/versionInfo{v.Revision, v.UpdatedBy, time.Time{}, changes}/|REST leaves out when each version was saved
+internal/api/api.go|s/\t\t\tchanges = append\(changes, activityEntry\{e.At, e.Agent, e.Action,/\t\t\tchanges = append(changes, activityEntry{e.At, e.Agent, "",/|REST leaves out why
+internal/mcp/mcp.go|s/out.Revisions = append\(out.Revisions, v.Revision\)\n//|MCP's old list of numbers is empty
+internal/mcp/mcp.go|s/versionOut\{v.Revision, v.UpdatedBy, /versionOut{v.Revision, "", /|MCP leaves out who saved each version
+internal/mcp/mcp.go|s/versionOut\{v.Revision, v.UpdatedBy, v.Updated.Format\(time.RFC3339\), changes\}/versionOut{v.Revision, v.UpdatedBy, "", changes}/|MCP leaves out when each version was saved
+internal/mcp/mcp.go|s/changes = append\(changes, activityEntry\{e.At.Format\(time.RFC3339\), e.Agent, e.Action,/changes = append(changes, activityEntry{e.At.Format(time.RFC3339), e.Agent, "",/|MCP leaves out why

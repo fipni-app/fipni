@@ -1,0 +1,4 @@
+internal/store/migrations/0017_run_allowed.sql|s/NOT NULL DEFAULT 0;/NOT NULL DEFAULT 1;/|secrets from before migration 17 may be handed to programs
+internal/store/db.go|s/name := path \+ beforeUpgrade \+ strconv.Itoa\(done\)/name := path + beforeUpgrade + strconv.Itoa(done+1)/|the copy kept before an upgrade is named after the layout it goes to
+internal/store/db.go|s/if done > 0 \&\& done < len\(names\) \{/if done > 0 \&\& done < 16 {/|no copy is kept before an upgrade from M12's layout
+internal/store/db.go|s/if !made \{\n\t\t\tstood = filepath.Base\(name\)/if false \&\& !made {\n\t\t\tstood = filepath.Base(name)/|an upgrade that found an older copy does not warn

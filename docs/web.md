@@ -1,0 +1,88 @@
+# The web page
+
+Fipni has a simple web page for people: it **only shows, and never changes anything**. It
+loads nothing from the internet, and it speaks the language Fipni was started in (`FIPNI_LANG`).
+Its footer links to Fipni's source code, as the license asks (see [LICENSE](../LICENSE)); the
+link only leads there when clicked.
+
+## What it shows
+
+- **Pages:** browse the folders and read each page as formatted text (GitHub's Markdown), with
+  its owner, tags, sources and who saved it when. Links between pages stay inside the web page;
+  a page reached by an old path says it moved. A page that
+  [was replaced](knowledge.md#when-something-no-longer-holds) says since when, with a link to the
+  newer one. A page in a shared folder
+  ([safety.md](safety.md#sharing-a-folder-between-agents)) says which folder, and which agents'
+  edits do not wait for you; an earlier version does not say it. HTML or scripts written in a page are never
+  shown or run: they are left out.
+- **History:** for each page, every version with who saved it, when and why (an approval, an
+  undo, a move, the trash), and each earlier version to read.
+- **Health:** the latest check (it runs each time Fipni starts, with every backup, and with `fipni check`); the
+  latest backup, and when it failed, the last good one; how many lines the activity log has;
+  the links that lead to no page: how many there are in all, how many are in the pages of each
+  folder at the top, and at most 50 of the links themselves, with how many are not shown. The folder with the fewest comes
+  first, so a link that someone broke by hand is listed before the many that an import can
+  bring in. It says
+  "nothing recorded yet" rather than "all is well" when Fipni has no record. Then the
+  **tidy-up check**: orphan pages (no other page links to them; a folder where most pages
+  are orphans is one row), near copies, stale to-dos,
+  sources last checked more than `source_max_age_days` days ago (180 unless you change it;
+  sources with no date are not counted), quotes that are not on the page they name, facts written twice and lines on 5 or more pages
+  (likely boilerplate), at most 50 of each, each with a code. To hide a warning you have checked and is fine, run `fipni tidy dismiss CODE` on
+  this computer, as the user Fipni runs as; the page says how many are hidden. Then the AI
+  helper: off, or where page text goes; how many pages are counted by meaning and how many
+  wait; whether the model reads enough at once to count all of a long page
+  ([ai.md](ai.md#long-pages)); and what was sent since Fipni started, with the latest failure.
+  With the helper on, pairs of pages that look alike (a
+  similarity of 0.9 or more) are among the near copies, marked by meaning. It only shows
+  them: what to keep is up to you and the agents. More in [tidy.md](tidy.md).
+- **Token meter:** for the last 30 days, how many characters each agent sent to Fipni and got
+  back, per day and in all, with an estimate in tokens (about four characters each). Fipni sees
+  only its own traffic: this is what Fipni costs an agent, not everything the agent uses.
+
+The trash and search are not on the web page; agents have both.
+
+## Logging in
+
+The web page has no password. On Fipni's computer, as the user Fipni runs as:
+
+```bash
+sudo -u fipni /usr/local/bin/fipni web
+```
+
+(If your data is not in the usual place, add `--data FOLDER`; on a test install that runs as
+you, `fipni web` is enough.) It prints a link. **Each link works once, for
+10 minutes**, and keeps that browser logged in for **12 hours**. Then run `fipni web` again.
+Treat a link like a password until you have opened it. Fipni must be running: while it is
+stopped, `fipni web` makes no link, since another program could be answering at its address.
+
+If Fipni also has a network address ([network.md](network.md)), `fipni web` prints a second
+link for it, to open from another computer. The first time, the browser warns about Fipni's
+own certificate; that is expected.
+
+## Why it works this way
+
+Some agents can run commands as your own user. If the web page needed no login, any of them
+could read every page through it, without a key, around the rights on its key, after its key
+was revoked or with the kill switch on, and nothing would be logged. A link needs Fipni's data,
+which only Fipni's user can open ([own-user.md](own-user.md)), so agents cannot make one. An
+agent's key never opens the web page.
+
+Both making a link (`web_link`) and logging in (`web_login`) are in the activity log
+(`fipni log`). Only fingerprints of links and sessions are stored, as for agent keys.
+
+The session is a cookie that scripts cannot read, that other sites' requests do not carry, that
+is only sent to addresses under `/web/`, and, over the encrypted address, never without
+encryption. **Browsers do not tell ports apart for cookies:** another web server on the same
+computer gets the session too, when you open one of its pages under `/web/`, and could read
+every page with it until it ends (after 12 hours, or at a restore). So, in a browser logged in
+to Fipni, open no other local web server's pages under `/web/`. A wrong link is refused. After
+ten wrong links in a minute from one address, even a good one from there has to wait a minute;
+after a hundred from all addresses together, everyone waits. What counts as an address is in
+[api.md](api.md), under "Failed attempts at joining"; wrong links and failed attempts at joining
+are counted apart.
+
+A restore ([backups.md](backups.md#restoring)) ends every link and every browser session, as
+it cancels every agent key: run `fipni web` again afterwards.
+
+**Not yet:** there is no way to log a browser out before its 12 hours are up.

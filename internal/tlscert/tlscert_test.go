@@ -1,0 +1,181 @@
+package tlscert
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"errors"
+	"math/big"
+	"net"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+	"time"
+)
+
+var names = []string{"192.0.2.10", "fipni.example.test"}
+
+func load(t *testing.T, dir string) *Certificate {
+	t.Helper()
+	c, err := Load(dir, names, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// trusted is what a client holds after being given cert.pem.
+func trusted(t *testing.T, dir string) *x509.CertPool {
+	t.Helper()
+	data, err := os.ReadFile(File(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := x509.NewCertPool()
+	if !p.AppendCertsFromPEM(data) {
+		t.Fatal("no certificate in cert.pem")
+	}
+	return p
+}
+
+func verify(leaf *x509.Certificate, roots, between *x509.CertPool, name string) error {
+	_, err := leaf.Verify(x509.VerifyOptions{Roots: roots, Intermediates: between, DNSName: name})
+	return err
+}
+
+func TestCertificate(t *testing.T) {
+	dir := t.TempDir()
+	leaf := load(t, dir).pair.Leaf
+	for _, name := range names {
+		if err := verify(leaf, trusted(t, dir), nil, name); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for _, name := range []string{"other.example.test", "192.0.2.11"} {
+		if verify(leaf, trusted(t, dir), nil, name) == nil {
+			t.Errorf("%s should not be accepted", name)
+		}
+	}
+	if leaf.IsCA || leaf.KeyUsage&x509.KeyUsageCertSign != 0 || !leaf.BasicConstraintsValid {
+		t.Error("the certificate must not be able to sign others")
+	}
+	// Claude Code refuses certificates that carry this kind of restriction.
+	if len(leaf.PermittedDNSDomains)+len(leaf.PermittedIPRanges) != 0 {
+		t.Error("name constraints are back")
+	}
+	if runtime.GOOS != "windows" {
+		for _, f := range []string{"cert.pem", "key.pem"} {
+			if info, err := os.Stat(filepath.Join(dir, f)); err != nil || info.Mode().Perm() != 0o600 {
+				t.Errorf("%s: %v %v", f, info.Mode().Perm(), err)
+			}
+		}
+	}
+}
+
+// Even with Fipni's private key, nobody can pose as another site to a client that
+// trusts Fipni's certificate.
+func TestStolenKeyCannotImpersonateOtherSites(t *testing.T) {
+	dir := t.TempDir()
+	c := load(t, dir)
+	stolen := c.pair.PrivateKey.(*ecdsa.PrivateKey)
+	newKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, victim := range []string{"bank.example.com", "203.0.113.5", "fipni.example.test"} {
+		template := &x509.Certificate{SerialNumber: big.NewInt(7),
+			NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+			ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+		if ip := net.ParseIP(victim); ip != nil {
+			template.IPAddresses = []net.IP{ip}
+		} else {
+			template.DNSNames = []string{victim}
+		}
+		der, err := x509.CreateCertificate(rand.Reader, template, c.pair.Leaf, &newKey.PublicKey, stolen)
+		if err != nil {
+			t.Fatal(err)
+		}
+		forged, err := x509.ParseCertificate(der)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if verify(forged, trusted(t, dir), nil, victim) == nil {
+			t.Errorf("a certificate for %s signed with the stolen key was accepted", victim)
+		}
+	}
+}
+
+func TestNeverReplacesByItself(t *testing.T) {
+	dir := t.TempDir()
+	c := load(t, dir)
+	before, _ := os.ReadFile(File(dir))
+	unchanged := func(when string) {
+		t.Helper()
+		if after, _ := os.ReadFile(File(dir)); string(after) != string(before) {
+			t.Errorf("cert.pem changed %s", when)
+		}
+	}
+
+	load(t, dir)
+	unchanged("on a restart")
+	if _, err := Load(dir, names[:1], time.Now()); err != nil {
+		t.Errorf("dropping a name is fine: %v", err)
+	}
+	for _, added := range []string{"new.example.test", "sub.fipni.example.test", "192.0.2.99"} {
+		if _, err := Load(dir, append([]string{added}, names...), time.Now()); !errors.Is(err, ErrNames) {
+			t.Errorf("%s: %v", added, err)
+		}
+	}
+	unchanged("when names were added")
+
+	if c.EndsSoon(time.Now().Add(9 * 365 * 24 * time.Hour)) {
+		t.Error("warned too early")
+	}
+	if !c.EndsSoon(c.Expires().Add(-30 * 24 * time.Hour)) {
+		t.Error("no warning near the end")
+	}
+	if _, err := Load(dir, names, c.Expires().Add(time.Hour)); err == nil {
+		t.Error("an expired certificate must be reported")
+	}
+	unchanged("after it expired")
+
+	if err := os.Remove(filepath.Join(dir, "key.pem")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(dir, names, time.Now()); err == nil {
+		t.Error("a missing key must not be silently replaced")
+	}
+	unchanged("when the key was missing")
+}
+
+// Making the pair can stop between its two files (the key is written first).
+// A key with no certificate is then made again, with the certificate, at the
+// next start; nobody has to move the folder away.
+func TestAKeyWithNoCertificateIsMadeAgain(t *testing.T) {
+	for name, key := range map[string]string{"a whole key": "", "a half-written key": "-----BEGIN EC PRIV"} {
+		dir := t.TempDir()
+		load(t, dir)
+		oldKey, _ := os.ReadFile(filepath.Join(dir, "key.pem"))
+		if err := os.Remove(File(dir)); err != nil {
+			t.Fatal(err)
+		}
+		if key != "" {
+			if err := os.WriteFile(filepath.Join(dir, "key.pem"), []byte(key), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		c, err := Load(dir, names, time.Now())
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		newKey, _ := os.ReadFile(filepath.Join(dir, "key.pem"))
+		if string(newKey) == string(oldKey) || string(newKey) == key {
+			t.Errorf("%s: the old key was kept", name)
+		}
+		if again := load(t, dir); again.Expires() != c.Expires() {
+			t.Errorf("%s: not the same certificate at the next start", name)
+		}
+	}
+}

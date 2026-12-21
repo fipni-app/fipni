@@ -1,0 +1,7 @@
+internal/store/access.go|s/; DELETE FROM web_logins; DELETE FROM web_sessions"/; DELETE FROM web_sessions"/|a restore keeps the web page's login links
+internal/store/access.go|s/; DELETE FROM web_logins; DELETE FROM web_sessions"/; DELETE FROM web_logins"/|a restore keeps the browser sessions
+internal/store/access.go|s/Detail: "all keys, invites and approval requests cancelled; web page logins ended"/Detail: "all keys, invites and approval requests cancelled"/|the restore's log line does not say web page logins ended
+internal/i18n/messages/en.json|s/ Web page logins end too: for a new link, run fipni web\.//|fipni restore does not say web page logins ended
+internal/i18n/messages/es.json|s/ También se cierran las sesiones de la página web: para un enlace nuevo, ejecuta fipni web\.//|fipni restore in Spanish does not say web page logins ended
+internal/i18n/messages/es.json|s/También se cierran las sesiones de la página web: para un enlace nuevo, ejecuta fipni web\./Web page logins end too: for a new link, run fipni web./|fipni restore in Spanish says it in English
+internal/backup/restore.go|s/\t\tif err := s.RevokeAllKeys\(\); err != nil \{/\t\tif err := error(nil); err != nil {/|a restore cancels no key, invite, request or web login

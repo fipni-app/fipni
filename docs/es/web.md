@@ -1,0 +1,101 @@
+# La página web
+
+Fipni tiene una página web sencilla para personas: **solo muestra, y nunca cambia nada**. No
+carga nada de internet, y habla el idioma con el que se inició Fipni (`FIPNI_LANG`).
+Su pie de página enlaza al código fuente de Fipni, como pide la licencia (consulta
+[LICENSE](../../LICENSE)); el enlace solo lleva allí al pulsarlo.
+
+## Qué muestra
+
+- **Páginas:** recorre las carpetas y lee cada página como texto con formato (el Markdown de
+  GitHub), con su dueño, sus etiquetas, sus fuentes y quién la guardó y cuándo. Los enlaces
+  entre páginas se quedan dentro de la página web; una página a la que se llega por una ruta
+  antigua dice que se movió. Una página que
+  [se sustituyó](knowledge.md#cuando-algo-ya-no-vale) dice desde cuándo, con un enlace a la más
+  nueva. Una página de una carpeta compartida
+  ([safety.md](safety.md#compartir-una-carpeta-entre-agentes)) dice qué carpeta es y las ediciones
+  de qué agentes no te esperan; una versión anterior no lo dice. El HTML o los scripts escritos en una página nunca se muestran ni
+  se ejecutan: se dejan fuera.
+- **Historial:** para cada página, todas las versiones con quién la guardó, cuándo y por qué
+  (una aprobación, un deshacer, un movimiento, la papelera), y cada versión anterior para
+  leerla.
+- **Estado:** la última comprobación (se hace cada vez que Fipni arranca, con cada copia de seguridad y con `fipni check`);
+  la última copia de seguridad y, si falló, la última buena; cuántas líneas tiene el registro de
+  actividad; los enlaces que no llevan a ninguna página: cuántos hay en total, cuántos hay en las
+  páginas de cada carpeta de arriba,
+  y como mucho 50 de los enlaces, con cuántos no se muestran. La carpeta que menos tiene va
+  primero, así que un enlace que alguien rompió a mano aparece antes que los muchos que puede
+  traer una importación. Dice
+  "todavía no hay ninguna registrada" en vez de "todo va bien" cuando
+  Fipni no tiene registro. Después, la **comprobación de limpieza**: páginas huérfanas (ninguna
+  otra página enlaza a ellas; una carpeta en la que la mayoría lo son es una fila), casi copias, tareas paradas, fuentes comprobadas por última vez
+  hace más de `source_max_age_days` días (180 salvo que lo cambies; las fuentes sin fecha no
+  cuentan), citas que no están en la página que nombran, datos escritos dos veces y líneas en 5 páginas o más (probablemente texto
+  repetido), como mucho 50 de cada, cada uno con un código. Para
+  ocultar un aviso que has mirado y está bien, ejecuta `fipni tidy dismiss CÓDIGO` en este
+  ordenador, como el usuario con el que funciona Fipni; la página dice cuántos están ocultos.
+  Después, el ayudante de IA: desactivado, o adónde va el texto de las páginas; cuántas
+  páginas cuentan en la búsqueda por significado y cuántas esperan; si el modelo lee lo
+  suficiente de una vez para que una página larga cuente entera ([ai.md](ai.md#páginas-largas)); y
+  lo enviado desde que Fipni arrancó, con el último fallo.
+  Con el ayudante activado, los pares de páginas que se parecen (una similitud de
+  0,9 o más) están entre las casi copias, marcados por el significado. Solo los muestra: qué
+  conservar lo decidís tú y los agentes. Más en [tidy.md](tidy.md).
+- **Contador de tokens:** en los últimos 30 días, cuántos caracteres envió cada agente a Fipni
+  y cuántos recibió, por día y en total, con una estimación en tokens (unos cuatro caracteres
+  cada uno). Fipni solo ve su propio tráfico: esto es lo que Fipni le cuesta a un agente, no
+  todo lo que usa el agente.
+
+La papelera y la búsqueda no están en la página web; los agentes tienen las dos.
+
+## Entrar
+
+La página web no tiene contraseña. En el ordenador de Fipni, con el usuario con el que funciona
+Fipni:
+
+```bash
+sudo -u fipni /usr/local/bin/fipni web
+```
+
+(Si tus datos no están en el sitio habitual, añade `--data CARPETA`; en una instalación de
+prueba que funciona con tu usuario, basta con `fipni web`.) Muestra un enlace. **Cada enlace
+sirve una vez, durante 10 minutos**, y deja ese navegador con la sesión abierta **12 horas**.
+Después, vuelve a ejecutar `fipni web`. Trata un enlace como una contraseña hasta que lo hayas
+abierto. Fipni tiene que estar en marcha: mientras está parado, `fipni web` no crea ningún enlace,
+porque otro programa podría estar respondiendo en su dirección.
+
+Si Fipni tiene también una dirección de red ([network.md](network.md)), `fipni web` muestra un
+segundo enlace para ella, para abrirlo desde otro ordenador. La primera vez, el navegador avisa
+del certificado propio de Fipni; es lo esperado.
+
+## Por qué funciona así
+
+Algunos agentes pueden ejecutar comandos como tu propio usuario. Si la página web no
+necesitara entrar, cualquiera de ellos podría leer todas las páginas a través de ella, sin
+clave, saltándose los permisos de su clave, después de que se revocara su clave o con el
+interruptor de emergencia activado, y no quedaría nada en el registro. Un enlace necesita los
+datos de Fipni, que solo puede abrir el usuario de Fipni ([own-user.md](own-user.md)), así que
+los agentes no pueden crear uno. La clave de un agente nunca abre la página web.
+
+Tanto crear un enlace (`web_link`) como entrar (`web_login`) quedan en el registro de
+actividad (`fipni log`). Solo se guardan huellas de los enlaces y de las sesiones, igual que de
+las claves de los agentes.
+
+La sesión es una cookie que los scripts no pueden leer, que las peticiones de otros sitios no
+llevan, que solo se envía a direcciones bajo `/web/` y, por la dirección cifrada, nunca sin
+cifrado. **Los navegadores no distinguen puertos en las cookies:** otro servidor web en el mismo
+ordenador también recibe la sesión cuando abres una de sus páginas bajo `/web/`, y podría leer
+todas las páginas con ella hasta que termine (a las 12 horas, o al restaurar). Así que, en un
+navegador con la sesión de Fipni abierta, no abras bajo `/web/` páginas de otro servidor web
+local. Un enlace incorrecto se rechaza. Tras diez enlaces incorrectos en un minuto desde una
+misma dirección, incluso uno bueno desde allí tiene que esperar un minuto; tras cien entre todas
+las direcciones, esperan todos. Qué cuenta como dirección está en [api.md](api.md), en "Los
+intentos fallidos de unirse"; los enlaces incorrectos y los intentos fallidos de unirse se
+cuentan por separado.
+
+Una restauración ([backups.md](backups.md#restaurar)) anula todos los enlaces y cierra todas
+las sesiones de los navegadores, igual que anula todas las claves de los agentes: después,
+vuelve a ejecutar `fipni web`.
+
+**Todavía no:** no hay forma de cerrar la sesión de un navegador antes de que pasen sus 12
+horas.

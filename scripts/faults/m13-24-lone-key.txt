@@ -1,0 +1,4 @@
+internal/tlscert/tlscert.go|s/\tif errors.Is\(certErr, fs.ErrNotExist\) && keyErr == nil \{/\tif errors.Is(certErr, fs.ErrNotExist) \&\& keyErr == nil \&\& false {/|a key with no certificate stops every start, as before
+internal/tlscert/tlscert.go|s/\tif errors.Is\(certErr, fs.ErrNotExist\) && keyErr == nil \{/\tif keyErr == nil {/|a key is made again even when its certificate is there
+internal/tlscert/tlscert.go|s/\t\tkeyErr = fs.ErrNotExist\n/\n/|the lone key is removed but nothing is made
+internal/tlscert/tlscert.go|s/\t\tif err := os.Remove\(keyFile\(dir\)\); err != nil \{\n\t\t\treturn nil, err\n\t\t\}\n//|the lone key is kept, so making a new one fails

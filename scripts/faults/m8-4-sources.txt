@@ -1,0 +1,40 @@
+internal/store/change.go|s/Owner: r.Owner, BackupOwner: r.BackupOwner, UpdatedBy: r.UpdatedBy, Sources: by.Sources\}/Owner: r.Owner, BackupOwner: r.BackupOwner, UpdatedBy: r.UpdatedBy}/|a new page's sources are not saved
+internal/store/change.go|s/\tif change.Sources != nil \{\n\t\th.Sources = \*change.Sources\n\t\}\n//|a change of sources is not saved
+internal/store/change.go|s/\t\th.Sources = \*change.Sources/\t\th.Sources = append(h.Sources, *change.Sources...)/|a change of sources adds to the old ones instead of replacing them
+internal/store/store.go|s/return Page\{Record: r, Content: content, Sources: sources\(h\), ChangedOutside/return Page{Record: r, Content: content, Sources: sources(h)[:0], ChangedOutside/|a read does not give the sources
+internal/store/store.go|s/return Page\{Record: r, Content: content, Sources: sources\(h\)\}, nil/return Page{Record: r, Content: content}, nil/|an earlier version does not give its sources
+internal/store/safety.go|s/\t\tContent: content, Sources: sources\(h\)\}, nil/\t\tContent: content}, nil/|fipni show does not see a page's sources before the change
+internal/core/sources.go|s/if len\(list\) > MaxSources \{/if len(list) > MaxSources+1 {/|one source too many is accepted
+internal/core/sources.go|s/if strings.TrimSpace\(src.From\) == "" \{/if src.From == "" {/|a blank source is accepted
+internal/core/sources.go|s/utf8.RuneCountInString\(src.From\) > maxSourceRunes/len(src.From) > maxSourceRunes/|the length of a source is counted in bytes, refusing 300 letters such as é
+internal/core/sources.go|s/utf8.RuneCountInString\(src.From\) > maxSourceRunes/utf8.RuneCountInString(src.From) > maxSourceRunes+1/|a source one character too long is accepted
+internal/core/sources.go|s/if !utf8.ValidString\(src.From\) \x7c\x7c /if /|a source that is not valid text is accepted
+internal/core/sources.go|s/return unicode.IsControl\(r\) \x7c\x7c r == '\\u2028' \x7c\x7c r == '\\u2029'/return unicode.IsControl(r)/|a source split by a line separator is accepted
+internal/core/sources.go|s/return unicode.IsControl\(r\) \x7c\x7c /return !unicode.IsControl(r) \&\& /|a source of two lines is accepted
+internal/core/sources.go|s/\t\tif src.Checked != "" \{\n\t\t\tif _, err := time.Parse\(sourceDateShape, src.Checked\); err != nil \{/\t\tif src.Checked != "" {\n\t\t\tif _, err := time.Parse(sourceDateShape, src.Checked); err != nil \&\& false {/|any text is accepted as the day a source was checked
+internal/core/sources.go|s/\t\t\tf.Line = i \+ 1\n/\t\t\tf.Line = 1 + 0*i\n/|a secret in a source does not say which source
+internal/core/sources.go|s/\tif len\(found\) > 0 \{\n\t\treturn &SecretFound\{found\}/\tif len(found) > 0 \&\& false {\n\t\treturn \&SecretFound{found}/|sources are not scanned for secrets
+internal/core/core.go|s/\tif err := checkSources\(n.Sources\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n//|a new page's sources are not checked
+internal/core/core.go|s/if err := errors.Join\(scanPath\(n.Path\), scan\(&n.Title, &n.Content\), scanSources\(n.Sources\), scanTags\(n.Tags\)\); err != nil \{/if err := errors.Join(scanPath(n.Path), scan(\&n.Title, \&n.Content), scanTags(n.Tags)); err != nil {/|a new page's sources are not scanned
+internal/core/core.go|s/\t\tif err := checkSources\(\*change.Sources\); err != nil \{\n\t\t\treturn Result\{\}, err/\t\tif err := checkSources(*change.Sources); false \&\& err != nil {\n\t\t\treturn Result{}, err/|changed sources are not checked
+internal/core/core.go|s/\t\tif err := scanSources\(\*change.Sources\); err != nil \{\n\t\t\treturn Result\{\}, err/\t\tif err := scanSources(*change.Sources); false \&\& err != nil {\n\t\t\treturn Result{}, err/|changed sources are not scanned
+internal/core/core.go|s/change.Tags == nil && change.Sources == nil && change.Owner == nil/change.Tags == nil \&\& change.Owner == nil/|a change of sources alone is refused
+internal/core/core.go|s/BackupOwner: n.BackupOwner, Sources: n.Sources, Approval: approval\}/BackupOwner: n.BackupOwner, Approval: approval}/|core does not pass a new page's sources on
+internal/core/core.go|s/\t\t\tif len\(n.Sources\) > 0 \{\n\t\t\t\twhat.Sources = &n.Sources\n\t\t\t\}\n//|a new page waiting for approval loses its sources
+internal/core/core.go|s/Tags: change.Tags, Sources: change.Sources, Owner: change.Owner, BackupOwner: change.BackupOwner\}, reason\)/Tags: change.Tags, Owner: change.Owner, BackupOwner: change.BackupOwner}, reason)/|a change waiting for approval loses its sources
+internal/core/approvals.go|s/\t\tif what.Sources != nil \{\n\t\t\tn.Sources = \*what.Sources\n\t\t\}\n//|an approved new page is made without its sources
+internal/core/approvals.go|s/Tags: what.Tags,\n\t\t\tSources: what.Sources, Owner/Tags: what.Tags,\n\t\t\tOwner/|an approved change is applied without its sources
+internal/core/undo.go|s/Sources: &old.Sources, Owner: &owner/Owner: \&owner/|undo does not put sources back
+internal/cli/approvals.go|s/\tif what.Sources != nil \{\n\t\te.say\("show_sources_new"\)/\tif false {\n\t\te.say("show_sources_new")/|fipni show leaves out a new page's sources
+internal/cli/approvals.go|s/if what.Sources != nil && !slices.Equal\(\*what.Sources, before.Sources\) \{/if false \&\& what.Sources != nil {/|fipni show leaves out a change of sources
+internal/cli/approvals.go|s/if what.Sources != nil && !slices.Equal\(\*what.Sources, before.Sources\) \{/if what.Sources != nil {/|fipni show calls the same sources a change
+internal/cli/approvals.go|s/line := "    " \+ mark \+ visible\(src.From\)/line := "    " + mark + src.From/|fipni show prints an agent's hidden characters in a source as they are
+internal/cli/approvals.go|s/\t\tif src.Checked != "" \{\n\t\t\tline \+= /\t\tif false {\n\t\t\tline += /|fipni show leaves out when a source was checked
+internal/cli/approvals.go|s/\t\tfmt.Fprintln\(e.stdout, "    "\+mark\+e.text.T\("show_none"\)\)/\t\t_ = mark/|fipni show prints nothing for removed sources
+internal/mcp/mcp.go|s/BackupOwner: in.Backup, Sources: toSources\(in.Sources\)\}/BackupOwner: in.Backup}/|MCP drops a new page's sources
+internal/mcp/mcp.go|s/\t\t\t\tchange.Sources = &list/\t\t\t\t_ = list/|MCP drops changed sources
+internal/mcp/mcp.go|s/r.Content, fromSources\(r.Sources\), t.warnings/r.Content, []sourceIO{}, t.warnings/|MCP does not show a page's sources
+internal/mcp/mcp.go|s/Say where facts came from in the page's sources/Say where facts came from/|agents are not told about sources
+internal/api/api.go|s/BackupOwner: in.Backup, Sources: in.Sources\}/BackupOwner: in.Backup}/|REST drops a new page's sources
+internal/api/api.go|s/Tags: in.Tags, Sources: in.Sources, Owner/Tags: in.Tags, Owner/|REST drops changed sources
+internal/api/api.go|s/Sources: append\(\[\]store.Source\{\}, r.Sources...\),/Sources: []store.Source{},/|REST does not show a page's sources

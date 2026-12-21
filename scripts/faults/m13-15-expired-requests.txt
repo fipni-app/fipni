@@ -1,0 +1,5 @@
+internal/store/store.go|s/\tif err := s.Access.DropExpiredChanges\(\); err != nil \{\n\t\treturn err\n\t\}\n//|what expired requests asked for is not dropped when Fipni starts
+internal/cli/approvals.go|s/\tif err := a.DropExpiredChanges\(\); err != nil \{\n\t\treturn e.failed\(err\)\n\t\}\n//|fipni approvals does not drop what expired requests asked for
+internal/store/safety.go|s/_, err := a.db.Exec\(dropExpired, a.now\(\).UnixNano\(\)\)/_, err := a.db.Exec(dropExpired, a.now().Add(-90*time.Minute).UnixNano())/|what a request asked for is dropped only 90 minutes after it expired
+internal/store/safety.go|s/WHERE change <> '' AND expires <= \?"/WHERE change <> '' AND expires <= ? AND 0"/|nothing a request asked for is ever dropped
+internal/store/safety.go|s/WHERE change <> '' AND expires <= \?"/WHERE change <> ''"/|what a request asked for is dropped before it expires

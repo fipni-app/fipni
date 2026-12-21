@@ -1,0 +1,31 @@
+internal/api/api.go|s/Content: p.Content, Sources: p.Sources\}\)/Content: p.Content})/|REST drops an old version's sources
+internal/mcp/mcp.go|s/out.Revisions, out.Title, out.Content, out.Sources = \[\]int\{p.Revision\}, p.Title, p.Content, p.Sources/out.Revisions, out.Title, out.Content = []int{p.Revision}, p.Title, p.Content/|MCP drops an old version's sources
+internal/store/store.go|s/func sources\(h header\) \[\]Source \{ return append\(\[\]Source\{\}, h.Sources...\) \}/func sources(h header) []Source { return h.Sources }/|an old version with no sources gives null
+internal/core/core.go|s/\t\treturn nil, s.notAnID\(id, err\)/\t\treturn nil, err/|history listed by path does not say it takes the ID
+internal/core/core.go|s/\tp, err := s.store.Revision\(id, n\)\n\treturn p, s.notAnID\(id, err\)/\treturn s.store.Revision(id, n)/|one version read by path does not say it takes the ID
+internal/core/core.go|s/i18n\.Err\("err_history_path", store\.ErrNotFound, id, p\.ID\)/i18n.Err("err_history_path", store.ErrNotFound, id, p.Path)/|the refusal names the path again instead of the page's ID
+internal/core/core.go|s/\tif !errors.Is\(err, store.ErrNotFound\) \{\n\t\treturn err\n\t\}\n\tif p, getErr := s.store.Get\(id\)/\tif p, getErr := s.store.Get(id)/|any history error, not only "not found", is turned into the path message
+internal/api/api.go|s/\tif err != nil \x7c\x7c n < 1 \{\n\t\ts.problem\(w, http.StatusBadRequest, "invalid", "the version must be/\tif false {\n\t\ts.problem(w, http.StatusBadRequest, "invalid", "the version must be/|REST looks for version 0 when the version is not a number
+internal/core/session.go|s/out.Since = s.store.Now\(\).Add\(-FirstSessionLookback\).UTC\(\)/out.Since = s.store.Now().Add(-FirstSessionLookback)/|a first start's "since" is on the computer's own clock
+internal/cli/cli.go|s/\tif asksForHelp\(rest\) \{/\tif false \&\& asksForHelp(rest) {/|--help after a command is an error again
+internal/cli/cli.go|s/\t\tcase "--":\n\t\t\treturn false\n//|fipni run's program cannot be given --help
+internal/cli/cli.go|s/\t\tcase "-h", "-help", "--help":/\t\tcase "--help":/|-h and -help after a command are errors
+internal/store/change.go|s/"DELETE FROM redirects WHERE path = \? AND page_id = \?", r.Path, r.ID\)/"DELETE FROM redirects WHERE path = ?", r.Path)/|a page at an old path deletes the redirect, so old links die once it is trashed
+internal/store/change.go|s/"DELETE FROM redirects WHERE path = \? AND page_id = \?", r.Path, r.ID\)/"DELETE FROM redirects WHERE path = ? AND page_id = ?", r.Path, "")/|a page back at its own old path keeps a redirect to itself
+internal/store/redirects.go|s/"SELECT path FROM redirects WHERE page_id = \? AND path NOT IN "\+\n\t\t"\(SELECT path FROM pages WHERE deleted_at = ''\) ORDER BY path"/"SELECT path FROM redirects WHERE page_id = ? ORDER BY path"/|moving the old page again rewrites links that mean the page now at its old path
+internal/store/redirects.go|s/\(SELECT path FROM pages WHERE deleted_at = ''\)/(SELECT path FROM pages)/|a trashed page still covers the old path it was at
+internal/store/search.go|s/\t\th.Snippet = markSnippet\(h.Snippet\)\n//|search snippets keep the raw match marks
+internal/store/snippet.go|s/\t\tcase depth == 0 && strings.HasPrefix\(rest, "\]\("\):\n\t\t\tb.WriteString\("\]\("\)\n\t\t\tdepth = 1\n\t\t\ti \+= 2\n\t\t\tcontinue\n//|matches inside link addresses are marked
+internal/store/snippet.go|s/\t\t\tdepth = 1\n\t\t\}\n\t\}\n\tfor/\t\t\tdepth = 0\n\t\t}\n\t}\n\tfor/|a snippet starting inside an address marks matches there
+internal/store/snippet.go|s/\t\tcase depth > 0 && rest\[0\] == '\(':\n\t\t\tdepth\+\+\n//|a "(" inside an address is not counted, so the address ends too soon
+internal/store/snippet.go|s/\t\t\tdepth = 0 \/\/ an address ends at a space; a title may follow/\t\t\t\/\/ an address ends at a space; a title may follow/|an address never ends at a space, so a title's matches lose their marks
+internal/store/snippet.go|s/\t\t\tif depth == 0 \{\n\t\t\t\tb.WriteString\("\*\*"\)\n\t\t\t\}/\t\t\tb.WriteString("**")/|marks are kept inside link addresses
+internal/core/agents.go|s/Detail: refusalDetail\(code, err\)\}/Detail: code}/|a refusal is logged with only its code again
+internal/core/agents.go|s/\tif len\(FindSecrets\("detail", why\)\) > 0 \{\n\t\treturn code\n\t\}\n//|a refusal's reason is logged even when it looks like it holds a secret
+internal/core/agents.go|s/\tif r := \[\]rune\(why\); len\(r\) > 300 \{/\tif r := []rune(why); len(r) > 3000 {/|a long refusal reason is not cut
+internal/core/approvals.go|s/\tif IsSecretRequest\(p\) \x7c\x7c IsRulesProposal\(p\) \{\n\t\treturn text.T\("error_approval_needed_done"\)\n\t\}\n//|an agent is told to apply a request that approval carries out
+internal/core/approvals.go|s/\tif IsSecretRequest\(p\) \x7c\x7c IsRulesProposal\(p\) \{\n\t\treturn text.T\("error_approval_needed_done"\)/\tif IsRulesProposal(p) {\n\t\treturn text.T("error_approval_needed_done")/|an agent is told to apply a secret request
+internal/core/approvals.go|s/\tif p.State == store.ApprovalPending && IsRulesProposal\(p\) \{\n\t\t\/\/ Approving saves the pack and turns it on for no one: an agent once\n\t\t\/\/ read "carries it out" as "turns it on" \(M8 step 9\).\n\t\treturn text.T\("approval_request_rules", p.ID, text.T\("approval_state_"\+p.State\)\)\n\t\}\n//|a rule proposal's message does not say approving turns it on for no one
+internal/cli/approvals.go|s/\t\tcase core.IsRulesProposal\(p\) && p.Revision == 0:\n\t\t\te.say\("approval_line_new_pack", p.ID, p.Agent, e.text.T\("action_"\+p.Action\), p.Path, state, until\)\n//|a proposal for a new pack shows as "(version 0)" again
+internal/cli/approvals.go|s/if p.State == store.ApprovalPending \x7c\x7c p.State == store.ApprovalApproved \{/if true {/|decided requests show an expiry that no longer matters
+internal/cli/approvals.go|s/if p.State == store.ApprovalPending \x7c\x7c p.State == store.ApprovalApproved \{/if p.State == store.ApprovalApproved {/|a waiting request does not say until when

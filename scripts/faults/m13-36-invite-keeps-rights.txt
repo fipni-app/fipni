@@ -1,0 +1,10 @@
+internal/cli/agents.go|s/\tif !rightsArg.given \{\n\t\tif rights, kept, err = core.RightsToKeep/\tif false {\n\t\tif rights, kept, err = core.RightsToKeep/|an invite without --rights does not look up the rights on record
+internal/cli/agents.go|s/\tif kept \{\n\t\te.say\("invite_rights_kept"/\tif kept \&\& false {\n\t\te.say("invite_rights_kept"/|an invite that keeps the rights does not say so
+internal/cli/agents.go|s/f.Var\(&rightsArg, "rights", ""\)/f.Var(\&rightsArg, "rights", ""); rightsArg.given = true/|an invite without --rights counts as one with --rights
+internal/core/agents.go|s/if err != nil \x7c\x7c !known \{\n\t\treturn slices.Clone\(AllRights\), false, err/if err != nil \x7c\x7c !known \x7c\x7c true {\n\t\treturn slices.Clone(AllRights), false, err/|an invite without --rights gives every right, even to a name Fipni knows
+internal/core/agents.go|s/return rights, err == nil, err/return rights, false, err/|kept rights are reported as every right for a new name
+internal/store/access.go|s/(\t\t\{"SELECT rights FROM invites WHERE agent = \? AND expires > \?", \[\]any\{name, a.now\(\).UnixNano\(\)\}\},\n)(\t\t\{"SELECT rights FROM agents WHERE name = \?", \[\]any\{name\}\},\n)/$2$1/|a key's rights come before those of a lower invite that is open
+internal/store/access.go|s/WHERE agent = \? AND expires > \?", \[\]any\{name, a.now\(\).UnixNano\(\)\}/WHERE agent = ? AND ? > 0", []any{name, a.now().UnixNano()}/|an invite that has run out counts as open
+internal/store/access.go|s/\t\t\{"SELECT rights FROM agents WHERE name = \?", \[\]any\{name\}\},\n//|after a restore, an agent's rights are not on record
+internal/store/access.go|s/\t\t\{"SELECT rights FROM invites WHERE agent = \?", \[\]any\{name\}\},\n//|an invite never used and run out leaves no rights on record
+internal/i18n/messages/es.json|s/"Su clave podrá: %s: los mismos permisos que antes para %s/"Su clave podrá: %s/|in Spanish, an invite that keeps the rights does not say so

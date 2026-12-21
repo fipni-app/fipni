@@ -1,0 +1,4 @@
+internal/core/replaced.go|s/if text, ok := s.store.SavedVersion\(r\); ok \{/if p, err := s.store.Get(r.Path); err == nil \&\& p.ID == r.ID \&\& !p.ChangedOutside {\n\t\t\ttext := p.Content/|a page whose file was changed or is gone is not said to be replaced
+internal/core/replaced.go|s/if text, ok := s.store.SavedVersion\(r\); ok \{/if text, ok, _ := s.store.SavedText(r.Path); ok {/|a list says of one page that another at its path was replaced
+internal/store/search.go|s/(ok bool\) \{\n\ts.mu.Lock\(\)\n\tdefer s.mu.Unlock\(\)\n)\t_, text, ok = s.savedCopy\(r\)/$1\tif r, _ = s.byID(r.ID); true {\n\t\t_, text, ok = s.savedCopy(r)\n\t}/|the mark of a newer version is shown for the one listed
+internal/store/search.go|s/\tif err != nil \x7c\x7c !found \x7c\x7c fingerprint\(data\) != r.Hash \{/\tif err != nil \x7c\x7c !found {/|a saved copy that is damaged is used all the same

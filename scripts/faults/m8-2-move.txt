@@ -1,0 +1,54 @@
+internal/store/change.go|s/\t\tif _, err := tx.Exec\("INSERT OR REPLACE INTO redirects \(path, page_id, since\) VALUES \(\?, \?, \?\)",\n\t\t\tmovedFrom, r.ID, s.now\(\).UnixNano\(\)\); err != nil \{/\t\tif _, err := tx.Exec("SELECT ?, ?, ?",\n\t\t\tmovedFrom, r.ID, s.now().UnixNano()); err != nil {/|a move leaves no redirect
+internal/store/change.go|s/\t\tif _, err := tx.Exec\("DELETE FROM redirects WHERE path = \? AND page_id = \?", r.Path, r.ID\); err != nil \{/\t\tif _, err := tx.Exec("SELECT ?, ?", r.Path, r.ID); err != nil {/|a page in use does not take its path from a redirect
+internal/store/change.go|s/\t\tdetail = append\(detail, movedPrefix\+in.MovedFrom\)\n//|the log does not say where a page moved from
+internal/store/change.go|s/\t\tdetail = append\(detail, "approval "\+strconv.FormatInt\(in.Approval, 10\)\)/\t\t_ = strconv.FormatInt(in.Approval, 10)/|the log does not say a move was approved
+internal/store/change.go|s/if e.Action != "move" && e.Action != "restore_page" \{/if false {/|any log line can look like a move
+internal/store/change.go|s/\tif r.Path != oldPath \{\n\t\tin.MovedFrom = oldPath\n\t\}/\tif r.Path != oldPath {\n\t\t_ = oldPath\n\t}/|a restore to a new path leaves no redirect
+internal/store/change.go|s/\tif r.Path != oldPath \{\n\t\tin.MovedFrom = oldPath/\tif true {\n\t\tin.MovedFrom = oldPath/|a restore in place logs a move
+internal/store/change.go|s/(func \(s \*Store\) Move\(.*?)\tif err := ValidPath\(newPath\); err != nil \{\n\t\treturn Record\{\}, err\n\t\}\n/$1/s|the store moves to an invalid path
+internal/store/change.go|s/\t\/\/ free also refuses the page's own path: a page is in use there.\n\tif err := s.free\(newPath\); err != nil \{\n\t\treturn Record\{\}, err\n\t\}\n//|the store moves onto a path in use
+internal/store/change.go|s/if err := s.useApproval\(by.Approval, by.Name, "move", r.ID, r.Path, r.Revision\); err != nil \{/if err := error(nil); err != nil {/|the store does not check a move's approval
+internal/store/change.go|s/(func \(s \*Store\) Move\(.*?)r, _, err := s.current\(pagePath, base, by.PageID\)/$1r, err := s.live(pagePath)/s|the store moves a stale or outside-changed page
+internal/store/change.go|s/Action: "move",\n\t\tApproval: by.Approval, Note: by.Note, MovedFrom: oldPath\}\)/Action: "move",\n\t\tApproval: by.Approval, Note: by.Note, MovedFrom: oldPath[:0]})/|a store move leaves no redirect
+internal/store/change.go|s/Actor: by.Name, Action: "move",/Actor: by.Name, Action: "update",/|a move is logged as an edit
+internal/store/safety.go|s/'restore_page', 'move'"/'restore_page'"/|moves count neither for the brake nor for undo
+internal/store/redirects.go|s/err := a.db.QueryRow\("SELECT page_id FROM redirects WHERE path = \?", pagePath\).Scan\(&id\)/err := a.db.QueryRow("SELECT page_id FROM redirects WHERE path = ? AND 0", pagePath).Scan(\&id)/|redirects are never found
+internal/store/redirects.go|s/SELECT path FROM redirects WHERE page_id = \? AND path NOT IN /SELECT path FROM redirects WHERE page_id = ? AND 0 AND path NOT IN /|a page's old paths are never listed
+internal/core/move.go|s/(func \(s \*Service\) move\(.*?)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n/$1/s|moving needs no right to write pages
+internal/core/move.go|s/\tif base < 1 \{\n\t\treturn Result\{\}, invalid\("err_base_revision"\)\n\t\}\n//|a move needs no base revision
+internal/core/move.go|s/\tif err := store.ValidPath\(newPath\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n//|core does not check the new path before asking a person
+internal/core/move.go|s/\tif newPath == page\.Path \{\n\t\treturn Result\{\}, invalid\("err_already_at", newPath\)\n\t\}\n//|moving a page to its own path is not refused clearly
+internal/core/move.go|s/\tif _, err := s\.store\.Get\(newPath\); err == nil \{\n\t\treturn Result\{\}, i18n\.Err\("err_pair", store\.ErrExists, newPath\)\n\t\} else if !errors\.Is\(err, store\.ErrNotFound\) \{\n\t\treturn Result\{\}, err\n\t\}\n//|a person is asked to approve a move onto a path in use
+internal/core/move.go|s/reason, err := s.approvalReason\(who, "move", &page.Record\)/reason, err := "", error(nil)/|moving another agent's page needs no approval
+internal/core/move.go|s/(func \(s \*Service\) move\(.*?)\tif err := s.brake\(who\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n/$1/s|moves are not held by the brake
+internal/core/move.go|s/if err != nil \x7c\x7c target.ID == self \{/if err != nil {/|moving back to its own old path warns
+internal/core/move.go|s/\treturn s.withReplaced\(p, replaced\), nil/\treturn s.withReplaced(p, replaced[:0]), nil/|a move onto an old path does not warn
+internal/core/core.go|s/return s.withReplaced\(r, replaced\), nil/return s.withReplaced(r, replaced[:0]), nil/|a new page at an old path does not warn
+internal/core/core.go|s/\t\treturn text.T\("warning_"\+w.Code, w.Path\)/\t\treturn text.T("warning_"+w.Code, "")/|the warning does not say where the old page is
+internal/core/move.go|s/\tcase target\.Deleted\(\):\n\t\treturn i18n\.Err\("err_moved_trash", err, target\.Path\)\n//|an old path of a trashed page does not say it is in the trash
+internal/core/move.go|s/return i18n\.Err\("err_moved_to", err, target\.Path\)/return err/|a change through an old path does not say where the page is
+internal/core/core.go|s/\t\treturn page, s.movedHint\(pagePath, err\)/\t\treturn page, err/|changes through an old path get no hint
+internal/core/core.go|s/\tif errors.Is\(err, store.ErrNotFound\) \{\n\t\ttarget, rerr := s.store.Redirect\(pagePath\)/\tif false {\n\t\ttarget, rerr := s.store.Redirect(pagePath)/|reads do not follow redirects
+internal/core/core.go|s/if rerr != nil \x7c\x7c target.Deleted\(\) \{/if rerr != nil {/|a read follows a redirect to a trashed page
+internal/core/core.go|s/\t\t\tr.MovedFrom = pagePath\n//|a read through an old path does not say so
+internal/core/approvals.go|s/\tcase "move":\n\t\treturn s.move\(who, p.Path, "", p.Revision, what.NewPath, id\)\n//|an approved move cannot be applied
+internal/core/approvals.go|s/return s.move\(who, p.Path, "", p.Revision, what.NewPath, id\)/return s.move(who, p.Path, "", p.Revision, what.NewPath, 0)/|an approved move asks for approval again
+internal/core/undo.go|s/\t\tcase "move": \/\/ in use, at the revision it had, at its old path\n\t\t\tstep.Restore = page.Deleted\(\)/\t\tcase "move": \/\/ in use, at the revision it had, at its old path\n\t\t\tstep.Restore = false/|undo does not bring back a page the agent moved and trashed
+internal/core/undo.go|s/\t\t\tbefore = store.MovedFrom\(first\)\n//|undo does not know where a moved page was
+internal/core/undo.go|s/if !step.Trash && first.Action != "create" && before/if first.Action != "create" \&\& before/|undo moves a page it trashes
+internal/core/undo.go|s/if !step.Trash && first.Action != "create" && before/if !step.Trash \&\& before/|undo moves a page the agent made
+internal/core/undo.go|s/\t\tfor _, at := range \[\]string\{page.Path, step.MoveTo\} \{/\t\tfor _, at := range []string{page.Path} {/|undo moves a page onto a path in use
+internal/core/undo.go|s/!step.Restore && step.RevertTo == 0 && step.MoveTo == "" && !step.Trash/!step.Restore \&\& step.RevertTo == 0 \&\& !step.Trash/|a move back alone counts as nothing to do
+internal/core/undo.go|s/\t\tr, err := s.store.Move\(path, revision, step.MoveTo, by\)/\t\tr, err := store.Record{Path: path}, error(nil)/|undo does not move pages back
+internal/core/links.go|s/\t\ttargets = append\(targets, old...\)\n/\t\t_ = old\n/|pages linking to an old path are not listed
+internal/core/links.go|s/\t\t\t\tl.MovedTo = livePageFrom\(a, target\)\n//|a link through an old path looks broken
+internal/core/links.go|s/\t\tout.MovedTo = livePageFrom\(a, pagePath\)/\t\tout.MovedTo = ""/|an old path does not say where its page is
+internal/core/links.go|s/if err != nil \x7c\x7c target.Deleted\(\) \{\n\t\treturn ""/if err != nil {\n\t\treturn ""/|a link to a trashed page's old path looks fine
+internal/core/links.go|s/\ttargets = append\(targets, r.Path\)/\ttargets = []string{r.Path}/|trashing does not count links to old paths
+internal/cli/approvals.go|s/\t\te.say\("show_move", what.NewPath\)/\t\te.say("show_move", "")/|fipni show does not say where a page would move
+internal/cli/undo.go|s/\t\t\t\tparts = append\(parts, e.text.T\("undo_move", step.MoveTo\)\)/\t\t\t\tparts = append(parts, "")/|fipni undo does not say it moves a page back
+internal/mcp/mcp.go|s/t.warnings\(r.Warnings\), r.MovedFrom, /t.warnings(r.Warnings), "", /|MCP does not say a page was read through an old path
+internal/mcp/mcp.go|s/linkOut\{l.Path, l.Found, l.MovedTo\}/linkOut{l.Path, l.Found, ""}/|MCP does not say a link goes through an old path
+internal/api/api.go|s/\t\tMovedFrom: r.MovedFrom, Replaced:/\t\tReplaced:/|REST does not say a page was read through an old path
+internal/api/api.go|s/linkOut\{l.Path, l.Found, l.MovedTo\}/linkOut{l.Path, l.Found, ""}/|REST does not say a link goes through an old path
+internal/api/api.go|s/\t\tbody\["moved_to"\] = got.MovedTo/\t\t_ = got.MovedTo/|REST does not say where an old path's page is

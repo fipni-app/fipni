@@ -1,0 +1,5 @@
+internal/backup/schedule.go|s/if recordErr := s\.Store\.RecordBackup\(store\.BackupResult\{At: s\.Options\.Now\(\), Kind: Auto, Error: err\.Error\(\)\}\); recordErr != nil \{/if recordErr := error(nil); recordErr != nil {/|a failed look before a scheduled backup is only in the log again
+internal/backup/schedule.go|s/store\.BackupResult\{At: s\.Options\.Now\(\), Kind: Auto, Error: err\.Error\(\)\}/store.BackupResult{At: s.Options.Now(), Kind: Manual, Error: err.Error()}/|a failed look is recorded as a manual backup
+internal/backup/schedule.go|s/store\.BackupResult\{At: s\.Options\.Now\(\), Kind: Auto, Error: err\.Error\(\)\}/store.BackupResult{At: time.Now(), Kind: Auto, Error: err.Error()}/|a failed look is recorded with the wrong time
+internal/backup/schedule.go|s/\t\terr = i18n\.Err\("err_backup_look", err\)\n//|a failed look is recorded without saying what failed
+internal/i18n/messages/en.json|s/"could not tell whether a backup is due: %v"/"%v"/|the failed look's words are left out

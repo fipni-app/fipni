@@ -1,0 +1,22 @@
+{{define "content"}}{{with .Data}}
+<h1>{{if .Folder}}{{.Folder}}{{else}}{{t "web_title_top"}}{{end}}</h1>
+{{- if .Folder}}
+<p class="crumbs"><a href="/web/">{{t "web_title_top"}}</a>{{range .Crumbs}} / <a href="{{folderhref .}}">{{base .}}</a>{{end}}</p>
+{{- end}}
+{{- if .Listing.Folders}}
+<h2>{{t "web_folders"}}</h2>
+<ul class="folders">{{range .Listing.Folders}}<li><a href="{{folderhref .}}">{{base .}}/</a></li>{{end}}</ul>
+{{- end}}
+{{- if .Listing.Pages}}
+<h2>{{t "web_pages"}}</h2>
+<table>
+<tr><th>{{t "web_col_page"}}</th><th>{{t "web_col_path"}}</th><th>{{t "web_col_by"}}</th><th>{{t "web_col_when"}}</th></tr>
+{{- range .Listing.Pages}}
+<tr><td><a href="{{pagehref .Path}}">{{.Title}}</a></td><td class="path">{{.Path}}</td><td>{{.UpdatedBy}}</td><td>{{when .Updated}}</td></tr>
+{{- end}}
+</table>
+{{- end}}
+{{- if and (not .Listing.Folders) (not .Listing.Pages)}}
+<p>{{t "web_no_pages"}}</p>
+{{- end}}
+{{end}}{{end}}

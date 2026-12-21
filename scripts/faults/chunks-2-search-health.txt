@@ -1,0 +1,33 @@
+internal/core/alike.go|s/two.similarity = chunkSimilarity\(chunks\[two.a\], chunks\[two.b\]\); two.similarity >= AlikeAt/true/|two pages with the same average count as near copies without looking at their chunks
+internal/core/alike.go|s/similarity >= AlikeAt \{\n\t\t\t\tout/similarity > AlikeAt {\n\t\t\t\tout/|a pair at exactly the cut-off is not picked
+internal/core/alike.go|s/two.similarity >= AlikeAt \{/two.similarity > AlikeAt {/|a pair at exactly the cut-off is not confirmed
+internal/core/alike.go|s/min\(mean\(closestToA\), mean\(closestToB\)\)/max(mean(closestToA), mean(closestToB))/|a page that is only a part of another counts as its copy
+internal/core/alike.go|s/min\(mean\(closestToA\), mean\(closestToB\)\)/mean(closestToA)/|only one way round is compared
+internal/core/alike.go|s/j == 0 \x7c\x7c similarity > closestToA/similarity > closestToA/|chunks that are opposites count as unrelated
+internal/core/alike.go|s/in.aiWaiting = state.Waiting/in.aiWaiting = 0 * state.Waiting/|the tidy-up check does not say how many pages wait
+internal/core/tidy.go|s/foundA \&\& foundB \{/(foundA \&\& foundB) \x7c\x7c true {/|a pair with a page Fipni cannot read is listed as another page
+internal/core/meaning.go|s/\!found \x7c\x7c similarity > best.similarity/!found \x7c\x7c best.similarity > 2/|a page is ranked by its first chunk, not its closest
+internal/core/meaning.go|s/\!found \x7c\x7c similarity > best.similarity/!found \x7c\x7c best.similarity < 2/|a page is ranked by its last chunk, not its closest
+internal/core/meaning.go|s/page.Hash != h.Hash \x7c\x7c //|a snippet is cut from a newer text by the places of the old
+internal/core/meaning.go|s/ \x7c\x7c page.ChangedOutside//|text changed outside Fipni, which nobody accepted, is shown
+internal/core/meaning.go|s/ \x7c\x7c c.End > len\(page.Content\)//|a place past the end of the page stops the server's answer
+internal/core/meaning.go|s/ \x7c\x7c c.HeadingAt >= c.End//|a heading past the end of the chunk stops the server's answer
+internal/core/meaning.go|s/if c.HeadingAt >= c.Start \{/if false {/|the heading is said twice
+internal/core/meaning.go|s/if strings.Trim\(under, "= .*\n/if under == "?" {\n/|the line under a heading is shown as text
+internal/core/meaning.go|s/const maxMeaningSnippet = 200/const maxMeaningSnippet = 2000/|a snippet is as long as half a chunk
+internal/core/meaning.go|s/\t\t\twaiting\+\+\n//|a search does not say that pages wait
+internal/store/ai.go|s/FROM ai_chunks c JOIN ai_vectors v ON v.page_id = c.page_id JOIN pages p ON `\+aiCurrent\+`/FROM ai_chunks c JOIN ai_vectors v ON v.page_id = c.page_id JOIN pages p ON p.id = v.page_id AND v.model <> '' AND ? <> ''/|chunks of a trashed or changed page, or from another model, are found
+internal/api/api.go|s/h.Heading, h.Snippet/h.Snippet, h.Heading/|REST mixes up heading and snippet
+internal/mcp/mcp.go|s/h.Similarity, h.Heading, h.Snippet/h.Similarity, "", h.Snippet/|MCP leaves out the heading
+internal/ai/ai.go|s/n < tokens\)/n > tokens)/|the larger limit counts, though the smaller one cuts
+internal/ai/ai.go|s/if reply.StatusCode != http.StatusOK \{\n\t\treturn 0, true/if reply.StatusCode != http.StatusOK {\n\t\treturn 0, false/|a server without the question is asked again for ever
+internal/ai/ai.go|s/if n > 0 \&\& \(/if (/|a limit of zero or less is believed
+internal/ai/ai.go|s/var limitTimeout = 5 \* time.Second/var limitTimeout = Timeout/|the question may take two minutes
+internal/ai/ai.go|s/context.WithTimeout\(ctx, limitTimeout\)/context.WithCancel(ctx)/|the question has no time limit of its own
+internal/ai/worker.go|s/asking.Go\(func\(\) \{ w.askModelReads\(ctx, retry\) \}\)/w.askModelReads(ctx, retry)/|pages wait for the question
+internal/ai/worker.go|s/; answered \{/; answered \x7c\x7c true {/|a model server that starts after Fipni is never asked
+internal/ai/worker.go|s/w.status.ModelReads = tokens/_ = tokens/|the answer is not kept for the health page
+internal/ai/ai.go|s/const EnoughTokens = 2048/const EnoughTokens = 1024/|a model that reads too little gets no warning
+internal/web/templates/health.html|s/lt .Status.ModelReads .EnoughTokens/lt .Status.ModelReads 0/|the warning is never shown
+internal/web/templates/health.html|s/if not .Status.ModelReads/if false/|a server that does not say is shown as one that reads 0 tokens
+internal/web/templates/health.html|s/.State.Chunks\}/.State.Pages}/|the number of pages is shown as the number of chunks

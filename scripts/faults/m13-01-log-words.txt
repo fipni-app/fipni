@@ -1,0 +1,12 @@
+internal/core/todos.go|s/logged := todoUpdate\n\t\tif slices.Contains\(TodoActions, action\) \{/logged := todoUpdate\n\t\tif true {/|a refused to-do change is logged under the action as it was sent
+internal/core/todos.go|s/invalid\("err_todo_action", cut\(action, 40\), /invalid("err_todo_action", action, /|the refusal repeats an unknown action at any length
+internal/core/agents.go|s/if !plainAction\(action\) \{/if false {/|a refusal is logged under whatever action the program hands over
+internal/core/agents.go|s/return action != "" && len\(action\) <= 40 && /return action != "" \&\& /|an action of any length counts as a plain word
+internal/core/agents.go|s/return action != "" && len\(action\) <= 40 && /return len(action) <= 40 \&\& /|no action at all counts as a plain word
+internal/core/agents.go|s/strings.Trim\(action, "abcdefghijklmnopqrstuvwxyz_"\) == ""/strings.Trim(action, "abcdefghijklmnopqrstuvwxyz_ ") == ""/|a space counts as part of a plain action
+internal/core/agents.go|s/ && strings.Trim\(action, "abcdefghijklmnopqrstuvwxyz_"\) == ""//|the letters of a plain action are not checked
+internal/cli/agents.go|s/logWord\(x.Agent\), logWord\(x.Action\)\)/logWord(x.Agent), x.Action)/|fipni log prints an action as it is
+internal/cli/agents.go|s/logWord\(x.Agent\), logWord\(x.Action\)\)/x.Agent, logWord(x.Action))/|fipni log prints an agent's name as it is
+internal/cli/agents.go|s/strings.TrimPrefix\(word, "refused "\)/strings.ReplaceAll(word, "refused ", "")/|"refused " may come more than once in a plain action
+internal/cli/agents.go|s/"abcdefghijklmnopqrstuvwxyz0123456789-_"\) == ""/"abcdefghijklmnopqrstuvwxyz0123456789-_ ") == ""/|a space counts as part of a plain word in fipni log
+internal/cli/agents.go|s/return fmt.Sprintf\("%q", word\)/return fmt.Sprintf("%s", word)/|a word that is not plain is printed without quoting

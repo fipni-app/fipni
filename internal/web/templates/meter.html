@@ -1,0 +1,22 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_meter_title"}}</h1>
+<p>{{t "web_meter_intro" .Days}}</p>
+{{- if .Rows}}
+<h2>{{t "web_meter_totals" .Days}}</h2>
+<table>
+<tr><th>{{t "web_col_agent"}}</th><th class="num">{{t "web_col_sent"}}</th><th class="num">{{t "web_col_received"}}</th><th class="num">{{t "web_col_tokens"}}</th></tr>
+{{- range .Totals}}
+<tr><td>{{.Agent}}</td><td class="num">{{.CharsIn}}</td><td class="num">{{.CharsOut}}</td><td class="num">{{tokens .CharsIn .CharsOut}}</td></tr>
+{{- end}}
+</table>
+<h2>{{t "web_meter_by_day"}}</h2>
+<table>
+<tr><th>{{t "web_col_day"}}</th><th>{{t "web_col_agent"}}</th><th class="num">{{t "web_col_sent"}}</th><th class="num">{{t "web_col_received"}}</th><th class="num">{{t "web_col_tokens"}}</th></tr>
+{{- range .Rows}}
+<tr><td>{{.Day}}</td><td>{{.Agent}}</td><td class="num">{{.CharsIn}}</td><td class="num">{{.CharsOut}}</td><td class="num">{{tokens .CharsIn .CharsOut}}</td></tr>
+{{- end}}
+</table>
+{{- else}}
+<p>{{t "web_meter_none"}}</p>
+{{- end}}
+{{end}}{{end}}

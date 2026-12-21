@@ -1,0 +1,11 @@
+internal/cli/agents.go|s/\t\tif neverConnected\(err, connected\.Load\(\)\) \{/\t\tif false \&\& neverConnected(err, connected.Load()) {/|a port where nothing listens gives the operating system's words
+internal/cli/agents.go|s/return !connected && \(errors\.As/return (errors.As/|a timeout after the code was sent says the code was not used
+internal/cli/agents.go|s/return !connected && \(errors\.As/return true \x7c\x7c !connected \&\& (errors.As/|every failure says the code was not used
+internal/cli/agents.go|s/i18n\.Err\("err_join_no_answer", u\.Scheme\+":\/\/"\+u\.Host\)/i18n.Err("err_join_no_answer", u.Host)/|the address is named without its scheme
+internal/i18n/messages/es.json|s/("err_join_no_answer": "[^"]*?) Tu código de invitación no se ha gastado[^"]*/$1/|the Spanish message does not say the code was not used
+internal/i18n/messages/en.json|s/("err_join_no_answer": "[^"]*?) \(docs\/connect\.md\)/$1/|the English message does not point to connect.md
+internal/i18n/messages/es.json|s/correcta \(docs\/es\/connect\.md\)\. Tu código/correcta (docs\/connect.md). Tu código/|the Spanish message points to the English connect.md
+internal/cli/agents.go|s/errors\.As\(err, &timeout\) && timeout\.Timeout\(\)/errors.As(err, \&timeout) \&\& false/|a computer that never answers gives the raw timeout words
+internal/cli/agents.go|s/\t\t\tconnected\.Store\(true\)\n//|a connection is never noted, so a timeout after it says not used
+internal/cli/agents.go|s/if err == nil \{\n\t\t\tconnected\.Store/if err != nil {\n\t\t\tconnected.Store/|a failed dial is noted as a connection
+internal/cli/agents.go|s/\ttransport\.DialContext = joinDial\n//|fipni join does not use its own dialer

@@ -1,0 +1,26 @@
+internal/store/change.go|s/\t\taction = ActionFixLinks\n//|link fixes are logged as ordinary edits
+internal/store/safety.go|s/const counted = agentPageChanges \+/const counted = pageChanges +/|the brake counts link fixes
+internal/store/safety.go|s/const shown = pageChanges \+/const shown = agentPageChanges +/|the session start summary leaves out link fixes
+internal/store/safety.go|s/const pageChanges = agentPageChanges \+ ", '" \+ ActionFixLinks \+ "'"/const pageChanges = agentPageChanges + ""/|undo ignores link fixes
+internal/core/undo.go|s/case "update", store.ActionFixLinks:/case "update":/|undo does not revert a link fix
+internal/core/move.go|s/fixed, notFixed, looked := s.fixLinks\(who, r, page.Path\)/fixed, notFixed, looked := []string(nil), []NotFixed(nil), true/|a move fixes no links
+internal/core/move.go|s/p.LinksFixed, p.LinksNotFixed = fixed, notFixed/p.LinksFixed, p.LinksNotFixed = fixed[:0], notFixed/|a move does not say which links it fixed
+internal/core/move.go|s/p.LinksFixed, p.LinksNotFixed = fixed, notFixed/p.LinksFixed, p.LinksNotFixed = fixed, notFixed[:0]/|a move does not say which links it left
+internal/core/move.go|s/for _, oldPath := range old \{/for _, oldPath := range []string{from} {/|links to earlier old paths are not fixed
+internal/core/move.go|s/\t\tif !linksToAny\(p.Content, old\) \{\n\t\t\tcontinue\n\t\t\}\n//|every page gets a new version, linked or not
+internal/core/move.go|s/\t\t\t\tbreak\n//|a page that could not be rewritten for one old path is saved anyway
+internal/core/move.go|s/\t\tif !ok \{\n\t\t\tnotFixed = append\(notFixed, NotFixed\{p.Path, NotFixedUnsure\}\)\n\t\t\tcontinue\n\t\t\}\n//|a page that could not be rewritten safely is saved anyway
+internal/core/move.go|s/\t\t\tnotFixed = append\(notFixed, NotFixed\{p.Path, NotFixedUnsure\}\)\n/\t\t\t_ = NotFixedUnsure\n/|a page that could not be rewritten safely is not listed
+internal/core/move.go|s/\t\tif scan\(nil, &content\) != nil \{/\t\tif scan(nil, \&content) != nil \&\& false {/|link fixes bypass the secret scanner
+internal/core/move.go|s/store.Change\{Content: &content, By: who, Note: note, FixLinks: true, PageID: p.ID\}/store.Change{Content: \&content, By: who, Note: note, PageID: p.ID}/|link fixes count as the mover's own edits
+internal/core/move.go|s/store.Change\{Content: &content, By: who, Note: note, FixLinks: true, PageID: p.ID\}/store.Change{Content: \&content, By: store.Person, Note: note, FixLinks: true, PageID: p.ID}/|link fixes are not saved under the agent that moved the page
+internal/core/move.go|s/note := "links fixed: " \+ from \+ " moved to " \+ moved.Path/note := "links fixed"/|the log does not say which move fixed the links
+internal/core/move.go|s/\t\tcase errors.Is\(err, store.ErrOutsideChange\):\n\t\t\tnotFixed = append\(notFixed, NotFixed\{p.Path, NotFixedOutside\}\)\n//|a page changed outside Fipni is reported as busy
+internal/core/move.go|s/\t\t\tfixed = append\(fixed, p.Path\)/\t\t\t_ = p.Path/|fixed pages are not listed
+internal/mcp/mcp.go|s/LinksFixed: r.LinksFixed\}/LinksFixed: nil}/|MCP does not say which links were fixed
+internal/mcp/mcp.go|s/notFixedOut\{n.Path, n.Reason, t.text.T\("link_not_fixed_" \+ n.Reason\)\}/notFixedOut{n.Path, n.Reason, ""}/|MCP does not explain why links were left
+internal/mcp/mcp.go|s/r, err := t.core.Move\(t.who, in.Path, in.BaseRevision, in.NewPath, in.ID\)/r, err := t.core.Move(t.who, in.Path, in.BaseRevision, in.Path, in.ID)/|MCP moves a page onto itself
+internal/mcp/mcp.go|s/use move_page, never a copy and a trash/use move_page/|agents are not told to move rather than copy
+internal/api/api.go|s/replacedOf\(r.Replaced\), LinksFixed: r.LinksFixed\}/replacedOf(r.Replaced)}/|REST does not say which links were fixed
+internal/api/api.go|s/notFixed\{n.Path, n.Reason, s.text.T\("link_not_fixed_" \+ n.Reason\)\}/notFixed{n.Path, n.Reason, ""}/|REST does not explain why links were left
+internal/api/api.go|s/s.core.Move\(auth.Agent\(r.Context\(\)\), r.PathValue\("path"\), in.BaseRevision, in.NewPath, in.ID\)/s.core.Move(auth.Agent(r.Context()), r.PathValue("path"), 1, in.NewPath, in.ID)/|REST ignores the base revision

@@ -1,0 +1,43 @@
+internal/core/scan.go|s/ \x7c\x7c strings.EqualFold\(line\[m\[2\]:m\[3\]\], "pass"\) && !startsWord\(line, m\[0\]\)//|a name inside another word counts
+internal/core/scan.go|s/if !unicode.IsLetter\(before\) \{/if at == 0 {/|a name after a sign does not start a word
+internal/core/scan.go|s/return unicode.IsUpper\(first\)/return false \&\& unicode.IsUpper(first)/|a name joined with a capital does not count
+internal/core/scan.go|s/\x7c\x7c unicode.IsLower\(second\)/\x7c\x7c false \&\& unicode.IsLower(second)/|a name joined after capitals does not count
+internal/core/scan.go|s/\(unicode.IsLower\(before\) \x7c\x7c/(false \&\& unicode.IsLower(before) \x7c\x7c/|a name in capitals after a small letter does not count
+internal/core/scan.go|s/return unicode.IsUpper\(first\)/return (true \x7c\x7c unicode.IsUpper(first))/|a name in small letters inside another word counts
+internal/core/scan.go|s/\(unicode.IsLower\(before\) \x7c\x7c/(true \x7c\x7c unicode.IsLower(before) \x7c\x7c/|a name in capitals inside another word in capitals counts
+internal/core/scan.go|s/before, _ := utf8.DecodeLastRuneInString\(line\[:at\]\)/before := rune((" " + line[:at])[at])/|an accented letter before a name does not count as a letter
+internal/core/scan.go|s/case digitOrSymbol\(core\) &&/case true \&\&/|a value of letters only is refused
+internal/core/scan.go|s/case digitOrSymbol\(core\) &&/case strings.ContainsAny(core, "0123456789") \&\&/|a symbol without a digit does not count
+internal/core/scan.go|s/ && !strings.ContainsRune\("-_.", r\)//|the signs that join words count as symbols
+internal/core/scan.go|s/ContainsRune\("-_."/ContainsRune("_."/|a hyphen counts as a symbol
+internal/core/scan.go|s/ContainsRune\("-_."/ContainsRune("-."/|an underscore counts as a symbol
+internal/core/scan.go|s/ContainsRune\("-_."/ContainsRune("-_"/|a full stop counts as a symbol
+internal/core/scan.go|s/!unicode.IsLetter\(r\) && !unicode.IsMark/!(r < 128 \&\& unicode.IsLetter(r)) \&\& !unicode.IsMark/|a letter with an accent counts as a symbol
+internal/core/scan.go|s/ && !unicode.IsMark\(r\)//|an accent written apart counts as a symbol
+internal/core/scan.go|s/core := strings.TrimRight\(value, .*?\)\n/core := value\n/|the marks after a value are judged with it
+internal/core/scan.go|s/utf8.RuneCountInString\(value\)-marksAround\(value, core\) < 8/to-from < 8/|the marks after a value count for its length
+internal/core/scan.go|s/marksAround\(value, core\) < 8/marksAround(value, core) < 9/|a value of eight characters passes
+internal/core/scan.go|s/marksAround\(value, core\) < 8/marksAround(value, core) < 7/|a value of seven characters is refused
+internal/core/scan.go|s/utf8.RuneCountInString\(value\)-marksAround/len(value)-marksAround/|a value is measured in bytes
+internal/core/scan.go|s/\t\t\/\/ A value let through for another reason/\t\tdone = to\n$&/|a value that is let through hides the name at its end
+internal/core/scan.go|s/if m\[0\] < done \x7c\x7c/if false \&\& m[0] < done \x7c\x7c/|a value inside a value is listed twice
+internal/core/scan.go|s/(\t\tcase placeholder\(strings.Trim\(value, markdown\), line\[start:\]\):\n)\t\t\tdone = to\n/$1/|a name inside a placeholder is looked at
+internal/core/scan.go|s/(out = append\(out, \[2\]int\{from, to\}\)\n)\t\t\tdone = to\n/$1/|a name inside a value that was found is looked at
+internal/core/scan.go|s/out = append\(out, \[2\]int\{from, to\}\)\n\t\t\tdone/out = append(out, [2]int{from, from + len(strings.TrimRight(value, ".!"))})\n\t\t\tdone/|redaction leaves what ends a value
+internal/core/scan.go|s/if p.re == skKey && !strings/if false \&\& !strings/|an sk- name without a digit is refused
+internal/core/scan.go|s/if p.re == skKey && !strings/if !strings/|every token needs a digit
+internal/core/scan.go|s/(!strings.ContainsAny\(line\[from:to\], "0123456789"\) \{\n\t\t\t)continue/$1break/|an sk- name hides the key after it
+internal/core/scan.go|s/core := strings.TrimRight\(value, markdown\+/core := strings.TrimRight(value, "_~\x7c"+/|* after a value is judged with it
+internal/core/scan.go|s/core := strings.TrimRight\(value, markdown\+/core := strings.TrimRight(value, "*~\x7c"+/|_ after a value is judged with it
+internal/core/scan.go|s/core := strings.TrimRight\(value, markdown\+/core := strings.TrimRight(value, "*_\x7c"+/|~ after a value is judged with it
+internal/core/scan.go|s/core := strings.TrimRight\(value, markdown\+/core := strings.TrimRight(value, "*_~"+/|a table bar after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+":!?)]}>…"/|. after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".!?)]}>…"/|: after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".:?)]}>…"/|! after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".:!)]}>…"/|? after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".:!?]}>…"/|) after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".:!?)}>…"/|] after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".:!?)]>…"/|} after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".:!?)]}…"/|> after a value is judged with it
+internal/core/scan.go|s/markdown\+"\.:\!\?\)\]\}>…"/markdown+".:!?)]}>"/|… after a value is judged with it
+internal/core/redact.go|s/range slices.Backward\(p.matches\(line\)\)/range p.matches(line)/|the values of a line are taken out from the first to the last

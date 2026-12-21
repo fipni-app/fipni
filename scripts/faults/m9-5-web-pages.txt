@@ -1,0 +1,25 @@
+internal/web/markdown.go|s/\tgoldmark.WithExtensions\(extension.GFM\),\n/\tgoldmark.WithExtensions(extension.GFM),\n\tgoldmark.WithRendererOptions(html.WithUnsafe()),\n/; s/\t"github.com\/yuin\/goldmark\/parser"\n/\t"github.com\/yuin\/goldmark\/parser"\n\t"github.com\/yuin\/goldmark\/renderer\/html"\n/|HTML and scripts written in a page are shown as they are
+internal/web/markdown.go|s/if link, ok := n.\(\*ast.Link\); ok && entering \{/if link, ok := n.(*ast.Link); ok \&\& entering \&\& false {/|links between pages leave the web page
+internal/web/markdown.go|s/\t\t\t\tlink.Destination = \[\]byte\(address\)/\t\t\t\tlink.Destination = []byte(address[:len(pagePath)])/|page links lose the page they lead to
+internal/web/markdown.go|s/\t\t\t\tif l.Section != "" \{/\t\t\t\tif false \&\& l.Section != "" {/|a link to a section loses its section
+internal/web/markdown.go|s/\t\tparser.WithAutoHeadingID\(\), /\t\t\/\/ /|headings have no place to link to
+internal/web/web.go|s/\tif !ok \{\n\t\th.message\(w, http.StatusUnauthorized, "web_login_needed", false\)/\tif !ok \&\& r.URL.Path == Prefix {\n\t\th.message(w, http.StatusUnauthorized, "web_login_needed", false)/|pages other than the first are shown without logging in
+internal/web/web.go|s/\tcase stylePath: \/\/ the look of the page holds nothing private/\tcase stylePath, Prefix + "health": \/\/ the look of the page holds nothing private/|the health page is shown without logging in
+internal/web/web.go|s/if latest := versions\[len\(versions\)-1\].Revision; latest != n \{/if latest := versions[len(versions)-1].Revision; latest != -1 {/|the current version says it is an earlier one
+internal/web/web.go|s/\tif now, err := h.core.PersonRead\(latest.Path\); err == nil && now.ID == id \{\n\t\tdata.Path = now.Path\n\t\}/\tdata.Path = latest.Path/|a page in the trash links to a page that is not there
+internal/web/web.go|s/\t\tdata.Totals\[i\].CharsIn \+= row.CharsIn/\t\tdata.Totals[i].CharsIn = row.CharsIn/|the meter's totals keep only one day
+internal/web/web.go|s/"tokens":      func\(in, out int64\) int64 \{ return core.EstimateTokens\(in \+ out\) \}/"tokens":      func(in, out int64) int64 { return core.EstimateTokens(out) }/|the token estimate leaves out what agents send
+internal/web/web.go|s/\tslices.SortFunc\(data.Totals, func\(a, b store.MeterDay\) int \{ return strings.Compare\(a.Agent, b.Agent\) \}\)/\tslices.SortFunc(data.Totals, func(a, b store.MeterDay) int { return strings.Compare(b.Agent, a.Agent) })/|the meter's agents are out of order
+internal/web/web.go|s/\tif errors.Is\(err, store.ErrNotFound\) \x7c\x7c errors.Is\(err, store.ErrInvalidPath\) \{/\tif errors.Is(err, store.ErrInvalidPath) {/|a missing page is shown as Fipni's own failure
+internal/core/person.go|s/\t\t\tif !inUse\[target\] && livePageFrom\(s.store.Access, target\) == "" \{/\t\t\tif !inUse[target] {/|a link to a moved page's old path is called broken
+internal/core/person.go|s/\t\t\tif !inUse\[target\] && livePageFrom/\t\t\tif inUse[target] \&\& livePageFrom/|broken links are never found
+internal/core/tidy.go|s/days > maxDays \{/days > maxDays+1 {/|a source a day past the limit is not old
+internal/core/tidy.go|s/\t\t\t\tcontinue \/\/ no date, so no age/\t\t\t\tchecked = time.Time{}/|a source with no date counts as old
+internal/core/person.go|s/BackupEvery: s.settings.BackupEvery, /BackupEvery: "24h", /|the health page says backups run when they are off
+internal/web/templates/health.html|s/\{\{t "web_sources_intro" .SourceMaxAgeDays\}\}/{{t "web_sources_intro" 180}}/|the person's source age setting is ignored
+internal/web/templates/health.html|s/\{\{- with .GoodBackup\}\}<p>\{\{t "web_backup_good" \(when .At\) .File\}\}<\/p>\{\{else\}\}/{{- with .GoodBackup}}<p><\/p>{{else}}/|a failed backup hides when the last good one was made
+internal/web/templates/health.html|s/\{\{- if .Error\}\}\n<p class="bad">\{\{t "web_backup_failed"/{{- if false}}\n<p class="bad">{{t "web_backup_failed"/|a failed backup shows as made
+internal/web/templates/health.html|s/<p>\{\{t "web_check_none"\}\}<\/p>/<p class="good">{{t "web_check_ok" "-"}}<\/p>/|no check recorded shows as a check that passed
+internal/web/templates/page.html|s/<h1>\{\{.Page.Title\}\}<\/h1>/<h1>{{.Page.Title \x7c html \x7c print}}<\/h1>/|a page's title is shown twice escaped
+internal/config/config.go|s/\tif c.SourceMaxAgeDays < 1 \{/\tif c.SourceMaxAgeDays < 0 {/|a source age of 0 days is allowed
+internal/config/config.go|s/SourceMaxAgeDays: 180,/SourceMaxAgeDays: 90,/|the default source age is not 180 days

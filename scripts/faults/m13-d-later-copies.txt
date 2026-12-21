@@ -1,0 +1,14 @@
+internal/store/check.go|s/n <= r.Revision \x7c\x7c e.IsDir\(\)/n < r.Revision \x7c\x7c e.IsDir()/|the copy of the revision the database knows is moved too
+internal/store/check.go|s/n <= r.Revision \x7c\x7c e.IsDir\(\)/n <= r.Revision+1 \x7c\x7c e.IsDir()/|the first later copy is left in place
+internal/store/check.go|s/\x7c\x7c e.IsDir\(\) \{/{/|a folder with a saved copy's name is moved
+internal/store/check.go|s/e.Name\(\) != path.Base\(revisionFile\(r.ID, n\)\) \x7c\x7c //|a file not named as Fipni names a saved copy is moved
+internal/store/check.go|s/\tslices.SortFunc\(found, func\(a, b laterCopy\) int \{ return a.n - b.n \}\)\n//|later copies are moved and named in the folder's order, not by number
+internal/store/check.go|s/if errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn nil, nil\n\t\}\n\tif err != nil \{\n\t\treturn nil, err\n\t\}\n\tvar found \[\]laterCopy/if err != nil {\n\t\treturn nil, err\n\t}\n\tvar found []laterCopy/|a page with no saved copies at all cannot be accepted
+internal/store/check.go|s/if err := move\(s.root, f.name, name\); err != nil \{/if err := error(nil); false {/|later copies are named but not moved
+internal/store/check.go|s/r.ID \+ "-later-" \+ strconv.Itoa\(f.n\)/r.ID + "-replaced"/|a moved copy's name does not say which version it was
+internal/store/check.go|s/if kept.Later, err = s.moveLaterCopies\(r\); err != nil \{\n\t\treturn Record\{\}, kept, err\n\t\}\n\tif kept.File, err = s.keepAside\(r.ID\+"-accepted"/if kept.File, err = s.keepAside(r.ID+"-accepted"/|accept leaves later copies in place
+internal/store/check.go|s/if kept.Later, err = s.moveLaterCopies\(r\); err != nil \{\n\t\treturn Record\{\}, kept, err\n\t\}\n\tdata, exists, err/data, exists, err/|revert leaves later copies in place
+internal/store/check.go|s/\tgood, found, err := readFile\(s.root, revisionFile\(r.ID, r.Revision\)\)/\ts.moveLaterCopies(r)\n\tgood, found, err := readFile(s.root, revisionFile(r.ID, r.Revision))/|revert moves later copies even when it is refused
+internal/store/check.go|s/data, exists, err := readFile\(s.root, r.file\(\)\)\n\tif err != nil \{\n\t\treturn Record\{\}, kept, err/data, exists, err := readFile(s.root, r.file())\n\tif err != nil {\n\t\treturn Record{}, Kept{}, err/|a revert that fails after the move forgets what it moved
+internal/cli/data.go|s/range kept.Later \{/range kept.Later[:0] {/|accept and revert do not name the copies they moved
+internal/cli/data.go|s/(\t\tfor _, later := range kept.Later \{.*?\n\t\t\}\n)(\t\tif err != nil \{\n\t\t\treturn e.failed\(err\)\n\t\t\}\n)/$2$1/s|a command that fails after moving copies does not name them

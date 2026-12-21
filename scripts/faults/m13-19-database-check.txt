@@ -1,0 +1,11 @@
+internal/store/check.go|s/if !soundDatabase\(s\.absolute\(DatabaseName\)\) \{/if false {/|the check no longer asks whether the database is damaged
+internal/store/check.go|s/if !soundDatabase\(s\.absolute\(DatabaseName\)\) \{/var said string\n\tif s.db.QueryRow("PRAGMA quick_check(1)").Scan(&said); said != "ok" {/|the check answers from what Fipni remembers, not from the disk
+internal/store/snapshot.go|s/c\.Problems, err = s\.checkAndRecord\(\); err != nil/c.Problems, err = s.check(); err != nil/|a backup's check is not recorded for the health page
+internal/store/snapshot.go|s/if !soundDatabase\(s\.absolute\(copyName\)\) \{/if false {/|a backup's copy of the database is not checked
+internal/store/snapshot.go|s/\t\tc\.Problems = append\(c\.Problems, Problem\{Kind: ProblemDatabaseCopy, File: DatabaseName\}\)\n/\t\t_ = ProblemDatabaseCopy\n/|a bad copy of the database is not counted as a problem
+internal/store/snapshot.go|s/if err := s\.recordCheck\(c\.Problems, nil\); err != nil \{/if err := error(nil); err != nil {/|a bad copy of the database is not on the health page
+internal/store/db.go|s/return err == nil && answer == "ok"/return err == nil \x7c\x7c answer == "ok"/|any answer from the quick check counts as sound
+internal/store/db.go|s/return err == nil && answer == "ok"/return err != nil \x7c\x7c answer == "ok"/|a database that gives no answer counts as sound
+internal/store/db.go|s/url\.Values\{"mode": \{"ro"\}, "_pragma": \{"busy_timeout\(5000\)"\}\}/url.Values{"_pragma": {"busy_timeout(5000)"}}/|the quick check opens the file for writing, and makes a missing one
+internal/backup/backup.go|s/\tm\.Problems = len\(contents\.Problems\)\n//|a backup of damaged data is not marked
+internal/i18n/messages/en.json|s/"problem_database": "the database is damaged, or could not be read"/"problem_database": "problem_database"/|the start and fipni check do not say what is wrong with the database

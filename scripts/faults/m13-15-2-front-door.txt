@@ -1,0 +1,22 @@
+internal/server/server.go|s/\t\tw.Header\(\).Set\("Cache-Control", "no-store"\)\n//|answers may be kept by the browser
+internal/server/server.go|s/\t\tw.Header\(\).Set\("X-Content-Type-Options", "nosniff"\)\n//|the browser may guess what an answer holds
+internal/server/server.go|s/if r.Header.Get\("Origin"\) != "" \{/if false \&\& r.Header.Get("Origin") != "" {/|a web page may join
+internal/server/server.go|s/if !joins.Allowed\(r.RemoteAddr\) \{/if false \&\& !joins.Allowed(r.RemoteAddr) {/|failed joins never make an address wait
+internal/server/server.go|s/\t\t\t\tw.Header\(\).Set\("Retry-After", "60"\)\n//|a joiner made to wait is not told for how long
+internal/server/server.go|s/body\(w, r, maxJoinBytes\)/body(w, r, MaxBodyBytes)/|joining reads as much as a page
+internal/server/server.go|s/http.Redirect\(w, r, web.Prefix, http.StatusMovedPermanently\)/http.Redirect(w, r, web.Prefix, http.StatusFound)/|/web is sent on to /web/ only for now
+internal/server/server.go|s/\t\t\tw.Header\(\).Set\("WWW-Authenticate", "Bearer"\)\n//|a request without a key is not told how to give one
+internal/server/server.go|s/strings.CutPrefix\(r.Header.Get\("Authorization"\), "Bearer "\)/strings.CutPrefix(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), "")/|a key is taken without the word Bearer
+internal/server/server.go|s/http.StatusServiceUnavailable, core.ErrorCode\(err\), err.Error\(\)/http.StatusForbidden, core.ErrorCode(err), err.Error()/|the kill switch is answered as forbidden
+internal/server/server.go|s/case !utf8.Valid\(data\):/case false \&\& !utf8.Valid(data):/|a request that is not UTF-8 text is read
+internal/server/server.go|s/case errors.As\(err, new\(\*http.MaxBytesError\)\):/case false \&\& errors.As(err, new(*http.MaxBytesError)):/|a request that is too long is called unreadable
+internal/server/server.go|s/MaxBodyBytes = 6\*core.MaxContentBytes/MaxBodyBytes = 5*core.MaxContentBytes/|the largest page, escaped, is too long to send
+internal/server/server.go|s/if b\&0xC0 != 0x80 \{/if b\&0xC0 != 0x80 \x7c\x7c true {/|the meter counts bytes, not characters
+internal/server/server.go|s/service.CountTraffic\(who, charsIn, out.chars\)/service.CountTraffic(who, out.chars, charsIn)/|the meter counts what was sent as received
+internal/auth/auth.go|s/ \&\& strings.Trim\(rest, "0123456789abcdef"\) == ""//|a key need not be hex
+internal/auth/auth.go|s/len\(rest\) == 2\*n/len(rest) >= 2*n/|a key may be longer than a key
+internal/auth/auth.go|s/keyBytes      = 32/keyBytes      = 16/|keys are half as long
+internal/auth/auth.go|s/random\(sessionPrefix, sessionBytes\)/random(sessionPrefix, loginBytes)/|sessions are as short as login codes
+internal/auth/auth.go|s/return hex.EncodeToString\(sum\[:\]\)/return hex.EncodeToString(sum[:16])/|only half of a fingerprint is kept
+internal/auth/auth.go|s/\trand.Read\(b\) /\trand.Read(b[:0]) /|keys and codes are not random
+internal/auth/auth.go|s/name, _ := ctx.Value\(contextKey\{\}\).\(string\)/name, _ := ctx.Value(struct{}{}).(string)/|a request does not carry who it comes from

@@ -1,0 +1,6 @@
+internal/cli/run.go|s/\t\tcmd.Env = append\(cmd.Env, name\+"="\+value\)/\t\tcmd.Env = append([]string{name + "=" + value}, cmd.Env...)/|the secret is put first, so an outside variable wins
+internal/cli/run.go|s/\tcmd.Env = os.Environ\(\)\n/\tcmd.Env = os.Environ()[:0]\n/|the program gets no environment but the secrets
+internal/cli/run.go|s/\t\treturn exit.ExitCode\(\) \/\/ the program's own answer, passed on/\t\treturn exitFailed/|the program's exit code is not passed on
+internal/cli/run.go|s/\tif !ok \x7c\x7c len\(names\) == 0 \x7c\x7c len\(command\) == 0 \{/\tif !ok \x7c\x7c len(command) == 0 {/|run without a secret is allowed
+internal/core/secrets.go|s/\t\tif err := a.Log\(store.Entry\{Agent: store.Person, Action: "run_secret", Path: name, Detail: program\}\); err != nil \{\n\t\t\treturn nil, err\n\t\t\}\n/\t\t_ = name\n/|run does not log what it hands out
+internal/api/api.go|s/(type server struct \{\n)/var _ = core.SecretValues\n\n$1/|REST names SecretValues

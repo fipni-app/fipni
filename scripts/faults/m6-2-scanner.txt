@@ -1,0 +1,16 @@
+internal/core/core.go|s/errors.Join\(scanPath\(n.Path\), scan\(&n.Title, &n.Content\), scanSources\(n.Sources\), scanTags\(n.Tags\)\)/errors.Join(scanPath(n.Path), scanSources(n.Sources), scanTags(n.Tags))/|create skips the scanner
+internal/core/core.go|s/\tif err := scan\(change.Title, change.Content\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n//|update skips the scanner
+internal/core/core.go|s/if err := errors.Join\(scan\(&saved.Title, &saved.Content\), scanSources\(saved.Sources\)\); err != nil \{/if err := errors.Join(scan(\&saved.Title, \&saved.Content), scanSources(saved.Sources)); false \&\& err != nil {/|restore skips the scanner
+internal/core/core.go|s/\tif err := scan\(change.Title, change.Content\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n//; s/(\t\}\n\tif err := s.brake\(who\); err != nil \{\n\t\treturn Result\{\}, err\n\t\}\n\tchange.By)/\t}\n\tif err := scan(change.Title, change.Content); err != nil {\n\t\treturn Result{}, err\n\t}\n\tif err := s.brake(who); err != nil {\n\t\treturn Result{}, err\n\t}\n\tchange.By/|update scans only after asking for approval
+internal/core/scan.go|s/\tif content != nil \{\n\t\tfound = append/\tif false \&\& content != nil {\n\t\tfound = append/|scanner ignores page text
+internal/core/scan.go|s/\tif title != nil \{\n\t\tfound = append/\tif false \&\& title != nil {\n\t\tfound = append/|scanner ignores titles
+internal/core/scan.go|s/func placeholder\(value, rest string\) bool \{\n/func placeholder(value, rest string) bool {\n\treturn true\n/|everything counts as a placeholder
+internal/core/scan.go|s/func placeholder\(value, rest string\) bool \{\n/func placeholder(value, rest string) bool {\n\treturn false\n/|nothing counts as a placeholder
+internal/core/scan.go|s/\t\{SecretPassword, secretLabel, ""\},\n//|password lines not looked for
+internal/core/scan.go|s/\t\{SecretPrivateKey, regexp.MustCompile\(`-----BEGIN.*?\n//|private key blocks not looked for
+internal/core/scan.go|s/out = append\(out, Finding\{field, i \+ 1, p.kind\}\)/out = append(out, Finding{field, i, p.kind})/|wrong line numbers
+internal/core/errors.go|s/\t\{ErrSecretLike, "secret_like"\},\n//|secret_like code missing
+internal/api/api.go|s/\t"secret_like":\s+http.StatusUnprocessableEntity,\n//|REST has no status for secret_like
+internal/api/api.go|s/(type server struct \{\n)/var _ *store.Store\n\n$1/|REST holds the store
+internal/mcp/mcp.go|s/(type tools struct \{\n)/var _ *store.Access\n\n$1/|MCP holds the access part of the store
+internal/core/scan.go|s/\(pass\(\?:word\x7cwd\x7cphrase\)\?\x7c/(pass(?:word\x7cwd\x7cphrase)?\x7cpwd\x7c/|pwd counts as a password name

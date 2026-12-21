@@ -1,0 +1,35 @@
+# Runs ./scripts/check.sh on Linux, the same checks as before a commit.
+# It starts on every push to main, and by hand from the Actions tab
+# ("Run workflow").
+name: Linux
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The workflow only reads the code: it cannot change anything in the repository.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # A test that hangs is stopped after this long, not after GitHub's default
+    # of 6 hours.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The checks never talk to GitHub, so no key is left in the copy.
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          # The newest Go 1.26. The "go 1.26.0" in go.mod is the oldest Go that
+          # builds Fipni; with an older 1.26, govulncheck would fail on security
+          # holes in Go itself that a newer 1.26 has fixed.
+          go-version: '1.26.x'
+          # Without this, setup-go takes any 1.26 the runner already has, which
+          # can be an older one.
+          check-latest: true
+      - run: ./scripts/check.sh

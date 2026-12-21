@@ -1,0 +1,12 @@
+internal/core/tidy.go|s/in.pages = notReplaced\(everyPage\)/in.pages = everyPage/|replaced pages get every warning again
+internal/core/tidy.go|s/orphans\(in.pages, everyPage, in.movedTo\)/orphans(everyPage, everyPage, in.movedTo)/|a replaced page is listed as an orphan
+internal/core/tidy.go|s/orphans\(in.pages, everyPage, in.movedTo\)/orphans(in.pages, in.pages, in.movedTo)/|links on a replaced page do not count, so the newer page is listed as an orphan
+internal/core/tidy.go|s/oldSources\(in.pages, /oldSources(everyPage, /|a replaced page is listed for its old sources
+internal/core/tidy.go|s/all.quotes = missingQuotes\(in\)/all.quotes = missingQuotes(tidyInput{pages: everyPage, texts: in.texts, movedTo: in.movedTo, trashed: in.trashed})/|a replaced page is listed for its missing quotes
+internal/core/tidy.go|s/orphanFolders\(orphans, all.pages\)/orphanFolders(orphans, in.pages)/|replaced pages count among the pages of a folder of orphans
+internal/core/tidy.go|s/nearCopies\(holds, in.alike\)/nearCopies(in.pages, in.alike)/|a replaced fact counts when pages are compared for near copies
+internal/core/replaced.go|s/(func notReplaced.*?)!replaced \{/$1!replaced \&\& links.WithoutReplaced(p.Content) == p.Content {/s|a page with only one replaced fact gets no warnings
+internal/core/replaced.go|s/(func notReplaced.*?)if _, replaced := links.WholePage\(p.Content\); !replaced \{/$1if m, replaced := links.WholePage(p.Content); !replaced \x7c\x7c m.Day == "" {/s|a replaced page whose mark has no day gets warnings
+internal/mcp/mcp.go|s/ A page replaced as a whole is in none of the lists.//|agents are not told that replaced pages are in none of the lists
+internal/i18n/messages/en.json|s/ A page replaced as a whole is in none of them.//|the health page does not say that replaced pages are left out
+internal/i18n/messages/es.json|s/ Una página sustituida entera no está en ninguna.//|the health page does not say it in Spanish

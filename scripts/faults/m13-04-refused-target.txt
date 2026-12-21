@@ -1,0 +1,5 @@
+internal/core/agents.go|s/\t\ttarget = refusalTarget\(action, target\)\n//|a refused request's target is logged as it was sent
+internal/core/agents.go|s/case secretActions\[action\] && ValidSecretName\(target\) != nil:/case false \&\& secretActions[action] \&\& ValidSecretName(target) != nil:/|a value sent as a secret's name is logged
+internal/core/agents.go|s/case len\(FindSecrets\("target", target\)\) > 0:/case false \&\& len(FindSecrets("target", target)) > 0:/|a refused target that looks like a secret is logged
+internal/core/agents.go|s/"read_secret": true, //|a value sent as the name of a secret to read is logged
+internal/core/agents.go|s/ValidSecretName\(target\) != nil:/ValidSecretName(target) == nil:/|a valid secret name is hidden and a value sent as one is logged

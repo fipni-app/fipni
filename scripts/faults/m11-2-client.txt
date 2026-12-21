@@ -1,0 +1,27 @@
+internal/ai/ai.go|s/\tif !settings.AIOn\(\) \{\n\t\treturn nil\n\t\}\n//|a client is made with the helper off
+internal/ai/ai.go|s/strings.Contains\(strings.ToLower\(settings.AIModel\), "nomic-embed-text"\)/false/|nomic's prefixes are never added
+internal/ai/ai.go|s/\t\tc.document, c.query = nomicDocument, nomicQuery/\t\tc.document, c.query = nomicDocument, nomicDocument/|searches get the page prefix
+internal/ai/ai.go|s/strings.Contains\(strings.ToLower\(settings.AIModel\), "nomic-embed-text"\)/true/|every model gets nomic's prefixes
+internal/ai/ai.go|s/\tif c.document == "" \{\n\t\treturn c.model\n\t\}\n\treturn c.model \+ /\treturn c.model\n\treturn c.model + /|numbers made with and without prefixes get the same name
+internal/ai/ai.go|s/Transport: &http.Transport\{Proxy: nil,/Transport: \&http.Transport{Proxy: http.ProxyFromEnvironment,/|page text can go through a proxy from the environment
+internal/ai/ai.go|s/\t\t\treturn http.ErrUseLastResponse/\t\t\treturn nil/|redirects are followed, so page text can go elsewhere
+internal/ai/ai.go|s/\t\tif strings.TrimSpace\(text\) == "" \{\n\t\t\treturn nil, ErrTextEmpty\n\t\t\}\n//|an empty text is sent
+internal/ai/ai.go|s/n > MaxText \{/n > MaxText+1000 {/|a text longer than MaxText is sent and cut by the model
+internal/ai/ai.go|s/start \+= MaxBatch/start += MaxBatch * 2/|batches skip texts
+internal/ai/ai.go|s/texts\[start:min\(start\+MaxBatch, len\(texts\)\)\]/texts[start:]/|everything goes in one request
+internal/ai/ai.go|s/\tif got.Model != c.model \{/\tif got.Model != c.model \&\& false {/|numbers from another model are used
+internal/ai/ai.go|s/\tif len\(got.Data\) != len\(input\) \{/\tif len(got.Data) > len(input) {/|too few results are accepted
+internal/ai/ai.go|s/\t\tif list == nil \{/\t\tif false \&\& list == nil {/|an index used twice, leaving a text with no result, is accepted
+internal/ai/ai.go|s/ \x7c\x7c \*item.Index >= len\(input\)//|an index out of range is accepted
+internal/ai/ai.go|s/item.Index == nil \x7c\x7c //|a result with no index is accepted
+internal/ai/ai.go|s/\t\tif len\(list\) != len\(numbers\[0\]\) \{/\t\tif false \&\& len(list) != len(numbers[0]) {/|lists of different lengths are accepted
+internal/ai/ai.go|s/\tif reply.StatusCode != http.StatusOK \{/\tif reply.StatusCode >= 500 {/|an error answer other than 5xx is read as numbers
+internal/ai/ai.go|s/return nil, i18n.Err\("err_ai_status", c.address, reply.StatusCode\)/b, _ := io.ReadAll(reply.Body)\n\t\treturn nil, i18n.Err("err_ai_status", c.address, string(b))/|the server's error text, which may repeat page text, is shown
+internal/ai/ai.go|s/if len\(data\) > maxAnswer \{/if len(data) > maxAnswer*2 {/|an answer past the size limit is used
+internal/ai/ai.go|s/\t\tif math.IsNaN\(x\) \x7c\x7c math.IsInf\(x, 0\) \x7c\x7c math.Abs\(x\) > math.MaxFloat32 \{/\t\tif math.IsNaN(x) {/|numbers too large for float32 are accepted
+internal/ai/ai.go|s/\tif length == 0 \x7c\x7c math.IsInf\(length, 0\) \{/\tif math.IsInf(length, 0) {/|a list of zeros is accepted
+internal/ai/ai.go|s/list\[i\] = float32\(x \/ length\)/list[i] = float32(x)/|lists are not scaled to length 1
+internal/ai/ai.go|s/\t\treturn nil, i18n.Err\("err_ai_no_answer", c.address, unwrapURL\(err\)\)/\t\treturn nil, err/|a failed connection does not name the helper's address
+internal/ai/ai.go|s/\tvar sum float32\n\tfor i := range a \{/\tvar sum float32 = 0.1\n\tfor i := range a {/|similarity is off
+internal/i18n/messages/es.json|s/  "err_ai_wrong_model": [^\n]*\n//|a message missing in Spanish
+internal/cli/data.go|s/\tif settings.AIOn\(\) \{\n/\tgo http.Get("http:\/\/192.0.2.1\/")\n\tif settings.AIOn() {\n/|a new call out in the program is not noticed

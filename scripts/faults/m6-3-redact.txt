@@ -1,0 +1,17 @@
+internal/core/redact.go|s/if end := blockEnd\(in, i\); end >= 0 \{/if end := blockEnd(in, i); false \&\& end >= 0 {/|key blocks not taken out whole
+internal/core/redact.go|s/\t\t\tif strings.Contains\(in\[j\], p.end\) \{\n\t\t\t\treturn j/\t\t\tif strings.Contains(in[j], p.end) {\n\t\t\t\treturn i/|key block ends at its first line
+internal/core/redact.go|s/\t\treturn len\(in\) - 1\n/\t\treturn i\n/|an unended key block keeps the rest
+internal/core/redact.go|s/\t\tif slices.Contains\(lines, i\+1\) \{/\t\tif slices.Contains(lines, i) {/|named lines are off by one
+internal/core/scan.go|s/\t\tcase placeholder\(strings/\t\tcase false \&\& placeholder(strings/|placeholders are scrubbed
+internal/core/redact.go|s/line = line\[:m\[0\]\] \+ Redacted \+ line\[m\[1\]:\]/line = line[:0*m[0]] + Redacted/|the whole PASSWORD= line goes
+internal/core/redact.go|s/\tif \(len\(lines\) > 0 \x7c\x7c len\(sources\) > 0\) && revision == 0 \{/\tif false \&\& (len(lines) > 0 \x7c\x7c len(sources) > 0) \&\& revision == 0 {/|lines allowed without a version
+internal/core/redact.go|s/title, inTitle := Scrub\(p.Title, nil\)/title, inTitle := p.Title, 0/|titles not scrubbed
+internal/store/redact.go|s/\tif n == r.Revision \{\n\t\t\/\/ The page file/\tif false \{\n\t\t\/\/ The page file/|current version rewritten in place
+internal/store/redact.go|s/\tif err := logEntry\(s.db, s.now\(\), Entry\{Agent: Person, Action: "redact".*?\n\t\treturn r, err\n\t\}\n//s|redaction not logged
+internal/store/redact.go|s/\treturn r, safeWrite\(s.root, copyName, scrubbed\)/\t_ = scrubbed\n\treturn r, nil/|the old copy is not scrubbed
+internal/store/redact.go|s/\t\tif _, err := s.verified\(r\); err != nil \{\n\t\t\treturn r, err\n\t\t\}\n//|an outside change is overwritten
+internal/store/redact.go|s/h.Revision, h.Updated, h.UpdatedBy = r.Revision\+1, s.now\(\).UTC\(\), Person/h.Revision, h.Updated = r.Revision+1, s.now().UTC()/|new version not by person
+internal/store/redact.go|s/\treturn s.pathOrID\(target\)\n\}/\treturn s.live(target)\n}/|trashed pages cannot be found by ID
+internal/core/redact.go|s/\t\t\tif line < 1 \x7c\x7c line > count \{/\t\t\tif false \&\& (line < 1 \x7c\x7c line > count) {/|lines out of range allowed
+internal/api/api.go|s/(type server struct \{\n)/var _ = core.Redact\n\n$1/|REST names Redact
+internal/mcp/mcp.go|s/(type tools struct \{\n)/var _ = core.PlanRedact\n\n$1/|MCP names PlanRedact

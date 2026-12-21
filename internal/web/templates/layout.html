@@ -1,0 +1,23 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{if .Title}}{{.Title}} · {{end}}Fipni</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header>
+<a class="name" href="/web/">Fipni</a>
+{{- if .LoggedIn}}
+<nav><a href="/web/">{{t "web_nav_pages"}}</a> <a href="/web/health">{{t "web_nav_health"}}</a> <a href="/web/meter">{{t "web_nav_meter"}}</a></nav>
+{{- end}}
+</header>
+<main>
+{{template "content" .}}
+</main>
+<footer>{{t "web_footer"}} · <a href="https://github.com/fipni-app/fipni" rel="noreferrer">{{t "web_source"}}</a></footer>
+</body>
+</html>
+{{end}}

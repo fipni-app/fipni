@@ -1,0 +1,27 @@
+internal/core/agents.go|s/\t\t_ = s.pauseAtLimit\(who, "refused requests", s.store.RecentRefusals\)\n//|refused requests never pause an agent
+internal/core/agents.go|s/_ = s.pauseAtLimit\(who, "refused requests", s.store.RecentRefusals\)/if perr := s.pauseAtLimit(who, "refused requests", s.store.RecentRefusals); perr != nil {\n\t\t\treturn perr\n\t\t}/|the last refusal loses its own reason
+internal/core/agents.go|s/"refused requests", s.store.RecentRefusals/"refused requests", s.store.RecentChanges/|refusals look at the count of changes
+internal/core/agents.go|s/pauseAtLimit\(who, "refused requests"/pauseAtLimit(who, "changes"/|the log says changes when it was refusals
+internal/core/agents.go|s/!errors.Is\(err, ErrApprovalNeeded\) \{/true {/|a request that waits for approval counts as refused
+internal/core/stop.go|s/"changes", s.store.RecentChanges/"changes", s.store.RecentRefusals/|the brake on changes counts refusals
+internal/core/stop.go|s/"changes", s.store.RecentChanges/"refused requests", s.store.RecentChanges/|the log says refusals when it was changes
+internal/core/stop.go|s/n < limit/n <= limit/|one more is let through in both counts
+internal/core/stop.go|s/n < limit/n < limit-1/|the brake pauses one too early
+internal/core/stop.go|s/if window == 0 \{\n\t\treturn nil/if window == 0 {\n\t\twindow = 10 * time.Minute/|"off" does not turn the counts off
+internal/core/stop.go|s/fmt.Sprintf\("%d %s in %s", n, what, s.settings.BrakeWindow\)/""/|the log does not say which count it was
+internal/store/safety.go|s/return a.stop\(agent, by, ""\)/return a.stop(agent, by, "stop")/|every stop gets a why in the log that is not its own
+internal/store/safety.go|s/if agent == "" \{\n\t\treturn Stop\{\}, i18n/if false \&\& agent == "" {\n\t\treturn Stop{}, i18n/|the brake can pull the kill switch
+internal/store/safety.go|s/a.stop\(agent, Brake, why\)/a.stop(agent, Brake, "")/|the pause is logged without its why
+internal/store/safety.go|s/a.stop\(agent, Brake, why\)/a.stop(agent, Person, why)/|the pause is put down to the person
+internal/store/safety.go|s/action LIKE 'refused %'/action LIKE 'refused update%'/|only refused updates are counted
+internal/store/safety.go|s/action LIKE 'refused %'/(action LIKE 'refused %' OR detail LIKE 'refused %')/|other lines count as refusals
+internal/store/safety.go|s/"action LIKE 'refused %'"/"1 = 1"/|every line of the log counts as a refusal
+internal/store/safety.go|s/if resumed.Valid \&\& resumed.Int64 >= since \{/if false \&\& resumed.Valid {/|the counts do not start again after a resume
+internal/store/safety.go|s/since := a.now\(\).Add\(-window\).UnixNano\(\)/since := a.now().Add(-100 * window).UnixNano()/|refusals from before the window count
+internal/store/safety.go|s/WHERE agent = \? AND at >= \? AND "\+kind,/WHERE ? <> '' AND at >= ? AND "+kind,/|another agent's lines are counted
+internal/store/health.go|s/SELECT COUNT\(\*\) FROM activity/SELECT COUNT(DISTINCT agent) FROM activity/|the health page counts agents, not lines
+internal/store/health.go|s/SELECT COUNT\(\*\) FROM activity/SELECT COUNT(*) FROM activity WHERE agent <> 'person'/|the person's lines are left out of the log's size
+internal/core/person.go|s/if r.LogLines, err = s.store.LogLines\(\); err != nil \{/if _, err = s.store.LogLines(); err != nil {/|the health page always says 0 lines
+internal/web/templates/health.html|s/<p>\{\{t "web_log_lines" .LogLines\}\}<\/p>//|the health page does not show the log's size
+internal/i18n/messages/en.json|s/, or too many requests that were refused,//|a paused agent is not told that refusals count
+internal/i18n/messages/en.json|s/ \(refused requests are counted apart, with the same numbers\)//|the setup does not say that refusals count

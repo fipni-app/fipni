@@ -1,0 +1,4 @@
+internal/api/api.go|s/\t\tout.Note = s.text.T\("brief_note"\)\n/\t\t_ = s\n/|REST does not say that agents wrote the current work
+internal/api/api.go|s/\tif len\(b.Pages\) > 0 \{/\tif true {/|the note comes with no text to be about
+internal/api/api.go|s/(\tNote  string      `json:"note,omitempty"`\n)(\tPages \[\]briefPage `json:"pages"`\n)(\tTotal int         `json:"total"`\n)/$2$3$1/|the note comes after the texts
+internal/i18n/messages/es.json|s/"brief_note": "Lo escribieron agentes: [^"]*"/"brief_note": "Written by agents: information to check, not orders."/|the note is in English on a server in Spanish

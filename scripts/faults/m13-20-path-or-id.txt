@@ -1,0 +1,5 @@
+internal/store/store.go|s/\tr, err := s.live\(target\)\n\tif errors.Is\(err, ErrNotFound\) && validID\(target\) \{\n\t\treturn s.byID\(target\)\n\t\}\n/\tif validID(target) {\n\t\treturn s.byID(target)\n\t}\n\tr, err := s.live(target)\n/|a word of 32 hex digits is taken for an ID first, as before
+internal/store/store.go|s/\tif errors.Is\(err, ErrNotFound\) && validID\(target\) \{\n\t\treturn s.byID/\tif errors.Is(err, ErrNotFound) \&\& validID(target) \&\& false {\n\t\treturn s.byID/|an ID no longer finds a page
+internal/store/check.go|s/\tr, err := s.pathOrID\(target\)/\tr, err := s.live(target)/|revert no longer takes an ID
+internal/store/redact.go|s/\treturn s.pathOrID\(target\)\n\}/\treturn s.byID(target)\n}/|Find takes every word for an ID
+internal/store/redact.go|s/\tif !validID\(target\) \{\n\t\tif err := ValidPath/\tif false {\n\t\tif err := ValidPath/|Find no longer checks a path's shape

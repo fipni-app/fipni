@@ -1,0 +1,47 @@
+internal/core/todos.go|s/(func \(s \*Service\) addTodo\(.*?\n)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{\n\t\treturn TodoView\{\}, err\n\t\}\n/$1/s|adding skips the write right
+internal/core/todos.go|s/(func \(s \*Service\) updateTodo\(.*?\n)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{/$1\tif err := known(who); err != nil {/s|changing skips the write right
+internal/core/todos.go|s/(func \(s \*Service\) Todo\(.*?\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn TodoView\{\}, err\n\t\}\n/$1/s|reading one skips the read right
+internal/core/todos.go|s/(func \(s \*Service\) Todos\(.*?\n)\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn nil, 0, err\n\t\}\n/$1/s|listing skips the read right
+internal/core/todos.go|s/errors.Join\(checkTitle\(n.Title\), checkNote\(n.Note\)\)/checkNote(n.Note)/|the title is not checked
+internal/core/todos.go|s/errors.Join\(checkTitle\(n.Title\), checkNote\(n.Note\)\)/checkTitle(n.Title)/|the note is not checked when adding
+internal/core/todos.go|s/if len\(note\) > MaxTodoNoteBytes \{/if false {/|no size limit on notes
+internal/core/todos.go|s/if n.For != "" \{\n\t\tif err := s.mustBeAgent\(n.For\)/if false {\n\t\tif err := s.mustBeAgent(n.For)/|a to-do may be for an agent that does not exist
+internal/core/todos.go|s/ids, err := s.pageIDs\(n.Pages\)/ids, err := n.Pages, error(nil)/|pages are kept by path, not checked or turned into IDs
+internal/core/todos.go|s/if len\(paths\) > MaxTodoPages \{/if false {/|no limit on pages named
+internal/core/todos.go|s/if err := store.ValidPath\(p\); err != nil \{\n\t\t\treturn nil, err\n\t\t\}\n//|page paths are not checked
+internal/core/todos.go|s/return nil, i18n\.Err\("err_no_page_at", store\.ErrNotFound, p\)/return nil, err/|a missing page is refused without saying which
+internal/core/todos.go|s/if !slices.Contains\(ids, id\) \{\n\t\t\tids = append\(ids, id\)\n\t\t\}/ids = append(ids, id)/|a page named twice is kept twice
+internal/core/todos.go|s/\tif err := scanTodo\(n.Title, n.Note\); err != nil \{\n\t\treturn TodoView\{\}, err\n\t\}\n//|added to-dos are not scanned for secrets
+internal/core/todos.go|s/\tif err := scanTodo\("", note\); err != nil \{\n\t\treturn TodoView\{\}, err\n\t\}\n//|notes left with a change are not scanned for secrets
+internal/core/todos.go|s/found := append\(FindSecrets\("title", title\), FindSecrets\("note", note\)...\)/found := FindSecrets("title", title)/|only the title is scanned
+internal/core/todos.go|s/(func \(s \*Service\) addTodo\(.*?)\tif err := s.brake\(who\); err != nil \{\n\t\treturn TodoView\{\}, err\n\t\}\n/$1/s|adding to-dos does not count toward the brake
+internal/core/todos.go|s/(func \(s \*Service\) updateTodo\(.*?)\tif err := s.brake\(who\); err != nil \{\n\t\treturn TodoView\{\}, err\n\t\}\n/$1/s|changing to-dos does not count toward the brake
+internal/core/todos.go|s/if n.For == "" \{\n\t\treturn TodoView\{\}, s.refused/if false {\n\t\treturn TodoView{}, s.refused/|a handoff without an agent is accepted
+internal/core/todos.go|s/if n.For == who \{/if false {/|a handoff to yourself is accepted
+internal/core/todos.go|s/if !slices.Contains\(TodoActions, action\) \{/if false {/|unknown actions are accepted
+internal/core/todos.go|s/if err := checkNote\(note\); err != nil \{\n\t\treturn TodoView\{\}, err\n\t\}\n\tif err := scanTodo/if err := scanTodo/|the note is not checked when changing
+internal/core/todos.go|s/if t.Closed\(\) \{/if false {/|finished to-dos can still be changed
+internal/core/todos.go|s/if action == TodoTake \{\n\t\t\t\treturn TodoView\{\}, invalid/if false {\n\t\t\t\treturn TodoView{}, invalid/|taking twice is accepted
+internal/core/todos.go|s/\t\tif err := s.mayTake\(who, t\); err != nil \{\n\t\t\treturn TodoView\{\}, err\n\t\t\}\n//|anyone may take or finish any to-do
+internal/core/todos.go|s/\t\tif active \{\n\t\t\treturn i18n\.Err\("err_todo_taken"/\t\tif false \&\& active {\n\t\t\treturn i18n.Err("err_todo_taken"/|a to-do another agent took may be taken
+internal/core/todos.go|s/if t.For == "" \x7c\x7c t.For == who \{/if true {/|a to-do for another agent may be taken
+internal/core/todos.go|s/return nil \/\/ nobody with access is there to do it, so anyone may/return fmt.Errorf("%w: to-do %d is for %s", ErrForbidden, t.ID, t.For)/|a to-do for an agent without a key stays stuck
+internal/core/todos.go|s/if t.State != store.TodoTaken \x7c\x7c t.TakenBy != who \{/if t.State != store.TodoTaken {/|anyone may give back a taken to-do
+internal/core/todos.go|s/if t.CreatedBy != who \{/if false {/|anyone may cancel
+internal/core/todos.go|s/\t\tchange.TakenBy = t.TakenBy\n//|cancelling forgets who took it
+internal/core/todos.go|s/Reply: note, By: who/By: who/|the note is not kept
+internal/core/todos.go|s/return v, s.refused\(who, logged, fmt.Sprintf\("todo %d", id\), err\)/return v, func() error { _, _ = logged, fmt.Sprintf("todo %d", id); return err }()/|refused changes are not logged
+internal/core/todos.go|s/return v, s.refused\(who, "todo_add", "", err\)/return v, err/|refused additions are not logged
+internal/core/todos.go|s/v.PageList = append\(v.PageList, TodoPage\{ID: id, Path: r.Path, InTrash: r.Deleted\(\)\}\)/v.PageList = append(v.PageList, TodoPage{ID: id, Path: r.Path})/|a page in the trash is not shown as such
+internal/store/todos.go|s/if open >= maxOpen \{/if false {/|no limit on open to-dos
+internal/store/todos.go|s/"SELECT COUNT\(\*\) FROM todos WHERE created_by = \? AND "\+openTodos/"SELECT COUNT(*) FROM todos WHERE created_by = ?"/|finished to-dos count toward the limit
+internal/store/todos.go|s/if t.Version != c.Version \{/if false {/|a change from an older version is saved
+internal/store/todos.go|s/return logEntry\(tx, now, Entry\{Agent: c.By, Action: c.Action, Detail: todoDetail\(t\)\}\)/return nil/|changes are not logged
+internal/store/todos.go|s/return logEntry\(tx, now, Entry\{Agent: t.CreatedBy, Action: "todo_add", Detail: todoDetail\(t\)\}\)/return nil/|additions are not logged
+internal/store/todos.go|s/\t\twhere = append\(where, openTodos\)\n//|the open filter shows everything
+internal/store/todos.go|s/if value != "" \{/if true {/|empty filters match nothing
+internal/store/todos.go|s/WHERE path = \? AND deleted_at = ''", pagePath/WHERE path = ?", pagePath/|a page in the trash can be named
+internal/store/safety.go|s/const counted = agentPageChanges \+ ", 'create_secret', " \+ todoChanges/const counted = agentPageChanges + ", 'create_secret'"/|the brake does not count to-do changes
+internal/core/errors.go|s/\t\{store.ErrTodoChanged, "todo_changed"\},\n//|todo_changed code missing
+internal/core/errors.go|s/\t\{store.ErrTooManyTodos, "too_many_todos"\},\n//|too_many_todos code missing
+internal/core/errors.go|s/\t\{store.ErrNoSuchTodo, "not_found"\},\n//|a missing to-do gives an internal error

@@ -1,0 +1,32 @@
+internal/core/tidy.go|s/\t\t\tk, found := at\[key\]/\t\t\tk, found := -1, false/|sentences with the same words are not counted once
+internal/core/tidy.go|s/if n := len\(ws\[k\].pages\); n == 0 \x7c\x7c ws\[k\].pages\[n-1\] != i \{/if true {/|a page that says a sentence three times counts three times
+internal/core/tidy.go|s/if ra, rb := find\(a\), find\(b\); ra != rb \{\n\t\t\tparent\[rb\] = ra/if ra, rb := find(a), find(b); ra != rb {\n\t\t\t_ = parent/|alike wordings are not put in one group
+internal/core/tidy.go|s/\t\t\tlowest = min\(lowest, least\[k\]\)/\t\t\tlowest = min(lowest, 1)/|a fact's least alike is not taken from its wordings
+internal/core/tidy.go|s/\t\tif allNear\(on, isNear\) \{/\t\tif false \&\& allNear(on, isNear) {/|a fact on pages that are all near copies is listed
+internal/core/tidy.go|s/if !isNear\[\[2\]string\{on\[i\].ID, on\[j\].ID\}\] \{/if !isNear[[2]string{on[j].ID, on[i].ID}] {/|pages that are near copies are looked up the wrong way round
+internal/core/tidy.go|s/\t\tif len\(on\) >= BoilerplateAt \{/\t\tif len(on) > BoilerplateAt {/|a line on exactly 5 pages is a fact written twice
+internal/core/tidy.go|s/const BoilerplateAt = 5/const BoilerplateAt = 4/|a fact on 4 pages counts as boilerplate
+internal/core/tidy.go|s/const maxWordings = 4/const maxWordings = 5/|more than 4 wordings of a fact are shown
+internal/core/tidy.go|s/for _, k := range members\[:min\(len\(members\), maxWordings\)\] \{/for _, k := range members {/|every wording of a fact is shown
+internal/core/tidy.go|s/return cmp.Or\(cmp.Compare\(len\(ws\[b\].pages\), len\(ws\[a\].pages\)\)/return cmp.Or(cmp.Compare(len(ws[a].pages), len(ws[b].pages))/|a fact's wording on the fewest pages comes first
+internal/core/tidy.go|s/return cmp.Or\(cmp.Compare\(len\(y.Pages\), len\(x.Pages\)\), strings.Compare\(x.Wording, y.Wording\)/return cmp.Or(cmp.Compare(len(x.Pages), len(y.Pages)), strings.Compare(x.Wording, y.Wording)/|the line on the fewest pages comes first
+internal/core/tidy.go|s/\t\t\t\tif stamp\[i\] != n \{/\t\t\t\tif true {/|a page with two wordings of a fact is named twice
+internal/core/tidy.go|s/const examplesShown = 3/const examplesShown = 2/|a line of boilerplate names fewer than 3 of its pages
+internal/core/tidy.go|s/\t\t\t\t\tfound\(j, i, inter, union\)/\t\t\t\t\tfound(j, i, union, union)/|a pair is handed the wrong number of elements in common
+internal/core/tidy.go|s/\tboilerplate := keep\(all.boilerplate, Boilerplate.mark, shown\)/\tboilerplate := all.boilerplate/|a dismissed line of boilerplate is still listed
+internal/core/tidydismiss.go|s/return newMark\(TidyBoilerplate, \[\]string\{b.key\}, "", about\)/return newMark(TidyBoilerplate, []string{b.key}, b.Pages[0].Hash, about)/|a dismissed line of boilerplate comes back when its first page changes
+internal/core/tidydismiss.go|s/return newMark\(TidyBoilerplate, \[\]string\{b.key\}/return newMark(TidyBoilerplate, []string{b.Pages[0].ID}/|a line of boilerplate's code changes with its pages
+internal/core/tidydismiss.go|s/newMark\(TidyFactTwice, append\(ids, f.key\)/newMark(TidyFactTwice, ids/|two facts on the same pages share a code
+internal/core/tidydismiss.go|s/m.Older = strings.Join\(hashes, " "\)/m.Older = hashes[0]/|a fact in several wordings, dismissed by an earlier Fipni, shows again at once
+internal/core/tidydismiss.go|s/\tfor _, b := range all.boilerplate \{\n\t\tmarks = append\(marks, b.mark\(\)\)\n\t\}\n//|a line of boilerplate cannot be dismissed
+internal/core/tidydismiss.go|s/Lasting: m.Fingerprints == "" && m.Kind != TidyFactTwice && m.Kind != TidyMissingQuote\}/Lasting: false}/|dismissing a line of boilerplate says it comes back when a page changes
+internal/cli/tidy.go|s/e.say\("tidy_boilerplate_line", b.Code\(\), len\(b.Pages\), e.pathList\(b.Examples\(\)\)\)/e.say("tidy_boilerplate_line", b.Code(), len(b.Pages), e.pathList(b.Pages))/|fipni tidy names every page of a line of boilerplate
+internal/cli/tidy.go|s/\t\te.say\("tidy_fact_sentence", b.Wording\)\n//|fipni tidy does not show a line of boilerplate
+internal/cli/tidy.go|s/return e.text.T\("tidy_and", strings.Join\(quoted\[:len\(quoted\)-1\], ", "\), quoted\[len\(quoted\)-1\]\)/return strings.Join(quoted, ", ")/|fipni tidy's list of pages is not in the person's language
+internal/mcp/mcp.go|s/boilerplateOut\{len\(b.Pages\), summaries\(b.Examples\(\)\)/boilerplateOut{len(b.Pages), summaries(b.Pages)/|MCP sends every page of a line of boilerplate
+internal/mcp/mcp.go|s/Boilerplate: \[\]boilerplateOut\{\}, BoilerplateTotal: got.BoilerplateTotal,/Boilerplate: []boilerplateOut{}, BoilerplateTotal: 0,/|MCP loses how many lines of boilerplate there are
+internal/api/api.go|s/boilerplateBody\{len\(b.Pages\), infos\(b.Examples\(\)\)/boilerplateBody{len(b.Pages), infos(b.Pages)/|REST sends every page of a line of boilerplate
+internal/api/api.go|s/boilerplateBody\{len\(b.Pages\), infos\(b.Examples\(\)\), b.Wording/boilerplateBody{len(b.Pages), infos(b.Examples()), ""/|REST loses the line's wording
+internal/web/templates/health.html|s/\{\{- if .Boilerplate\}\}/{{- if false}}/|the health page never shows boilerplate
+internal/web/templates/health.html|s/\{\{range \$i, \$p := .Examples\}\}/{{range $i, $p := .Pages}}/|the health page names every page of a line of boilerplate
+internal/web/templates/health.html|s/\{\{range \$i, \$w := .Wordings\}\}/{{range $i, $w := (slice .Wordings 0 1)}}/|the health page shows only one wording of a fact

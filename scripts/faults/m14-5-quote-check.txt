@@ -1,0 +1,75 @@
+internal/links/quote.go|s/return oneSpaced\(reading\(content\)\), /return oneSpaced(asWritten(content)), /|Markdown's marks in a page or a quote matter
+internal/links/quote.go|s/PageWords\{read.text, written.text, /PageWords{read.text, written.text[:0], /|a quote copied as it is written is not found
+internal/links/quote.go|s/ \x7c\x7c hasWhole\(p.read, q.written, nil\)//|words that only look like Markdown are not found in code
+internal/links/quote.go|s/w == "-" \x7c\x7c w == "\*" \x7c\x7c w == "\+" \x7c\x7c w == ">" \x7c\x7c w == "\x7c" \x7c\x7c /w == "*" \x7c\x7c w == "+" \x7c\x7c w == ">" \x7c\x7c w == "\x7c" \x7c\x7c /|a quote over several list items is not found
+internal/links/quote.go|s/ \x7c\x7c w == "\x7c" \x7c\x7c / \x7c\x7c /|a quote over the cells of a table is not found
+internal/links/quote.go|s/if listNumber.Match\(mark\) \{/if false {/|a quote with another list number matches
+internal/links/quote.go|s/if n.Kind\(\) != east.KindTableCell \{/if n.Kind() != east.KindTableRow {/|a number in one table cell is read again in the next
+internal/links/quote.go|s/\t\t\tcase \*ast.CodeBlock, \*ast.FencedCodeBlock:\n\t\t\t\tnext.addSegments\(source, n.Lines\(\)\)\n//|words in a code block are not read in their place
+internal/links/quote.go|s/\t\t\t\tif n.HasClosure\(\) \{/\t\t\t\tif false {/|the end of an HTML block is not read
+internal/links/quote.go|s/if n.Parent\(\).Kind\(\) == ast.KindCodeSpan \{/if false {/|a backslash in code is taken for a mark
+internal/links/quote.go|s/if n.Parent\(\).Kind\(\) == ast.KindCodeSpan \{/if true {/|a backslash before a mark matters
+internal/links/quote.go|s/if n.SoftLineBreak\(\) \x7c\x7c n.HardLineBreak\(\) \{/if n.HardLineBreak() {/|a line break joins two words
+internal/links/quote.go|s/if n.SoftLineBreak\(\) \x7c\x7c n.HardLineBreak\(\) \{/if n.SoftLineBreak() {/|a forced line break joins two words
+internal/links/quote.go|s/\t\t\there.add\(label, n.Pos\(\)/\t\t\there.add(nil, n.Pos()/|a bare address is not read
+internal/links/quote.go|s/\t\tcase \*ast.RawHTML:\n\t\t\there.addSegments\(source, n.Segments\)\n//|HTML inside a line is not read
+internal/links/quote.go|s/\tslices.SortStableFunc\(pieces, func\(a, b piece\) int \{ return a.at - b.at \}\)\n//|a table and the text around it are read out of order
+internal/links/quote.go|s/append\(append\(out.words, p.words...\), \x27 \x27\)/append(out.words, p.words...)/; s/append\(append\(out.from, p.from...\), p.from\[len\(p.from\)-1\]\)/append(out.from, p.from...)/|two blocks are read as one word
+internal/links/quote.go|s/\tif words == "" \{\n\t\treturn false/\tif words == "" {\n\t\treturn true/|a quote of nothing is on every page
+internal/links/quote.go|s/!cuts\(s\[:start\], s\[start:\]\) && //|the start of a quote may be inside a word
+internal/links/quote.go|s/ && !cuts\(s\[:end\], s\[end:\]\)/ && end > 0/|the end of a quote may be inside a word
+internal/links/quote.go|s/\t\tfrom = start \+ size\n/\t\tif _ = size; true {\n\t\t\treturn false\n\t\t}\n/|only the first place the words are at is looked at
+internal/links/quote.go|s/inWord\(a\) && inWord\(b\), joined/false, joined/|half a word counts as a word
+internal/links/quote.go|s/, joined\(a, b, after\)/, joined(a, b, after) \&\& false/|10 is found in 10.50, from its start
+internal/links/quote.go|s/, joined\(before, a, b\)//|a number may go on after the quote's full stop
+internal/links/quote.go|s/return \(a == '-' \x7c\x7c a == '−'\) && unicode.IsDigit\(b\) && !inWord\(before\)/return false/|5 is found in -5
+internal/links/quote.go|s/ \(mark == '\\'' \x7c\x7c mark == '’'\)/ false/|can is found in can't
+internal/links/quote.go|s/unicode.In\(r, unicode.Han, /unicode.In(r, /|words of a language without spaces are not found
+internal/core/quotes.go|s/src.Quote == "" \x7c\x7c strings.Contains\(src.Quote, Redacted\)/src.Quote == ""/|a redacted quote is looked for
+internal/core/quotes.go|s/src.Quote == "" \x7c\x7c strings.Contains/strings.Contains/|a source without a quote is warned about
+internal/core/quotes.go|s/if now = c.movedTo\(pagePath\); now != "" \{/if now = c.movedTo(pagePath); false {/|a quote is not looked for where its page moved to
+internal/core/quotes.go|s/case inUse && !ok:/case inUse \&\& !ok \&\& false:/|a page that cannot be read is said not to have the quote
+internal/core/quotes.go|s/\t\t\tif words.Has\(src.Quote\) \{/\t\t\tif true {/|a made-up quote is never found out
+internal/core/quotes.go|s/\t\t\tif words.Has\(src.Quote\) \{/\t\t\tif false {/|every quote is said to be missing
+internal/core/quotes.go|s/c.read\[now\]/c.read[""]/g|every quote is looked for on the first page read
+internal/core/quotes.go|s/case c.trashed\(pagePath\):/case false:/|a quote of a page in the trash is not told
+internal/core/quotes.go|s/\tif fromTop \{\n/\tif fromTop \&\& false {\n/|a path with no page is not told
+internal/core/quotes.go|s/\tif fromTop \{\n/\tif fromTop \x7c\x7c true {\n/|a book or a web address is said to be a missing page
+internal/core/quotes.go|s/ContainsFunc\(from, unicode.IsSpace\)/ContainsFunc(from, unicode.IsControl)/|a sentence that starts with a path is said to be a missing page
+internal/core/quotes.go|s/\[\]byte\("\/" \+ strings.TrimPrefix\(from, "\/"\)\)/[]byte(from)/|a page named without the first slash is not looked at
+internal/core/quotes.go|s/\tfrom = strings.TrimSpace\(from\)\n//|a space around a path hides its page
+internal/core/quotes.go|s/err != nil \x7c\x7c here \{/err != nil \x7c\x7c here \&\& false {/|a page in use is said to be in the trash
+internal/core/quotes.go|s/return moved.Deleted\(\)/return moved.Deleted() \&\& false/|a page that moved, then went to the trash, is not told
+internal/core/quotes.go|s/Value: i \+ 1, Path: pagePath/Value: i, Path: pagePath/|the warning names the wrong source
+internal/core/quotes.go|s/return text, err == nil, inUse/return text, err == nil \x7c\x7c inUse, inUse/|a page whose saved copy is damaged is said not to have the quote
+internal/core/quotes.go|s/problem == WarningQuoteNotThere \x7c\x7c problem == WarningQuoteTrash/problem != ""/|a file's path is listed for ever
+internal/core/quotes.go|s/problem == WarningQuoteNotThere \x7c\x7c problem == WarningQuoteTrash/problem == WarningQuoteNotThere/|a quote of a page in the trash is not listed
+internal/core/quotes.go|s/InTrash: problem == WarningQuoteTrash/InTrash: false/|the list does not say that the page is in the trash
+internal/store/search.go|s/_, text, ok := s.savedCopy\(r\)\n/data, _, _ := readFile(s.root, r.file())\n\t_, text, err = decodePage(data)\n\tok := err == nil\n/|text changed outside Fipni counts on a save
+internal/store/safety.go|s/WHERE path = \? AND deleted_at <> ''/WHERE path = ?/|any page ever at a path counts as in the trash
+internal/core/core.go|s/\tr := s.saved\(p\)\n\tr.Warnings = append\(r.Warnings, s.quoteWarnings\(p.Sources\)...\)\n/\tr := s.saved(p)\n/|a new page's quotes are not looked for
+internal/core/core.go|s/\tif change.Sources != nil \{ \/\/ whoever/\tif false { \/\/ whoever/|a change's quotes are not looked for
+internal/core/core.go|s/\tif change.Sources != nil \{ \/\/ whoever/\tif true { \/\/ whoever/|whoever sent no sources is told of quotes it did not touch
+internal/core/core.go|s/WarningMarkNoPage, WarningQuoteNotThere, WarningQuoteTrash, WarningQuoteNoPage:/WarningMarkNoPage:/|the warnings about quotes do not say which source or page
+internal/core/tidy.go|s/\tin.texts = texts\n//|the server's check finds no page to look on
+internal/core/tidydismiss.go|s/\tin.texts = texts\n//|fipni tidy finds no page to look on
+internal/core/tidy.go|s/\tall.quotes = missingQuotes\(in\)\n//|missing quotes are not listed
+internal/core/tidy.go|s/r.MissingQuotes = keep\(all.quotes, MissingQuote.mark, shown\)/r.MissingQuotes = all.quotes/|dismissed missing quotes are still listed
+internal/core/tidy.go|s/r.MissingQuotes\[:min\(len\(r.MissingQuotes\), limit\)\]/r.MissingQuotes/|the list of missing quotes is not cut
+internal/core/tidydismiss.go|s/q.Source.From, q.Source.Quote\}, ""/q.Source.From}, ""/|another quote from the same page stays hidden
+internal/core/tidydismiss.go|s/\{q.Page.ID, q.Source.From, q.Source.Quote\}/{q.Page.ID, q.Source.Quote}/|the same quote from another page stays hidden
+internal/core/tidydismiss.go|s/\{q.Page.ID, q.Source.From, q.Source.Quote\}/{q.Source.From, q.Source.Quote}/|one dismissal hides the quote on every page
+internal/core/tidydismiss.go|s/q.Source.Quote\}, "", q.Page.Path/q.Source.Quote}, q.Page.Hash, q.Page.Path/|any edit of its page brings a dismissed quote back
+internal/core/tidydismiss.go|s/\tfor _, q := range all.quotes \{\n\t\tmarks = append\(marks, q.mark\(\)\)\n\t\}\n//|a missing quote cannot be dismissed
+internal/core/tidydismiss.go|s/ && m.Kind != TidyMissingQuote\}/}/|dismissing a quote says that nothing brings it back
+internal/cli/tidy.go|s/\{core.TidyMissingQuote, e.tidyQuotes\},//|fipni tidy does not list missing quotes
+internal/cli/tidy.go|s/\t\tif q.InTrash \{/\t\tif false {/|fipni tidy does not say that the page is in the trash
+internal/cli/tidy.go|s/\te.more\(len\(r.MissingQuotes\), r.MissingQuotesTotal\)\n//|fipni tidy cuts the missing quotes and does not say so
+internal/cli/tidy.go|s/message = "tidy_dismissed_quote"/message = "tidy_dismissed_now"/|dismissing a quote says the wrong thing brings it back
+internal/api/api.go|s/info\(q.Page\), q.Source, q.InTrash/info(q.Page), store.Source{From: q.Source.From}, q.InTrash/|REST lists missing quotes without their words
+internal/api/api.go|s/"missing_quotes_total": got.MissingQuotesTotal/"missing_quotes_total": 0/|REST does not say how many quotes are missing
+internal/mcp/mcp.go|s/summarize\(q.Page\), sourceIO\(q.Source\), q.InTrash/summarize(q.Page), sourceIO{From: q.Source.From}, q.InTrash/|MCP lists missing quotes without their words
+internal/mcp/mcp.go|s/MissingQuotesTotal: got.MissingQuotesTotal/MissingQuotesTotal: 0/|MCP does not say how many quotes are missing
+internal/web/templates/health.html|s/\{\{- if .MissingQuotes\}\}/{{- if false}}/|the health page never shows missing quotes
+internal/web/templates/health.html|s/\{\{if .InTrash\}\}/{{if false}}/|the health page does not say that the page is in the trash
+internal/web/templates/health.html|s/\(minus .MissingQuotesTotal \(len .MissingQuotes\)\)/.MissingQuotesTotal/|the health page says the wrong number of quotes is not shown

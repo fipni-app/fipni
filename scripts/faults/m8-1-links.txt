@@ -1,0 +1,32 @@
+internal/links/links.go|s/ok && entering \{/ok {/|each link is counted twice (on the way in and out)
+internal/links/links.go|s/\td := util.UnescapePunctuations\(destination\)/\td := destination/|backslash escapes in an address are not undone
+internal/links/links.go|s/\td = util.ResolveNumericReferences\(d\)\n//|numeric character references in an address are not undone
+internal/links/links.go|s/\td = util.ResolveEntityNames\(d\)\n//|named character references in an address are not undone
+internal/links/links.go|s/if !fromTop \{/if !fromTop \&\& false {/|an address not starting with "\/" counts as a page link
+internal/links/links.go|s/decoded, err := url.PathUnescape\(rest\)/decoded, err := url.PathUnescape(strings.ReplaceAll(rest, "%", "%25"))/|%-codes in an address are not undone
+internal/links/links.go|s/err != nil \x7c\x7c store.ValidPath\(decoded\) != nil/err != nil \x7c\x7c decoded == "" \&\& store.ValidPath(decoded) != nil/|any address from the top counts, even one that is no page path
+internal/links/links.go|s/address, section, _ := strings.Cut\(string\(d\), "#"\)/address, section := string(d), ""/|a "#section" makes the address no page link
+internal/links/links.go|s/return l.Path == pagePath \}/return strings.HasPrefix(l.Path, pagePath) }/|a link to a longer path counts as a link to the page
+internal/links/links.go|s/if !seen\[l.Path\] \{/if true {/|Targets lists a page more than once
+internal/links/links.go|s/if onlyAddresses\(before, render\(all\), from, to\) && !LinksTo\(all, from\) \{/if true {/|changing every place at once is not checked
+internal/links/links.go|s/ && !LinksTo\(all, from\) \{/ {/|changing every place at once is kept though a link is left
+internal/links/links.go|s/if onlyAddresses\(currentHTML, tryHTML, from, to\) \{/if tryHTML != "" \x7c\x7c onlyAddresses(currentHTML, tryHTML, from, to) {/|changing one place at a time is not checked
+internal/links/links.go|s/\tif LinksTo\(current, from\) \{\n\t\treturn content, false/\tif false {\n\t\treturn content, false/|a page with a link left over is changed anyway
+internal/links/links.go|s/\t\tforms = append\(forms, escaped\)\n//|links written with %-codes are not changed
+internal/links/links.go|s/return a == b && changedAfter < changedBefore/return a == b \&\& changedAfter <= changedBefore/|a change that moves no link is accepted
+internal/links/links.go|s/return a == b && changedAfter < changedBefore/return (a == b \x7c\x7c a != b) \&\& changedAfter < changedBefore/|a change other than an address is accepted
+internal/links/links.go|s/\(rendered\[end\] == '"' \x7c\x7c rendered\[end\] == '#'\)/true/|a link to a longer path is moved too
+internal/core/links.go|s/\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn PageLinks\{/\tif err := s.allow(who, RightPagesRead); false \&\& err != nil {\n\t\treturn PageLinks{/|links can be read without the right to read pages
+internal/core/links.go|s/\tif err := store.ValidPath\(pagePath\); err != nil \{\n\t\treturn out, err\n\t\}\n//|an invalid path is not refused
+internal/core/links.go|s/l := LinkOut\{Path: target, Found: inUse\[target\]\}/l := LinkOut{Path: target, Found: true}/|a link to a path with no page looks found
+internal/core/links.go|s/if p.Path != pagePath && linksToAny\(p.Content, targets\)/if linksToAny(p.Content, targets)/|a page linking to itself is listed as linking to it
+internal/core/links.go|s/\t\t\tout.InTotal\+\+\n//|the total of linking pages is not counted
+internal/core/links.go|s/if len\(out.In\) < maxLinkedFrom \{/if true {/|the list of linking pages is not cut short
+internal/core/links.go|s/out.Found = true/out.Found = false/|a page in use is said not to be found
+internal/core/core.go|s/\t\tout.Warnings = append\(out.Warnings, Warning\{Code: WarningLinked, Value: n\}\)\n//|trashing a linked page gives no warning
+internal/core/core.go|s/case WarningDepth, WarningLinked,/case WarningDepth,/|the warning does not say how many pages link
+internal/mcp/mcp.go|s/deleteOut\{r.ID, r.Path, t.warnings\(r.Warnings\)\}/deleteOut{r.ID, r.Path, []string{}}/|MCP drops the trash warning
+internal/mcp/mcp.go|s/LinkedFromTotal: got.InTotal\}/LinkedFromTotal: len(got.In)}/|MCP gives the listed count as the total
+internal/api/api.go|s/body.Warnings = append\(body.Warnings, warning\{warn.Code, warn.Message\(s.text\)\}\)/_ = warn/|REST drops the trash warning
+internal/api/api.go|s/"linked_from_total": got.InTotal\}/"linked_from_total": len(got.In)}/|REST gives the listed count as the total
+internal/store/search.go|s/\t\tbodies\[id\] = body\n//|page texts come back empty

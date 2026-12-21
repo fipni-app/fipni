@@ -1,0 +1,27 @@
+internal/store/change.go|s/if id != "" && r.ID != id \{\n\t\treturn r, nil, ErrOtherPage/if false {\n\t\treturn r, nil, ErrOtherPage/|the store does not look at which page a change is for
+internal/store/change.go|s/r, old, err := s.current\(pagePath, base, change.PageID\)/r, old, err := s.current(pagePath, base, "")/|the store saves an update on whichever page is at the path
+internal/store/change.go|s/(func \(s \*Store\) Delete\(.*?)r, _, err := s.current\(pagePath, base, by.PageID\)/$1r, _, err := s.current(pagePath, base, "")/s|the store trashes whichever page is at the path
+internal/store/change.go|s/(func \(s \*Store\) Move\(.*?)r, _, err := s.current\(pagePath, base, by.PageID\)/$1r, _, err := s.current(pagePath, base, "")/s|the store moves whichever page is at the path
+internal/store/store.go|s/var ErrOtherPage = i18n.Err\("err_other_page", ErrRevision\)/var ErrOtherPage = i18n.Err("err_other_page", ErrBlocked)/|another page at the path is not answered as a page that changed
+internal/core/core.go|s/change.By, change.Approval, change.PageID = who, approval, page.ID/change.By, change.Approval, change.PageID = who, approval, ""/|an update does not say which page its rules were checked on
+internal/core/core.go|s/store.Author\{Name: who, Approval: approval, PageID: page.ID\}/store.Author{Name: who, Approval: approval}/|a trashing does not say which page its rules were checked on
+internal/core/move.go|s/store.Author\{Name: who, Approval: approval, PageID: page.ID\}/store.Author{Name: who, Approval: approval}/|a move does not say which page its rules were checked on
+internal/core/move.go|s/FixLinks: true, PageID: p.ID\}/FixLinks: true}/|a link fix does not say which page's links were read
+internal/core/undo.go|s/by := store.Author\{Name: store.Person, Note: note, PageID: step.PageID\}/by := store.Author{Name: store.Person, Note: note}/|undo's moves and trashings do not say which page the plan was for
+internal/core/undo.go|s/By: store.Person, Note: note, PageID: step.PageID\}\)/By: store.Person, Note: note})/|undo's earlier version does not say which page the plan was for
+internal/core/core.go|s/if id != "" && page.ID != id \{\n\t\treturn page, s.otherPage\(id\)/if false {\n\t\treturn page, s.otherPage(id)/|the id an agent sends is not compared with the page at the path
+internal/core/core.go|s/page, err := s.current\(pagePath, base, change.PageID\)/page, err := s.current(pagePath, base, "")/|an update ignores the id sent with it
+internal/core/core.go|s/page, err := s.current\(pagePath, base, id\)/page, err := s.current(pagePath, base, "")/|a trashing ignores the id sent with it
+internal/core/move.go|s/page, err := s.current\(pagePath, base, id\)/page, err := s.current(pagePath, base, "")/|a move ignores the id sent with it
+internal/core/core.go|s/r, err := s.delete\(who, pagePath, given\(id\), base, 0\)/r, err := s.delete(who, pagePath, "", base, 0)/|Delete drops the id it was given
+internal/core/move.go|s/r, err := s.move\(who, pagePath, given\(id\), base, newPath, 0\)/r, err := s.move(who, pagePath, "", base, newPath, 0)/|Move drops the id it was given
+internal/core/core.go|s/err == nil && !r.Deleted\(\) \{\n\t\treturn i18n.Err\("err_page_now_at"/err == nil {\n\t\treturn i18n.Err("err_page_now_at"/|a page in the trash is given as where the page is now
+internal/core/core.go|s/return i18n.Err\("err_page_now_at", store.ErrOtherPage, r.Path\)/return store.ErrOtherPage/|the refusal does not say where the page is now
+internal/api/api.go|s/BackupOwner: in.BackupOwner,\n\t\t\tPageID: in.ID\}\)/BackupOwner: in.BackupOwner})/|REST drops the id sent with an update
+internal/api/api.go|s/r.PathValue\("path"\), base, r.URL.Query\(\).Get\("id"\)\)/r.PathValue("path"), base)/|REST drops the id sent with a trashing
+internal/api/api.go|s/in.BaseRevision, in.NewPath, in.ID\)/in.BaseRevision, in.NewPath)/|REST drops the id sent with a move
+internal/mcp/mcp.go|s/BackupOwner: in.BackupOwner,\n\t\t\t\tPageID: in.ID\}/BackupOwner: in.BackupOwner}/|MCP drops the id sent with an update
+internal/mcp/mcp.go|s/t.core.Move\(t.who, in.Path, in.BaseRevision, in.NewPath, in.ID\)/t.core.Move(t.who, in.Path, in.BaseRevision, in.NewPath)/|MCP drops the id sent with a move
+internal/mcp/mcp.go|s/t.core.Delete\(t.who, in.Path, in.BaseRevision, in.ID\)/t.core.Delete(t.who, in.Path, in.BaseRevision)/|MCP drops the id sent with a trashing
+internal/i18n/messages/es.json|s/  "err_other_page": "[^\n]*\n//|the Spanish has no words for another page at the path
+internal/i18n/messages/es.json|s/  "err_page_now_at": "[^\n]*\n//|the Spanish has no words for where the page is now

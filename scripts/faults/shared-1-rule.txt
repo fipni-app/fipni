@@ -1,0 +1,33 @@
+internal/core/core.go|s/if reason == ReasonNotOwner \{/if reason != "" {/|sharing beats "approve every change"
+internal/core/core.go|s/if reason == ReasonNotOwner \{/if false {/|an edit in a shared folder still waits
+internal/core/core.go|s/if folder != "" \{/if folder != "" \x7c\x7c true {/|an edit never waits, shared or not
+internal/core/core.go|s/reason, change\.Note = "", "shared folder "\+folder/reason = ""/|nothing says why an edit did not wait
+internal/core/core.go|s/s\.sharedWith\(who, page\.Path\)/s.sharedWith(page.Owner, page.Path)/|it looks at the page's owner, not at who asks
+internal/core/shared.go|s/strings\.HasPrefix\(pagePath, folder\+"\/"\)/strings.HasPrefix(pagePath, folder)/|a folder takes in others whose names start the same
+internal/core/shared.go|s/if f\.Agent == who && inFolder/if inFolder/|a folder is shared with every agent
+internal/core/shared.go|s/inFolder\(pagePath, f\.Folder\) && len/len/|an agent with one shared folder may edit everywhere
+internal/core/shared.go|s/ && len\(f\.Folder\) > len\(nearest\)//; s/\tnearest := ""/\tnearest := ""\n\tdefer func() { _ = nearest }()/; s/nearest = f\.Folder/if nearest == "" {\n\t\t\t\tnearest = f.Folder\n\t\t\t}/|the log names the folder furthest up, not the nearest
+internal/core/shared.go|s/folder = strings\.TrimSuffix\(folder, "\/"\)/folder = strings.TrimSpace(folder)/|a closing "/" is refused
+internal/core/shared.go|s/\tif folder == "" \{/\tif false {/|sharing everything does not get its own refusal
+internal/core/shared.go|s/return folder, store\.ValidPath\(folder\)/return folder, nil/|a folder's name is not checked
+internal/core/shared.go|s/\tif !active \{/\tif !active \&\& agent == "any" {/|a folder is shared with an agent that does not exist or was revoked
+internal/core/shared.go|s/if inFolder\(p\.Path, name\) \{/if p.Path != "" {/|the count of pages is of the whole wiki
+internal/core/approvals.go|s/\tcase config\.ApprovalOthersPages:/\tcase config.ApprovalOthersPages:\n\t\tif page != nil {\n\t\t\tif f, _ := s.sharedWith(who, page.Path); f != "" {\n\t\t\t\treturn "", nil\n\t\t\t}\n\t\t}/|trashing, moving and bringing back do not wait in a shared folder either
+internal/store/access.go|s/DELETE FROM shared_folders WHERE agent = \?/DELETE FROM shared_folders WHERE agent = ? AND 0/|revoking an agent leaves it on the list
+internal/store/access.go|s/DELETE FROM shared_folders WHERE agent = \?"/DELETE FROM shared_folders WHERE ? <> ''"/|revoking one agent takes every folder back from all
+internal/store/shared.go|s/DELETE FROM shared_folders WHERE folder = \? AND agent = \?", folder, agent/DELETE FROM shared_folders WHERE folder = ?", folder/|taking a folder back from one agent takes it from all
+internal/store/shared.go|s/return errors\.Join\(ErrNotShared, err\)/return errors.Join(err)/|taking back what was not shared looks like a success
+internal/store/shared.go|s/\t\treturn logEntry\(tx, now, Entry\{Agent: Person, Action: "share_on"[^\n]*/\t\t_ = now\n\t\treturn nil/|sharing is not logged
+internal/store/shared.go|s/\t\treturn logEntry\(tx, a\.now\(\), Entry\{Agent: Person, Action: "share_off"[^\n]*/\t\treturn nil/|taking a folder back is not logged
+internal/cli/share.go|s/if word != "off" \{/if true {/|a folder cannot be taken back while config.json has a mistake
+internal/cli/share.go|s/\t\t\tif pages == 0 \{/\t\t\tif false {/|a mistyped folder goes unnoticed
+internal/cli/share.go|s/return e\.stillShared\(a, folder, words\[2\]\)/return exitOK/|share off does not say what is still shared
+internal/cli/share.go|s/if f\.Agent == agent && \(/if (/|share off lists other agents' folders as this one's
+internal/cli/share.go|s/if settings\.ApprovalFor != config\.ApprovalOthersPages \{/if false {/|nothing says that another setting decides
+internal/cli/share.go|s/if !known \x7c\x7c len\(words\) != wanted \{/if !known \x7c\x7c len(words) < wanted-9 {/|a missing or extra word is not refused
+internal/api/api.go|s/\nfunc /\nvar _ = core.ShareFolder\n\nfunc /|an agent door can reach the sharing of folders
+internal/cli/share.go|s/if err := e\.shareIdle\(a, words\[2\]\); err != nil/if err := e.shareIdle(a); err != nil/|share on does not say that the agent can edit nothing
+internal/cli/share.go|s/e\.shareIdle\(a, slices\.Compact\(everyone\)\.\.\.\)/e.shareIdle(a)/|the list does not say which agents can edit nothing
+internal/cli/share.go|s/\tslices\.Sort\(everyone\)\n/\t_ = slices.Sort[[]string]\n/|the list says it again for each folder
+internal/core/shared.go|s/return true, err == nil && slices\.Contains\(rights, RightPagesWrite\), nil/return true, err == nil \x7c\x7c slices.Contains(rights, RightPagesWrite), nil/|nothing says that a key may not write pages
+internal/core/shared.go|s/return false, false, nil/return true, false, nil/|the reason given for an agent without a key is a missing right

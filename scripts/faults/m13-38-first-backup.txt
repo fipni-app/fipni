@@ -1,0 +1,4 @@
+internal/store/snapshot.go|s/"SELECT EXISTS \(SELECT 1 FROM pages\) OR EXISTS \(SELECT 1 FROM activity\)"/"SELECT EXISTS (SELECT 1 FROM pages)"/|an install without a page is never backed up again, whatever happened on it
+internal/store/snapshot.go|s/"SELECT EXISTS \(SELECT 1 FROM pages\) OR EXISTS \(SELECT 1 FROM activity\)"/"SELECT EXISTS (SELECT 1 FROM activity)"/|an install with pages and an emptied log counts as empty
+internal/store/snapshot.go|s/\treturn !something, err/\treturn false, err/|a new install where nothing happened is backed up
+internal/backup/schedule.go|s/if empty, err := s\.Store\.Empty\(\); err != nil \x7c\x7c empty \{/if empty, err := s.Store.Empty(); err != nil \x7c\x7c empty && false {/|the scheduler never skips an install where nothing happened

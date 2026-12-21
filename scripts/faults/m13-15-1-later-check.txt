@@ -1,0 +1,7 @@
+internal/store/check.go|s/if later, _ := s.laterCopies\(r\); len\(later\) > 0 \{/if later, _ := s.laterCopies(r); false && len(later) > 0 {/|the check does not report later copies
+internal/store/check.go|s/if later, _ := s.laterCopies\(r\); len\(later\) > 0 \{/if later, _ := s.laterCopies(r); len(later) >= 0 {/|the check reports later copies for every page
+internal/store/check.go|s/if later, _ := s.laterCopies\(r\); len\(later\) > 0 \{/if later, _ := s.laterCopies(r); len(later) > 1 {/|the check reports a page only when it has two later copies
+internal/store/check.go|s/Problem\{ProblemLater, r.file\(\), r.ID\}/Problem{ProblemLater, copyName, r.ID}/|the check names the saved copy, not the page's file, for later copies
+internal/store/check.go|s/ProblemLater = "later"/ProblemLater = "later_copies"/|later copies are reported under a kind that has no words
+internal/i18n/messages/en.json|s/  "problem_later": [^\n]*\n//|later copies have no words in English
+internal/i18n/messages/es.json|s/  "problem_later": [^\n]*\n//|later copies have no words in Spanish

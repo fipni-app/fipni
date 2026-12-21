@@ -1,0 +1,86 @@
+internal/core/scan.go|s/\t\{SecretToken, regexp.MustCompile\(`\\bglpat.*?\n//|GitLab tokens are not looked for
+internal/core/scan.go|s/\t\{SecretToken, regexp.MustCompile\(`\\bdo\[opr\].*?\n//|DigitalOcean tokens are not looked for
+internal/core/scan.go|s/\t\{SecretToken, regexp.MustCompile\(`\\bhf_.*?\n//|Hugging Face tokens are not looked for
+internal/core/scan.go|s/\t\{SecretToken, regexp.MustCompile\(`\\bxai-.*?\n//|xAI keys are not looked for
+internal/core/scan.go|s/\t\{SecretToken, regexp.MustCompile\(`\\d\{5,16\}:A.*?\n//|Telegram tokens are not looked for
+internal/core/scan.go|s/\(\?:\\\.\[A-Za-z0-9_-\]\+\)\*`\)/`)/|a GitLab token is taken out only up to its first full stop
+internal/core/scan.go|s/`\\d\{5,16\}:A/`\\b\\d{5,16}:A/|a Telegram token in an address is not seen
+internal/core/scan.go|s/\(\?:sk\x7ctskey\)-/sk-/|Tailscale keys are not looked for
+internal/core/scan.go|s/contrase\(\?:ñ\x7cn\\x\{303\}\?\)a\x7c//|contraseña is not looked for
+internal/core/scan.go|s/contrase\(\?:ñ\x7cn\\x\{303\}\?\)a/contrase(?:ñ)a/|contraseña without its mark is not looked for
+internal/core/scan.go|s/contrase\(\?:ñ\x7cn\\x\{303\}\?\)a/contrase(?:ñ\x7cn)a/|contraseña with its mark apart is not looked for
+internal/core/scan.go|s/contrase\(\?:ñ\x7cn\\x\{303\}\?\)a/contrase(?:n\\x{303}?)a/|contraseña in one piece is not looked for
+internal/core/scan.go|s/credentials\?\)`/credentials?\x7cclave)`/|clave is looked for
+internal/core/scan.go|s/strings.EqualFold\(line\[m\[2\]:m\[3\]\], "pass"\) && !startsWord/!startsWord/|every name must start a word
+internal/core/scan.go|s/labelMarks = `\["'\*_~\\x60\]\*`/labelMarks = `['*_~\\x60]*`/|a double quote after a name hides the value
+internal/core/scan.go|s/labelMarks = `\["'\*_~\\x60\]\*`/labelMarks = `["*_~\\x60]*`/|a single quote after a name hides the value
+internal/core/scan.go|s/labelMarks = `\["'\*_~\\x60\]\*`/labelMarks = `["'_~\\x60]*`/|a star after a name hides the value
+internal/core/scan.go|s/labelMarks = `\["'\*_~\\x60\]\*`/labelMarks = `["'*~\\x60]*`/|an underscore after a name hides the value
+internal/core/scan.go|s/labelMarks = `\["'\*_~\\x60\]\*`/labelMarks = `["'*_\\x60]*`/|a tilde after a name hides the value
+internal/core/scan.go|s/labelMarks = `\["'\*_~\\x60\]\*`/labelMarks = `["'*_~]*`/|a code mark after a name hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*_~]*["'\\x60])?`/|marks that close a name hide the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[_~\\x60]+\\s+)?(?:[*_~]*["'\\x60])?`/|a closing * hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*~\\x60]+\\s+)?(?:[*_~]*["'\\x60])?`/|a closing _ hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*_\\x60]+\\s+)?(?:[*_~]*["'\\x60])?`/|a closing ~ hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*_~]+\\s+)?(?:[*_~]*["'\\x60])?`/|a closing code mark hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*_~\\x60]+\\s+)?(?:["'\\x60])?`/|bold code hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*_~\\x60]+\\s+)?(?:[*_~]*['\\x60])?`/|a double quote hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*_~\\x60]+\\s+)?(?:[*_~]*["\\x60])?`/|a single quote hides the value
+internal/core/scan.go|s/beforeValue = `\\s\*\(\?:\[\*_~\\x60\]\+\\s\+\)\?\(\?:\[\*_~\]\*\[\"'\\x60\]\)\?`/beforeValue = `\\s*(?:[*_~\\x60]+\\s+)?(?:[*_~]*["'])?`/|a code mark hides the value
+internal/core/scan.go|s/if table \{\n\t\tlabel = tableLabel/if false \&\& table {\n\t\tlabel = tableLabel/|the next cell of a table is not looked at
+internal/core/scan.go|s/if table \{\n\t\tlabel = tableLabel/if true {\n\t\tlabel = tableLabel/|a bar counts as a separator in every line
+internal/core/scan.go|s/strings.TrimLeft\(line, " \\t"\), "\x7c"\)/line, "\x7c")/|a table that is indented is not seen
+internal/core/scan.go|s/strings.TrimLeft\(line, " \\t"\), "\x7c"\)/strings.TrimLeft(line, " "), "\x7c")/|a table indented with a tab is not seen
+internal/core/scan.go|s/strings.HasPrefix\(strings.TrimLeft\(line, " \\t"\), "\x7c"\)/strings.Contains(line, "\x7c")/|any line with a bar counts as a table
+internal/core/scan.go|s/`\\s\*\(\?:\[:=\]\?` \+ labelMarks \+ `\\s\*\\\x7c\x7c\[:=\]\)`/`\\s*(?:` + labelMarks + `\\s*\\\x7c\x7c[:=])`/|a colon before a table bar hides the value
+internal/core/scan.go|s/`\\s\*\(\?:\[:=\]\?` \+ labelMarks \+ `\\s\*\\\x7c\x7c\[:=\]\)`/`\\s*(?:[:=]?` + `\\s*\\\x7c\x7c[:=])`/|marks between a colon and a table bar hide the value
+internal/core/scan.go|s/`\\s\*\(\?:\[:=\]\?` \+ labelMarks \+ `\\s\*\\\x7c\x7c\[:=\]\)`/`\\s*(?:[:=]?` + labelMarks + `\\s*\\\x7c)`/|a colon in a table row does not count
+internal/core/scan.go|s/ \x7c\x7c table && r == .\x7c. && !strings.HasSuffix\(text\[:i\], `\\`\) \{/ {/|a value runs on into the next cell
+internal/core/scan.go|s/ \x7c\x7c table && r == (.\x7c.) && !strings/ \x7c\x7c r == $1 \&\& !strings/|a bar ends a value in every line
+internal/core/scan.go|s/ && !strings.HasSuffix\(text\[:i\], `\\`\) \{/ {/|a bar that belongs to the value ends it
+internal/core/scan.go|s/\tcore = strings.TrimLeft\(core, markdown\+"\(\[\{<"\)\n/\tcore = strings.TrimLeft(core, markdown)\n/|a bracket before a word makes it a secret
+internal/core/scan.go|s/markdown\+"\(\[\{<"/markdown+"[{<"/|( before a word makes it a secret
+internal/core/scan.go|s/markdown\+"\(\[\{<"/markdown+"({<"/|[ before a word makes it a secret
+internal/core/scan.go|s/markdown\+"\(\[\{<"/markdown+"([<"/|{ before a word makes it a secret
+internal/core/scan.go|s/\tcore = strings.TrimLeft\(core, markdown\+"\(\[\{<"\)\n/\tcore = strings.TrimLeft(core, "([{<")\n/|a mark before a word makes it a secret
+internal/core/scan.go|s/-marksAround\(value, core\) < 8/-(len(value)-len(core)) < 8/|punctuation at the end does not count for the length
+internal/core/scan.go|s/-marksAround\(value, core\) < 8/ < 8/|Markdown marks count for the length
+internal/core/scan.go|s/range before \+ after \{/range before[:0] + after {/|marks before a value count for its length
+internal/core/scan.go|s/range before \+ after \{/range before + after[:0] {/|marks after a value count for its length
+internal/core/scan.go|s/strings.Trim\(value, markdown\), line\[start:\]/value, line[start:]/|a masked value in bold is refused
+internal/core/scan.go|s/strings.Trim\(value, markdown\), line\[start:\]/strings.Trim(value, markdown), line[start-start+from:]/|a placeholder in bold is refused
+internal/core/scan.go|s/line\[start:\]\):/line[start:to]):/|a placeholder with spaces is cut at the first
+internal/core/scan.go|s/if placeholderStart.MatchString\(rest\) \x7c\x7c /if /|shapes that start a value are not placeholders
+internal/core/scan.go|s/ \x7c\x7c placeholderWhole.MatchString\(value\) \{/ {/|whole shapes are not placeholders
+internal/core/scan.go|s/if placeholderStart/if strings.ContainsAny(value[:1], "<\$%{*[(.") \x7c\x7c placeholderStart/|a sign at the start makes a placeholder
+internal/core/scan.go|s/`\^\(\?:<\[\^<>\]\*>\x7c/`^(?:/|<...> is not a placeholder
+internal/core/scan.go|s/`\^\(\?:<\[\^<>\]\*>\x7c/`^(?:<\x7c/|a < alone makes a placeholder
+internal/core/scan.go|s/\x7c\\\$\\\(\[\^\(\)\]\*\\\)\x7c/\x7c/|a command is not a placeholder
+internal/core/scan.go|s/\x7c!\?\\\[\?\\\[\[\^\\\[\\\]\]\*\\\]\[\(\\\[\\\]\]//|a link is not let through
+internal/core/scan.go|s/\x7c!\?\\\[\?\\\[/\x7c\\[?\\[/|a picture is not let through
+internal/core/scan.go|s/\x7c!\?\\\[\?\\\[/\x7c!?\\[/|[[page]] is not let through
+internal/core/scan.go|s/\\\]\[\(\\\[\\\]\]/\\][\\[\\]]/|[text](address) is not let through
+internal/core/scan.go|s/\\\]\[\(\\\[\\\]\]/\\][(\\]]/|[text][2] is not let through
+internal/core/scan.go|s/\\\]\[\(\\\[\\\]\]/\\]/|square brackets alone make a link
+internal/core/scan.go|s/\x7c\(\?:\\\.\\\.\?\x7c\\\$\\w\+\x7c\\\$\\\{\\w\+\\\}\)\?\///|a file path is not let through
+internal/core/scan.go|s/\(\?:\\\.\\\.\?\x7c\\\$\\w\+\x7c\\\$\\\{\\w\+\\\}\)\?\//(?:\\\$\\w+\x7c\\\$\\{\\w+\\})?\//|./ and ../ are not file paths
+internal/core/scan.go|s/\(\?:\\\.\\\.\?\x7c\\\$\\w\+\x7c\\\$\\\{\\w\+\\\}\)\?\//(?:\\.\x7c\\\$\\w+\x7c\\\$\\{\\w+\\})?\//|../ is not a file path
+internal/core/scan.go|s/\(\?:\\\.\\\.\?\x7c\\\$\\w\+\x7c\\\$\\\{\\w\+\\\}\)\?\//(?:\\.\\.?\x7c\\\$\\{\\w+\\})?\//|$HOME/ is not a file path
+internal/core/scan.go|s/\(\?:\\\.\\\.\?\x7c\\\$\\w\+\x7c\\\$\\\{\\w\+\\\}\)\?\//(?:\\.\\.?\x7c\\\$\\w+)?\//|${HOME}/ is not a file path
+internal/core/scan.go|s/\(\?:\\\.\\\.\?\x7c\\\$\\w\+\x7c\\\$\\\{\\w\+\\\}\)\?\//(?:\\.\\.?\x7c\\\$\\w+\x7c\\\$\\{\\w+\\})\//|/ alone does not start a file path
+internal/core/scan.go|s/\(\?:\(\?:\\\$\?\\\{\+\[\^\{\}\]\*\\\}\+\x7c/(?:(?:/|names in braces are not placeholders
+internal/core/scan.go|s/\(\?:\(\?:\\\$\?\\\{\+\[/(?:(?:\\\$\\{+[/|{name} without a $ is not a placeholder
+internal/core/scan.go|s/\(\?:\(\?:\\\$\?\\\{\+\[/(?:(?:\\\$?\\{[/|{{name}} is not a placeholder
+internal/core/scan.go|s/\x7c\\\[\[\^\\\[\\\]0-9\]\*\\\]//|[word] in an address is refused
+internal/core/scan.go|s/\\\[\[\^\\\[\\\]0-9\]\*\\\]/\\[[^\\[\\]]*\\]/|anything in square brackets passes
+internal/core/scan.go|s/\x7c%\\w\+%//|%NAME% is not a placeholder
+internal/core/scan.go|s/%\\w\+%/%\\w+/|a % alone makes a placeholder
+internal/core/scan.go|s/\(\?i:env:\)\?//|$env:NAME is not a placeholder
+internal/core/scan.go|s/\[A-Z_\]\[A-Z0-9_\]\*\x7c\[a-z_\]\+/[a-z_]+/|$NAME is not a placeholder
+internal/core/scan.go|s/\[A-Z_\]\[A-Z0-9_\]\*\x7c\[a-z_\]\+/[A-Z_][A-Z0-9_]*/|$name is not a placeholder
+internal/core/scan.go|s/\[A-Z_\]\[A-Z0-9_\]\*\x7c\[a-z_\]\+/\\w+/|a $ and any letters and digits pass
+internal/core/scan.go|s/(placeholderWhole = .*?)\)\+\$`\)/$1)+`)/|what follows a whole shape is not judged
+internal/core/scan.go|s/(placeholderWhole = .*?)\)\+\$`\)/$1)\$`)/|two shapes in a row are refused
+internal/core/scan.go|s/(placeholderWhole = .*?\]\+\)\))\[.*?\]\*\)\+/$1)+/|a full stop after a shape makes it a secret
+internal/core/scan.go|s/_, size := utf8.DecodeRuneInString\(value\)/size := 1/|a repeated character of several bytes is not a placeholder
+internal/core/scan.go|s/if strings.Trim\(value, value\[:size\]\) == "" \{/if size < 0 {/|a repeated character is not a placeholder

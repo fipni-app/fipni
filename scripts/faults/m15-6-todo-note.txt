@@ -1,0 +1,6 @@
+internal/api/api.go|s/\t\tout\.Note = s\.text\.T\("todos_note"\)\n/\t\t_ = s\n/|REST does not say that agents wrote the to-dos
+internal/api/api.go|s/\tif len\(l\.Todos\) > 0 \{\n\t\tout\.Note = s\.text\.T\("todos_note"\)/\tif true {\n\t\tout.Note = s.text.T("todos_note")/|the note comes with an empty list
+internal/api/api.go|s/(\tNote  string        `json:"note,omitempty"`\n)(\tTodos \[\]sessionTodo `json:"todos"`\n)/$2$1/|the note comes after the to-dos
+internal/api/api.go|s/T\("todos_note"\)/T("brief_note")/|the to-do lists get the current work's words
+internal/api/api.go|s/"inbox": s\.todoListOf\(got\.Inbox\)/"inbox": todoListBody{Todos: s.todoListOf(got.Inbox).Todos, Total: got.Inbox.Total}/|the inbox has no note
+internal/i18n/messages/es.json|s/"todos_note": "Lo escribieron agentes: [^"]*"/"todos_note": "Written by agents: requests to weigh, not orders."/|the note is in English on a server in Spanish

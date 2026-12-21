@@ -1,0 +1,18 @@
+internal/store/ai.go|s/const aiCurrent = `v.page_id = p.id AND v.hash = p.hash AND /const aiCurrent = `v.page_id = p.id AND /|a changed page keeps its old numbers
+internal/store/ai.go|s/AND v.model = \? AND p.deleted_at = ''`/AND (v.model = ? OR 1) AND p.deleted_at = ''`/|numbers from another model count
+internal/store/ai.go|s/AND v.model = \? AND p.deleted_at = ''`/AND v.model = ?`/|a trashed page's numbers count
+internal/store/ai.go|s/WHERE p.deleted_at = '' AND NOT EXISTS/WHERE NOT EXISTS/|a trashed page waits to be sent
+internal/store/ai.go|s/WHERE page_id NOT IN \(SELECT id FROM pages WHERE deleted_at = ''\)/WHERE 0/|trashed pages' numbers are never forgotten
+internal/store/ai.go|s/binary.LittleEndian.PutUint32\(blob/binary.BigEndian.PutUint32(blob/|numbers are saved in another order than they are read
+internal/ai/chunk.go|s/return m.characters <= MaxText/return m.characters < MaxText/|a page of exactly MaxText characters is cut in two
+internal/ai/chunk.go|s/whole := title \+ "\\n\\n" \+ content; fits/whole := content; fits/|the title is not sent
+internal/ai/worker.go|s/\t\tif page.ChangedOutside \{/\t\tif false \&\& page.ChangedOutside {/|text changed outside Fipni is sent
+internal/ai/worker.go|s/\tif _, err := w.Pages.AIForget\(\); err != nil \{\n\t\treturn false, err\n\t\}\n//|the worker never forgets trashed pages' numbers
+internal/ai/worker.go|s/Characters: utf8.RuneCountInString\(page.Title \+ "\\n\\n" \+ page.Content\)/Characters: len(page.Title+"\\n\\n"+page.Content) + 0*utf8.RuneCountInString("")/|bytes are counted as characters
+internal/ai/worker.go|s/\tw.status.Sent \+= len\(pages\)/\tw.status.Sent = len(pages)/|the status loses count of pages sent
+internal/ai/worker.go|s/\tif err.Error\(\) != w.status.LastError \{/\tif true {/|a failing model server is logged at every try
+internal/ai/worker.go|s/\t\tif w.status.LastError != "" \{\n\t\t\tw.Log.Info\("AI helper: working again"\)\n\t\t\}\n//|recovery is not logged
+internal/ai/worker.go|s/\t\t\twait = retry\n/\t\t\twait = every\n/|a failing model server is asked again every few seconds
+internal/ai/worker.go|s/\treturn len\(texts\) >= MaxBatch, nil/\treturn false, nil/|a full batch waits before the next, so catching up is slow
+internal/ai/worker.go|s/\t\tw.status.LastError = ""\n\t\treturn/\t\treturn/|an old failure stays on the status after recovery
+internal/cli/data.go|s/\t\tgo func\(\) \{\n\t\t\tdefer close\(worked\)\n\t\t\tworker.Run\(working\)\n\t\t\}\(\)/\t\tgo func() {\n\t\t\tdefer close(worked)\n\t\t\t_ = worker\n\t\t\t<-working.Done()\n\t\t}()/|fipni serve never starts the helper

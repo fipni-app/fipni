@@ -1,0 +1,21 @@
+internal/core/meaning.go|s/EnoughTokens: ai.EnoughTokens, AlikeAt: AlikeAt\}/EnoughTokens: ai.EnoughTokens}/|the page names no similarity for pages that look alike
+internal/web/web.go|s/"nearcopyat":  func\(\) float64 \{ return core.NearCopyAt \}/"nearcopyat":  func() float64 { return core.FactTwiceAt }/|the page names the wrong cut-off for near copies
+internal/web/web.go|s/"facttwiceat": func\(\) float64 \{ return core.FactTwiceAt \}/"facttwiceat": func() float64 { return core.NearCopyAt }/|the page names the wrong cut-off for facts written twice
+internal/web/web.go|s/"alikeat":     func\(\) float64 \{ return core.AlikeAt \}/"alikeat":     func() float64 { return core.NearCopyAt }/|the page names the wrong similarity for pages alike by meaning
+internal/web/web.go|s/"orphancode":  core.OrphanCode,/"orphancode":  func(r store.Record) string { return r.Path },/|an orphan's code is not shown
+internal/web/templates/health.html|s/\{\{- if or .Orphans .OrphanFolders\}\}/{{- if false}}/|orphan pages are never shown
+internal/web/templates/health.html|s/\{\{- if .StaleTodos\}\}/{{- if false}}/|stale to-dos are never shown
+internal/web/templates/health.html|s/\{\{- if .OldSources\}\}/{{- if false}}/|old sources are never shown
+internal/web/templates/health.html|s/\{\{- if .FactsTwice\}\}/{{- if false}}/|facts written twice are never shown
+internal/web/templates/health.html|s/<td class="path">\{\{.Code\}\}<\/td><td>#/<td class="path"><\/td><td>#/|a stale to-do's code is not shown
+internal/web/templates/health.html|s/<td class="path">\{\{.Code\}\}<\/td><td><a href="\{\{pagehref .Page.Path\}\}">/<td class="path"><\/td><td><a href="{{pagehref .Page.Path}}">/|an old source's code is not shown
+internal/web/templates/health.html|s/\{\{if .ByMeaning\}\}\{\{printf "%.3f" .Meaning\}\}/{{if .ByMeaning}}{{printf "%.3f" .Words}}/|a pair alike by meaning shows its words' score instead
+internal/web/templates/health.html|s/\{\{- if gt \(plus .OrphanFoldersTotal .OrphansAloneTotal\) \(plus \(len .OrphanFolders\) \(len .Orphans\)\)\}\}/{{- if false}}/|the page does not say how many orphans are not shown
+internal/web/templates/health.html|s/\{\{- if .Dismissed\}\}/{{- if false}}/|the page does not say how many warnings are dismissed
+internal/web/templates/health.html|s/\{\{- if .Meaning\}\}/{{- if false}}/|the page does not say the AI helper's pairs are among the near copies
+internal/web/templates/health.html|s/<td class="num">\{\{.Days\}\}<\/td><\/tr>/<td class="num">0<\/td><\/tr>/|a stale to-do's days are not shown
+internal/web/templates/health.html|s/\{\{range \$i, \$p := .Pages\}\}\{\{if \$i\}\}<br>\{\{end\}\}<a href="\{\{pagehref \$p.Path\}\}">\{\{\$p.Title\}\}<\/a> <span class="path">\{\{\$p.Path\}\}<\/span>\{\{end\}\}<\/td><td>\{\{range \$i, \$w/{{range $i, $p := (slice .Pages 1)}}{{if $i}}<br>{{end}}<a href="{{pagehref $p.Path}}">{{$p.Title}}<\/a> <span class="path">{{$p.Path}}<\/span>{{end}}<\/td><td>{{range $i, $w/|the first page of a fact written twice is not shown
+internal/web/templates/health.html|s/<td>\{\{t \(print "todo_state_" .State\)\}\}<\/td>/<td>{{.State}}<\/td>/|a stale to-do's state is not in the person's language
+internal/web/templates/health.html|s/<p>\{\{t "web_ai_alike_moved" .AlikeAt\}\}<\/p>\n//|the AI helper's part does not say where pages that look alike went
+internal/i18n/messages/en.json|s/run fipni tidy dismiss CODE on this computer/run fipni tidy on this computer/|the page does not say how to dismiss a warning
+internal/i18n/messages/es.json|s/  "web_tidy_title": [^\n]*\n//|the tidy-up section's title is missing in Spanish

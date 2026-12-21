@@ -1,0 +1,45 @@
+internal/links/replaced.go|s/\t\tif one.Whole \{/\t\tif true {/|a mark about one fact says the whole page was replaced
+internal/links/replaced.go|s/if m.Whole \x7c\x7c !m.Placed \{/if !m.Placed {/|the mark of a whole page is taken out of its text as if it were a fact
+internal/links/replaced.go|s/if m.Whole \x7c\x7c !m.Placed \{/if m.Whole {/|a mark out of place takes its paragraph away
+internal/links/replaced.go|s/start := lines.At\(0\).Start/start := lines.At(lines.Len() - 1).Start/|only the last line of a replaced paragraph is left out
+internal/links/replaced.go|s/lines.At\(lines.Len\(\) - 1\).Stop/lines.At(0).Stop/|only the first line of a replaced paragraph is left out
+internal/links/replaced.go|s/\t\tkept = end\n/\t\tkept = start\n\t\t_ = end\n/|a replaced fact stays in the text that is compared
+internal/links/replaced.go|s/\tout.WriteString\(content\[kept:\]\)\n//|what follows the last replaced fact is lost
+internal/links/replaced.go|s/ && !strings.Contains\(small, "sustituid"\)//|a page with a mark in Spanish only is passed over
+internal/links/replaced.go|s/small := strings.ToLower\(content\)/small := content/|a page with a mark in capitals only is passed over
+internal/links/replaced.go|s/\tslices.SortStableFunc\(found, func\(a, b placed\) int \{ return a.at - b.at \}\)\n/\t_ = slices.Sort[[]int]\n/|a page with a mark in a table and one above it cannot be read
+internal/core/replaced.go|s/err == nil && m.Day <= latestDay\(now\)/err == nil/|a day to come is shown to readers as the day it was replaced
+internal/core/replaced.go|s/err == nil && m.Day <= latestDay\(now\)/err == nil \&\& m.Day < latestDay(now)/|tomorrow's day, already here in other places, is not shown
+internal/core/replaced.go|s/; err == nil && m.Day <= latestDay\(now\)/; err == nil \x7c\x7c m.Day <= latestDay(now)/|a day that does not exist is shown to readers
+internal/core/replaced.go|s/\t\t\tr.Newer = livePageFrom\(a, m.Link.Path\)\n/\t\t\tr.Newer = ""\n/|a newer page that moved is not found
+internal/core/replaced.go|s/err != nil \x7c\x7c !here \{/err != nil \x7c\x7c !here \&\& false {/|readers are sent to a page that is not there
+internal/core/replaced.go|s/\t\tif r.Newer == p.Path \{/\t\tif false {/|a page is said to be replaced by itself
+internal/core/replaced.go|s/if text, ok := s.store.SavedVersion\(r\); ok \{/if p, err := s.store.Get(r.Path); err == nil {\n\t\t\ttext := p.Content/|a list tells what someone wrote in a page's file outside Fipni
+internal/core/replaced.go|s/\t\t\tout\[r.ID\] = replaced\n/\t\t\t_ = replaced\n/|no list says that a page was replaced
+internal/core/replaced.go|s/if _, replaced := links.WholePage\(p.Content\); !replaced \{/if true {/|the tidy-up check compares replaced pages
+internal/core/replaced.go|s/out\[i\].Content = links.WithoutReplaced\(out\[i\].Content\)/_ = links.WithoutReplaced(out[i].Content)/|the tidy-up check compares replaced facts
+internal/core/replaced.go|s/\tr.Replaced = replacedPage\(s.store.Access, p, s.store.Now\(\)\)\n//|reading a replaced page does not say so
+internal/core/core.go|s/r := s.shown\(p\)\n\t\t\tr.MovedFrom/r := s.result(p)\n\t\t\tr.MovedFrom/|a replaced page read at its old path does not say so
+internal/core/find.go|s/(for _, h := range result.Hits \{\n)\t\tfound = append\(found, h.Record\)/$1\t\t_ = h/|a page found by words does not say it was replaced
+internal/core/find.go|s/(for _, h := range result.ByMeaning \{\n)\t\tfound = append\(found, h.Record\)/$1\t\t_ = h/|a page found only by meaning does not say it was replaced
+internal/core/session.go|s/total, s.replacedAmong\(pages\)\}/total, nil}/|the session start does not say that a decision was replaced
+internal/core/tidy.go|s/nearCopies\(holds, in.alike\)/nearCopies(withoutReplacedFacts(everyPage), in.alike)/|a replaced page is called a near copy
+internal/core/tidy.go|s/factsTwice\(holds, isNear\)/factsTwice(in.pages, isNear)/|a replaced fact is called written twice
+internal/mcp/mcp.go|s/r.MovedFrom, replacedOf\(r.Replaced\)\}, nil/r.MovedFrom, nil}, nil/|read_page does not say that a page was replaced
+internal/mcp/mcp.go|s/h.Record\), h.Snippet, replacedOf\(found.Replaced\[h.ID\]\)\}/h.Record), h.Snippet, nil}/|the search tool does not say that a page was replaced
+internal/mcp/mcp.go|s/h.Heading, h.Snippet, replacedOf\(found.Replaced\[h.ID\]\)\}/h.Heading, h.Snippet, nil}/|the search tool does not say it for a page found by meaning
+internal/mcp/mcp.go|s/listedPage\{summarize\(r\), replacedOf\(l.Replaced\[r.ID\]\)\}/listedPage{summarize(r), nil}/|start_session does not say that a decision was replaced
+internal/mcp/mcp.go|s/return &replacedOut\{r.Day, r.Newer\}/return \&replacedOut{r.Newer, r.Day}/|MCP gives the day as the newer page
+internal/mcp/mcp.go|s/ \*\*Replaced 2026-12-19:\*\* \[the new times\]\(\/backups\/times\)/ a mark/|agents are not told how a mark is written
+internal/mcp/mcp.go|s/: read its newer_page instead\././|agents are not told to read the newer page
+internal/api/api.go|s/, Replaced: replacedOf\(r.Replaced\)//|GET a page does not say that it was replaced
+internal/api/api.go|s/h.Record\), h.Snippet, replacedOf\(result.Replaced\[h.ID\]\)\}/h.Record), h.Snippet, nil}/|REST's search does not say that a page was replaced
+internal/api/api.go|s/h.Heading, h.Snippet, replacedOf\(result.Replaced\[h.ID\]\)\}/h.Heading, h.Snippet, nil}/|REST's search does not say it for a page found by meaning
+internal/api/api.go|s/listedPage\{info\(r\), replacedOf\(l.Replaced\[r.ID\]\)\}/listedPage{info(r), nil}/|REST's session start does not say that a decision was replaced
+internal/api/api.go|s/return &replacedBody\{r.Day, r.Newer\}/return \&replacedBody{r.Newer, r.Day}/|REST gives the day as the newer page
+internal/web/web.go|s/, Replaced: p.Replaced//|the web page does not say that a page was replaced
+internal/web/templates/page.html|s/\{\{if .Day\}\}/{{if true}}/|the web page shows a replaced page with no day as "replaced on" nothing
+internal/web/templates/page.html|s/\{\{if .Newer\}\}/{{if true}}/|the web page links to a newer page that is not there
+internal/web/templates/page.html|s/\{\{pagehref .Newer\}\}/{{.Newer}}/|the link to the newer page leads out of the web page
+presets/templates/en/decision.md|s/\*\*Replaced 2026-12-19:\*\*/a mark/|the decision template does not say how to mark the older decision
+presets/templates/es/decision.md|s/\*\*Sustituido el 2026-12-19:\*\*/una marca/|the Spanish decision template does not say how to mark the older decision

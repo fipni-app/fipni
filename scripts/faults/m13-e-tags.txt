@@ -1,0 +1,5 @@
+internal/core/core.go|s/, scanSources\(n.Sources\), scanTags\(n.Tags\)\)/, scanSources(n.Sources))/|a new page's tags are not checked
+internal/core/core.go|s/\tif change.Tags != nil \{\n\t\tif err := scanTags/\tif change.Tags != nil \&\& false {\n\t\tif err := scanTags/|a change's tags are not checked
+internal/core/sources.go|s/FindSecrets\("tags", tag\)/FindSecrets("tags", tag[:0])/|no tag is really looked at
+internal/core/sources.go|s/FindSecrets\("tags", tag\)/FindSecrets("tags", strings.ToLower(tag))/|tags are checked in small letters, not as sent
+internal/core/sources.go|s/(FindSecrets\("tags", tag\) \{\n\t\t\tf.Line = )i \+ 1/${1}i/|the place of a refused tag is wrong

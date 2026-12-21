@@ -1,0 +1,42 @@
+internal/store/page.go|s/`yaml:"quote,omitempty"/`yaml:"-"/|a quote is not written in the page's file
+internal/store/page.go|s/`yaml:"quote,omitempty"/`yaml:"quote"/|a source without a quote changes its page's file
+internal/store/page.go|s/json:"quote,omitempty"`/json:"-"`/|REST, old versions and waiting changes lose quotes
+internal/core/sources.go|s/utf8.RuneCountInString\(quote\) > maxQuoteRunes/utf8.RuneCountInString(quote) > maxQuoteRunes+1/|a quote one character too long is accepted
+internal/core/sources.go|s/utf8.RuneCountInString\(quote\) > maxQuoteRunes/len(quote) > maxQuoteRunes/|the length of a quote is counted in bytes
+internal/core/sources.go|s/if !utf8.ValidString\(quote\) \x7c\x7c /if /|a quote that is not valid text is accepted
+internal/core/sources.go|s/ \x7c\x7c strings.ContainsFunc\(quote, unicode.IsControl\)//|a quote with control characters is accepted
+internal/core/sources.go|s/\t\tquote := quoteLine\(src.Quote\)/\t\tquote := src.Quote/|a quote with a line break is refused
+internal/core/sources.go|s/` \*\[\\t/`[\\t/|the spaces before a line break stay
+internal/core/sources.go|s/\\x\{2028\}\\x\{2029\}\]\[ /][ /|a line separator in a quote stays
+internal/core/sources.go|s/strings.TrimSpace\(quoteBreak.ReplaceAllString\(quote, " "\)\)/quoteBreak.ReplaceAllString(quote, " ")/|a quote keeps the spaces at its ends
+internal/core/sources.go|s/quoteBreak.ReplaceAllString\(quote, " "\)/quoteBreak.ReplaceAllString(quote, "")/|a line break in a quote joins two words
+internal/core/sources.go|s/\tout := slices.Clone\(list\)\n/\tout := slices.Clip(list)\n/|putting a quote in one line changes the caller's own list
+internal/core/sources.go|s/\t\tout\[i\].Quote = quoteLine\(out\[i\].Quote\)\n/\t\tout[i].Quote = strings.Clone(out[i].Quote)\n/|a quote is saved with its line breaks
+internal/core/sources.go|s/\{src.From, src.Quote, quoteLine\(src.Quote\)\}/{src.From}/|quotes are not scanned for secrets
+internal/core/sources.go|s/\{src.From, src.Quote, quoteLine\(src.Quote\)\}/{src.From, quoteLine(src.Quote)}/|a quote is not scanned as it was sent
+internal/core/sources.go|s/\{src.From, src.Quote, quoteLine\(src.Quote\)\}/{src.From, src.Quote}/|a quote is not scanned as it is saved
+internal/core/sources.go|s/\t\t\tif !slices.Contains\(out, f\) \{/\t\t\tif true {/|one secret in a quote is told twice
+internal/core/sources.go|s/\t\tcase bare\[src.From\] > 0:\n\t\t\tbare\[src.From\]--\n//|a source that never had a quote is said to have lost it
+internal/core/sources.go|s/\t\t\tbare\[src.From\]--\n//|a lost quote is not told when the same source is there without one
+internal/core/sources.go|s/\t\t\tlost\[src.From\]--\n\t\t\}\n\t\}\n\tvar/\t\t\t_ = lost\n\t\t}\n\t}\n\tvar/|a quote that is still there is said to be lost
+internal/core/sources.go|s/Code: WarningQuoteLost, Value: i \+ 1/Code: WarningQuoteLost, Value: i/|a lost quote is told of the wrong source
+internal/core/core.go|s/\tr.Warnings = append\(r.Warnings, quotesLost\(page.Sources, p.Sources\)...\)\n//|a lost quote is not told
+internal/core/core.go|s/quotesLost\(page.Sources, p.Sources\)/quotesLost(p.Sources, page.Sources)/|a new quote is said to be a lost one
+internal/core/core.go|s/\tn.Sources = quotesInOneLine\(n.Sources\)\n//|a new page's quotes keep their line breaks
+internal/core/core.go|s/\t\tlist := quotesInOneLine\(\*change.Sources\)\n/\t\tlist := *change.Sources\n/|a change's quotes keep their line breaks
+internal/core/core.go|s/WarningMarkMore, WarningQuoteLost:/WarningMarkMore:/|the warning about a lost quote does not say which source
+internal/core/redact.go|s/\t\t\tsrc.Quote, inQuote = Scrub\(src.Quote, nil\)/\t\t\t_, inQuote = Scrub(src.Quote, nil)/|a secret in a quote is not scrubbed
+internal/core/redact.go|s/\t\t\tsrc.Quote, inQuote = Scrub\(src.Quote, nil\)/\t\t\tsrc.Quote, inQuote = scrubLine(src.Quote)/|a key in a quote is not scrubbed
+internal/core/redact.go|s/\t\t\tif src.Quote != "" \{\n\t\t\t\tsrc.Quote = Redacted/\t\t\tif false {\n\t\t\t\tsrc.Quote = Redacted/|a source the person names keeps its quote
+internal/core/redact.go|s/\t\t\tif src.Quote != "" \{\n\t\t\t\tsrc.Quote = Redacted/\t\t\tif true {\n\t\t\t\tsrc.Quote = Redacted/|a redacted source without a quote gets one
+internal/core/redact.go|s/secretsInSource\(i\+1, src\)/secretsInSource(i, src)/|a redaction names the wrong source
+internal/cli/approvals.go|s/\t\tif src.Quote != "" \{/\t\tif false {/|fipni show leaves out quotes
+internal/cli/approvals.go|s/\t\tif src.Quote != "" \{/\t\tif true {/|fipni show gives every source a quote
+internal/cli/approvals.go|s/e.text.T\("source_quote", visible\(src.Quote\)\)/e.text.T("source_quote", src.Quote)/|fipni show prints an agent's hidden characters in a quote as they are
+internal/mcp/mcp.go|s/out = append\(out, store.Source\(s\)\)/out = append(out, store.Source{From: s.From, Checked: s.Checked})/|MCP drops the quotes it is sent
+internal/mcp/mcp.go|s/out = append\(out, sourceIO\(s\)\)/out = append(out, sourceIO{From: s.From, Checked: s.Checked})/|MCP does not show a page's quotes
+internal/mcp/mcp.go|s/sourceIO\(o.Source\), o.Days/sourceIO{From: o.Source.From, Checked: o.Source.Checked}, o.Days/|the tidy-up check over MCP loses an old source's quote
+internal/mcp/mcp.go|s/ and, when the exact words matter, those words as the source's quote//|agents are not told about quotes
+internal/mcp/mcp.go|s/update its day and send its quote along/update its day/|agents are not told to send the quote again
+internal/web/templates/page.html|s/\{\{if .Quote\}\}<br><q>\{\{.Quote\}\}<\/q>\{\{end\}\}//|the web page leaves out quotes
+internal/web/templates/page.html|s/\{\{if .Quote\}\}<br>/{{if true}}<br>/|the web page gives every source a quote

@@ -1,0 +1,25 @@
+internal/core/core.go|s/errors.Join\(scanPath\(n.Path\), /errors.Join(/|a new page's path is not checked
+internal/core/core.go|s/if newPath != trashed.Path \{/if false \&\& newPath != trashed.Path {/|a new path for a page from the trash is not checked
+internal/core/core.go|s/if newPath != trashed.Path \{/if newPath != "" {/|a page cannot be brought back to the old path it names
+internal/core/core.go|s/\t\tif err := scanPath\(newPath\); err != nil \{\n\t\t\treturn Result\{\}, err\n\t\t\}/\t\tif err := scanPath(trashed.Path); err != nil {\n\t\t\treturn Result{}, err\n\t\t}/|the path the page had is checked, not the new one
+internal/core/core.go|s/if newPath != trashed.Path \{\n\t\tif err := scanPath\(newPath\)/if newPath != trashed.Path \x7c\x7c true {\n\t\tif err := scanPath(trashed.Path + "\/" + newPath)/|a page from the trash is refused for the path it had
+internal/core/move.go|s/if err := scanPath\(newPath\); err != nil \{/if err := scanPath(newPath); false \&\& err != nil {/|a move's new path is not checked
+internal/core/move.go|s/scanPath\(newPath\)/scanPath(pagePath)/|a move checks the old path, not the new one
+internal/core/move.go|s/scanPath\(newPath\)/errors.Join(scanPath(newPath), scanPath(pagePath))/|a page cannot leave an old path that looks like a secret
+internal/core/move.go|s/if err := scanPath\(newPath\); err != nil \{/if err := scanPath(newPath); err != nil \&\& who == page.Owner {/|a person is asked to approve a move to a refused path
+internal/core/core.go|s/(page, err := s.current\(pagePath, base, change.PageID\))/if err := scanPath(pagePath); err != nil {\n\t\treturn Result{}, err\n\t}\n\t$1/|a page at an old path that looks like a secret cannot be changed
+internal/core/core.go|s/(page, err := s.current\(pagePath, base, id\))/if err := scanPath(pagePath); err != nil {\n\t\treturn Result{}, err\n\t}\n\t$1/|a page at an old path that looks like a secret cannot be trashed
+internal/core/scan.go|s/FindSecrets\("path", path\)/FindSecrets("title", path)/|the refusal does not say it is the path
+internal/core/scan.go|s/ && !onlyDate.MatchString\(core\)//|a date after a telling name is refused
+internal/core/scan.go|s/onlyDate.MatchString\(core\)/onlyDate.MatchString(value)/|a date with marks or punctuation around it is refused
+internal/core/scan.go|s/`\^\\d\{4\}-\(\?:0/`\\d{4}-(?:0/|a value that ends in a date passes
+internal/core/scan.go|s/3\[01\]\)\$`/3[01])`/|a value that starts with a date passes
+internal/core/scan.go|s/\(\?:0\[1-9\]\x7c1\[0-2\]\)/\\d\\d/|any two digits are a month
+internal/core/scan.go|s/\(\?:0\[1-9\]\x7c1\[0-2\]\)/(?:0\\d\x7c1[0-2])/|month 00 is a date
+internal/core/scan.go|s/\(\?:0\[1-9\]\x7c\[12\]\\d\x7c3\[01\]\)/\\d\\d/|any two digits are a day
+internal/core/scan.go|s/\(\?:0\[1-9\]\x7c\[12\]\\d\x7c3\[01\]\)/(?:[012]\\d\x7c3[01])/|day 00 is a date
+internal/core/scan.go|s/\(\?:0\[1-9\]\x7c\[12\]\\d\x7c3\[01\]\)/(?:0[1-9]\x7c[12]\\d\x7c30)/|the 31st is not a date
+internal/core/scan.go|s/\(\?:0\[1-9\]\x7c1\[0-2\]\)/(?:0[1-9]\x7c1[12])/|October is not a date
+internal/core/scan.go|s/\(\?:0\[1-9\]\x7c1\[0-2\]\)/(?:1[0-2])/|January is not a date
+internal/core/scan.go|s/\^\\d\{4\}-\(/^\\d{4}-?(/|digits with no marks between year and month are a date
+internal/core/scan.go|s/(if strings.Trim\(value, value\[:size\]\) == "" )/if onlyDate.MatchString(value) {\n\t\treturn true\n\t}\n\t$1/|a date as the password in an address passes

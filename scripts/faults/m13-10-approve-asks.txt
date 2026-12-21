@@ -1,0 +1,11 @@
+internal/cli/approvals.go|s/if code := e.askApprove\(dir, a, p\); code != exitOK \{/if code := exitOK; code != exitOK {/|approve carries out a request without showing it or asking
+internal/cli/approvals.go|s/(func \(e env\) askApprove\(dir string, a \*store.Access, p store.Approval\) int \{\n)/$1\tif true {\n\t\treturn exitOK\n\t}\n/|the question lets every request through
+internal/cli/approvals.go|s/if !slices.Contains\(strings.Split\(e.text.T\("approve_yes"\), ","\), answer\) \{/if false \&\& !slices.Contains(strings.Split(e.text.T("approve_yes"), ","), answer) {/|any answer approves
+internal/cli/approvals.go|s/if !slices.Contains\(strings.Split\(e.text.T\("approve_yes"\), ","\), answer\) \{/if !slices.Contains(strings.Split(e.text.T("approve_yes"), ","), answer) \&\& answer != "" {/|no answer at all approves
+internal/cli/approvals.go|s/if code, whole := e.describe\(dir, a, p\); code != exitOK \x7c\x7c !whole \{/if code, whole := exitOK, true; code != exitOK \x7c\x7c !whole {/|approve asks without showing the request first
+internal/cli/approvals.go|s/if p.State != store.ApprovalPending \{\n\t\tfmt.Fprintln\(e.stderr, e.text.T\("not_waiting", p.ID/if false {\n\t\tfmt.Fprintln(e.stderr, e.text.T("not_waiting", p.ID/|a request that does not wait is shown and asked about
+internal/cli/approvals.go|s/answer := strings.ToLower\(strings.TrimSpace\(line\)\)/answer := strings.TrimSpace(line)/|a capital Y does not approve
+internal/cli/approvals.go|s/answer := strings.ToLower\(strings.TrimSpace\(line\)\)/answer := strings.ToLower(line)/|a typed y with its Enter does not approve
+internal/cli/approvals.go|s/if whole && p.State == store.ApprovalPending \{/if whole \&\& false \&\& p.State == store.ApprovalPending {/|show no longer says how to decide
+internal/i18n/messages/en.json|s/"approve_yes": "y,yes"/"approve_yes": "y,yes,n"/|n approves, in English
+internal/i18n/messages/es.json|s/"approve_yes": "s,sí,si"/"approve_yes": "s,sí,si,n"/|n approves, in Spanish

@@ -1,0 +1,21 @@
+internal/cli/links.go|s/\tcase got.Found:\n\t\te.say\("links_page", got.Path\)\n\tcase got.MovedTo != "":/\tcase got.MovedTo != "":/|fipni links does not say a page is in use
+internal/cli/links.go|s/\t\te.say\("links_moved", got.Path, got.MovedTo\)/\t\te.say("links_no_page", got.Path)/|fipni links does not say where an old path leads
+internal/cli/links.go|s/\t\t\tcase l.MovedTo != "":\n\t\t\t\te.say\("links_line_moved", l.Path, l.MovedTo\)\n//|fipni links does not say a link goes through an old path
+internal/cli/links.go|s/\t\t\tcase !l.Found:\n\t\t\t\te.say\("links_line_broken", l.Path\)\n//|fipni links does not say a link leads nowhere
+internal/cli/links.go|s/\te.say\("links_from", got.InTotal\)/\te.say("links_from", len(got.In))/|fipni links counts only the pages it lists
+internal/cli/links.go|s/\t\tfor _, p := range got.OldPaths \{\n\t\t\te.say\("links_line", p\)/\t\tfor _, p := range got.OldPaths {\n\t\t\te.say("links_line", p[:0])/|fipni links does not name the old paths
+internal/cli/links.go|s/\tif got.Found \{\n\t\tfmt.Fprintln\(e.stdout\)\n\t\te.say\("links_to"/\tif true {\n\t\tfmt.Fprintln(e.stdout)\n\t\te.say("links_to"/|fipni links lists the links of an old path as if it had a page
+internal/cli/cli.go|s/\tcase "links":\n\t\treturn e.links\(rest\)\n//|there is no fipni links command
+internal/core/links.go|s/\t\tout.OldPaths = old\n//|a page's old paths are not given
+internal/store/search.go|s/\treturn s.Access.Texts\(\)/\tout, err := s.Access.Texts()\n\tif len(out) > 0 {\n\t\tout = out[1:]\n\t}\n\treturn out, err/|the store leaves a page out of the texts
+internal/store/search.go|s/FROM pages WHERE deleted_at = '' ORDER BY path, id"\)\n\tif err != nil \{\n\t\treturn nil, err\n\t\}\n\tvar records/FROM pages ORDER BY path, id")\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tvar records/|the texts include pages in the trash
+internal/i18n/messages/en.json|s/\\n  links PATH /\\n  linkage PATH /|the English help leaves out links
+internal/i18n/messages/es.json|s/\\n  templates/\\n  plantillas/g|the Spanish help leaves out templates
+docs/api.md|s/\x7c `POST \/api\/v1\/move\/\{path\}` \x7c[^\n]*\n//|the move route is not in api.md
+docs/api.md|s/\x7c `POST \/api\/v1\/rule-proposals` \x7c[^\n]*\n//|the proposal route is not in api.md
+docs/api.md|s/`GET \/api\/v1\/links\/\{path\}`/`GET \/api\/v1\/link\/\{path\}`/g|the links route is not in api.md
+docs/api.md|s/`GET \/api\/v1\/templates\/\{name\}`/`GET \/api\/v1\/template\/\{name\}`/g|one template's route is not in api.md
+docs/connect.md|s/`move_page`/`move`/g|move_page is not in connect.md
+docs/connect.md|s/`propose_rules`/`propose`/g|propose_rules is not in connect.md
+docs/connect.md|s/\x7c `list_templates`, `read_template` \x7c/\x7c `list_templates` \x7c/|read_template is not in connect.md
+docs/connect.md|s/`page_links`/`links`/g|page_links is not in connect.md

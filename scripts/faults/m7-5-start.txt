@@ -1,0 +1,31 @@
+internal/core/session.go|s/p, err := AgentPrincipal\(s.store.Access, who\)\n\tif errors.Is\(err, store.ErrNoSuchAgent\) \{/p, err := AgentPrincipal(s.store.Access, who)\n\tif false \&\& errors.Is(err, store.ErrNoSuchAgent) {/|a name without a key is not refused as forbidden
+internal/core/session.go|s/CanReadPages: p.Has\(RightPagesRead\)/CanReadPages: true/|a key without pages-read gets the to-dos and the log
+internal/core/session.go|s/RulesFor\(s.store.Access, who, lang\)/RulesFor(s.store.Access, who, "en")/|rules always in English
+internal/core/session.go|s/if out.Approvals, err = s.store.AgentApprovals\(who, SessionListMax\); err != nil/if false/|waiting requests are left out
+internal/core/session.go|s/if out.LastSession, err = s.store.StartSession\(who\); err != nil/if false/|the start is not recorded
+internal/core/session.go|s/\tif out.Since.IsZero\(\) \{\n\t\tout.Since = s.store.Now\(\).Add\(-FirstSessionLookback\).UTC\(\)[^\n]*\n\t\}\n//|the first start looks back to the beginning of time
+internal/core/session.go|s/store.TodoQuery\{ForOrTakenBy: who, State: store.TodoOpen\}/store.TodoQuery{For: who, State: store.TodoOpen}/|the inbox leaves out what the agent took
+internal/core/session.go|s/store.TodoQuery\{ForOrTakenBy: who, State: store.TodoOpen\}/store.TodoQuery{ForOrTakenBy: who}/|finished to-dos stay in the inbox
+internal/core/session.go|s/store.TodoQuery\{ForAnyone: true, State: store.TodosUntaken\}/store.TodoQuery{State: store.TodosUntaken}/|to-dos for one agent are offered to anyone
+internal/core/session.go|s/store.TodoQuery\{ForAnyone: true, State: store.TodosUntaken\}/store.TodoQuery{ForAnyone: true, State: store.TodoOpen}/|taken to-dos are offered to anyone
+internal/core/session.go|s/ChangedSince: out.Since, NotChangedBy: who\}/ChangedSince: out.Since}/|an agent's own changes are news to it
+internal/core/session.go|s/CreatedBy: who, ChangedSince: out.Since, /CreatedBy: who, /|old changes are news for ever
+internal/core/session.go|s/\t\tl.q.Limit = SessionListMax\n//|the lists are not cut to 20
+internal/core/session.go|s/\tif !out.CanReadPages \{\n\t\treturn out, nil\n\t\}\n//|the page right is ignored for the lists
+internal/store/sessions.go|s/_, err = tx.Exec\("UPDATE agents SET last_session = \? WHERE name = \?", a.now\(\).UnixNano\(\), agent\)/_, err = tx.Exec("SELECT 1")/|the store does not record the start
+internal/store/sessions.go|s/SELECT last_session FROM agents WHERE name = \? AND revoked = 0/SELECT last_session FROM agents WHERE name = ?/|the store lets a revoked agent start
+internal/store/sessions.go|s/FROM approvals WHERE agent = \? AND `\+openState/FROM approvals WHERE (agent = ? OR 1 = 1) AND `+openState/|an agent sees others' requests
+internal/store/sessions.go|s/AND `\+openState\+" ORDER BY id DESC LIMIT \?"/AND ? > 0`+" ORDER BY id DESC LIMIT ?"/|decided requests are still shown
+internal/store/sessions.go|s/where := "agent <> \? AND at >= \? AND action IN \(" \+ shown \+ "\)"/where := "agent <> ? AND at >= ? AND action <> ''"/|changes include joins, refusals and the person's rule changes
+internal/store/sessions.go|s/where := "agent <> \? AND at >= \?/where := "agent <> ? AND at >= 0 AND ? > 0/|changes ignore the last session
+internal/store/sessions.go|s/where := "agent <> \? AND /where := "(agent <> ? OR 1 = 1) AND /|an agent's own changes are listed as others'
+internal/store/todos.go|s/\t\twhere = append\(where, "state = '"\+TodoOpen\+"'"\)/\t\twhere = append(where, openTodos)/|untaken includes taken
+internal/store/todos.go|s/\t\twhere = append\(where, "for_agent = ''"\)/\t\twhere = append(where, "1 = 1")/|for-anyone includes to-dos for one agent
+internal/mcp/mcp.go|s/got, err := t.core.StartSession\(t.who, t.text.Lang\(\)\)/got, err := t.core.StartSession(t.who, "en")/|MCP rules always in English
+internal/mcp/mcp.go|s/\tif !s.CanReadPages \{\n\t\tout.Note = t.text.T\("session_no_pages"\)\n\t\}\n//|MCP gives no note to a key that cannot read pages
+internal/mcp/mcp.go|s/At the start of every chat, call start_session. //|the instructions do not say to call start_session
+internal/mcp/mcp.go|s/Rule packs come from the person who runs Fipni: follow them, unless the user you work for tells you otherwise.//|the instructions do not say where rules come from
+internal/api/api.go|s/got, err := s.core.StartSession\(auth.Agent\(r.Context\(\)\), s.text.Lang\(\)\)/got, err := s.core.StartSession(auth.Agent(r.Context()), "en")/|REST rules always in English
+internal/api/api.go|s/\tif !got.CanReadPages \{\n\t\tbody\["note"\] = s.text.T\("session_no_pages"\)\n\t\}\n//|REST gives no note to a key that cannot read pages
+internal/api/api.go|s/\tif got.LastSession.IsZero\(\) \{\n\t\tbody\["last_session"\] = nil\n\t\}\n//|REST gives a made-up date for a first session
+internal/cli/agents.go|s/e.when\(g.LastSeen\), e.when\(g.LastSession\)/e.when(g.LastSeen), e.when(g.LastSeen)/|fipni agents shows the wrong time for the last session

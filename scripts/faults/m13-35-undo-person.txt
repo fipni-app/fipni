@@ -1,0 +1,4 @@
+internal/store/safety.go|s/action IN \("\+laterWork\+"\)/action IN ("+pageChanges+")/|undo goes back past the person's accept and redact
+internal/store/safety.go|s/const laterWork = pageChanges \+ ", 'accept', 'redact', '" \+ ActionTransferOwner \+ "'"/const laterWork = pageChanges + ", 'redact', '" + ActionTransferOwner + "'"/|undo goes back past a hand edit the person accepted
+internal/store/safety.go|s/const laterWork = pageChanges \+ ", 'accept', 'redact', '" \+ ActionTransferOwner \+ "'"/const laterWork = pageChanges + ", 'accept', '" + ActionTransferOwner + "'"/|undo goes back past the person's redaction
+internal/store/safety.go|s/const laterWork = pageChanges \+ ", 'accept', 'redact', '" \+ ActionTransferOwner \+ "'"/const laterWork = pageChanges + ", 'accept', 'redact', 'revert', '" + ActionTransferOwner + "'"/|undo counts a fipni revert as the person's later work

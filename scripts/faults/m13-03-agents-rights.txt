@@ -1,0 +1,9 @@
+internal/store/access.go|s/\t\t\ta.rights, a.invited_by, COALESCE\(i.rights, ''\)/\t\t\tCOALESCE(i.rights, a.rights), a.invited_by, COALESCE(i.rights, '')/|fipni agents shows an open invite's rights as the key's
+internal/store/access.go|s/ON i.agent = a.name AND i.expires > \?/ON i.agent = a.name AND ? > 0/|fipni agents still shows an invite that has run out
+internal/store/access.go|s/SELECT agent, 0, 0, 0, 0, 0, expires, '', ''/SELECT agent, 0, 0, 0, 0, 0, expires, rights, ''/|a name that never joined is shown with the rights of a key it does not have
+internal/store/access.go|s/IIF\(expires > \?, rights, ''\)/IIF(? > 0, rights, '')/|the rights of an unused invite that has run out are still shown
+internal/store/access.go|s/IIF\(expires > \?, invited_by, ''\)/IIF(? > 0, invited_by, '')/|who made an unused invite that has run out is still shown
+internal/store/access.go|s/&g.InviteRights, &g.InviteBy\)/&g.InviteBy, &g.InviteRights)/|the open invite's rights and who made it are swapped
+internal/cli/agents.go|s/if g.InviteRights != "" \{/if false {/|fipni agents does not show an open invite's rights
+internal/cli/agents.go|s/"agent_invite_rights", g.InviteRights,/"agent_invite_rights", g.Rights,/|fipni agents shows the key's rights as the open invite's
+internal/i18n/messages/es.json|s/"la clave de la invitación abierta podrá: %s/"puede: %s/|in Spanish, an open invite's rights read like the key's

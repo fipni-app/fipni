@@ -1,0 +1,37 @@
+internal/core/proposals.go|s/(func \(s \*Service\) proposeRules\(.*?)\tif err := s.allow\(who, RightPagesWrite\); err != nil \{\n\t\treturn err\n\t\}\n/$1/s|proposing needs no right to write pages
+internal/core/proposals.go|s/(func \(s \*Service\) proposeRules\(.*?)\tif err := ValidPackName\(name\); err != nil \{\n\t\treturn err\n\t\}\n/$1/s|any pack name may be proposed
+internal/core/proposals.go|s/\tif presets.IsRule\(name\) \{\n\t\treturn invalid\("err_proposal_builtin"/\tif false \&\& presets.IsRule(name) {\n\t\treturn invalid("err_proposal_builtin"/|a built-in pack may be proposed over
+internal/core/proposals.go|s/(func \(s \*Service\) proposeRules\(.*?)\tif err := checkRulesText\(text\); err != nil \{\n\t\treturn err\n\t\}\n/$1/s|proposed rules are not checked
+internal/core/proposals.go|s/\tif err := checkWhy\(why\); err != nil \{\n\t\treturn err\n\t\}\n//|the reason is not checked
+internal/core/proposals.go|s/\tif strings.TrimSpace\(why\) == "" \{/\tif why == "" {/|a blank reason is accepted
+internal/core/proposals.go|s/utf8.RuneCountInString\(why\) > maxProposalWhyRunes/utf8.RuneCountInString(why) > maxProposalWhyRunes+1/|a reason one character too long is accepted
+internal/core/proposals.go|s/if !utf8.ValidString\(why\) \x7c\x7c /if /|a reason that is not text is accepted
+internal/core/proposals.go|s/\tif found := FindSecrets\("reason", why\); len\(found\) > 0 \{/\tif found := FindSecrets("reason", why); len(found) > 99 {/|the reason is not scanned for secrets
+internal/core/proposals.go|s/current.Text == text \{/current.Text == text+"x" {/|a proposal that changes nothing is accepted
+internal/core/proposals.go|s/return s.ask\(who, ActionProposeRules, store.Record\{Path: name, Revision: version\},/return s.ask(who, ActionProposeRules, store.Record{Path: name, Revision: 0},/|a proposal does not remember the version it was made at
+internal/core/proposals.go|s/Requested\{RulesText: &text, Why: why\}, ReasonRules\)/Requested{RulesText: \&text}, ReasonRules)/|the person is not given the agent's reason
+internal/core/proposals.go|s/\tif !IsRulesProposal\(p\) \{\n\t\treturn store\.RulePack\{\}, i18n\.Err/\tif false {\n\t\treturn store.RulePack{}, i18n.Err/|any request may be applied as a proposal
+internal/core/proposals.go|s/\tif p\.State != store\.ApprovalPending \{\n\t\treturn store\.RulePack\{\}, i18n\.Err\("err_it_is", store\.ErrNotWaiting, p\.State\)\n\t\}\n//|core applies a request that is not waiting
+internal/core/proposals.go|s/\tif what\.RulesText == nil \{\n\t\treturn store\.RulePack\{\}, i18n\.Err\("err_request_no_rules", ErrInvalid, id\)\n\t\}\n/\tif what.RulesText == nil {\n\t\tempty := ""\n\t\twhat.RulesText = \&empty\n\t}\n/|a request without rules is not refused clearly
+internal/core/proposals.go|s/(func ApplyRulesProposal\(.*?)\tif err := ValidPackName\(p.Path\); err != nil \{\n\t\treturn store.RulePack\{\}, err\n\t\}\n/$1/s|applying does not check the pack name again
+internal/core/proposals.go|s/\tif presets.IsRule\(p.Path\) \{\n\t\treturn store.RulePack\{\}, invalid/\tif false \&\& presets.IsRule(p.Path) {\n\t\treturn store.RulePack{}, invalid/|applying may save over a built-in name
+internal/core/proposals.go|s/(func ApplyRulesProposal\(.*?)\tif err := checkRulesText\(\*what.RulesText\); err != nil \{\n\t\treturn store.RulePack\{\}, err\n\t\}\n/$1/s|applying does not check the text again
+internal/core/approvals.go|s/case ActionChangeSecret, ActionGrantSecret, ActionProposeRules:/case ActionChangeSecret, ActionGrantSecret:/|an agent may try to apply a proposal itself
+internal/core/approvals.go|s/\tif IsSecretRequest\(p\) \x7c\x7c IsRulesProposal\(p\) \{\n\t\treturn text.T\("error_approval_needed_done"\)/\tif IsSecretRequest(p) {\n\t\treturn text.T("error_approval_needed_done")/|the agent is told to apply a proposal it cannot apply
+internal/core/errors.go|s/\t\{store.ErrRulesChanged, "rules_changed"\},\n//|a stale proposal is an internal error
+internal/core/rules.go|s/invalid\("err_no_agent_with_key", agent\)/invalid("err_no_agent_called", agent)/|an agent that has not joined is called no agent
+internal/store/rules.go|s/\t\tif current != version \{/\t\tif false \&\& current != version {/|the store saves over a pack that changed since
+internal/store/rules.go|s/if n, err := result\.RowsAffected\(\); err != nil \x7c\x7c n != 1 \{\n\t\t\treturn errors\.Join\(i18n\.Err\("err_request", ErrNotWaiting, id\), err\)/if n, err := result.RowsAffected(); err != nil \x7c\x7c n < 0 {\n\t\t\treturn errors.Join(i18n.Err("err_request", ErrNotWaiting, id), err)/|the store saves for a request that is not waiting or has expired
+internal/store/rules.go|s/Detail: "approval " \+ strconv.FormatInt\(id, 10\) \+ ", proposed by " \+ agent\}\)/Detail: "approval " + strconv.FormatInt(id, 10) + ", proposed by " + agent[:0]})/|the log does not say which agent proposed the rules
+internal/store/rules.go|s/\t\tif err := logEntry\(tx, now, Entry\{Agent: Person, Action: "approve", Path: name, Detail: strconv.FormatInt\(id, 10\)\}\); err != nil \{\n\t\t\treturn err\n\t\t\}\n//|approving a proposal is not logged
+internal/cli/approvals.go|s/\t\tif core.IsRulesProposal\(p\) \{\n\t\t\treturn e.approveRulesProposal\(a, p\)\n\t\t\}\n//|fipni approve does not save a proposal
+internal/cli/approvals.go|s/\tif core.IsRulesProposal\(p\) \{\n\t\treturn e.showRulesProposal\(a, p\)\n\t\}\n//|fipni show treats a proposal as a page change
+internal/cli/approvals.go|s/\t\tfmt.Fprintln\(e.stdout, "    "\+visible\(line\)\)\n\t\}\n\te.say\("show_text"\)/\t\tfmt.Fprintln(e.stdout, "    "+line)\n\t}\n\te.say("show_text")/|fipni show prints the agent's reason with hidden characters as they are
+internal/cli/approvals.go|s/\te.printDiff\(diffLines\(before, \*what.RulesText\)\)/\te.printDiff(diffLines(before[:0], *what.RulesText))/|fipni show does not compare a proposal with the pack now
+internal/cli/approvals.go|s/\tif p.Open\(\) && now != p.Revision \{\n\t\tfmt.Fprintln\(e.stdout\)\n\t\te.say\("show_rules_stale", now\)/\tif false \&\& p.Open() \&\& now != p.Revision {\n\t\tfmt.Fprintln(e.stdout)\n\t\te.say("show_rules_stale", now)/|fipni show does not warn that a proposal is stale
+internal/cli/approvals.go|s/\tif i >= 0 && \(packs\[i\].Everyone \x7c\x7c len\(packs\[i\].Agents\) > 0\) \{\n\t\te.say\("rules_now", e.whom\(packs\[i\]\)\)/\tif false \&\& i >= 0 \&\& (packs[i].Everyone \x7c\x7c len(packs[i].Agents) > 0) {\n\t\te.say("rules_now", e.whom(packs[i]))/|fipni approve says a pack that is on is off
+internal/cli/approvals.go|s/case core.IsSecretRequest\(p\) \x7c\x7c core.IsRulesProposal\(p\):/case core.IsSecretRequest(p):/|fipni approvals speaks of a pack's revision
+internal/mcp/mcp.go|s/return none\{\}, t.core.ProposeRules\(t.who, in.Name, in.Text, in.Reason\)/return none{}, t.core.ProposeRules(t.who, in.Name, in.Text, in.Name)/|MCP passes the name as the reason
+internal/mcp/mcp.go|s/you may propose one with propose_rules, with your reason/you may propose one/|agents are not told how to propose a rule
+internal/api/api.go|s/s.fail\(w, s.core.ProposeRules\(auth.Agent\(r.Context\(\)\), in.Name, in.Text, in.Reason\)\)/s.fail(w, s.core.ProposeRules(auth.Agent(r.Context()), in.Name, in.Name, in.Reason))/|REST proposes the name as the rules
+internal/api/api.go|s/\t"rules_changed":      http.StatusConflict,\n//|a stale proposal has no REST status

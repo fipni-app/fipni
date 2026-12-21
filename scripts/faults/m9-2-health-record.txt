@@ -1,0 +1,16 @@
+internal/store/check.go|s/\tproblems, err := s\.check\(\)\n\tif recordErr := s\.recordCheck\(problems, err\); recordErr != nil \{\n\t\treturn problems, errors\.Join\(err, i18n\.Err\("err_check_record", recordErr\)\)\n\t\}\n\treturn problems, err/\treturn s.check()/|a check's outcome is not recorded
+internal/store/check.go|s/if recordErr := s.recordCheck\(problems, err\); recordErr != nil/if err != nil {\n\t\treturn problems, err\n\t}\n\tif recordErr := s.recordCheck(problems, err); recordErr != nil/|a check that could not finish is not recorded
+internal/store/health.go|s/r := CheckResult\{At: s.now\(\).UTC\(\), /r := CheckResult{At: s.now(), /|a check's time is kept on the computer's own clock, not UTC
+internal/store/health.go|s/Problems: \[\]ProblemInfo\{\}, Total: len\(problems\)\}/Problems: []ProblemInfo{}, Total: min(len(problems), MaxStoredProblems)}/|the problem count stops at the number kept
+internal/store/health.go|s/for _, p := range problems\[:min\(len\(problems\), MaxStoredProblems\)\]/for _, p := range problems/|every problem is kept, however many
+internal/store/health.go|s/\tif checkErr != nil \{\n\t\tr.Error = checkErr.Error\(\)\n\t\}\n//|a check that could not finish looks like a clean one
+internal/store/health.go|s/\tr.At = r.At.UTC\(\)\n//|a backup's time is kept on the computer's own clock, not UTC
+internal/store/health.go|s/\tif r.Error != "" \x7c\x7c r.File == "" \{/\tif r.File == "" {/|a backup made with an error counts as good
+internal/store/health.go|s/\tif r.Error != "" \x7c\x7c r.File == "" \{/\tif r.Error != "" {/|a backup that made no file counts as good
+internal/store/health.go|s/\tif r.Error != "" \x7c\x7c r.File == "" \{\n\t\treturn nil\n\t\}\n//|a failed backup replaces the last good one
+internal/store/health.go|s/\tif err := a.setMeta\(metaBackup, r\); err != nil \{\n\t\treturn err\n\t\}\n//|only good backups are recorded, so a failure is hidden
+internal/store/health.go|s/ON CONFLICT \(key\) DO UPDATE SET value = excluded.value/ON CONFLICT (key) DO NOTHING/|only the first check and backup are ever kept
+internal/store/health.go|s/\t\tcase metaBackupGood:\n\t\t\th.GoodBackup = &good\n//|the last good backup is never read back
+internal/backup/backup.go|s/\tif err != nil \{\n\t\trecord.Error = err.Error\(\)\n\t\}\n//|a failed backup is recorded as made
+internal/backup/backup.go|s/\tif recordErr := s.RecordBackup\(record\); recordErr != nil \{/\tif recordErr := error(nil); recordErr != nil {/|backups are not recorded
+internal/backup/backup.go|s/record := store.BackupResult\{At: o.Now\(\), Kind: o.Kind, File: result.File/record := store.BackupResult{At: o.Now(), Kind: o.Kind, File: ""/|a made backup's file is not recorded

@@ -1,0 +1,14 @@
+internal/core/tidydismiss.go|s/fingerprint := o.Source.Checked/fingerprint := o.Page.Hash/|any edit of its page brings a dismissed old source back, as before
+internal/core/tidydismiss.go|s/fingerprint := o.Source.Checked/fingerprint := ""/|an old source stays hidden when it was checked another day
+internal/core/tidydismiss.go|s/if o.Source.Quote != "" \{/if false \&\& o.Source.Quote != "" {/|an old source stays hidden when its quote changes
+internal/core/tidydismiss.go|s/sha256.Sum256\(\[\]byte\(o.Source.Quote\)\)/sha256.Sum256([]byte(o.Source.Quote[:1]))/|an old source stays hidden when only a part of its quote changes
+internal/core/tidydismiss.go|s/fingerprint \+= ":" \+ hex/fingerprint = ":" + hex/|an old source with a quote stays hidden when it was checked another day
+internal/core/tidydismiss.go|s/\tm.Older = o.Page.Hash\n//|an old source dismissed by an earlier Fipni shows again without an edit
+internal/core/tidydismiss.go|s/m.Kind == TidyOldSource && hasEach/false \&\& hasEach/|old sources that share a code are not hidden by the one dismissal
+internal/core/tidydismiss.go|s/return !slices.ContainsFunc\(these, func\(f string\) bool \{ return !slices.Contains\(saved, f\) \}\)/return slices.ContainsFunc(these, func(f string) bool { return slices.Contains(saved, f) })/|one that is hidden passes for all that share its code
+internal/core/tidydismiss.go|s/found && m.Kind == TidyOldSource \{/false \&\& found {/|a dismissal hides only the last of the sources that share a code
+internal/core/tidydismiss.go|s/m.Fingerprints = other.Fingerprints \+ " " \+ m.Fingerprints/m.Fingerprints = other.Fingerprints/|a dismissal hides only the first of the sources that share a code
+internal/core/tidydismiss.go|s/\tif !found \{/\tif false \&\& !found {/|a warning that keeps no fingerprint is hidden though nobody dismissed it
+internal/cli/tidy.go|s/got.Kind == core.TidyOldSource/false/|dismissing an old source says any change of its page brings it back
+internal/i18n/messages/es.json|s/  "tidy_dismissed_source": [^\n]*\n//|what brings a dismissed old source back is missing in Spanish
+internal/i18n/messages/en.json|s/  "tidy_dismissed_source": [^\n]*\n//|what brings a dismissed old source back is missing in English

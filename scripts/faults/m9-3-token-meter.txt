@@ -1,0 +1,14 @@
+internal/server/server.go|s/\t\tif err := service.CountTraffic\(who, charsIn, out.chars\); err != nil \{/\t\tif err := error(nil); charsIn+out.chars < 0 \&\& err != nil {/|nothing is counted
+internal/server/server.go|s/service.CountTraffic\(who, charsIn, out.chars\)/service.CountTraffic(who, 0*charsIn, out.chars)/|what the agent sends is not counted
+internal/server/server.go|s/service.CountTraffic\(who, charsIn, out.chars\)/service.CountTraffic(who+"-other", charsIn, out.chars)/|traffic is counted under the wrong agent
+internal/server/server.go|s/service.CountTraffic\(who, charsIn, out.chars\)/service.CountTraffic(who, charsIn, 0)/|what Fipni sends back is not counted
+internal/server/server.go|s/return int64\(utf8.RuneCount\(data\)\), true/return int64(len(data)), true/|requests are counted in bytes, not characters
+internal/server/server.go|s/\t\tif b&0xC0 != 0x80 \{ \/\/ not a continuation byte\n\t\t\tc.chars\+\+\n\t\t\}/\t\tc.chars++\n\t\t_ = b/|replies are counted in bytes, not characters
+internal/server/server.go|s/\tfor _, b := range p\[:n\] \{/\tfor _, b := range p[:0] {/|replies are not counted at all
+internal/server/server.go|s/\t\tmux.ServeHTTP\(out, r.WithContext/\t\tmux.ServeHTTP(w, r.WithContext/|the reply goes around the counter
+internal/store/meter.go|s/a.now\(\).Local\(\).Format\(dayLayout\), charsIn, charsOut\)/a.now().UTC().Format(dayLayout), charsIn, charsOut)/|the day is UTC's, not this computer's
+internal/store/meter.go|s/chars_in = chars_in \+ excluded.chars_in, chars_out = chars_out \+ excluded.chars_out/chars_in = excluded.chars_in, chars_out = excluded.chars_out/|each request replaces the day's count instead of adding to it
+internal/store/meter.go|s/AddDate\(0, 0, 1-days\)/AddDate(0, 0, -days)/|asking for one day gives two
+internal/store/meter.go|s/ORDER BY day DESC, agent/ORDER BY day, agent/|the oldest day comes first
+internal/store/migrations/0013_token_meter.sql|s/PRIMARY KEY \(agent, day\)/PRIMARY KEY (agent)/|one row per agent, so a new day overwrites
+internal/core/meter.go|s/return \(chars \+ CharsPerToken - 1\) \/ CharsPerToken/return chars \/ CharsPerToken/|a little text shows as no tokens

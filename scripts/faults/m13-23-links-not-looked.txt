@@ -1,0 +1,4 @@
+internal/core/move.go|s/\tif !looked \{/\tif false \&\& !looked {/|a move never says Fipni could not look for links
+internal/core/move.go|s/\tpages, err := s.store.Texts\(\)\n\tif err != nil \{\n\t\treturn fixed, notFixed, false/\tpages, err := s.store.Texts()\n\tif err != nil {\n\t\treturn fixed, notFixed, true/|a look that failed counts as done
+internal/core/move.go|s/\treturn fixed, notFixed, true\n\}/\treturn fixed, notFixed, false\n}/|every move says Fipni could not look
+internal/core/move.go|s/Warning\{Code: WarningLinksNotLooked\}/Warning{Code: WarningRedirectReplaced}/|the warning has the wrong code and words

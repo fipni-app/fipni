@@ -1,0 +1,8 @@
+internal/core/redact.go|s/\tif err := st.Compact\(\); err != nil \{/\tif err := error(nil); err != nil {/|a redaction leaves the database as it was
+internal/core/redact.go|s/\tif err := st.Compact\(\); err != nil \{\n\t\treturn r, steps, err\n\t\}/\tif len(steps) > 0 {\n\t\tif err := st.Compact(); err != nil {\n\t\t\treturn r, steps, err\n\t\t}\n\t}/|a redaction with nothing left to take out leaves the database as it was
+internal/cli/redact.go|s/\t\tif yes \{\n\t\t\te.say\("redact_nothing_left"/\t\tif false \&\& yes {\n\t\t\te.say("redact_nothing_left"/|a redaction that wrote the database afresh says nothing was changed
+internal/cli/redact.go|s/\t\tif yes \{\n\t\t\te.say\("redact_nothing_left"/\t\tif true \x7c\x7c yes {\n\t\t\te.say("redact_nothing_left"/|without --yes, it says the database was written afresh
+internal/store/redact.go|s/"INSERT INTO search\(search\) VALUES\('rebuild'\)", "VACUUM"/"VACUUM"/|the search index is not rebuilt after a redaction
+internal/store/redact.go|s/VALUES\('rebuild'\)", "VACUUM"\}/VALUES('rebuild')"}/|the database is not written afresh after a redaction
+internal/store/redact.go|s/PRAGMA wal_checkpoint\(TRUNCATE\)/PRAGMA wal_checkpoint(PASSIVE)/|the database's side file is not emptied after a redaction
+internal/store/redact.go|s/if busy != 0 \{/if false \&\& busy != 0 {/|a side file that could not be emptied is reported as done

@@ -1,0 +1,16 @@
+internal/cli/todos.go|s/\t\tq.State = ""\n//|--all is ignored
+internal/cli/todos.go|s/q := store.TodoQuery\{State: store.TodoOpen, Limit: 200\}/q := store.TodoQuery{Limit: 200}/|finished to-dos are listed without --all
+internal/cli/todos.go|s/q := store.TodoQuery\{State: store.TodoOpen, Limit: 200\}/q := store.TodoQuery{State: store.TodoOpen, Limit: 500}/|the list is not limited to 200
+internal/cli/todos.go|s/\tslices.Reverse\(list\) \/\/ oldest first, like a queue\n/\tslices.Reverse(list[:0]) \/\/ oldest first, like a queue\n/|newest first instead of oldest first
+internal/cli/todos.go|s/if t.TakenBy != "" \{\n\t\t\te.say\("todo_line_taken"/if false {\n\t\t\te.say("todo_line_taken"/|who took it is not listed
+internal/cli/todos.go|s/if total > len\(list\) \{/if false {/|left-out to-dos are not mentioned
+internal/cli/todos.go|s/fmt.Fprintln\(e.stdout, "  \x7c "\+visible\(line\)\)/fmt.Fprintln(e.stdout, "  \x7c "+line)/|notes reach the terminal as they are
+internal/cli/todos.go|s/case r.Deleted\(\):/case false:/|a page in the trash is not marked
+internal/cli/todos.go|s/\te.printNote\("todo_reply", t.Reply\)\n//|the reply is not shown
+internal/cli/todos.go|s/case t.State == store.TodoDone:/case false:/|a done to-do says taken instead of finished
+internal/cli/todos.go|s/if err != nil \x7c\x7c n < 1 \{/if err != nil {/|number 0 is accepted
+internal/cli/todos.go|s/if len\(rest\) > 1 \{/if false {/|extra arguments are accepted
+internal/cli/todos.go|s/strconv.ParseInt\(strings.TrimPrefix\(rest\[0\], "#"\), 10, 64\)/strconv.ParseInt(rest[0], 10, 64)/|a number with # is refused
+internal/i18n/messages/en.json|s/"todo_line": "  #%d  %s, for %s, made by %s: %q"/"todo_line": "  #%d  %s, for %s, made by %s: %s"/|titles in the list are not quoted
+internal/i18n/messages/en.json|s/"todo_header": "To-do %d: %q \(%s\)"/"todo_header": "To-do %d: %s (%s)"/|the title of one is not quoted
+internal/cli/todos.go|s/if closed > 0 \{/if false {/|with nothing unfinished, finished ones are not mentioned

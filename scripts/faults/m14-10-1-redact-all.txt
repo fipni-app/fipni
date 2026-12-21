@@ -1,0 +1,5 @@
+internal/core/redact.go|s/\t\t\tsrc.From, n = Scrub\(src.From, nil\)/\t\t\tsrc.From, n = scrubLine(src.From)/|a key block in where a source is from is found and not taken out
+internal/core/redact.go|s/Scrub\(quoteLine\(src.Quote\), nil\); more > 0/Scrub(quoteLine(src.Quote), nil); false \&\& more > 0/|what shows only with a quote's lines put together is not taken out
+internal/core/redact.go|s/Scrub\(quoteLine\(src.Quote\), nil\); more > 0/Scrub(src.Quote, nil); more > 0/|a quote is looked at twice as it stands and not in one line
+internal/core/redact.go|s/\t\t\t\tinQuote \+= more\n//|the log does not count what was taken out of a quote in one line
+internal/core/redact.go|s/Scrub\(quoteLine\(src.Quote\), nil\); more > 0/Scrub(quoteLine(src.Quote), nil); more >= 0/|a quote with nothing to take out loses its lines

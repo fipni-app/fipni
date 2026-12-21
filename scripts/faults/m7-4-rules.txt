@@ -1,0 +1,37 @@
+internal/core/rules.go|s/(func SetRulePack\(.*?\n)\tif err := ValidPackName\(name\); err != nil \{\n\t\treturn store.RulePack\{\}, err\n\t\}\n/$1/s|any name is accepted for a pack
+internal/core/rules.go|s/\tif presets.IsRule\(name\) \{\n\t\treturn store.RulePack\{\}, invalid/\tif false {\n\t\treturn store.RulePack{}, invalid/|a built-in pack's name can be taken
+internal/core/rules.go|s/\tif err := checkRulesText\(text\); err != nil \{\n\t\treturn store.RulePack\{\}, err\n\t\}\n//|the rules text is not checked
+internal/core/rules.go|s/if len\(text\) > MaxRulePackBytes \{/if false {/|no size limit on packs
+internal/core/rules.go|s/if found := FindSecrets\("rules", text\); len\(found\) > 0 \{/if found := FindSecrets("rules", text); false {/|packs are not scanned for secrets
+internal/core/rules.go|s/if strings.TrimSpace\(text\) == "" \{/if false {/|an empty pack is accepted
+internal/core/rules.go|s/if !utf8.ValidString\(text\) \x7c\x7c strings.ContainsRune\(text, 0\) \{/if false \&\& (!utf8.ValidString(text) \x7c\x7c strings.ContainsRune(text, 0)) {/|a pack that is not text is accepted
+internal/core/rules.go|s/\tif presets.IsRule\(name\) \{\n\t\treturn nil, invalid\("err_pack_builtin_remove"/\tif false {\n\t\treturn nil, invalid("err_pack_builtin_remove"/|removing a built-in pack is not refused clearly
+internal/core/rules.go|s/(func UseRules\(.*?\n)\tif _, err := packExists\(a, pack\); err != nil \{\n\t\treturn false, err\n\t\}\n/$1/s|a pack that does not exist can be turned on
+internal/core/rules.go|s/\t\tif !active \{\n\t\t\treturn false, invalid/\t\tif false \&\& !active {\n\t\t\treturn false, invalid/|a pack can be turned on for an agent without a key
+internal/core/rules.go|s/ \x7c\x7c \(!forEveryone && u.Agent != agent\)//|one agent's packs reach every agent
+internal/core/rules.go|s/for _, forEveryone := range \[\]bool\{true, false\}/for _, forEveryone := range []bool{false, true}/|an agent's own packs come before those for every agent
+internal/core/rules.go|s/ \x7c\x7c slices.Contains\(seen, u.Pack\) \{/ \x7c\x7c slices.Contains(seen[:0], u.Pack) {/|a pack on twice is given twice
+internal/core/rules.go|s/\t\t\tif errors.Is\(err, store.ErrNoSuchRulePack\) \{\n\t\t\t\tcontinue\n\t\t\t\}\n//|one missing pack stops all the others
+internal/core/rules.go|s/if !ag.HasKey \{ \/\/ revoking an agent removes its key/if false {/|agents without a key count in the warning
+internal/core/rules.go|s/if total > RulesWarnBytes \{/if false {/|no warning when packs add up to too much
+internal/core/rules.go|s/\tif _, err := AgentPrincipal\(s.store.Access, who\); errors.Is\(err, store.ErrNoSuchAgent\) \{/\tif _, err := AgentPrincipal(s.store.Access, who); false \&\& errors.Is(err, store.ErrNoSuchAgent) {/|a name without a key gets rules
+internal/core/rules.go|s/return RulesFor\(s.store.Access, who, lang\)/return RulesFor(s.store.Access, who, "en")/|agents get rules in English whatever the language
+internal/store/rules.go|s/\t\tif _, err := tx.Exec\("DELETE FROM rule_uses WHERE pack = \?", name\); err != nil \{\n\t\t\treturn err\n\t\t\}\n//|removing a pack leaves it on
+internal/store/rules.go|s/version = version \+ 1/version = version/|a replaced pack keeps its version number
+internal/store/rules.go|s/return logEntry\(tx, a.now\(\), Entry\{Agent: Person, Action: "rules_on", Path: pack, Detail: rulesDetail\(agent\)\}\)/return nil/|turning a pack on is not logged
+internal/store/rules.go|s/return logEntry\(tx, a.now\(\), Entry\{Agent: Person, Action: "rules_set", Path: name\}\)/return nil/|saving a pack is not logged
+internal/store/rules.go|s/if n, err := result.RowsAffected\(\); err != nil \x7c\x7c n != 1 \{\n\t\t\treturn errors.Join\(ErrRulesNotOn, err\)/if n, err := result.RowsAffected(); err != nil \x7c\x7c n < 0 {\n\t\t\treturn errors.Join(ErrRulesNotOn, err)/|turning off what is not on says nothing
+internal/store/rules.go|s/\t\tif err != nil \x7c\x7c n == 0 \{\n\t\t\treturn err\n\t\t\}\n\t\tchanged = true/\t\tif err != nil \x7c\x7c n < 0 {\n\t\t\treturn err\n\t\t}\n\t\tchanged = true/|turning on twice says it changed something
+presets/presets.go|s/data, err := files.ReadFile\(kind \+ "\/" \+ lang \+ "\/" \+ name \+ ".md"\)/data, err := files.ReadFile(kind + "\/en\/" + name + ".md")/|packs are always in English
+presets/presets.go|s/\tif !slices.Contains\(Languages, lang\) \{\n\t\tlang = "en"\n\t\}\n//|an unknown language gets nothing
+internal/cli/rules.go|s/changed, err := core.UseRules\(a, names\[0\], agent\)/changed, err := core.UseRules(a, names[0], "")/|--agent is ignored when turning on
+internal/cli/rules.go|s/if err := core.StopRules\(a, names\[0\], agent\); err != nil/if err := core.StopRules(a, names[0], ""); err != nil/|--agent is ignored when turning off
+internal/cli/rules.go|s/ \x7c\x7c \(agent != "" && word != "on" && word != "off"\)//|--agent is accepted where it means nothing
+internal/cli/rules.go|s/\t\treturn e.stillOn\(a, lang, names\[0\]\)/\t\treturn exitOK/|turning off does not say it is still on for others
+internal/cli/rules.go|s/\t\treturn e.warnHeavy\(a, lang\)\n\tcase "off":/\t\treturn exitOK\n\tcase "off":/|no warning when turning a heavy pack on
+internal/cli/rules.go|s/io.LimitReader\(e.stdin, core.MaxRulePackBytes\+1\)/io.LimitReader(e.stdin, core.MaxRulePackBytes)/|an oversized pack is cut short and saved
+internal/cli/rules.go|s/fmt.Fprintln\(e.stdout, "  \x7c "\+visible\(line\)\)/fmt.Fprintln(e.stdout, "  \x7c "+line)/|a pack is shown with hidden characters as they are
+internal/cli/rules.go|s/\t\te.say\("rules_turn_on", name\)\n//|no hint to turn a new pack on
+internal/mcp/mcp.go|s/\n\/\/ instructions are given to every agent when it connects./\nvar _ = core.SetRulePack\n\n\/\/ instructions are given to every agent when it connects./|MCP names a rule-changing function
+internal/api/api.go|s/\ntype server struct \{/\nvar _ = core.UseRules\n\ntype server struct {/|REST names a rule-changing function
+internal/api/api.go|s/\ntype server struct \{/\nvar _ = core.StopRules\n\ntype server struct {/|REST names the function that turns packs off

@@ -1,0 +1,55 @@
+internal/core/tidy.go|s/\tNearCopyAt  = 0.5/\tNearCopyAt  = 0.4/|the near-copy cut-off is not 0.5
+internal/core/tidy.go|s/\tnearCopyAtMilli  = 500/\tnearCopyAtMilli  = 400/|pages below 0.5 are listed as near copies
+internal/core/tidy.go|s/\tfactTwiceAtMilli = 700/\tfactTwiceAtMilli = 600/|sentences below 0.7 are listed as facts twice
+internal/core/tidy.go|s/const minFactWords = 8/const minFactWords = 5/|short sentences count as facts
+internal/core/tidy.go|s/const maxFactRunes = 300/const maxFactRunes = 200/|sentences are cut shorter than 300 characters
+internal/core/tidy.go|s/const maxTidy = 50/const maxTidy = 60/|more than 50 of each kind are listed
+internal/core/tidy.go|s/prefix := rarest\[:len\(s\)-need\+1\]/prefix := rarest[:max(1, len(s)-need)]/|the index holds too few words, and misses pairs
+internal/core/tidy.go|s/\t\tif len\(on\) < 2 \{\n(.*?)\t\tif allNear\(on, isNear\) \{/\t\tif len(on) < 1 {\n$1\t\tif len(on) > 1 \&\& allNear(on, isNear) {/s|two sentences of one page count as a fact twice
+internal/core/tidy.go|s/inter\*1000 >= atMilli\*union \{/inter*1000 > atMilli*union {/|a pair exactly at the cut-off is not listed
+internal/core/tidy.go|s/\t\tfor _, e := range prefix \{\n\t\t\tindex\[e\] = append\(index\[e\], i\)\n\t\t\}\n//|nothing is indexed, so nothing is found
+internal/core/tidy.go|s/return inter, len\(a\) \+ len\(b\) - inter/return inter, len(a) + len(b)/|the share in common is counted out of too many
+internal/core/tidy.go|s/if target != "" && target != p.Path \{/if target != "" {/|a page linking to itself is not an orphan
+internal/core/tidy.go|s/\t\t\t\ttarget = movedTo\(target\)/\t\t\t\ttarget = ""/|a link by an old path does not count
+internal/core/tidy.go|s/cmp.Or\(a.Updated.Compare\(b.Updated\)/cmp.Or(b.Updated.Compare(a.Updated)/|the most recently changed orphans come first
+internal/core/tidy.go|s/\tr.Orphans = alone\[:min\(len\(alone\), limit-len\(r.OrphanFolders\)\)\]/\tr.Orphans = alone/|every orphan is listed, however many
+internal/core/tidy.go|s/r.OrphansTotal, r.OrphanFoldersTotal, r.OrphansAloneTotal = len\(orphans\), len\(folders\), len\(alone\)/r.OrphansTotal, r.OrphanFoldersTotal, r.OrphansAloneTotal = min(len(orphans), maxTidy), len(folders), min(len(alone), maxTidy)/|the orphans' total stops at 50
+internal/core/tidy.go|s/store.TodoQuery\{State: store.TodoOpen, ChangedBefore/store.TodoQuery{State: "", ChangedBefore/|done and cancelled to-dos count as stale
+internal/core/tidy.go|s/ChangedBefore: now.Add\(-time.Duration\(days\) \* 24 \* time.Hour\)/ChangedBefore: now.Add(-time.Duration(days) * time.Hour)/|to-dos go stale after hours, not days
+internal/core/tidy.go|s/OldestChangeFirst: true, Limit: math.MaxInt32/OldestChangeFirst: false, Limit: math.MaxInt32/|the newest stale to-dos come first
+internal/core/tidy.go|s/r.StaleTodosTotal, r.StaleTodos = len\(r.StaleTodos\), r.StaleTodos\[:min\(len\(r.StaleTodos\), limit\)\]/r.StaleTodos = r.StaleTodos[:min(len(r.StaleTodos), limit)]\n\tr.StaleTodosTotal = len(r.StaleTodos)/|the stale to-dos' total stops at 50
+internal/core/tidy.go|s/int\(now.Sub\(t.Updated\).Hours\(\) \/ 24\)/int(now.Sub(t.Updated).Hours() \/ 25)/|a stale to-do's days are miscounted
+internal/core/tidy.go|s/staleQuery\(now, s.settings.TodoStaleDays\)/staleQuery(now, 30)/|the person's todo_stale_days is ignored
+internal/core/tidy.go|s/r := TidyReport\{TodoStaleDays: staleDays,/r := TidyReport{TodoStaleDays: 30,/|the report names the wrong number of days for stale to-dos
+internal/core/tidy.go|s/s.settings.TodoStaleDays, s.settings.SourceMaxAgeDays, now\), nil/s.settings.TodoStaleDays, 180, now), nil/|the person's source_max_age_days is ignored by the tidy-up check
+internal/core/tidy.go|s/r.OldSourcesTotal, r.OldSources = len\(r.OldSources\), r.OldSources\[:min\(len\(r.OldSources\), limit\)\]/r.OldSourcesTotal, r.OldSources = 0, r.OldSources[:min(len(r.OldSources), limit)]/|the old sources' total is lost
+internal/core/tidy.go|s/pair\(i, j\).ByWords = true/pair(i, j).ByWords = false/|near copies by words are not marked
+internal/core/tidy.go|s/for _, two := range alike \{/for _, two := range alike[:0] {/|the AI helper's pairs are not added
+internal/core/tidy.go|s/n.ByMeaning, n.Meaning = true, two.similarity/n.ByMeaning, n.Meaning = false, two.similarity/|near copies by meaning are not marked
+internal/core/tidy.go|s/Meaning: in.aiOn, MeaningWaiting/Meaning: false, MeaningWaiting/|the report says the helper's pairs were not added
+internal/core/tidy.go|s/cmp.Compare\(max\(y.Words, y.Meaning\), max\(x.Words, x.Meaning\)\)/cmp.Compare(max(x.Words, x.Meaning), max(y.Words, y.Meaning))/|the least alike near copies come first
+internal/core/tidy.go|s/\t\tif allNear\(on, isNear\) \{\n\t\t\tcontinue/\t\tif false \&\& allNear(on, isNear) {\n\t\t\tcontinue/|near copies are listed again as facts twice
+internal/core/tidy.go|s/\t\tleast\[a\] = min\(least\[a\], share\(inter, union\)\)/\t\tleast[a] = min(least[a], 1)/|a fact shows as the same words when its wordings differ
+internal/core/tidy.go|s/WordingsTotal: len\(members\), LeastAlike: lowest/WordingsTotal: 1, LeastAlike: lowest/|the number of wordings of a fact is not counted
+internal/core/tidy.go|s/return cmp.Or\(cmp.Compare\(y.LeastAlike, x.LeastAlike\)/return cmp.Or(cmp.Compare(x.LeastAlike, y.LeastAlike)/|the least alike facts come first
+internal/core/tidy.go|s/case trimmed == "", strings.HasPrefix\(trimmed, "#"\):/case trimmed == "":/|headings count as facts
+internal/core/tidy.go|s/\t\t\tfence = trimmed\[:3\]/\t\t\tfence = ""/|code blocks count as facts
+internal/core/tidy.go|s/\tcontent = htmlComment.ReplaceAllString\(content, " "\)/\tcontent = strings.Clone(content)/|comments count as facts
+internal/core/tidy.go|s/\t\tblock = blank.ReplaceAllString\(block, " "\)/\t\tblock = strings.Clone(block)/|unfilled template parts count as facts
+internal/core/tidy.go|s/\t\t\tcurrent = append\(current, trimmed\)/\t\t\tflush()\n\t\t\tcurrent = []string{trimmed}/|a sentence wrapped over two lines is split in two
+internal/core/tidy.go|s/\t\tcase blockStart.MatchString\(line\):/\t\tcase false:/|list items run together into one sentence
+internal/core/tidy.go|s/if end := sentenceEnd.FindStringIndex\(rest\); end != nil \{/if end := sentenceEnd.FindStringIndex(rest); false \&\& end != nil {/|a paragraph is one sentence
+internal/core/tidy.go|s/return string\(\[\]rune\(text\)\[:n-1\]\) \+ "…"/return text/|long sentences are not cut
+internal/core/tidy.go|s/strings.FieldsFunc\(strings.ToLower\(text\)/strings.FieldsFunc(text/|capital letters make words different
+internal/core/tidy.go|s/return wordsOf\(p.Title \+ "\\n\\n" \+ htmlComment/return wordsOf(htmlComment/|a page's title is not part of its words
+internal/core/tidy.go|s/htmlComment.ReplaceAllString\(p.Content, " "\)\)/p.Content)/|comments count in a page's words
+internal/core/tidy.go|s/out = append\(out, hashWords\(words\[i:min\(i\+3, len\(words\)\)\]\)\)/out = append(out, hashWords(words[i:min(i+2, len(words))]))/|pages are compared by 2-word runs
+internal/core/tidy.go|s/\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn emptyTidy\(s\), err\n\t\}\n//|any agent may run the check
+internal/core/tidy.go|s/\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn emptyTidy/\tif err := s.allow(who, RightSecretNames); err != nil {\n\t\treturn emptyTidy/|the check needs the wrong right
+internal/core/tidy.go|s/if run := s.tidyRunning; run != nil \{/if run := s.tidyRunning; false \&\& run != nil {/|several checks run at once
+internal/core/tidy.go|s/\t\ts.tidyRunning = nil\n//|a finished check is kept and given out again
+internal/core/tidy.go|s/if errors.Is\(err, store.ErrOutsideChange\) \x7c\x7c errors.Is\(err, store.ErrNotFound\) \{/if errors.Is(err, store.ErrNotFound) {/|a page changed outside Fipni stops the check
+internal/core/person.go|s/\tif r.Tidy, err = s.tidyOnce\(now\); err != nil \{/\tif _, err = s.tidyOnce(now); err != nil {/|the health page lists no old sources, nor any other tidy-up warning
+internal/store/todos.go|s/\t\twhere = append\(where, "updated < \?"\)/\t\twhere = append(where, "updated <= ?")/|a to-do changed at the very moment counts as before it
+internal/store/todos.go|s/\t\torder = " ORDER BY updated, id"/\t\torder = " ORDER BY id"/|stale to-dos come in the order they were made, not changed
+internal/core/tidy.go|s/\t\tif n.ByWords \{\n\t\t\tisNear/\t\tif true {\n\t\t\tisNear/|pages alike only by meaning are left out of the facts, so the helper changes what words find
