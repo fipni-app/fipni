@@ -1,0 +1,2 @@
+internal/store/snapshot.go|s/\tif err := s.SaveMeter\(\); err != nil \{\n\t\treturn c, err\n\t\}\n//|a backup made while Fipni runs misses the token meter's counts not saved yet
+internal/store/snapshot.go|s/(\tif err := s.SaveMeter\(\); err != nil \{\n\t\treturn c, err\n\t\}\n)(.*?)(\tf, err := s.root.Open\(copyName\))/$2$1$3/s|the token meter is saved after the backup's copy of the database is made

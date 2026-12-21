@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"database/sql"
+	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -240,5 +242,38 @@ func TestKeepMeter(t *testing.T) {
 	}
 	if got := saved(t, s.Access); len(got) != 1 || got[0].CharsOut != 22 {
 		t.Errorf("after the failed save: %+v", got)
+	}
+}
+
+// A backup holds the token meter's counts not saved yet: it is made while
+// Fipni runs, and would otherwise miss up to a minute of them.
+func TestBackupHoldsTheMeterNotSavedYet(t *testing.T) {
+	s := open(t, t.TempDir())
+	clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.Local)
+	s.Access.now = func() time.Time { return clock }
+	if err := s.AddToMeter("bob", 10, 100); err != nil {
+		t.Fatal(err)
+	}
+	copied := t.TempDir()
+	if _, err := s.Snapshot(func(name string, content io.Reader) error {
+		if name != DatabaseName {
+			return nil
+		}
+		data, err := io.ReadAll(content)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(copied, DatabaseName), data, 0o600)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	backup, err := OpenAccess(copied)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backup.Close()
+	want := []MeterDay{{Agent: "bob", Day: clock.Format(dayLayout), CharsIn: 10, CharsOut: 100}}
+	if got := saved(t, backup); !slices.Equal(got, want) {
+		t.Errorf("in the backup: %+v", got)
 	}
 }

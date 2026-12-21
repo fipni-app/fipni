@@ -107,6 +107,11 @@ func (s *Store) Snapshot(add func(name string, content io.Reader) error) (Conten
 		}
 	}
 
+	// The token meter's counts not saved yet (meter.go) go into the copy too:
+	// a backup made while Fipni runs would otherwise miss up to a minute.
+	if err := s.SaveMeter(); err != nil {
+		return c, err
+	}
 	// VACUUM INTO writes a complete, consistent copy of the database. The
 	// temporary name means a leftover is cleared at the next start.
 	copyName := tempPrefix + "db-" + randomHex(8)
