@@ -13,7 +13,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -305,27 +304,6 @@ func (s *Store) Get(pagePath string) (Page, error) {
 		return Page{}, i18n.Err("err_file_not_page", ErrOutsideChange, r.Path)
 	}
 	return Page{Record: r, Content: content, Sources: sources(h), ChangedOutside: fingerprint(data) != r.Hash}, nil
-}
-
-// Revisions lists the saved versions of a page, oldest first. It works for
-// trashed pages too.
-func (s *Store) Revisions(id string) ([]int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	r, err := s.byID(id)
-	if err != nil {
-		return nil, err
-	}
-	var out []int
-	for n := 1; n <= r.Revision; n++ {
-		if _, err := s.root.Lstat(revisionFile(id, n)); err == nil {
-			out = append(out, n)
-		} else if !errors.Is(err, fs.ErrNotExist) {
-			return nil, err
-		}
-	}
-	slices.Sort(out)
-	return out, nil
 }
 
 // Version is one saved version of a page: who saved it and when, read from

@@ -132,8 +132,13 @@ func PlanRedact(st *store.Store, target string, revision int, lines, sources []i
 	}
 	numbers := []int{revision}
 	if revision == 0 {
-		if numbers, err = st.Revisions(r.ID); err != nil {
+		versions, err := st.Versions(r.ID)
+		if err != nil {
 			return r, nil, err
+		}
+		numbers = nil
+		for _, v := range versions {
+			numbers = append(numbers, v.Revision)
 		}
 	}
 	var steps []RedactStep

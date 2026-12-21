@@ -93,8 +93,12 @@ func TestLifeOfAPage(t *testing.T) {
 	if old := must[Page](t)(s.Revision(page.ID, 1)); old.Content != "first\n" {
 		t.Errorf("revision 1 = %q", old.Content)
 	}
-	if n := must[[]int](t)(s.Revisions(page.ID)); !slices.Equal(n, []int{1, 2}) {
-		t.Errorf("revisions = %v", n)
+	var numbers []int
+	for _, v := range must[[]Version](t)(s.Versions(page.ID)) {
+		numbers = append(numbers, v.Revision)
+	}
+	if !slices.Equal(numbers, []int{1, 2}) {
+		t.Errorf("versions = %v", numbers)
 	}
 
 	must[Record](t)(s.Delete("garden/plan", 2, Author{}))
