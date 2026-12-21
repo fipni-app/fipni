@@ -204,8 +204,9 @@ ahora: lo que dice ser (como "Firefox en Linux"), su dirección, cómo entró (e
 uso, contraseña o página de configuración), cuándo entró, cuándo se vio por última vez (se guarda
 como mucho una vez por minuto) y cuándo termina su sesión. El tuyo lleva la marca "este
 dispositivo". Un navegador puede decir que es cualquier cosa, así que esto solo te ayuda a
-distinguir tus dispositivos. Las sesiones de antes de que existiera esta lista muestran "-" en lo
-que no se guardaba.
+distinguir tus dispositivos. Un navegador que vuelve a entrar aparece una sola vez: su sesión
+anterior termina. Las sesiones de antes de que existiera esta lista muestran "-" en lo que no se
+guardaba.
 
 **Cerrar sesión** en una fila termina al momento la sesión de ese navegador; en tu propia fila es
 lo mismo que Cerrar sesión en la barra de arriba. **Cerrar sesión en todos los dispositivos**

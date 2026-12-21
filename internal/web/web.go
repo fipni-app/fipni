@@ -426,6 +426,9 @@ func (h *handler) client(r *http.Request) core.WebClient {
 	if addr := clientAddress(r, h.proxies); addr.IsValid() {
 		c.Address = addr.String()
 	}
+	if cookie, err := r.Cookie(CookieName); err == nil {
+		c.Session = cookie.Value
+	}
 	return c
 }
 

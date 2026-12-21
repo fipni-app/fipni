@@ -188,7 +188,8 @@ it only sends the browser back to a path on this site.
 as "Firefox on Linux"), its address, how it logged in (one-time link, password or setup page),
 when it logged in, when it was last seen (saved at most once a minute) and when its session
 ends. Your own is marked "this device". A browser can say it is anything, so this only helps you
-tell your devices apart. Sessions from before this list existed show "-" for what was not kept.
+tell your devices apart. A browser that logs in again is on the list once: its old session ends.
+Sessions from before this list existed show "-" for what was not kept.
 
 **Log out** on a row ends that browser's session at once; on your own row it is the same as Log
 out in the top bar. **Log out all devices** ends every session, yours too, and cancels every

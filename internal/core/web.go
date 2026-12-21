@@ -70,15 +70,21 @@ func CheckWebPassword(password string) error {
 }
 
 // WebClient is what the web page knows about a browser: its address (see
-// web.clientAddress) and what it says it is.
+// web.clientAddress), what it says it is, and the session its cookie holds,
+// if any. When it logs in again, that session ends.
 type WebClient struct {
 	Address         string
 	Browser, System string
+	Session         string
 }
 
 func (c WebClient) session(token string, how string, now time.Time) store.NewSession {
-	return store.NewSession{TokenHash: auth.Fingerprint(token), Expires: now.Add(WebSessionLife),
+	s := store.NewSession{TokenHash: auth.Fingerprint(token), Expires: now.Add(WebSessionLife),
 		Address: c.Address, Browser: c.Browser, System: c.System, How: how}
+	if auth.LooksLikeSession(c.Session) {
+		s.Replaces = auth.Fingerprint(c.Session)
+	}
+	return s
 }
 
 // NewWebLink makes a one-time login code for the web page. Only the

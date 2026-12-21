@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func (s *site) postDevices(path, session string, form url.Values, change ...func(*http.Request)) *httptest.ResponseRecorder {
@@ -74,6 +75,46 @@ func TestSignedInDevicesList(t *testing.T) {
 	es := newSiteWith(t, "es", nil)
 	es.setPassword("me", "a good long password")
 	want(t, es.get("GET", "/web/devices", es.passwordSession("192.0.2.31:1")), http.StatusOK, "Firefox en Linux <strong>(este dispositivo)</strong>")
+}
+
+// A browser that logs in again, by link or by password, is on the list once:
+// its new session takes the place of the one it had. Another browser stays
+// logged in, and so does this one when its login is refused.
+func TestLoggingInAgainEndsTheOldSession(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", "a good long password")
+	other := s.passwordSession("192.0.2.35:1")
+	mine := s.passwordSession("192.0.2.36:1")
+	has := func(session string) func(*http.Request) {
+		return func(r *http.Request) { r.AddCookie(&http.Cookie{Name: "fipni_web", Value: session}) }
+	}
+	logins := map[string]func(session string) *httptest.ResponseRecorder{
+		"link": func(session string) *httptest.ResponseRecorder { return s.get("GET", s.link(time.Now()), session) },
+		"password": func(session string) *httptest.ResponseRecorder {
+			return s.postLogin("me", "a good long password", s.formToken(), has(session))
+		},
+	}
+	for how, login := range logins {
+		c := sessionCookie(login(mine))
+		if c == nil || c.Value == mine {
+			t.Fatalf("%s: no new session: %v", how, c)
+		}
+		if s.live(mine) {
+			t.Errorf("%s: the browser's old session is still open", how)
+		}
+		mine = c.Value
+		if !s.live(mine) || !s.live(other) {
+			t.Errorf("%s: the new session or another browser's ended", how)
+		}
+	}
+	want(t, s.postLogin("me", "a wrong password", s.formToken(), has(mine)), http.StatusUnauthorized, "Wrong name or password")
+	want(t, s.get("GET", "/web/login?code=wrong", mine), http.StatusForbidden, "wrong, used or expired")
+	if !s.live(mine) {
+		t.Error("a refused login ended the session the browser had")
+	}
+	if sessions, err := s.service.WebSessions(); err != nil || len(sessions) != 2 {
+		t.Errorf("%d browsers on the list, want 2: %v", len(sessions), err)
+	}
 }
 
 // Revoke logs one other browser out at once; the list comes back. Revoking

@@ -7,3 +7,6 @@ internal/web/web.go|s/\tclearSession\(w, r\)\n\th.show\(w, r, http.StatusOK, "me
 internal/core/web.go|s/func \(s \*Service\) WebLogoutAll\(\) \(ended int64, err error\) \{ return s.store.EndAllSessions\(\) \}/func (s *Service) WebLogoutAll() (ended int64, err error) { return 0, nil }/|Log out all devices ends no session
 internal/web/templates/devices.html|s/\{\{if eq .ID \$.Data.Current\}\} <strong>/{{if true}} <strong>/|every device is marked as this one
 internal/web/templates/layout.html|s/<a href="\/web\/devices">/<a href="\/web\/devices-list">/|the menu's link to the signed-in devices leads nowhere
+internal/store/web.go|s/ OR token_hash = \?", now.UnixNano\(\), s.Replaces\)/", now.UnixNano())/|a browser that logs in again is on the list of devices twice
+internal/web/web.go|s/\t\tc.Session = cookie.Value\n/\t\t_ = cookie\n/|the login does not know which session the browser had
+internal/store/web.go|s/WHERE expires <= \? OR token_hash = \?", now.UnixNano\(\), s.Replaces\)/WHERE expires <= ? OR token_hash <> ?", now.UnixNano(), s.Replaces)/|logging in ends every other browser's session

@@ -42,6 +42,7 @@ type NewSession struct {
 	Address         string // the browser's address
 	Browser, System string // from what the browser says it is; "" if not known
 	How             string // HowLink, HowPassword or HowSetup
+	Replaces        string // the fingerprint of the session this browser had; "" if none
 }
 
 // WebSession is a browser session that has not ended, for the list of
@@ -160,10 +161,11 @@ func (a *Access) StartWebSession(s NewSession, username, checkedHash string) err
 	})
 }
 
-// startSession saves a session, clears expired ones, and records the login
-// for the health page and in the activity log.
+// startSession saves a session, clears expired ones and the one this browser
+// had, which its cookie no longer names, and records the login for the health
+// page and in the activity log.
 func startSession(tx *sql.Tx, now time.Time, s NewSession, username, action string) error {
-	if _, err := tx.Exec("DELETE FROM web_sessions WHERE expires <= ?", now.UnixNano()); err != nil {
+	if _, err := tx.Exec("DELETE FROM web_sessions WHERE expires <= ? OR token_hash = ?", now.UnixNano(), s.Replaces); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`INSERT INTO web_sessions (token_hash, expires, created, last_seen, address, browser, system, how)
