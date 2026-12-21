@@ -35,6 +35,16 @@ first; within a day, in the order they were made.
 - Tidy-up check: sibling starter pages are kept out of the AI helper's near copies too, and
   two pages that share no word, such as two empty pages, are never taken for siblings.
   Dismiss on the health page saves exactly the warning it checked.
+- Token meter: counts are added up in memory and saved once a minute and when Fipni stops,
+  instead of a write to disk at the end of every request; the web page includes the counts
+  not saved yet. A crash or a power cut can lose the last minute's counts.
+- Token meter: the web page and the docs say why an agent on MCP can look many times heavier
+  than one on REST: the meter also counts MCP's own traffic, such as the list of tools and
+  each answer sent twice, which an app need not give its model.
+- AI helper: one page the model refuses no longer holds up the others. After a failed batch,
+  its pages are sent one at a time; a refused page is named in Fipni's messages and waits
+  until its text changes or Fipni restarts.
+- `fipni serve` no longer mentions an old shared `token` file from before per-agent keys.
 
 ### 2026-12-20
 
