@@ -147,8 +147,9 @@ does setting the password. **The password is the one way in that an agent could 
 in a password manager or your browser, never in a file or a chat an agent can read. An agent's
 key never opens the web page.
 
-Making a link (`web_link`), logging in (`web_login`) and logging out (`web_logout`) are in
-the activity log (`fipni log`). Only fingerprints of links and sessions are stored, as for
+Making a link (`web_link`), logging in (`web_login`, with how: `link` or `password`), the
+first-run setup (`web_setup`), logging out (`web_logout`), logging one device out
+(`web_session_ended`) and all of them (`web_logout_all`) are in the activity log (`fipni log`). Only fingerprints of links and sessions are stored, as for
 agent keys.
 
 The session is a cookie that scripts cannot read, that other sites' requests do not carry, that
@@ -175,6 +176,19 @@ To come back, run `fipni web` and open the new link.
 The **theme** button in the top bar switches between a light look and a dark look. The choice
 is a cookie that scripts cannot read. It is a POST with the same CSRF check as Log out, and
 it only sends the browser back to a path on this site.
+
+## Signed-in devices
+
+**Signed-in devices**, in the menu, lists every browser logged in now: what it says it is (such
+as "Firefox on Linux"), its address, how it logged in (one-time link, password or setup page),
+when it logged in, when it was last seen (saved at most once a minute) and when its session
+ends. Your own is marked "this device". A browser can say it is anything, so this only helps you
+tell your devices apart. Sessions from before this list existed show "-" for what was not kept.
+
+**Log out** on a row ends that browser's session at once; on your own row it is the same as Log
+out in the top bar. **Log out all devices** ends every session, yours too. Both are a POST with
+the same CSRF check as Log out. If you find a browser you do not know, log it out and change the
+password with `fipni web password`, which logs every browser out too.
 
 ## Behind a reverse proxy
 

@@ -1,0 +1,28 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_devices_title"}}</h1>
+<p>{{t "web_devices_intro"}}</p>
+{{- if .Sessions}}
+<table>
+<tr><th>{{t "web_col_device"}}</th><th>{{t "web_col_address"}}</th><th>{{t "web_col_how"}}</th><th>{{t "web_col_since"}}</th><th>{{t "web_col_last_seen"}}</th><th>{{t "web_col_ends"}}</th><th></th></tr>
+{{- range .Sessions}}
+<tr>
+<td>{{device .Browser .System}}{{if eq .ID $.Data.Current}} <strong>({{t "web_devices_this"}})</strong>{{end}}</td>
+<td class="path">{{who .Address}}</td>
+<td>{{t (print "web_how_" .How)}}</td>
+<td>{{when .Created}}</td>
+<td>{{when .LastSeen}}</td>
+<td>{{when .Expires}}</td>
+<td><form class="dismiss" method="post" action="/web/devices/revoke">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="id" value="{{.ID}}">
+<button type="submit">{{t "web_devices_revoke"}}</button>
+</form></td>
+</tr>
+{{- end}}
+</table>
+{{- end}}
+<form class="dismiss" method="post" action="/web/devices/logout-all">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<button type="submit">{{t "web_devices_logout_all"}}</button>
+</form>
+{{end}}{{end}}

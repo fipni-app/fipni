@@ -51,6 +51,9 @@ const (
 	dismissPath = Prefix + "health/dismiss"
 	searchPath  = Prefix + "search"
 	logoutPath  = Prefix + "logout"
+	devicesPath = Prefix + "devices"
+	revokePath  = devicesPath + "/revoke"
+	logoutAll   = devicesPath + "/logout-all"
 	themePath   = Prefix + "theme"
 )
 
@@ -140,8 +143,9 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"orphanfolderat": func() int { return core.OrphanFolderAt },
 		"plus":           func(a, b int) int { return a + b },
 		"highlight":      highlight,
+		"device":         deviceName(text),
 	}
-	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search"} {
+	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search", "devices"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
@@ -155,6 +159,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 	h.routes.HandleFunc("GET "+healthPath, h.health)
 	h.routes.HandleFunc("GET "+searchPath, h.search)
 	h.routes.HandleFunc("GET "+Prefix+"meter", h.meter)
+	h.routes.HandleFunc("GET "+devicesPath, h.devices)
 	h.routes.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		h.message(w, r, http.StatusNotFound, "web_not_found", true)
 	})
@@ -229,6 +234,14 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == themePath {
 		h.theme(w, r, session, owner)
+		return
+	}
+	if r.URL.Path == revokePath {
+		h.revoke(w, r, session, owner)
+		return
+	}
+	if r.URL.Path == logoutAll {
+		h.logoutAll(w, r, session, owner)
 		return
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -514,6 +527,125 @@ func (h *handler) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	setSession(w, r, session, expires)
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
+}
+
+type devicesData struct {
+	Sessions []store.WebSession
+	Current  int64 // this browser's session
+}
+
+// devices is the list of signed-in devices: every browser logged in now,
+// this one marked, each with a button to log it out.
+func (h *handler) devices(w http.ResponseWriter, r *http.Request) {
+	sessions, err := h.core.WebSessions()
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	data := devicesData{Sessions: sessions}
+	if cookie, err := r.Cookie(CookieName); err == nil {
+		if mine, ok, err := h.core.WebSession(cookie.Value); err == nil && ok {
+			data.Current = mine.ID
+		}
+	}
+	h.show(w, r, http.StatusOK, "devices", h.text.T("web_devices_title"), true, data)
+}
+
+// changeAllowed checks a POST that changes something for the person's
+// session: by POST, from a logged-in browser, from this site, with the
+// session's CSRF token. It answers, with the refused message, if not.
+func (h *handler) changeAllowed(w http.ResponseWriter, r *http.Request, session string, owner bool, refused string) bool {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", owner)
+		return false
+	}
+	if !owner {
+		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
+		return false
+	}
+	if !sameSitePost(r) {
+		h.message(w, r, http.StatusForbidden, refused, true)
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	if err := r.ParseForm(); err != nil {
+		h.message(w, r, http.StatusBadRequest, refused, true)
+		return false
+	}
+	if !csrfOK(session, r.PostForm.Get("csrf")) {
+		h.message(w, r, http.StatusForbidden, refused, true)
+		return false
+	}
+	return true
+}
+
+// clearSession tells the browser to forget its session cookie.
+func clearSession(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name: CookieName, Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix(0, 0),
+		HttpOnly: true,
+		Secure:   r.TLS != nil,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+// revoke logs one browser out, by its number in the list of signed-in
+// devices. Logging out this browser is a log out.
+func (h *handler) revoke(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowed(w, r, session, owner, "web_devices_refused") {
+		return
+	}
+	id, err := strconv.ParseInt(r.PostForm.Get("id"), 10, 64)
+	if err != nil || id < 1 {
+		h.message(w, r, http.StatusBadRequest, "web_devices_refused", true)
+		return
+	}
+	mine, _, err := h.core.WebSession(session)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	if _, err := h.core.WebEndSession(id); err != nil { // one already gone is fine
+		h.failed(w, r, err)
+		return
+	}
+	if id == mine.ID {
+		clearSession(w, r)
+		h.message(w, r, http.StatusOK, "web_logged_out", false)
+		return
+	}
+	http.Redirect(w, r, devicesPath, http.StatusSeeOther)
+}
+
+// logoutAll logs every browser out, this one too.
+func (h *handler) logoutAll(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowed(w, r, session, owner, "web_devices_refused") {
+		return
+	}
+	ended, err := h.core.WebLogoutAll()
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	clearSession(w, r)
+	h.show(w, r, http.StatusOK, "message", "", false, h.text.T("web_logged_out_all", ended))
+}
+
+// deviceName says which browser and system a session is from, as far as the
+// browser said.
+func deviceName(text i18n.Printer) func(browser, system string) string {
+	return func(browser, system string) string {
+		switch {
+		case browser == "" && system == "":
+			return text.T("web_device_unknown")
+		case browser == "":
+			return system
+		case system == "":
+			return browser
+		}
+		return text.T("web_device_on", browser, system)
+	}
 }
 
 // view is what every page template gets.
@@ -1060,7 +1192,7 @@ func safeNext(next string) string {
 	switch path.Clean(u.Path) {
 	case dismissPath:
 		return healthPath
-	case themePath, logoutPath:
+	case themePath, logoutPath, revokePath, logoutAll:
 		return Prefix
 	}
 	out := u.EscapedPath()

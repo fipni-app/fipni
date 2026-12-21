@@ -159,8 +159,10 @@ los agentes no pueden crear uno. Lo mismo pasa con poner la contraseña. **La co
 o en tu navegador, nunca en un archivo o un chat que un agente pueda leer. La clave de un agente
 nunca abre la página web.
 
-Crear un enlace (`web_link`), entrar (`web_login`) y cerrar la sesión (`web_logout`) quedan
-en el registro de actividad (`fipni log`). Solo se guardan huellas de los enlaces y de las
+Crear un enlace (`web_link`), entrar (`web_login`, con cómo: `link` o `password`), la
+primera configuración (`web_setup`), cerrar la sesión (`web_logout`), cerrar la de un
+dispositivo (`web_session_ended`) y la de todos (`web_logout_all`) quedan en el registro de
+actividad (`fipni log`). Solo se guardan huellas de los enlaces y de las
 sesiones, igual que de las claves de los agentes.
 
 La sesión es una cookie que los scripts no pueden leer, que las peticiones de otros sitios no
@@ -189,6 +191,22 @@ Descartar. Para volver, ejecuta `fipni web` y abre el enlace nuevo.
 El botón de **tema** en la barra de arriba cambia entre un aspecto claro y uno oscuro. La
 elección es una cookie que los scripts no pueden leer. Es un POST con la misma comprobación
 CSRF que Cerrar sesión, y solo devuelve el navegador a una ruta de este sitio.
+
+## Dispositivos con sesión
+
+**Dispositivos con sesión**, en el menú, muestra todos los navegadores con la sesión abierta
+ahora: lo que dice ser (como "Firefox en Linux"), su dirección, cómo entró (enlace de un solo
+uso, contraseña o página de configuración), cuándo entró, cuándo se vio por última vez (se guarda
+como mucho una vez por minuto) y cuándo termina su sesión. El tuyo lleva la marca "este
+dispositivo". Un navegador puede decir que es cualquier cosa, así que esto solo te ayuda a
+distinguir tus dispositivos. Las sesiones de antes de que existiera esta lista muestran "-" en lo
+que no se guardaba.
+
+**Cerrar sesión** en una fila termina al momento la sesión de ese navegador; en tu propia fila es
+lo mismo que Cerrar sesión en la barra de arriba. **Cerrar sesión en todos los dispositivos**
+termina todas las sesiones, también la tuya. Las dos son un POST con la misma comprobación CSRF
+que Cerrar sesión. Si encuentras un navegador que no conoces, cierra su sesión y cambia la
+contraseña con `fipni web password`, que también cierra la sesión en todos los navegadores.
 
 ## Detrás de un proxy inverso
 
