@@ -76,7 +76,6 @@
   "network_on": "Other computers connect, encrypted, at %s. Give them the certificate file %s (see docs/network.md).",
   "network_off": "Only this computer can connect.",
   "no_agents": "No agent has access yet. Run: fipni invite NAME",
-  "old_token": "The old shared token no longer works. You can delete the file %s",
   "invite_made": "Invite for %s. It works once, until %s. This is the only time it is shown:",
   "invite_next": "The agent trades it for its own key with \"fipni join\" or the REST API: see docs/connect.md.\nTreat it like a password until it is used.",
   "invite_exists": "%s already has a key. To give it a new one (for example if it was lost), add --replace. The old key works until the new invite is used.",

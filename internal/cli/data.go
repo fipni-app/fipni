@@ -291,9 +291,6 @@ func (e env) serve(ctx context.Context, args []string) int {
 	} else if len(agents) == 0 {
 		e.say("no_agents")
 	}
-	if _, err := os.Lstat(filepath.Join(dir, "token")); err == nil {
-		e.say("old_token", filepath.Join(dir, "token"))
-	}
 
 	if every > 0 {
 		e.say("backups_on", settings.BackupEvery, settings.BackupKeep, backupDir)

@@ -76,7 +76,6 @@
   "network_on": "Otros ordenadores se conectan, con cifrado, en %s. Dales el archivo de certificado %s (consulta docs/network.md).",
   "network_off": "Solo este ordenador puede conectarse.",
   "no_agents": "Todavía no hay ningún agente con acceso. Ejecuta: fipni invite NOMBRE",
-  "old_token": "El antiguo token compartido ya no funciona. Puedes borrar el archivo %s",
   "invite_made": "Invitación para %s. Sirve una sola vez, hasta %s. Solo se muestra esta vez:",
   "invite_next": "El agente la cambia por su propia clave con \"fipni join\" o la API REST: consulta docs/connect.md.\nTrátala como una contraseña hasta que se use.",
   "invite_exists": "%s ya tiene una clave. Para darle una nueva (por ejemplo, si se perdió), añade --replace. La clave anterior funciona hasta que se use la nueva invitación.",
