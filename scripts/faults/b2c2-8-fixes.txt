@@ -42,10 +42,10 @@ internal/settings/backups.go|s/manifest\.InstallID != m\.Backups\.Store\.Install
 internal/web/backups.go|s/\th\.allowTime\(w, downloadLimit\)[^\n]*\n//|a download is cut off after a minute or so
 internal/web/backups.go|s/\th\.allowTime\(w, backupNowLimit\+time\.Minute\)\n//|Backup now gets no more time than another answer
 internal/web/backups.go|s/context\.WithoutCancel\(r\.Context\(\)\)/r.Context()/|Backup now ends when the browser goes away
-internal/web/backups.go|s/\tcase errors\.Is\(err, settings\.ErrBackingUp\):\n[^\n]*\n//|a second click on Backup now is an error of the server
+internal/web/backups.go|s/\tcase errors\.Is\(err, settings\.ErrBackingUp\):/\tcase errors.Is(err, settings.ErrBackingUp) \&\& false:/|a second click on Backup now is an error of the server
 internal/config/config.go|s/ \x7c\x7c c\.TodoStaleDays > MaxTodoStaleDays//|todo_stale_days has no upper limit
 internal/config/config.go|s/const MaxTodoStaleDays = 36500/const MaxTodoStaleDays = 200000/|with the most days, a new to-do counts as stale
-internal/config/config.go|s/\t\tif prefix\.Bits\(\) == 0 \{/\t\tif p == "0.0.0.0\/0" {/|trusted_proxies takes a range of every address, written another way
+internal/config/config.go|s/\t\tif prefix\.Bits\(\) == 0 \{/\t\tif prefix.Bits() == 0 \&\& p == "0.0.0.0\/0" {/|trusted_proxies takes a range of every address, written another way
 internal/ai/ai.go|s/short\(got\.Model\)/got.Model/|a model's name of any length goes into the message
 internal/i18n/messages/es.json|s/Solo una persona lo cambia, en la página de Ajustes de la página web o editando/Solo una persona lo cambia, editando/|the setup in Spanish does not name the Settings page
 internal/i18n/messages/en.json|s/for too many changes or refused requests in a short time/for too many changes in a short time/|the reason for a pause leaves out refused requests
