@@ -92,6 +92,11 @@ func TestTheAIHelperFollowsTheSettings(t *testing.T) {
 	if !on() {
 		t.Error("the health page says the helper is off")
 	}
+	// It counts a page once the answer is saved, a moment after it was sent.
+	eventually(t, "the count of pages sent", func() bool {
+		report, err := in.service.PersonHealth(time.Now())
+		return err == nil && report.AI.Status.Sent == 1
+	})
 	again := first
 	again.BackupKeep = 3
 	h.follow(again)
