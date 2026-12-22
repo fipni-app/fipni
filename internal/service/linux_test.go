@@ -26,7 +26,7 @@ import (
 // service. Files are real ones, in a folder of the test's own.
 type machine struct {
 	t       *testing.T
-	s       *systemd
+	s       *installer
 	calls   []string // what was run, without the questions ("show")
 	said    []string
 	user    *user.User
@@ -55,7 +55,7 @@ func newMachine(t *testing.T, own bool) *machine {
 	if own {
 		p.Home = filepath.Join(dir, "home")
 	}
-	m.s = &systemd{p, computer{
+	at := &base{p, computer{
 		run:     m.run,
 		account: func(string) (*user.User, error) { return m.user, nil },
 		free: func(string) error {
@@ -74,6 +74,7 @@ func newMachine(t *testing.T, own bool) *machine {
 		booted: dir, self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.service"),
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
 	}}
+	m.s = &installer{at, &systemd{at}}
 	m.write(m.s.self, "program 1", 0o755)
 	return m
 }
@@ -1200,13 +1201,13 @@ func TestTheRealPlaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := own.(*systemd).Places; p != (Places{true, "/usr/local/bin/fipni", "/etc/systemd/system/fipni.service", "/var/lib/fipni", "/var/lib/fipni/.fipni"}) {
+	if p := own.(*installer).Places; p != (Places{true, "/usr/local/bin/fipni", "/etc/systemd/system/fipni.service", "/var/lib/fipni", "/var/lib/fipni/.fipni"}) {
 		t.Errorf("%+v", p)
 	}
-	if c := own.(*systemd).computer; c.self != "/proc/self/exe" || c.own != "/etc/systemd/system/fipni.service" || c.booted != "/run/systemd/system" {
+	if c := own.(*installer).computer; c.self != "/proc/self/exe" || c.own != "/etc/systemd/system/fipni.service" || c.booted != "/run/systemd/system" {
 		t.Errorf("%+v", c)
 	}
-	if out, err := own.(*systemd).run(t.Context(), "env"); err != nil || !strings.Contains(out, "PATH=/usr/sbin:/usr/bin:/sbin:/bin") || strings.Contains(out, "HOME=") {
+	if out, err := own.(*installer).run(t.Context(), "env"); err != nil || !strings.Contains(out, "PATH=/usr/sbin:/usr/bin:/sbin:/bin") || strings.Contains(out, "HOME=") {
 		t.Errorf("what is run for the own user gets the caller's surroundings: %v\n%s", err, out)
 	}
 	t.Setenv("HOME", "/home/me")
@@ -1215,7 +1216,7 @@ func TestTheRealPlaces(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if p := mine.(*systemd).Places; p != (Places{false, "/home/me/.local/bin/fipni", want + "/systemd/user/fipni.service", "", "/home/me/.fipni"}) {
+		if p := mine.(*installer).Places; p != (Places{false, "/home/me/.local/bin/fipni", want + "/systemd/user/fipni.service", "", "/home/me/.fipni"}) {
 			t.Errorf("%q: %+v", settings, p)
 		}
 	}

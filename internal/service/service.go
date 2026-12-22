@@ -6,7 +6,8 @@
 // cannot act as, so approvals are real; the administrator installs it. JustMe
 // runs it as the person, without the administrator, and protects less.
 //
-// Only Linux with systemd has it for now.
+// Only Linux with systemd has it for now. What must hold on every system is in
+// unix.go, and what only systemd does in linux.go.
 package service
 
 import (

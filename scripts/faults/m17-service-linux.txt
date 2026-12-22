@@ -28,12 +28,12 @@ internal/service/fipni.service|s/ProtectSystem=strict\n//|the service may write 
 internal/service/fipni.service|s/TimeoutStopSec=75s/TimeoutStopSec=45s/|the one under its own user is cut off while it finishes a request
 internal/service/just-me.service|s/TimeoutStopSec=75s/TimeoutStopSec=45s/|the person's own one is cut off while it finishes a request
 internal/service/just-me.service|s/FIPNI_DATA=\@DATA\@/FIPNI_DATA=%h\/.fipni/|--just-me ignores the folder the person named
-internal/service/linux.go|s/!s.Own \&\& err == nil \{\n\t\treturn Done/false \&\& err == nil {\n\t\treturn Done/|--just-me is installed next to the one under its own user
-internal/service/linux.go|s/if err := s.free\(address\); err != nil \{/if err := s.free(address); false \&\& err != nil {/|an address in use is found only after everything was installed
-internal/service/linux.go|s/settings.Listen, settings.NetworkListen\}/settings.Listen}/|the address for other computers is not tried before an install
-internal/service/linux.go|s/data != "" \&\& !fresh \&\& was != s.Data \{/false \&\& was != s.Data {/|another folder for an installed Fipni is ignored without a word
-internal/service/linux.go|s/case s.Own \&\& !usualFolder\(string\(text\)\), !s.Own \&\& differs/case differs/|any line of the person's in the service file hides the data folder, and the settings are not checked
-internal/service/linux.go|s/case s.Own \&\& !usualFolder\(string\(text\)\), !s.Own/case !s.Own/|a service file that moves the data is read as if it did not
+internal/service/unix.go|s/!s.Own \&\& err == nil \{\n\t\treturn Done/false \&\& err == nil {\n\t\treturn Done/|--just-me is installed next to the one under its own user
+internal/service/unix.go|s/if err := s.free\(address\); err != nil \{/if err := s.free(address); false \&\& err != nil {/|an address in use is found only after everything was installed
+internal/service/unix.go|s/settings.Listen, settings.NetworkListen\}/settings.Listen}/|the address for other computers is not tried before an install
+internal/service/unix.go|s/data != "" \&\& !fresh \&\& was != s.Data \{/false \&\& was != s.Data {/|another folder for an installed Fipni is ignored without a word
+internal/service/linux.go|s/if s.Own \&\& !usualFolder\(file\) \x7c\x7c !s.Own \&\& s.changed\(file\) \{/if s.changed(file) {/|any line of the person's in the service file hides the data folder, and the settings are not checked
+internal/service/linux.go|s/if s.Own \&\& !usualFolder\(file\) \x7c\x7c !s.Own/if !s.Own/|a service file that moves the data is read as if it did not
 internal/service/linux.go|s/return user == Name \&\& start/return (true \x7c\x7c user == Name) \&\& start/|the data of another user is looked for in the usual folder
 internal/service/linux.go|s/ \&\& start == ownProgram\+" serve"/ \&\& (true \x7c\x7c start == ownProgram+" serve")/|a --data in the service file is overlooked
 internal/service/linux.go|s/if choosesFolder.MatchString\(value\) \{/if false {/|a FIPNI_DATA or a HOME in the service file is overlooked
@@ -42,53 +42,53 @@ internal/service/linux.go|s/fileChoosesFolder\(strings.TrimPrefix\(value, "-"\)\
 internal/service/linux.go|s/return strings.ContainsAny\(name, [^\n]*/return false/|files of variables named by a pattern are overlooked
 internal/service/linux.go|s/(if err != nil \{\n\t\t)return true/$1return false/|a file of variables that cannot be read counts as harmless
 internal/service/linux.go|s/os.OpenFile\(name, os.O_RDONLY\x7csyscall.O_NONBLOCK, 0\)\n\tif errors/os.OpenFile(name, os.O_RDONLY, 0)\n\tif errors/|a pipe in place of a file of variables stops every command for ever
-internal/service/linux.go|s/(settings, err := s.settings\(\)\n\tif )err != nil/$1false \&\& err != nil/|an upgrade stops a Fipni that runs well for a mistake in the settings
-internal/service/linux.go|s/if _, err := s.settings\(\); err != nil/if _, err := s.settings(); false \&\& err != nil/|a restart stops a Fipni that runs well for a mistake in the settings
-internal/service/linux.go|s/s.settingsText\(data\)\n/os.ReadFile(filepath.Join(data, config.FileName))\n/|the administrator reads whatever is in the place of the settings
-internal/service/linux.go|s/name = filepath.Join\(inside, name\)/top = data/|a link in place of the data folder leads the administrator out of it
-internal/service/linux.go|s/err == nil \&\& !info.Mode\(\).IsRegular\(\)/false \&\& !info.Mode().IsRegular()/|the administrator follows a link in place of the settings
-internal/service/linux.go|s/if !info.Mode\(\).IsRegular\(\) \{/if false \&\& !info.Mode().IsRegular() {/|what was opened is not looked at again
-internal/service/linux.go|s/err == nil \&\& len\(text\) > mostText/false/|half of a file that is too large passes for the settings
-internal/service/linux.go|s/io.LimitReader\(f, mostText\+1\)/f/|a file without an end is read to the end
-internal/service/linux.go|s/err == nil \&\& inside \{\n\t\terr :=/err == nil \&\& inside \&\& false {\n\t\terr :=/|a restart stops a Fipni that runs well for backups inside the data folder
-internal/service/linux.go|s/err == nil \&\& inside \{\n\t\terr :=/err != nil \x7c\x7c inside {\n\t\terr :=/|a backup folder that cannot be looked at blocks a restart
-internal/service/linux.go|s/ \&\& closed \&\& / \&\& (closed \x7c\x7c true) \&\& /|install leaves a folder open that others can look into
-internal/service/linux.go|s/ \&\& state.Is == Running \&\& state.Starts/ \&\& state.Starts/|install leaves a stopped Fipni stopped
-internal/service/linux.go|s/ \&\& state.Starts != Never \&\& / \&\& /|install leaves a Fipni that does not start by itself
-internal/service/linux.go|s/ \&\& s.runs\(state.pid, s.Program\) \{/ {/|an upgrade that broke off halfway is never finished
-internal/service/linux.go|s/first := fresh \x7c\x7c err == nil/first := fresh \x7c\x7c false \&\& err == nil/|the first steps are never shown when the first install needed a second try
-internal/service/linux.go|s/first = first \&\& len\(listens\) > 0; first/first = false; first/|the first steps are never shown when Fipni came up by itself
-internal/service/linux.go|s/first = first \&\& len\(listens\) > 0; first/first = first \&\& (true \x7c\x7c len(listens) > 0); first/|the first steps are shown before Fipni answers
-internal/service/linux.go|s/first \{\n\t\t\t_ = os.Remove\(s.unfinished\(\)\)\n/first {\n/|every later install shows the first steps when Fipni came up by itself
-internal/service/linux.go|s/\tif err == nil \{\n\t\t_ = os.Remove\(s.unfinished\(\)\)\n\t\}\n//|every later install shows the first steps
-internal/service/linux.go|s/\t_ = os.Remove\(s.unfinished\(\)\)\n(\tif _, err := s.systemctl\(ctx, "daemon)/$1/|uninstalling leaves a file of a first install behind
-internal/service/linux.go|s/\t\tif err == nil \{\n\t\t\treturn false, false, i18n.Err\("err_service_folder_taken", s.Home, Name\)\n\t\t\}\n//|a folder of somebody else's becomes the home of Fipni's new user
-internal/service/linux.go|s/account.Uid == "0" \x7c\x7c //|an account with the administrator's powers is taken for Fipni's own
-internal/service/linux.go|s/ \x7c\x7c filepath.Clean\(account.HomeDir\) != s.Home \{/ {/|a person who is called fipni is taken for Fipni's own user
-internal/service/linux.go|s/!info.IsDir\(\) \x7c\x7c strconv/!info.IsDir() \x7c\x7c false \&\& strconv/|a folder that belongs to another user is taken over
-internal/service/linux.go|s/Perm\(\)\&0o077 == 0/Perm()\&0o007 == 0/|a folder that a group can look into counts as closed
-internal/service/linux.go|s/return os.Chmod\(s.Home, 0o700\)/return os.Chmod(s.Home, 0o755)/|everyone can look into the folder of Fipni's own user
-internal/service/linux.go|s/info, err := os.Lstat\(s.Program\)/info, err := os.Stat(s.Program)/|a link in the program's place counts as the program
-internal/service/linux.go|s/ \x7c\x7c info.Mode\(\) != 0o755 \{/ {/|a program that others may change is left in place
-internal/service/linux.go|s/return bytes.Equal\(installed, mine\), err/return bytes.Equal(installed, mine) \x7c\x7c true, err/|a newer program is never put in place
-internal/service/linux.go|s/\t_, _ = s.systemctl\(ctx, "reset-failed", unit\)\n(\tif _, err := s.systemctl\(ctx, "restart")/$1/|a sixth restart in ten seconds leaves Fipni stopped
-internal/service/linux.go|s/ else if time.Since\(steady\) >= s.settle \{/ else {/|a Fipni that stops right after its start counts as running
-internal/service/linux.go|s/ \&\& \(first == 0 \x7c\x7c first == state.pid\):/:/|a Fipni that keeps stopping and starting counts as running
-internal/service/linux.go|s/case state.Is != Starting:/case false:/|a Fipni that stopped is waited for to the end
-internal/service/linux.go|s/if len\(at\) == 0 \{/if false {/|a Fipni that takes no connections counts as running
-internal/service/linux.go|s/\} else if state.pid != 0 \{/} else if false {/|the service file is removed while Fipni still runs
-internal/service/linux.go|s/err = os.Rename\(s.File, kept\)/err = os.Remove(s.File)/|uninstalling deletes a service file with lines of the person's own
+internal/service/unix.go|s/(settings, err := s.settings\(\)\n\tif )err != nil/$1false \&\& err != nil/|an upgrade stops a Fipni that runs well for a mistake in the settings
+internal/service/unix.go|s/if _, err := s.settings\(\); err != nil/if _, err := s.settings(); false \&\& err != nil/|a restart stops a Fipni that runs well for a mistake in the settings
+internal/service/unix.go|s/s.settingsText\(data\)\n/os.ReadFile(filepath.Join(data, config.FileName))\n/|the administrator reads whatever is in the place of the settings
+internal/service/unix.go|s/name = filepath.Join\(inside, name\)/top = data/|a link in place of the data folder leads the administrator out of it
+internal/service/unix.go|s/err == nil \&\& !info.Mode\(\).IsRegular\(\)/false \&\& !info.Mode().IsRegular()/|the administrator follows a link in place of the settings
+internal/service/unix.go|s/if !info.Mode\(\).IsRegular\(\) \{/if false \&\& !info.Mode().IsRegular() {/|what was opened is not looked at again
+internal/service/unix.go|s/err == nil \&\& len\(text\) > mostText/false/|half of a file that is too large passes for the settings
+internal/service/unix.go|s/io.LimitReader\(f, mostText\+1\)/f/|a file without an end is read to the end
+internal/service/unix.go|s/err == nil \&\& inside \{\n\t\terr :=/err == nil \&\& inside \&\& false {\n\t\terr :=/|a restart stops a Fipni that runs well for backups inside the data folder
+internal/service/unix.go|s/err == nil \&\& inside \{\n\t\terr :=/err != nil \x7c\x7c inside {\n\t\terr :=/|a backup folder that cannot be looked at blocks a restart
+internal/service/unix.go|s/ \&\& closed \&\& / \&\& (closed \x7c\x7c true) \&\& /|install leaves a folder open that others can look into
+internal/service/unix.go|s/ \&\& state.Is == Running \&\& state.Starts/ \&\& state.Starts/|install leaves a stopped Fipni stopped
+internal/service/unix.go|s/ \&\& state.Starts != Never \&\& / \&\& /|install leaves a Fipni that does not start by itself
+internal/service/unix.go|s/ \&\& s.runs\(state.pid, s.Program\) \{/ {/|an upgrade that broke off halfway is never finished
+internal/service/unix.go|s/first := fresh \x7c\x7c err == nil/first := fresh \x7c\x7c false \&\& err == nil/|the first steps are never shown when the first install needed a second try
+internal/service/unix.go|s/first = first \&\& len\(listens\) > 0; first/first = false; first/|the first steps are never shown when Fipni came up by itself
+internal/service/unix.go|s/first = first \&\& len\(listens\) > 0; first/first = first \&\& (true \x7c\x7c len(listens) > 0); first/|the first steps are shown before Fipni answers
+internal/service/unix.go|s/first \{\n\t\t\t_ = os.Remove\(s.unfinished\(\)\)\n/first {\n/|every later install shows the first steps when Fipni came up by itself
+internal/service/unix.go|s/\tif err == nil \{\n\t\t_ = os.Remove\(s.unfinished\(\)\)\n\t\}\n//|every later install shows the first steps
+internal/service/unix.go|s/\t_ = os.Remove\(s.unfinished\(\)\)\n(\treturn kept)/$1/|uninstalling leaves a file of a first install behind
+internal/service/unix.go|s/\t\tif err == nil \{\n\t\t\treturn false, false, i18n.Err\("err_service_folder_taken", s.Home, Name\)\n\t\t\}\n//|a folder of somebody else's becomes the home of Fipni's new user
+internal/service/unix.go|s/account.Uid == "0" \x7c\x7c //|an account with the administrator's powers is taken for Fipni's own
+internal/service/unix.go|s/ \x7c\x7c filepath.Clean\(account.HomeDir\) != s.Home \{/ {/|a person who is called fipni is taken for Fipni's own user
+internal/service/unix.go|s/!info.IsDir\(\) \x7c\x7c strconv/!info.IsDir() \x7c\x7c false \&\& strconv/|a folder that belongs to another user is taken over
+internal/service/unix.go|s/Perm\(\)\&0o077 == 0/Perm()\&0o007 == 0/|a folder that a group can look into counts as closed
+internal/service/unix.go|s/return os.Chmod\(s.Home, 0o700\)/return os.Chmod(s.Home, 0o755)/|everyone can look into the folder of Fipni's own user
+internal/service/unix.go|s/info, err := os.Lstat\(s.Program\)/info, err := os.Stat(s.Program)/|a link in the program's place counts as the program
+internal/service/unix.go|s/ \x7c\x7c info.Mode\(\) != 0o755 \{/ {/|a program that others may change is left in place
+internal/service/unix.go|s/return bytes.Equal\(installed, mine\), err/return bytes.Equal(installed, mine) \x7c\x7c true, err/|a newer program is never put in place
+internal/service/linux.go|s/\t_, _ = s.systemctl\(ctx, "reset-failed", unit\)\n(\t_, err := s.systemctl\(ctx, "restart")/$1/|a sixth restart in ten seconds leaves Fipni stopped
+internal/service/unix.go|s/ else if time.Since\(steady\) >= s.settle \{/ else {/|a Fipni that stops right after its start counts as running
+internal/service/unix.go|s/ \&\& \(first == 0 \x7c\x7c first == state.pid\):/:/|a Fipni that keeps stopping and starting counts as running
+internal/service/unix.go|s/case state.Is != Starting:/case false:/|a Fipni that stopped is waited for to the end
+internal/service/unix.go|s/if len\(at\) == 0 \{/if false {/|a Fipni that takes no connections counts as running
+internal/service/unix.go|s/\} else if state.pid != 0 \{/} else if false {/|the service file is removed while Fipni still runs
+internal/service/unix.go|s/err = os.Rename\(s.File, kept\)/err = os.Remove(s.File)/|uninstalling deletes a service file with lines of the person's own
 internal/service/linux.go|s/"disable", "--now", unit/"disable", unit/|uninstalling leaves Fipni running
-internal/service/linux.go|s/; !s.Own \&\& errors.Is\(err, fs.ErrNotExist\) \{/; false \&\& errors.Is(err, fs.ErrNotExist) {/|without a login session, "not installed" becomes an error
+internal/service/unix.go|s/; !s.Own \&\& errors.Is\(err, fs.ErrNotExist\) \{/; false \&\& errors.Is(err, fs.ErrNotExist) {/|without a login session, "not installed" becomes an error
 internal/service/linux.go|s/!s.Own \&\& !s.lingers\(ctx\)/false \&\& !s.lingers(ctx)/|a person's own one claims to start with the computer
-internal/service/linux.go|s/\t\t\tcmd.Env = \[\]string\{[^\n]*\n//|what the administrator runs gets the caller's surroundings
-internal/service/linux.go|s/exec.LookPath\(filepath.Join\(dir, name\)\)/exec.LookPath(cmp.Or(name, dir))/|the caller's PATH chooses what the administrator runs
+internal/service/unix.go|s/\t\t\tcmd.Env = \[\]string\{[^\n]*\n//|what the administrator runs gets the caller's surroundings
+internal/service/unix.go|s/exec.LookPath\(filepath.Join\(dir, name\)\)/exec.LookPath(cmp.Or(name, dir))/|the caller's PATH chooses what the administrator runs
 internal/service/linux.go|s/"\/proc\/self\/exe"/os.Args[0]/|the program is copied from the path it was typed by
-internal/service/linux.go|s/strings.ContainsFunc\(path, unicode.IsControl\)/false \&\& strings.ContainsFunc(path, unicode.IsControl)/|a line break in a folder's name adds lines to the service file
-internal/service/linux.go|s/if s.Program, err = whole\(s.Program\); err != nil \{\n\t\t\treturn Done\{\}, err\n\t\t\}\n//|a line break in the home folder's name adds lines to the service file
-internal/service/linux.go|s/utf8.ValidString\(path\) \x7c\x7c strings.ContainsFunc\(path,/utf8.ValidString(name) \x7c\x7c strings.ContainsFunc(name,/|a line break in the name of the folder we are in adds lines to the service file
-internal/service/linux.go|s/\t\t\tos.Remove\(f.Name\(\)\)\n//|a copy that failed leaves its piece behind
-internal/service/linux.go|s/f.Chmod\(mode\)/f.Chmod(mode \x7c 0o022)/|others may change the program that is put in place
+internal/service/unix.go|s/strings.ContainsFunc\(path, unicode.IsControl\)/false \&\& strings.ContainsFunc(path, unicode.IsControl)/|a line break in a folder's name adds lines to the service file
+internal/service/unix.go|s/if s.Program, err = whole\(s.Program\); err != nil \{\n\t\t\treturn Done\{\}, err\n\t\t\}\n//|a line break in the home folder's name adds lines to the service file
+internal/service/unix.go|s/utf8.ValidString\(path\) \x7c\x7c strings.ContainsFunc\(path,/utf8.ValidString(name) \x7c\x7c strings.ContainsFunc(name,/|a line break in the name of the folder we are in adds lines to the service file
+internal/service/unix.go|s/\t\t\tos.Remove\(f.Name\(\)\)\n//|a copy that failed leaves its piece behind
+internal/service/unix.go|s/f.Chmod\(mode\)/f.Chmod(mode \x7c 0o022)/|others may change the program that is put in place
 internal/service/linux.go|s/f\[3\] == "0A" \&\& //|a connection to somewhere else counts as taking connections
 internal/service/linux.go|s/ \&\& slices.Contains\(sockets, f\[9\]\) \{/ {/|another program's connections count as Fipni's
 internal/service/linux.go|s/return err == nil \&\& os.SameFile\(started, now\)/return err == nil \&\& (true \x7c\x7c os.SameFile(started, now))/|the old program that still runs counts as the new one
