@@ -734,12 +734,12 @@ func TestOtherInstallsDoNotCount(t *testing.T) {
 
 	in.clock = other.clock.Add(time.Minute)
 	s := &Scheduler{Store: in.s, Every: 100 * time.Hour, Options: in.options("", 3)}
-	if due, err := s.due(); err != nil || due {
+	if due, err := s.due(s.Every); err != nil || due {
 		t.Errorf("our own backups are recent: due=%v, %v", due, err)
 	}
 	s.Every = 3 * time.Hour // ours are now older than this; theirs are not
 	in.clock = other.clock.Add(time.Minute)
-	if due, err := s.due(); err != nil || !due {
+	if due, err := s.due(s.Every); err != nil || !due {
 		t.Errorf("their recent backup must not delay ours: due=%v, %v", due, err)
 	}
 

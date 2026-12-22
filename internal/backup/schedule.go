@@ -123,6 +123,9 @@ func (s *Scheduler) SetSchedule(every time.Duration, keep int) {
 	s.Every, s.Options.Keep = every, keep
 }
 
+// schedule is both numbers of the schedule at one moment. Whoever decides
+// something reads them once and goes on with those: read apart, the time from one
+// schedule could meet the number to keep of the next.
 func (s *Scheduler) schedule() (every time.Duration, keep int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -156,7 +159,7 @@ func (s *Scheduler) Run(ctx context.Context) {
 			return
 		case <-ticker.C:
 		case answer := <-s.asked:
-			result, err := s.backup(Manual)
+			result, err := s.backup(Manual, 0)
 			if err != nil {
 				s.Log.Error("requested backup failed", "error", err)
 			}
@@ -165,9 +168,9 @@ func (s *Scheduler) Run(ctx context.Context) {
 	}
 }
 
-// due reports whether it is time for a scheduled backup.
-func (s *Scheduler) due() (bool, error) {
-	every, _ := s.schedule()
+// due reports whether it is time for a scheduled backup, with this much time
+// between them.
+func (s *Scheduler) due(every time.Duration) (bool, error) {
 	if every <= 0 {
 		return false, nil
 	}
@@ -190,17 +193,19 @@ func (s *Scheduler) due() (bool, error) {
 }
 
 // RunDue makes a scheduled backup if one is due. After a failure it waits a
-// while before trying again.
+// while before trying again. A schedule changed meanwhile counts from the next
+// look: this one keeps as many as the schedule that asked for it.
 func (s *Scheduler) RunDue() {
 	if s.Options.Now().Before(s.notBefore) {
 		return
 	}
-	due, err := s.due()
+	every, keep := s.schedule()
+	due, err := s.due(every)
 	if err == nil && !due {
 		return
 	}
 	if err == nil {
-		_, err = s.backup(Auto)
+		_, err = s.backup(Auto, keep)
 	} else {
 		// A failed look before the backup, such as a folder that cannot be
 		// listed, is recorded like a failed backup, so the health page shows
@@ -216,8 +221,9 @@ func (s *Scheduler) RunDue() {
 	}
 }
 
-func (s *Scheduler) backup(kind string) (Result, error) {
-	_, keep := s.schedule()
+// backup makes a backup. keep is how many scheduled ones are left after a
+// scheduled one; after another kind none is removed.
+func (s *Scheduler) backup(kind string, keep int) (Result, error) {
 	o := Options{DataDir: s.Options.DataDir, Dir: s.Options.Dir, Kind: kind, Keep: keep, Version: s.Options.Version, Now: s.Options.Now}
 	result, err := Create(s.Store, o)
 	if result.File != "" {
@@ -254,7 +260,7 @@ func (s *Scheduler) answerRequests() {
 		case err != nil:
 			answer.Error = err.Error()
 		case len(content) == 0:
-			result, err := s.backup(Manual)
+			result, err := s.backup(Manual, 0)
 			answer.Result = result
 			if err != nil {
 				s.Log.Error("requested backup failed", "error", err)
