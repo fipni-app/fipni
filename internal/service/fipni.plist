@@ -40,7 +40,8 @@
 	     has no other way to write it. -->
 	<key>Umask</key>
 	<integer>63</integer>
-	<!-- Fipni's messages. A Mac keeps none by itself. -->
+	<!-- Fipni's messages. A Mac keeps none by itself. Fipni empties the file when it
+	     has grown past a megabyte. -->
 	<key>StandardOutPath</key>
 	<string>/Library/Fipni/fipni.log</string>
 	<key>StandardErrorPath</key>

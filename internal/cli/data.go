@@ -209,6 +209,7 @@ func (e env) serve(ctx context.Context, args []string) int {
 	if !ok {
 		return exitUsage
 	}
+	e = e.keepSmall()
 	logger := slog.New(slog.NewTextHandler(e.stderr, nil))
 	// The lock comes first: everything below assumes we are the only writer.
 	s, err := store.Open(dir)
