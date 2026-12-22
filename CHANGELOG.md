@@ -16,6 +16,9 @@ first; within a day, in the order they were made.
   make a new one ([docs/network.md](docs/network.md#on-a-mac)).
 - GitHub Actions: on macOS, a second job asks the Mac's own programs whether they trust the
   certificate, and checks that they still refuse an old one.
+- Database: on a slow disk, a command such as `fipni invite`, or the server saving a page, could
+  fail with "database is locked" when the other was writing without a pause. Each now tries for
+  30 seconds instead of 5.
 
 ### 2026-12-21
 

@@ -35,6 +35,9 @@ func TestCompactSaysWhenTheDatabaseIsInUse(t *testing.T) {
 	if _, err := s.Update("p", 1, Change{Content: text("other words")}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := s.db.Exec("PRAGMA busy_timeout = 50"); err != nil { // not 30 seconds
+		t.Fatal(err)
+	}
 	if err := s.Compact(); !errors.Is(err, ErrStillInUse) {
 		t.Errorf("with another reader: %v, want ErrStillInUse", err)
 	}

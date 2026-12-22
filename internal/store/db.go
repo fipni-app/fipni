@@ -41,7 +41,12 @@ func connect(path string) (*sql.DB, error) {
 	// "note first" would not be a safeguard.
 	// _txlock=immediate: commands such as "fipni invite" write while the server
 	// runs, so a transaction takes its turn when it starts, not half way.
-	return openFile(absolute, url.Values{"_pragma": {"busy_timeout(5000)", "journal_mode(WAL)", "synchronous(FULL)"}, "_txlock": {"immediate"}})
+	// busy_timeout: how long it tries for that turn, in milliseconds. SQLite keeps
+	// no queue: it looks again every tenth of a second, and the turn is free only
+	// for an instant if the other side writes without a pause. The slower the
+	// disk, the longer each turn: 5 seconds were not always enough. More than 30
+	// would come close to the minute the web server has for an answer.
+	return openFile(absolute, url.Values{"_pragma": {"busy_timeout(30000)", "journal_mode(WAL)", "synchronous(FULL)"}, "_txlock": {"immediate"}})
 }
 
 // openFile opens a database file, named by its absolute path, with the given

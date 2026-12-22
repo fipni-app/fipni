@@ -331,7 +331,7 @@ func TestLastSeenNotSavedIsNoError(t *testing.T) {
 	s.Access.now = func() time.Time { return clock }
 	linkLogin(t, s, newSession("tok", HowLink, clock.Add(time.Hour)))
 	start := clock
-	if _, err := s.Access.db.Exec("PRAGMA busy_timeout = 50"); err != nil { // not 5 seconds
+	if _, err := s.Access.db.Exec("PRAGMA busy_timeout = 50"); err != nil { // not 30 seconds
 		t.Fatal(err)
 	}
 	other, err := connect(filepath.Join(dir, DatabaseName))

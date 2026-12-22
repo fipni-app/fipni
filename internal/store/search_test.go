@@ -295,6 +295,41 @@ func TestCommandsAndServerWriteTogether(t *testing.T) {
 	wantProblems(t, s)
 }
 
+// On a slow disk 5 seconds were too short for the test above, so both sides,
+// the server and the commands, must try for longer.
+func TestBothSidesTryLongEnoughForTheirTurn(t *testing.T) {
+	dir := t.TempDir()
+	s := open(t, dir)
+	a := must[*Access](t)(OpenAccess(dir))
+	defer a.Close()
+	for side, db := range map[string]*sql.DB{"server": s.db, "command": a.db} {
+		var milliseconds int
+		if err := db.QueryRow("PRAGMA busy_timeout").Scan(&milliseconds); err != nil || milliseconds != 30000 {
+			t.Errorf("%s: tries for %d ms (%v), want 30000", side, milliseconds, err)
+		}
+	}
+}
+
+// A transaction takes its turn when it starts, not at its first change: else what
+// it read could be changed by the other side before it writes.
+func TestATransactionTakesItsTurnWhenItStarts(t *testing.T) {
+	dir := t.TempDir()
+	s := open(t, dir)
+	a := must[*Access](t)(OpenAccess(dir))
+	defer a.Close()
+	if _, err := s.db.Exec("PRAGMA busy_timeout = 50"); err != nil { // not 30 seconds
+		t.Fatal(err)
+	}
+	started := must[*sql.Tx](t)(a.db.Begin())
+	if _, err := s.Create("p", "T", "x", nil, Author{Name: "alice"}); err == nil {
+		t.Error("the server saved a page during a command's transaction")
+	}
+	if err := started.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	must[Page](t)(s.Create("p", "T", "x", nil, Author{Name: "alice"}))
+}
+
 // Revoking is protected twice: the key is erased, and a revoked agent is refused
 // even if a key were still there. Each protection is tested on its own.
 func TestRevokingHasTwoProtections(t *testing.T) {
