@@ -267,6 +267,18 @@ func TestInstallRefusesFirst(t *testing.T) {
 			return syscall.EADDRINUSE
 		}
 	}
+	taken := func(address string) func(*machine) {
+		return func(m *machine) {
+			settings(`{"listen":"127.0.0.1:9999","network_listen":"192.168.1.20:8766"}`)(m)
+			os.Chmod(m.s.Home, 0o700)
+			m.s.free = func(asked string) error {
+				if asked == address {
+					return syscall.EADDRINUSE
+				}
+				return nil
+			}
+		}
+	}
 	for _, c := range []struct {
 		what  string
 		own   bool
@@ -283,6 +295,11 @@ func TestInstallRefusesFirst(t *testing.T) {
 		{"a file in the folder's place", true, "", func(m *machine) { m.write(m.s.Home, "", 0o600); m.user = m.me() }, "err_service_folder_taken"},
 		{"the address is in use", true, "", inUse, "err_service_address"},
 		{"the address in the settings is in use", true, "", func(m *machine) { settings(`{"listen":"127.0.0.1:9999"}`)(m); os.Chmod(m.s.Home, 0o700); inUse(m) }, "err_service_address"},
+		{"the first of two addresses is in use", true, "", taken("127.0.0.1:9999"), "err_service_address"},
+		{"the address for other computers is in use", true, "", taken("192.168.1.20:8766"), "err_service_address"},
+		{"backups inside the data folder", true, "", func(m *machine) {
+			settings(`{"backup_dir":"` + filepath.Join(m.s.Data, "backups") + `"}`)(m)
+		}, "err_service_settings"},
 		{"settings Fipni would not take", true, "", settings(`{"listenn":""}`), "err_service_settings"},
 		{"a folder in the program's place", true, "", func(m *machine) { os.MkdirAll(m.s.Program, 0o755) }, "err_pair"},
 		{"the address is in use, just me", false, "", inUse, "err_service_address"},
@@ -545,7 +562,28 @@ func TestRestart(t *testing.T) {
 	if m.read(m.s.Program) != "program 1" {
 		t.Error("the program was replaced all the same")
 	}
-	// Nor does it with lines of the person's in the service file.
+	// Backups inside the data folder are such settings too. Next to it they are fine,
+	// and a folder that cannot be looked at does not count.
+	inside := func(dir string) string { return `{"backup_dir":"` + dir + `"}` }
+	m.write(filepath.Join(m.s.Data, "config.json"), inside(filepath.Join(m.s.Data, "pages", "backups")), 0o600)
+	if _, err := m.s.Restart(t.Context()); !isErr(err, "err_service_settings") || !strings.Contains(err.Error(), "config.json: backup_dir "+m.s.Data) {
+		t.Errorf("backups inside the data folder: %v", err)
+	}
+	m.did("backups inside the data folder")
+	loop := filepath.Join(m.s.Home, "loop")
+	if err := os.Symlink("loop", loop); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{m.s.Data + "-backups", filepath.Join(loop, "backups")} {
+		m.write(filepath.Join(m.s.Data, "config.json"), inside(dir), 0o600)
+		if _, err := m.s.Restart(t.Context()); err != nil {
+			t.Errorf("backups in %s: %v", dir, err)
+		}
+	}
+	m.calls = nil
+
+	// Nor does a mistake stop it with lines of the person's in the service file.
+	m.write(filepath.Join(m.s.Data, "config.json"), `{"listenn":""}`, 0o600)
 	m.write(m.s.File, strings.Replace(ownText, "ReadWritePaths=/var/lib/fipni", "ReadWritePaths=/var/lib/fipni -/media/usb", 1), 0o644)
 	if _, err := m.s.Restart(t.Context()); !isErr(err, "err_service_settings") {
 		t.Errorf("a mistake in the settings, and a backup drive in the service file: %v", err)
@@ -1111,5 +1149,35 @@ func TestTheRealPlaces(t *testing.T) {
 	l.Close()
 	if err := free(l.Addr().String()); err != nil {
 		t.Error(err)
+	}
+	// Any IP is every IPv4 address: another program at the same port of an IPv6 one is
+	// not in the way, and one at an IPv4 one is.
+	port := ""
+	for range 20 { // until nobody has it for IPv4
+		six, err := net.Listen("tcp6", "[::1]:0")
+		if err != nil {
+			t.Skip(err)
+		}
+		defer six.Close()
+		_, number, _ := net.SplitHostPort(six.Addr().String())
+		if four, err := net.Listen("tcp4", "0.0.0.0:"+number); err == nil {
+			four.Close()
+			port = number
+			break
+		}
+	}
+	if port == "" {
+		t.Skip("no port that is free for IPv4")
+	}
+	if err := free("0.0.0.0:" + port); err != nil {
+		t.Errorf("any IP, with the port in use for IPv6 only: %v", err)
+	}
+	four, err := net.Listen("tcp4", "127.0.0.1:"+port)
+	if err != nil {
+		t.Skip(err)
+	}
+	defer four.Close()
+	if free("0.0.0.0:"+port) == nil {
+		t.Error("any IP is called free with its port in use")
 	}
 }

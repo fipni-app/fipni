@@ -11,7 +11,6 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"net"
 	"net/netip"
 	"os"
 	"os/exec"
@@ -26,8 +25,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/fipni-app/fipni/internal/backup"
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/server"
 )
 
 // systemd is the service on a Linux with systemd, the program that starts and
@@ -307,17 +308,19 @@ func (s *systemd) Install(ctx context.Context, lang, data string, say Say) (Done
 			return Done{}, err
 		}
 	}
-	if fresh && state.pid == 0 {
-		settings, err := s.load(s.Data)
-		if err != nil {
-			return Done{}, err
-		}
-		if err := s.free(settings.Listen); err != nil {
-			return Done{}, i18n.Err("err_service_address", settings.Listen, err)
-		}
-	}
-	if err := s.settings(); err != nil {
+	settings, err := s.settings()
+	if err != nil {
 		return Done{}, err
+	}
+	if fresh && state.pid == 0 {
+		for _, address := range []string{settings.Listen, settings.NetworkListen} {
+			if address == "" {
+				continue // Fipni is not on the network
+			}
+			if err := s.free(address); err != nil {
+				return Done{}, i18n.Err("err_service_address", address, err)
+			}
+		}
 	}
 	same, err := s.sameProgram()
 	if err != nil {
@@ -456,16 +459,28 @@ func (s *systemd) sameProgram() (bool, error) {
 	return bytes.Equal(installed, mine), err
 }
 
-// settings refuses settings that Fipni would not start with, before a Fipni that
-// runs well is stopped for them. Where a changed service file does not say which
-// data folder is used, Fipni itself finds out.
-func (s *systemd) settings() error {
+// settings reads the settings, and refuses those that Fipni would not start with,
+// before a Fipni that runs well is stopped for them. Where a changed service file
+// does not say which data folder is used, Fipni itself finds out.
+func (s *systemd) settings() (config.Config, error) {
 	data := s.Where().Data
 	if data == "" {
-		return nil
+		return config.Default(), nil
 	}
-	_, err := s.load(data)
-	return err
+	settings, err := s.load(data)
+	if err != nil {
+		return settings, err
+	}
+	backups, err := settings.BackupFolder(data)
+	if err != nil {
+		return settings, err
+	}
+	// As "fipni serve" does: a folder that cannot be looked at does not stop it.
+	if inside, err := backup.Inside(backups, data); err == nil && inside {
+		err := i18n.Err("err_pair", config.FileName, i18n.Err("err_backup_dir_inside", backups))
+		return settings, i18n.Err("err_service_settings", err)
+	}
+	return settings, nil
 }
 
 // load reads the settings in a data folder.
@@ -529,7 +544,7 @@ func (s *systemd) Restart(ctx context.Context) ([]string, error) {
 	} else if !state.Installed {
 		return nil, ErrNotInstalled
 	}
-	if err := s.settings(); err != nil {
+	if _, err := s.settings(); err != nil {
 		return nil, err
 	}
 	// systemd counts the starts, and refuses a sixth within ten seconds, when it has
@@ -677,8 +692,10 @@ func account(name string) (*user.User, error) {
 	return u, err
 }
 
+// free opens an address the way Fipni itself will, and closes it again. The one for
+// other computers may be any IP, which has a way of its own.
 func free(address string) error {
-	l, err := net.Listen("tcp", address)
+	l, err := server.ListenNetwork(address, nil)
 	if err != nil {
 		return err
 	}
