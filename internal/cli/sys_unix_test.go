@@ -13,50 +13,57 @@ import (
 	"testing"
 )
 
+// The warning at the start is about anyone but the administrator, whoever runs
+// Fipni: a program that belongs to another ordinary user is one that user can
+// change. So is one reached through a folder like that, however far up.
 func TestChangeable(t *testing.T) {
-	dir := t.TempDir() // only this user can write in it
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := func(what, program, want string) {
+		t.Helper()
+		if _, path, err := wayIn(program, 0); err != nil || path != want {
+			t.Errorf("%s: %q, %v, want %q", what, path, err, want)
+		}
+	}
+	sh, err := exec.LookPath("sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	named("the system's own program", sh, "")
+
+	// The folder is made changeable by all, so that this also holds for tests
+	// that run as the administrator.
+	if err := os.Chmod(dir, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	for name, target := range map[string]string{"my-sh": sh, "system": filepath.Dir(sh)} {
+		if err := os.Symlink(target, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	named("a link to it in a folder of mine", filepath.Join(dir, "my-sh"), dir)
+	named("the same, reached through a folder that is a link", filepath.Join(dir, "system", filepath.Base(sh)), dir)
+
+	if os.Geteuid() == 0 {
+		t.Skip("running as the administrator")
+	}
 	file := filepath.Join(dir, "fipni")
 	if err := os.WriteFile(file, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	me, stranger := os.Geteuid(), 99999
-
-	if yes, err := changeable(file, me); err != nil || !yes {
-		t.Errorf("a file of mine: %v %v", yes, err)
-	}
-	if yes, err := changeable(file, stranger); err != nil || yes {
-		t.Errorf("someone else's view of my private file: %v %v", yes, err)
-	}
-	// Anyone may write to it: changeable by all.
-	if err := os.Chmod(file, 0o777); err != nil {
-		t.Fatal(err)
-	}
-	if yes, _ := changeable(file, stranger); !yes {
-		t.Error("a file anyone may write is not changeable")
-	}
-	// Anyone may write in its folder: it can be replaced.
-	os.Chmod(file, 0o755)
-	if err := os.Chmod(dir, 0o777); err != nil {
-		t.Fatal(err)
-	}
-	if yes, _ := changeable(file, stranger); !yes {
-		t.Error("a file in a folder anyone may write is not changeable")
-	}
-	os.Chmod(dir, 0o700)
-
-	// A program installed by the administrator is safe from an ordinary user.
-	if me == 0 {
-		t.Skip("running as the administrator")
-	}
-	system, err := exec.LookPath("sh")
+	named("a program that is mine, which only I may write to", file, file)
+	// This test is itself such a program.
+	me, err := os.Executable()
 	if err == nil {
-		system, err = filepath.EvalSymlinks(system)
+		me, err = filepath.EvalSymlinks(me)
 	}
 	if err != nil {
-		t.Skip("no system program to compare with")
+		t.Fatal(err)
 	}
-	if yes, err := changeable(system, me); err != nil || yes {
-		t.Errorf("%s, installed by the administrator: %v %v", system, yes, err)
+	if path, err := programChangeable(); err != nil || path != me {
+		t.Errorf("the program running now: %q, %v, want %q", path, err, me)
 	}
 }
 

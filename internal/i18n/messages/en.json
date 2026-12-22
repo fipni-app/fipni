@@ -225,7 +225,7 @@
   "share_all_changes": "Note: your settings ask you to approve every change (approval_for: all_changes), and that comes first: changes in shared folders wait too.",
   "share_nothing": "Note: approvals are off (approval_for is \"nothing\"), so no change waits for you, in a shared folder or anywhere else.",
   "no_root": "Do not run fipni as the administrator (root). Run Fipni's commands as Fipni's own user, for example: sudo -u fipni /usr/local/bin/fipni approvals. See docs/own-user.md.",
-  "program_changeable": "WARNING: approvals are not protected. This program file can be changed by the user running it, or by others: %s\nAn agent that runs commands as that user could put another program in its place. Run Fipni under its own user, from a file only the administrator can change: see docs/own-user.md.",
+  "program_changeable": "WARNING: approvals are not protected. Someone other than the administrator can change this, which is Fipni's program file or a folder on the way to it: %s\nAn agent that runs commands as that user could put another program in its place. Run Fipni under its own user, from a file and folders only the administrator can change: see docs/own-user.md.",
   "approval_request_decided": "Request %d: %s.",
   "invite_rights": "Its key may: %s",
   "invite_rights_kept": "Its key may: %s: the same rights as before for %s (to give other rights, add --rights)",

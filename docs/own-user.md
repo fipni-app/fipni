@@ -101,7 +101,8 @@ it stops with an error, for example when the Tailscale address is not up yet. It
 show you none of them.
 
 **There should be no line `WARNING: approvals are not protected`** in those messages. If there
-is, the program file can be changed by someone other than the administrator: repeat step 1.
+is, someone other than the administrator can change the program file, or a folder on the way to it.
+The line names which one: repeat step 1, or give that folder back to the administrator.
 
 ## 5. The person's commands
 

@@ -16,38 +16,44 @@ import (
 	"github.com/fipni-app/fipni/internal/i18n"
 )
 
-// changeable reports whether a file, or the folder it is in, can be changed by
-// the user uid or by anyone but its owner. Either way, someone other than the
-// administrator could put another program in its place.
-func changeable(file string, uid int) (bool, error) {
-	for _, path := range []string{file, filepath.Dir(file)} {
-		info, err := os.Stat(path)
+// programChangeable gives the first file or folder that lets somebody other than
+// the administrator put another program in the place of this one, or "" when
+// there is none. The user running Fipni counts as somebody else, and so does any
+// other user: under a user of its own, Fipni's program must not be a file that
+// the person's user, which agents run as, can write to.
+func programChangeable() (path string, err error) {
+	file, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	_, path, err = wayIn(file, 0)
+	return path, err
+}
+
+// wayIn goes the way to a program and returns the real file behind any links,
+// and the first thing on the way that somebody other than the administrator and
+// the user uid could change, or "". It looks at the file first, then at the
+// folders from the nearest to it back to the top, so what it names is what is
+// closest to the program.
+func wayIn(program string, uid int) (file, path string, err error) {
+	file, folders, err := followed(program)
+	if err != nil {
+		return "", "", err
+	}
+	for _, path := range slices.Backward(append(folders, file)) {
+		info, err := os.Lstat(path)
 		if err != nil {
-			return false, err
+			return "", "", onTheWay(path, err)
 		}
 		owner := -1
 		if st, ok := info.Sys().(*syscall.Stat_t); ok {
 			owner = int(st.Uid)
 		}
-		if owner == uid || info.Mode().Perm()&0o022 != 0 {
-			return true, nil
+		if othersCanChange(owner, uid, info.Mode()) {
+			return file, path, nil
 		}
 	}
-	return false, nil
-}
-
-// programChangeable reports whether this program's own file can be changed by
-// the user running it, or by anyone else but the administrator.
-func programChangeable() (file string, yes bool, err error) {
-	file, err = os.Executable()
-	if err == nil {
-		file, err = filepath.EvalSymlinks(file)
-	}
-	if err != nil {
-		return file, false, err
-	}
-	yes, err = changeable(file, os.Geteuid())
-	return file, yes, err
+	return file, "", nil
 }
 
 // othersCanChange reports whether somebody other than the administrator and
@@ -83,25 +89,12 @@ func startable(command string) (string, error) {
 		// Not filepath.Join, which works ".." out from the words alone.
 		found = here + string(filepath.Separator) + found
 	}
-	file, folders, err := followed(found)
+	file, path, err := wayIn(found, os.Geteuid())
 	if err != nil {
 		return "", err
 	}
-	// The file first, then the folders from the nearest to it back to the
-	// top: the refusal names what is closest to the program.
-	uid := os.Geteuid()
-	for _, path := range slices.Backward(append(folders, file)) {
-		info, err := os.Lstat(path)
-		if err != nil {
-			return "", onTheWay(path, err)
-		}
-		owner := -1
-		if st, ok := info.Sys().(*syscall.Stat_t); ok {
-			owner = int(st.Uid)
-		}
-		if othersCanChange(owner, uid, info.Mode()) {
-			return "", i18n.Err("err_run_program", command, path)
-		}
+	if path != "" {
+		return "", i18n.Err("err_run_program", command, path)
 	}
 	return file, nil
 }

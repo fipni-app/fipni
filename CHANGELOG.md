@@ -68,6 +68,8 @@ first; within a day, in the order they were made.
   took the lines about the page (title, tags, owner) for part of its text, and the page lost its tags and sources.
 - Joining: the limit of 10 failed tries a minute for each address also holds for tries that come at the same moment.
   A try that is too long, or not text, counts too.
+- The warning `approvals are not protected` at the start also comes when the program file belongs to another ordinary
+  user than the one Fipni runs as, or when a folder further up can be changed. It names the file or folder.
 
 ### 2026-12-21
 

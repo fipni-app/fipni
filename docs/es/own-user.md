@@ -109,8 +109,9 @@ de servicio la línea `Environment=FIPNI_LANG=en` por `Environment=FIPNI_LANG=es
 instalarlo.
 
 **No debe haber ninguna línea `WARNING: approvals are not protected`** (en español, `AVISO:
-las aprobaciones no están protegidas`) en esos mensajes. Si la hay, el archivo del programa lo
-puede cambiar alguien que no es el administrador: repite el paso 1.
+las aprobaciones no están protegidas`) en esos mensajes. Si la hay, alguien que no es el
+administrador puede cambiar el archivo del programa, o una carpeta del camino hasta él. La línea dice
+cuál: repite el paso 1, o devuelve esa carpeta al administrador.
 
 ## 5. Los comandos de la persona
 

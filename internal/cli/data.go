@@ -348,8 +348,8 @@ func (e env) serve(ctx context.Context, args []string) int {
 	} else {
 		e.say("secrets_state_" + state)
 	}
-	if file, yes, err := programChangeable(); err == nil && yes {
-		e.say("program_changeable", file)
+	if path, err := programChangeable(); err == nil && path != "" {
+		e.say("program_changeable", path)
 	}
 
 	// The token meter is added up in memory and saved once a minute. This
