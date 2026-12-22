@@ -879,12 +879,19 @@ type historyData struct {
 	Versions  []store.Version
 }
 
-func (h *handler) history(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+// versions are a page's saved versions, oldest first: at least one, or an error.
+// A page can have none, when its saved copies were taken out of the data folder.
+func (h *handler) versions(id string) ([]store.Version, error) {
 	versions, err := h.core.PersonHistory(id)
 	if err == nil && len(versions) == 0 {
 		err = store.ErrNotFound
 	}
+	return versions, err
+}
+
+func (h *handler) history(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	versions, err := h.versions(id)
 	if err != nil {
 		h.failed(w, r, err)
 		return
@@ -911,19 +918,19 @@ func (h *handler) version(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, store.ErrNotFound)
 		return
 	}
-	old, err := h.core.PersonRevision(id, n)
+	versions, err := h.versions(id)
 	if err != nil {
 		h.failed(w, r, err)
 		return
 	}
-	versions, err := h.core.PersonHistory(id)
+	old, err := h.core.PersonRevision(id, n)
 	if err != nil {
 		h.failed(w, r, err)
 		return
 	}
 	data := pageData{Page: old}
 	latest := old
-	if last := versions[len(versions)-1].Revision; last != n { // there is at least version n
+	if last := versions[len(versions)-1].Revision; last != n {
 		data.Current = last
 		if latest, err = h.core.PersonRevision(id, last); err != nil {
 			h.failed(w, r, err)

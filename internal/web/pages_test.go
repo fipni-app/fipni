@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -129,6 +130,20 @@ func TestThePersonReadsAPagesHistory(t *testing.T) {
 	body(t, s.get("GET", "/web/history/"+page.ID, session), http.StatusOK,
 		[]string{"This page is in the trash.", "alice: delete"}, `href="/web/page/p"`)
 	body(t, s.get("GET", "/web/version/"+page.ID+"/1", session), http.StatusOK, []string{"<p>one</p>", "an earlier one"}, `href="/web/page/p"`)
+}
+
+// A page whose saved copies are all gone from the data folder has no versions to
+// show. Its history and each version are "not found", not a page cut off by an error.
+func TestAPageWithNoSavedVersions(t *testing.T) {
+	s := newSite(t)
+	session := s.login()
+	page := s.create("alice", core.NewPage{Path: "p", Title: "T", Content: "one"})
+	if err := os.RemoveAll(filepath.Join(s.dir, "revisions", page.ID)); err != nil {
+		t.Fatal(err)
+	}
+	for _, url := range []string{"/web/history/" + page.ID, "/web/version/" + page.ID + "/1"} {
+		body(t, s.get("GET", url, session), http.StatusNotFound, nil)
+	}
 }
 
 func str(s string) *string { return &s }
