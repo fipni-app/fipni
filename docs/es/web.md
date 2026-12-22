@@ -96,7 +96,8 @@ abierto. Fipni tiene que estar en marcha: mientras está parado, `fipni web` no 
 porque otro programa podría estar respondiendo en su dirección.
 
 Si Fipni tiene también una dirección de red ([network.md](network.md)), `fipni web` muestra un
-segundo enlace para ella, para abrirlo desde otro ordenador. La primera vez, el navegador avisa
+segundo enlace para ella, para abrirlo desde otro ordenador (con cualquier IP, uno por cada nombre y
+dirección). La primera vez, el navegador avisa
 del certificado propio de Fipni; es lo esperado.
 
 El enlace funciona siempre, haya contraseña o no: es la forma de volver a entrar si olvidas la

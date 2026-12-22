@@ -48,7 +48,7 @@ Las opciones de `apply`, una por pregunta:
 | `--backup-every` | `24h`, `6h`, `168h` (una semana), `off` | `backup_every` |
 | `--backup-keep` | `14` | `backup_keep` |
 | `--backup-dir` | `/media/usb/fipni-backups`, o `default` | `backup_dir` |
-| `--network-listen` | `192.168.1.20:8766`, o `off` | `network_listen` |
+| `--network-listen` | `192.168.1.20:8766`, `0.0.0.0:8766` para [cualquier IP](network.md#cualquier-ip), o `off` | `network_listen` |
 | `--network-names` | `mypc.example,mypc`, o `none` | `network_names` |
 | `--depth-warning` | `10` | `depth_warning` |
 | `--source-max-age-days` | `180` | `source_max_age_days` |
@@ -84,9 +84,11 @@ Si todas las respuestas son ya el valor actual, `apply` no escribe nada. Si aún
 `config.json`, dice que son los valores por defecto de Fipni, que usa sin archivo, y da igualmente
 los pasos siguientes.
 
-Si la dirección de red que eliges no es ahora una de las direcciones de este ordenador,
-`apply` la guarda y te avisa: Fipni no arrancará hasta que la dirección exista (por ejemplo,
-hasta que Tailscale esté encendido).
+Para otros ordenadores, la pregunta muestra las direcciones privadas de este ordenador, cada una lista
+para responder y con la conexión de red en la que está, como `tailscale0`. Si la dirección que eliges no es
+ahora una de las direcciones de este ordenador, `apply` la guarda y te avisa: Fipni no arrancará hasta que
+la dirección exista (por ejemplo, hasta que Tailscale esté encendido). Con cualquier IP, `apply` dice qué
+abre eso y qué cubrirá el certificado.
 
 ## En una instalación que funciona con su propio usuario
 

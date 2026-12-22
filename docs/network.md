@@ -16,7 +16,8 @@ Tailscale Serve, that can do it instead: [reverse-proxy.md](reverse-proxy.md).
 
 ## 1. Turn it on (on Fipni's computer)
 
-Add to `config.json` in the data folder, with your own values:
+Add to `config.json` in the data folder, with your own values (or use the wizard, which lists this
+computer's addresses: `fipni setup apply --network-listen ... --network-names ...`, [setup.md](setup.md)):
 
 ```json
 {
@@ -26,7 +27,8 @@ Add to `config.json` in the data folder, with your own values:
 ```
 
 - `PRIVATE-ADDRESS`: one private address of this computer. For Tailscale, the command
-  `tailscale ip -4` shows it. `0.0.0.0` ("every address") and public addresses are refused.
+  `tailscale ip -4` shows it. Public addresses are refused. For a computer whose address changes, or
+  that is on several networks: [any IP](#any-ip), below.
 - `HOST-NAME` (optional): the name other computers use for this one, in small letters. Add
   every name you will use now: **changing names means a new certificate.**
 
@@ -42,8 +44,42 @@ fipni cert --data FOLDER
 Then start (or restart) `fipni serve`. It shows the encrypted address and the path of
 `cert.pem`.
 
-If the address is not available when Fipni starts (for example, Tailscale is not up yet), Fipni
+If that one address is not available when Fipni starts (for example, Tailscale is not up yet), Fipni
 **does not start** and says why.
+
+### Any IP
+
+With `"network_listen": "0.0.0.0:8766"`, Fipni listens on **every IPv4 address this computer has,
+also ones it gets later**. That is for a computer whose address changes, one that is on several
+networks at once (home and Tailscale), or a container. It is off unless you choose it, and encrypted
+like the rest. **If one address is enough, use one**: it keeps Fipni to that network.
+
+> ⚠️ **Everyone on each network this computer joins can then reach Fipni**, a café's Wi-Fi included.
+> They still need a key or the web password.
+
+**The internet stays out.** Fipni hangs up on every connection that arrives at a public address of
+this computer, or comes from one, before it reads a byte: whoever is there does not even get the
+certificate. If this computer has a public IPv4 address, Fipni warns you when it starts. The port
+still looks open from the internet; a firewall can close it. Two things Fipni cannot see:
+
+- **Something in between that hides who is calling.** Some routers, VPNs and container programs pass
+  connections on under a private address of their own. So never forward this port from the internet.
+- **Neighbours with your internet provider.** Some, mostly mobile ones, give their customers addresses
+  from the range that Tailscale uses too (`100.64.0.0` to `100.127.255.255`). Those count as private.
+
+**The certificate** covers `network_names`, this computer itself (`127.0.0.1` and `localhost`) and the
+private IPv4 addresses it has **when the certificate is made**. Whoever can connect can read them in it.
+So first join the networks you will use, and give a name if you can: a name goes on working when an
+address changes. If an address changes later, Fipni still starts and says which one the certificate does
+not cover; `fipni cert` says so too. Programs that connect there get a certificate error, while names and
+the other addresses go on working. To cover it, [replace the certificate](#the-certificate).
+
+- **From one address to any IP:** the certificate you have stays, so the other computers notice nothing.
+- **No network and no name yet:** there is nothing to put in a certificate, so Fipni does not start
+  until there is.
+- **IPv4 only.** `[::]`, every IPv6 address, is refused, because most computers have a public one. A
+  program that finds both under one name goes on to IPv4 by itself. For IPv6, give one private
+  address, such as `[fd00::5]:8766`.
 
 ## 2. Give the other computer the certificate
 
@@ -65,7 +101,8 @@ Fipni and trusts it.
 |---|---|
 | It hangs, or "connection timed out" | A firewall on Fipni's computer, or private network access rules, block the port |
 | "Connection refused" | Fipni is not running with `network_listen`, or the address or port is wrong |
-| A certificate error | Wrong `fipni-cert.pem`, or the name in the address is not in `network_names` |
+| "Connection reset by peer" | With [any IP](#any-ip): one of the two addresses is public. Fipni's messages name both, at most once an hour |
+| A certificate error | Wrong `fipni-cert.pem`, or the name in the address is not in `network_names`, or the address is newer than the certificate: `fipni cert` lists what it covers |
 | "Could not resolve host" | The name is unknown there; use the address instead |
 
 Tailscale running in "userspace networking" mode, common in containers and some cloud
@@ -173,6 +210,12 @@ On 2026-12-22, **on one computer, with the certificate that Fipni makes now**: C
 (MCP) connected when given it. It refused the server without it, and refused a certificate signed
 with Fipni's stolen key. curl 8.18.0, Python 3.14.10 with strict certificate checks, OpenSSL 3.5.9
 and Node 22.22.2 did the same; on Linux, Fipni's tests ask these four again at every change.
+
+On 2026-12-22, **any IP, on one computer, with containers as the other devices**, each on a network of
+its own: devices on two private networks joined and used REST and MCP, by address and by name.
+Connections from a public address, to a public address, and from a public address to the private one (as
+when a router passes them on) were all reset without an answer or a certificate. After the computer
+moved to another network, the same certificate worked by name.
 
 **The Mac's own programs** are asked on GitHub's Mac at every push to `main`: its `python3` and
 `openssl` must take the certificate made now and refuse an old one, and its `curl` must take both.

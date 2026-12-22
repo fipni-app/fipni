@@ -100,7 +100,7 @@ Archivo opcional `config.json` en la carpeta de datos. El asistente de configura
  "ai_url": "", "ai_model": "", "trusted_proxies": []}
 ```
 
-`listen` no está cifrado, así que debe ser `127.0.0.1` o `[::1]`. Para otros ordenadores, usa `network_listen` ([guía](network.md)).
+`listen` no está cifrado, así que debe ser `127.0.0.1` o `[::1]`. Para otros ordenadores, usa `network_listen` ([guía](network.md)): una dirección privada, o `0.0.0.0:8766` para [cualquier IP](network.md#cualquier-ip).
 `trusted_proxies` tiene la dirección de un proxy inverso delante de Fipni ([guía](reverse-proxy.md)). Solo una persona lo pone.
 `source_max_age_days` es cuándo una fuente de una página se considera antigua en la [página de estado](web.md): ese número de días después del día en que se comprobó por última vez.
 `todo_stale_days` es cuándo una tarea sin terminar (abierta, o tomada por un agente) se considera parada en la [comprobación de limpieza](tidy.md): ese número de días después de su último cambio.

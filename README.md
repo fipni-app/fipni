@@ -96,7 +96,7 @@ Optional file `config.json` in the data folder. The setup wizard fills in most o
  "ai_url": "", "ai_model": "", "trusted_proxies": []}
 ```
 
-`listen` is not encrypted, so it must be `127.0.0.1` or `[::1]`. For other computers use `network_listen` ([guide](docs/network.md)).
+`listen` is not encrypted, so it must be `127.0.0.1` or `[::1]`. For other computers use `network_listen` ([guide](docs/network.md)): one private address, or `0.0.0.0:8766` for [any IP](docs/network.md#any-ip).
 `trusted_proxies` holds the address of a reverse proxy in front of Fipni ([guide](docs/reverse-proxy.md)). Only a person sets it.
 `source_max_age_days` is when a page's source counts as old on the [health page](docs/web.md): that many days after the day it was last checked.
 `todo_stale_days` is when an unfinished to-do (open, or taken by an agent) counts as stale in the [tidy-up check](docs/tidy.md): that many days after its last change.

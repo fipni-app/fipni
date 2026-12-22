@@ -32,5 +32,6 @@ con cada idea está en [glosario.md](glosario.md).
 | **trabajo actual** | las páginas con la etiqueta `current-work`: en qué se trabaja ahora. Su texto se da al empezar cada sesión, hasta 2.000 caracteres |
 | **comprobación de limpieza** | lista lo que quizá necesite atención, como las páginas huérfanas. No cambia nada |
 | **descartar** | ocultar un aviso de limpieza que está bien |
+| **cualquier IP** | `network_listen` con el valor `0.0.0.0`: Fipni escucha en todas las direcciones IPv4 que tenga su ordenador, y corta las públicas |
 | **ayudante de IA** | la parte opcional que encuentra páginas por su significado. Desactivado mientras una persona no lo active |
 | **instalación real** | el Fipni que guarda conocimiento de verdad, a diferencia de uno desechable para una prueba |

@@ -88,7 +88,7 @@ Treat a link like a password until you have opened it. Fipni must be running: wh
 stopped, `fipni web` makes no link, since another program could be answering at its address.
 
 If Fipni also has a network address ([network.md](network.md)), `fipni web` prints a second
-link for it, to open from another computer. The first time, the browser warns about Fipni's
+link for it, to open from another computer (with any IP, one for each name and address). The first time, the browser warns about Fipni's
 own certificate; that is expected.
 
 The link always works, with or without a password: it is the way back in if you forget the

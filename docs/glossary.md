@@ -32,5 +32,6 @@ short on purpose, and grows as words come up. Which Spanish word goes with each 
 | **current work** | the pages tagged `current-work`: what is going on now. Their text is given at every session start, up to 2,000 characters |
 | **tidy-up check** | lists what may need care, such as orphan pages. It changes nothing |
 | **dismiss** | to hide a tidy-up warning that is fine |
+| **any IP** | `network_listen` set to `0.0.0.0`: Fipni listens on every IPv4 address its computer has, and hangs up on public ones |
 | **AI helper** | the optional part that finds pages by meaning. Off unless a person turns it on |
 | **live install** | the Fipni that holds real knowledge, as opposed to a throwaway one for a test |

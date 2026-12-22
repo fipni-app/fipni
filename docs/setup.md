@@ -43,7 +43,7 @@ The options of `apply`, one per question:
 | `--backup-every` | `24h`, `6h`, `168h` (a week), `off` | `backup_every` |
 | `--backup-keep` | `14` | `backup_keep` |
 | `--backup-dir` | `/media/usb/fipni-backups`, or `default` | `backup_dir` |
-| `--network-listen` | `192.168.1.20:8766`, or `off` | `network_listen` |
+| `--network-listen` | `192.168.1.20:8766`, `0.0.0.0:8766` for [any IP](network.md#any-ip), or `off` | `network_listen` |
 | `--network-names` | `mypc.example,mypc`, or `none` | `network_names` |
 | `--depth-warning` | `10` | `depth_warning` |
 | `--source-max-age-days` | `180` | `source_max_age_days` |
@@ -76,9 +76,11 @@ replaced all at once, so a crash halfway leaves the old settings whole.
 If every answer is already the value now, `apply` writes nothing. With no `config.json` yet, it
 says that these are Fipni's defaults, which it uses without a file, and still gives the next steps.
 
-If the network address you choose is not one of this computer's addresses right now, `apply`
-saves it and warns you: Fipni will not start until the address is there (for example, until
-Tailscale is on).
+For other computers, the question lists this computer's private addresses, each ready to answer with and
+with the network connection it is on, such as `tailscale0`. If the address you choose is not one of this
+computer's addresses right now, `apply` saves it and warns you: Fipni will not start until the address is
+there (for example, until Tailscale is on). With any IP, `apply` says what that opens and what the
+certificate will cover.
 
 ## On an install that runs as its own user
 

@@ -9,6 +9,7 @@ variantes de la última columna en los mensajes y en los textos incluidos.
 |---|---|---|
 | AI helper | ayudante de IA | asistente de IA (*asistente* es el de configuración) |
 | agent | agente | |
+| any IP (`0.0.0.0`) | cualquier IP | |
 | approval request | solicitud de aprobación | petición (para aprobaciones) |
 | automatic access (to new secrets) | acceso automático (a los secretos nuevos) | |
 | backup | copia de seguridad (o copia, si se entiende) | respaldo |

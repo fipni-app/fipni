@@ -28,8 +28,8 @@ Añade a `config.json`, en la carpeta de datos, con tus propios valores (o usa e
 ```
 
 - `PRIVATE-ADDRESS`: una dirección privada de este ordenador. Para Tailscale, el comando
-  `tailscale ip -4` la muestra. Se rechazan `0.0.0.0` ("todas las direcciones") y las
-  direcciones públicas.
+  `tailscale ip -4` la muestra. Las direcciones públicas se rechazan. Para un ordenador cuya
+  dirección cambia, o que está en varias redes: [cualquier IP](#cualquier-ip), más abajo.
 - `HOST-NAME` (opcional): el nombre que usan otros ordenadores para este, en minúsculas.
   Añade ya todos los nombres que vayas a usar: **cambiar los nombres supone un certificado
   nuevo.**
@@ -46,8 +46,45 @@ fipni cert --data FOLDER
 Después inicia (o reinicia) `fipni serve`. Muestra la dirección cifrada y la ruta de
 `cert.pem`.
 
-Si la dirección no está disponible cuando Fipni arranca (por ejemplo, Tailscale aún no está
+Si esa única dirección no está disponible cuando Fipni arranca (por ejemplo, Tailscale aún no está
 activo), Fipni **no arranca** y dice por qué.
+
+### Cualquier IP
+
+Con `"network_listen": "0.0.0.0:8766"`, Fipni escucha en **todas las direcciones IPv4 que tenga este
+ordenador, también las que reciba más adelante**. Es para un ordenador cuya dirección cambia, uno que
+está en varias redes a la vez (la de casa y Tailscale), o un contenedor. Está desactivado mientras no lo
+elijas, y cifrado como lo demás. **Si basta con una dirección, usa una**: deja Fipni solo en esa red.
+
+> ⚠️ **Entonces, todos los que estén en cada red a la que se una este ordenador pueden llegar a
+> Fipni**, también en el Wi-Fi de una cafetería. Siguen necesitando una clave o la contraseña web.
+
+**Internet se queda fuera.** Fipni corta toda conexión que llegue a una dirección pública de este
+ordenador, o que venga de una, antes de leer un solo byte: quien esté ahí ni siquiera recibe el
+certificado. Si este ordenador tiene una dirección IPv4 pública, Fipni te avisa al arrancar. Visto desde
+internet, el puerto sigue pareciendo abierto; un cortafuegos puede cerrarlo. Dos cosas que Fipni no puede
+ver:
+
+- **Algo intermedio que oculta quién llama.** Algunos routers, VPN y programas de contenedores pasan las
+  conexiones con una dirección privada propia. Así que nunca abras este puerto a internet en el router.
+- **Vecinos de tu proveedor de internet.** Algunos, sobre todo los móviles, dan a sus clientes direcciones
+  del mismo rango que usa Tailscale (de `100.64.0.0` a `100.127.255.255`). Esas cuentan como privadas.
+
+**El certificado** cubre `network_names`, este mismo ordenador (`127.0.0.1` y `localhost`) y las
+direcciones IPv4 privadas que tenga **cuando se crea el certificado**. Quien pueda conectarse puede leerlas
+en él. Así que únete antes a las redes que vayas a usar, y da un nombre si puedes: un nombre sigue
+funcionando cuando cambia una dirección. Si una dirección cambia después, Fipni arranca igualmente y dice
+cuál no cubre el certificado; `fipni cert` también lo dice. Los programas que se conecten ahí reciben un
+error de certificado, mientras que los nombres y las demás direcciones siguen funcionando. Para cubrirla,
+[sustituye el certificado](#el-certificado).
+
+- **De una dirección a cualquier IP:** el certificado que tienes se queda, así que los otros ordenadores
+  no notan nada.
+- **Aún sin red y sin nombre:** no hay nada que poner en un certificado, así que Fipni no arranca hasta
+  que lo haya.
+- **Solo IPv4.** `[::]`, todas las direcciones IPv6, se rechaza, porque la mayoría de los ordenadores
+  tienen una pública. Un programa que encuentra las dos con un mismo nombre pasa a IPv4 por su cuenta. Para
+  IPv6, da una dirección privada, como `[fd00::5]:8766`.
 
 ## 2. Dale el certificado al otro ordenador
 
@@ -70,7 +107,8 @@ llegó a Fipni y confía en él.
 |---|---|
 | Se queda colgado, o "connection timed out" | Un cortafuegos en el ordenador de Fipni, o las reglas de acceso de la red privada, bloquean el puerto |
 | "Connection refused" | Fipni no está en marcha con `network_listen`, o la dirección o el puerto están mal |
-| Un error de certificado | `fipni-cert.pem` equivocado, o el nombre de la dirección no está en `network_names` |
+| "Connection reset by peer" | Con [cualquier IP](#cualquier-ip): una de las dos direcciones es pública. Los mensajes de Fipni nombran las dos, como mucho una vez por hora |
+| Un error de certificado | `fipni-cert.pem` equivocado, o el nombre de la dirección no está en `network_names`, o la dirección es más nueva que el certificado: `fipni cert` muestra lo que cubre |
 | "Could not resolve host" | Allí no se conoce ese nombre; usa la dirección |
 
 Tailscale en modo "userspace networking", habitual en contenedores y en algunas máquinas en la
@@ -185,6 +223,12 @@ El 2026-12-22, **en un solo ordenador, con el certificado que Fipni crea ahora**
 firmado con la clave robada de Fipni. curl 8.18.0, Python 3.14.10 con comprobación estricta de
 certificados, OpenSSL 3.5.9 y Node 22.22.2 hicieron lo mismo; en Linux, las pruebas de Fipni
 vuelven a preguntar a estos cuatro en cada cambio.
+
+El 2026-12-22, **cualquier IP, en un solo ordenador, con contenedores como los otros dispositivos**, cada
+uno en su propia red: dispositivos de dos redes privadas se unieron y usaron REST y MCP, por dirección y por
+nombre. Las conexiones desde una dirección pública, hacia una dirección pública, y desde una pública hacia
+la privada (como cuando un router las pasa) se cortaron todas sin respuesta ni certificado. Cuando el
+ordenador pasó a otra red, el mismo certificado funcionó por nombre.
 
 **Los programas del propio Mac** se prueban en el Mac de GitHub con cada envío (push) a `main`: su
 `python3` y su `openssl` tienen que aceptar el certificado de ahora y rechazar uno antiguo, y su
