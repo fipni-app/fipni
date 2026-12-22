@@ -72,9 +72,14 @@ cleanup() {
 trap cleanup EXIT
 
 # The copy: were one of the three left as it is, a real install could be in the way.
-sed -e "s|ghcr.io/fipni-app/fipni:latest|$image|" -e "s|container_name: fipni$|container_name: $id|" \
-	-e "s|\"127.0.0.1:8766:8766\"|\"127.0.0.1:$port:8766\"|" docker-compose.yml >"$work/docker-compose.yml"
-for part in "image: $image" "container_name: $id" "127.0.0.1:$port:8766"; do
+# The whole list of ports is replaced, whatever is in it: a line that you added for
+# your other computers would open the test to them, or collide with your own Fipni.
+awk -v port="$port" '
+	/^    ports:/ { print "    ports: [\"127.0.0.1:" port ":8766\"]"; skip = 1; next }
+	skip && /^(     |    -|    #|[ \t]*$)/ { next }
+	{ skip = 0; print }' docker-compose.yml |
+	sed -e "s|ghcr.io/fipni-app/fipni:latest|$image|" -e "s|container_name: fipni$|container_name: $id|" >"$work/docker-compose.yml"
+for part in "image: $image" "container_name: $id" "ports: [\"127.0.0.1:$port:8766\"]"; do
 	grep -qF "$part" "$work/docker-compose.yml" || { echo "docker-compose.yml has changed: cannot put in \"$part\""; exit 1; }
 done
 
