@@ -98,7 +98,7 @@ const (
 
 // Done is what Install did.
 type Done struct {
-	New     bool     // there was no service before
+	New     bool     // Fipni had not run as this service before
 	Same    bool     // there was nothing to do, and nothing was done
 	Listens []string // the addresses Fipni takes connections at
 }

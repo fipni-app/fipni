@@ -30,6 +30,7 @@ type machine struct {
 	calls   []string // what was run, without the questions ("show")
 	said    []string
 	user    *user.User
+	known   bool // systemd has read the service file
 	enabled bool
 	pid     int
 	sub     string // the state in between, such as "auto-restart"
@@ -129,10 +130,11 @@ func (m *machine) run(_ context.Context, name string, args ...string) (string, e
 	}
 	switch line {
 	case "systemctl daemon-reload":
+		m.known = m.there(m.s.File)
 	case "systemctl reset-failed fipni.service":
 		m.starts = 0
-	case "systemctl enable fipni.service":
-		m.enabled = true
+	case "systemctl enable fipni.service": // it reads the files again too
+		m.known, m.enabled = true, true
 	case "systemctl disable --now fipni.service":
 		m.enabled, m.pid, m.sub = false, 0, ""
 	case "systemctl restart fipni.service":
@@ -161,11 +163,11 @@ func (m *machine) run(_ context.Context, name string, args ...string) (string, e
 
 func (m *machine) show() string {
 	load, active, sub, enabled := "loaded", "inactive", "dead", "disabled"
-	if !m.there(m.s.File) {
-		load, enabled = "not-found", ""
-	}
 	if m.enabled {
 		enabled = "enabled"
+	}
+	if !m.known { // a file that is there is not enough
+		load, enabled = "not-found", ""
 	}
 	since := ""
 	pid := m.pid
@@ -487,21 +489,97 @@ func TestStartedIsNotRunning(t *testing.T) {
 }
 
 // An install that is stopped halfway names what failed, and the same command
-// goes on from there.
+// goes on from there. It still knows that this Fipni is new, until it has run.
 func TestInstallGoesOnAfterAFailure(t *testing.T) {
-	for _, step := range []string{"useradd", "systemctl daemon-reload", "systemctl enable", "systemctl restart"} {
+	fails := func(step string) func(*machine) { return func(m *machine) { m.fail = step } }
+	stops := func(m *machine) { m.asked = func() { m.sub = "auto-restart" } }
+	for _, c := range []struct {
+		what  string
+		wrong func(*machine)
+	}{
+		{"useradd", fails("useradd")},
+		{"systemctl daemon-reload", fails("systemctl daemon-reload")},
+		{"systemctl enable", fails("systemctl enable")},
+		{"systemctl restart", fails("systemctl restart")},
+		{"a start that stops again", stops},
+		{"a start without an answer", func(m *machine) {
+			m.s.listens = func(int) ([]string, error) { return nil, nil }
+			m.s.limit = 20 * time.Millisecond
+		}},
+	} {
 		m := newMachine(t, true)
-		m.fail = step
+		listens := m.s.listens
+		mend := func() {
+			m.fail, m.asked, m.s.listens, m.s.limit = "", func() {}, listens, 5*time.Second
+		}
+		c.wrong(m)
 		if _, err := m.install(""); err == nil {
-			t.Errorf("%s did not work, and nobody was told", step)
+			t.Errorf("%s did not work, and nobody was told", c.what)
 		}
-		if m.pid != 0 {
-			t.Errorf("%s did not work, and it went on", step)
+		if m.fail != "" && m.pid != 0 {
+			t.Errorf("%s did not work, and it went on", c.what)
 		}
-		m.fail = ""
-		if _, err := m.install(""); err != nil || m.pid == 0 || !m.enabled || m.read(m.s.File) != ownText {
-			t.Errorf("after %s: %v", step, err)
+		if m.fail == "" {
+			m.pid = 0 // it has given up
 		}
+		mend()
+		if done, err := m.install(""); err != nil || !done.New || done.Same || m.pid == 0 || !m.enabled || m.read(m.s.File) != ownText {
+			t.Errorf("after %s: %+v, %v", c.what, done, err)
+		}
+		if done, err := m.install(""); err != nil || done.New || !done.Same {
+			t.Errorf("after %s, a third time: %+v, %v", c.what, done, err)
+		}
+		m.write(m.s.self, "program 2", 0o755)
+		m.pid = 0
+		if done, err := m.install(""); err != nil || done.New {
+			t.Errorf("after %s, a newer program for one that was stopped: %+v, %v", c.what, done, err)
+		}
+	}
+
+	failed := func() *machine {
+		m := newMachine(t, true)
+		stops(m)
+		if _, err := m.install(""); !errors.Is(err, ErrStopped) {
+			t.Fatal(err)
+		}
+		m.asked = func() {}
+		return m
+	}
+	// It came up by itself in the meantime, such as with the network.
+	m := failed()
+	m.sub = ""
+	if done, err := m.install(""); err != nil || !done.New || !done.Same {
+		t.Errorf("it came up by itself: %+v, %v", done, err)
+	}
+	if done, err := m.install(""); err != nil || done.New {
+		t.Errorf("it came up by itself, a second time: %+v, %v", done, err)
+	}
+	// It runs, and does not answer yet: the first steps can wait.
+	m = failed()
+	at := m.at
+	m.sub, m.at = "", nil
+	if done, err := m.install(""); err != nil || done.New || !done.Same {
+		t.Errorf("it does not answer yet: %+v, %v", done, err)
+	}
+	m.at = at
+	if done, err := m.install(""); err != nil || !done.New {
+		t.Errorf("it answers by now: %+v, %v", done, err)
+	}
+	// "restart" got it to run.
+	m = failed()
+	if _, err := m.s.Restart(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if done, err := m.install(""); err != nil || done.New {
+		t.Errorf("after a restart: %+v, %v", done, err)
+	}
+	// Uninstalled, it leaves nothing behind.
+	m = failed()
+	if _, err := m.s.Uninstall(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if left, err := os.ReadDir(filepath.Dir(m.s.File)); err != nil || len(left) != 0 {
+		t.Errorf("uninstall left %v, %v", left, err)
 	}
 }
 

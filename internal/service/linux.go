@@ -331,12 +331,18 @@ func (s *systemd) Install(ctx context.Context, lang, data string, say Say) (Done
 		return Done{}, err
 	}
 	kept := !fresh && differs(string(old), s.text(lang))
+	_, err = os.Lstat(s.unfinished())
+	first := fresh || err == nil
 	if same && !fresh && closed && state.Is == Running && state.Starts != Never && s.runs(state.pid, s.Program) {
 		if kept {
 			say("service_file_kept", s.File)
 		}
 		listens, _ := s.listens(state.pid)
-		return Done{Same: true, Listens: listens}, nil
+		// After a first install that gave up waiting, Fipni may have come up by itself.
+		if first = first && len(listens) > 0; first {
+			_ = os.Remove(s.unfinished())
+		}
+		return Done{New: first, Same: true, Listens: listens}, nil
 	}
 
 	// From here on things change. Each step can be done again, so whatever stops
@@ -358,6 +364,9 @@ func (s *systemd) Install(ctx context.Context, lang, data string, say Say) (Done
 		say("service_program_put", s.Program)
 	}
 	if fresh {
+		if err := replace(s.unfinished(), strings.NewReader(""), 0o644); err != nil {
+			return Done{}, err
+		}
 		if err := replace(s.File, strings.NewReader(s.text(lang)), 0o644); err != nil {
 			return Done{}, err
 		}
@@ -373,8 +382,14 @@ func (s *systemd) Install(ctx context.Context, lang, data string, say Say) (Done
 	}
 	say("service_starting")
 	at, err := s.Restart(ctx)
-	return Done{New: fresh, Listens: at}, err
+	return Done{New: first, Listens: at}, err
 }
+
+// unfinished is an empty file next to the service file, there from the start of a
+// first install until Fipni has run. By it the same command, typed again after
+// something went wrong, knows that this Fipni is new: a service that is there and
+// does not run could also be one that has been used for years.
+func (s *systemd) unfinished() string { return s.File + ".unfinished" }
 
 // ownPlace looks whether the user of Fipni's own and its folder are there, and
 // are what they should be: somebody else's account, or a folder that belongs to
@@ -559,7 +574,11 @@ func (s *systemd) Restart(ctx context.Context) ([]string, error) {
 	if _, err := s.systemctl(ctx, "restart", unit); err != nil {
 		return nil, err
 	}
-	return s.up(ctx)
+	at, err := s.up(ctx)
+	if err == nil {
+		_ = os.Remove(s.unfinished())
+	}
+	return at, err
 }
 
 // up waits until Fipni takes connections and goes on doing so. systemd calls a
@@ -623,6 +642,7 @@ func (s *systemd) Uninstall(ctx context.Context) (kept string, err error) {
 	if err != nil {
 		return "", err
 	}
+	_ = os.Remove(s.unfinished())
 	if _, err := s.systemctl(ctx, "daemon-reload"); err != nil {
 		return kept, err
 	}

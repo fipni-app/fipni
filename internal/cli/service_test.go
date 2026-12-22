@@ -265,6 +265,11 @@ func TestServiceInstallSays(t *testing.T) {
 	if _, out, _ := s.run("install"); !strings.Contains(out, "Nothing was changed.") || strings.Contains(out, "Put the program") {
 		t.Errorf("the same program:\n%s", out)
 	}
+	// It came up by itself after an install that had failed: nobody was told these yet.
+	s.own.done.New = true
+	if _, out, _ := s.run("install"); !strings.Contains(out, "Nothing was changed.") || !strings.Contains(out, "Next, for the person") {
+		t.Errorf("the same program, for the first time:\n%s", out)
+	}
 
 	s = fakeServices(t, false)
 	s.lang = "es"
