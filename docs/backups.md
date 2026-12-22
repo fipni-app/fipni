@@ -29,6 +29,9 @@ backup folder anywhere else must be named in it too, on the `ReadWritePaths=` li
 ReadWritePaths=/var/lib/fipni -/media/usb/fipni-backups
 ```
 
+The file is `/etc/systemd/system/fipni.service`. Upgrading with `fipni service install` keeps your line. A
+Fipni installed with `--just-me` has no such limit.
+
 Make the folder first, for Fipni's user only, then reload and restart:
 
 ```bash

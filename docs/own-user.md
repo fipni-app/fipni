@@ -8,6 +8,7 @@ not have.
 
 This guide is for **Linux with systemd** (Fedora, Debian, Ubuntu and most others). It uses
 `sudo`, so it needs the administrator's password. Each step says what success looks like.
+Where no agent runs commands, there is a [simpler way](#the-simple-way-as-yourself) without either.
 
 ## What protects what
 
@@ -26,85 +27,98 @@ such as `docker`. Check with `id` as the user the agents run as. **Nor may they 
 password:** with it they could loosen the settings that hold them back. Keep it in a password manager
 that asks before it gives a password out, not in a file.
 
-## 1. Install the program where only the administrator can change it
+## 1. Install
 
 In the folder with Fipni's source:
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
-sudo install -o root -g root -m 0755 fipni /usr/local/bin/fipni
-/usr/local/bin/fipni version
+sudo ./fipni service install
 ```
 
-Success: the last command prints `Fipni version` and a number.
+Success: `Fipni is running. It takes connections at 127.0.0.1:8765.`, and `It starts with the
+computer.` The command says each thing it does:
 
-## 2. Create the `fipni` user
+- it makes the user `fipni`, who cannot log in and has no `sudo`, and the folder `/var/lib/fipni`,
+  closed to everyone else. Fipni's data will be in `/var/lib/fipni/.fipni`, and its backups in
+  `/var/lib/fipni/.fipni-backups`;
+- it puts the program at `/usr/local/bin/fipni`, where only the administrator can change it;
+- it writes the [service file](../internal/service/fipni.service), which tells the system to start
+  Fipni as `fipni` and to let it write nowhere but in its own folder;
+- it starts Fipni, and waits until it takes connections.
+
+**It looks first and changes nothing when something is in the way:** another program at Fipni's
+address, a user or a folder of that name that is not Fipni's, or settings with a mistake. If Fipni is
+started and stops again, it shows Fipni's own last messages. After you put it right, type the same
+command again: it goes on from where it was.
+
+Fipni speaks the language of your system. To choose another: `sudo env FIPNI_LANG=es ./fipni service install`.
+
+Any time later:
 
 ```bash
-sudo useradd --system --home-dir /var/lib/fipni --create-home --shell /usr/sbin/nologin fipni
-sudo chmod 700 /var/lib/fipni
+/usr/local/bin/fipni service status
 ```
 
-Success: `sudo ls -ld /var/lib/fipni` shows `drwx------` and `fipni fipni`. The user cannot log
-in, and has no `sudo`.
+It says whether Fipni runs and whether it starts by itself. Fipni also starts again by itself if it
+stops with an error, for example when the Tailscale address is not up yet. Its messages:
+`sudo journalctl -u fipni` (add `-f` to follow). Without `sudo`, some systems, such as Debian,
+show you none of them.
 
-Fipni's data folder will be `/var/lib/fipni/.fipni` (`.fipni` in the user's home, Fipni's
-default), and its backups `/var/lib/fipni/.fipni-backups`.
+**There should be no line `WARNING: approvals are not protected`,** neither from the command nor in
+those messages. If there is, someone other than the administrator can change the program file, or a
+folder on the way to it. The line names which one: give that folder back to the administrator.
 
-## 3. Settings
+## 2. Settings
 
-Fill them in with the setup wizard ([setup.md](setup.md)), run as `fipni`: an agent can lead
-the chat, and you run the two commands it gives you. It makes the data folder too:
+Fipni runs with safe settings already: only this computer reaches it, and it makes a backup every day.
+To change them, use the setup wizard ([setup.md](setup.md)), run as `fipni`: an agent can lead
+the chat, and you run the commands it gives you:
 
 ```bash
 sudo -u fipni /usr/local/bin/fipni setup questions
 sudo -u fipni /usr/local/bin/fipni setup apply --backup-every 12h
+sudo /usr/local/bin/fipni service restart
 ```
 
-Success: `Saved in /var/lib/fipni/.fipni/config.json`, with each change listed. If every answer is
-already the default (`--backup-every 24h`, for example) and there is no `config.json` yet, it says
-`Nothing to write` instead, with the next steps, and makes no file or folder. That is fine: Fipni uses
-the defaults, and makes its data folder when it starts (step 4).
+Success: `Saved in /var/lib/fipni/.fipni/config.json`, with each change listed, and after the last
+one `Fipni is running`. If every answer is already the default (`--backup-every 24h`, for example) and
+there is no `config.json` yet, the second says `Nothing to write` instead, with the next steps. That
+is fine: Fipni uses the defaults.
 
-Or, if you already have a `config.json` (for example with `network_listen`), copy it in:
+`service restart` reads the settings before it stops anything. With a mistake in them it says so, and
+the Fipni that runs goes on.
+
+Or, if you already have a `config.json` (for example with `network_listen`), copy it in and restart:
 
 ```bash
-sudo install -d -o fipni -g fipni -m 0700 /var/lib/fipni/.fipni
 sudo install -o fipni -g fipni -m 0600 config.json /var/lib/fipni/.fipni/config.json
+sudo /usr/local/bin/fipni service restart
 ```
 
-**Moving an existing install** (instead of starting fresh): stop it, then copy its whole data
-folder, as `fipni`:
+## 3. Moving an existing install
+
+To go on with the pages of a Fipni that you ran in another way, stop that one, then put its whole data
+folder in the place of the new, empty one. One at a time:
 
 ```bash
+sudo systemctl stop fipni
+sudo mv /var/lib/fipni/.fipni /var/lib/fipni/.fipni-empty
 sudo cp -a OLD-DATA-FOLDER /var/lib/fipni/.fipni
 sudo chown -R fipni:fipni /var/lib/fipni/.fipni
+sudo mv /var/lib/fipni/.fipni/tls /var/lib/fipni/tls-old
+sudo /usr/local/bin/fipni service restart
 ```
 
-Then **make a new network certificate**, because agents may have read the old private key:
-`sudo mv /var/lib/fipni/.fipni/tls /var/lib/fipni/tls-old` (Fipni makes a new one at start), and
-give every other computer the new `cert.pem`. Delete the old data folder once all is well, so
-nobody uses it by mistake.
+The fifth is for an install that other computers use, and fails harmlessly on any other. It has Fipni
+**make a new network certificate**, because agents may have read the old private key: give every
+other computer the new `cert.pem`. Delete the old data folder once all is well, so nobody uses it
+by mistake.
 
-## 4. Start it as a service
+If the old one was installed [as yourself](#the-simple-way-as-yourself), first run
+`~/.local/bin/fipni service uninstall`, before step 1. It keeps the data, in `~/.fipni`.
 
-```bash
-sudo install -o root -g root -m 0644 internal/service/fipni.service /etc/systemd/system/fipni.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now fipni
-systemctl status fipni
-```
-
-Success: `active (running)`. Fipni now starts with the computer, and starts again by itself if
-it stops with an error, for example when the Tailscale address is not up yet. Its messages:
-`sudo journalctl -u fipni` (add `-f` to follow). Without `sudo`, some systems, such as Debian,
-show you none of them.
-
-**There should be no line `WARNING: approvals are not protected`** in those messages. If there
-is, someone other than the administrator can change the program file, or a folder on the way to it.
-The line names which one: repeat step 1, or give that folder back to the administrator.
-
-## 5. The person's commands
+## 4. The person's commands
 
 Every command that changes Fipni runs as `fipni`, with the full path:
 
@@ -133,9 +147,9 @@ folder ([secrets.md](secrets.md#your-own-commands)).
 
 `sudo` asks for your password. Running `fipni` as the administrator (`sudo fipni ...`) is
 refused on purpose: files it made would belong to the administrator, and Fipni could no longer
-open them.
+open them. The one exception is `fipni service`, which makes nothing in the data folder.
 
-## 6. Check that the protection is real
+## 5. Check that the protection is real
 
 Run these **as the user the agents run as** (usually your own):
 
@@ -164,20 +178,67 @@ The first keeps the program you have now (anyone may copy it, so it needs no `su
 second makes a backup ("Backup made and checked: ..."); the third lists the data folder: note
 the `fipni.db.before-upgrade-from-N` files already there.
 
-Then build as in step 1, install with the same `sudo install` line, and
-`sudo systemctl restart fipni`. Fipni copies its database before upgrading it. If the new version
+Then, with the newer source, the same two commands as in step 1:
+
+```bash
+CGO_ENABLED=0 go build -o fipni ./cmd/fipni
+sudo ./fipni service install
+```
+
+It puts the newer program in place, starts Fipni again and waits until it takes connections. The data
+and the settings stay, and so does the service file: if yours is not the one this Fipni writes, it says
+so and leaves it alone. When the program is the same one, nothing is changed.
+
+Fipni copies its database before upgrading it. If the new version
 changes the database, the same list shows a new `fipni.db.before-upgrade-from-N`, dated at the
 restart: that copy (or the backup, if pages were edited since) and the program you kept are the
 way back ([backups.md](backups.md#going-back-to-an-older-fipni)). The start names these copies with their
 dates too (`sudo journalctl -u fipni -n 30`), and prints a WARNING if an older copy was in the way and no
 new one was made.
 
-**Give it a moment after the restart.** The server copies and upgrades the database as it
-starts, and until it has, commands that open the database themselves (such as `fipni todos`,
+**A large database can take longer than a minute.** Then the command says that Fipni does not take
+connections yet. Until it does, commands that open the database themselves (such as `fipni todos`,
 `fipni rules` or `fipni invite`) refuse with "the database must be upgraded first". That is
 harmless: they changed nothing. Wait until `sudo journalctl -u fipni -n 20` shows "Fipni is
-running", then run the command again. (The message's own advice, "run fipni serve once", is
-already being done by the service.) Seen in the M7 upgrade: it worked a few seconds later.
+running", then run the command again.
+
+**An install made by hand,** with an earlier version of this guide, has the same user and the same
+places, so the same two commands upgrade it too. They say that its service file differs: it lacks
+the line `TimeoutStopSec=75s`, which gives Fipni time to finish what it is doing. To have the new file,
+move yours away (`sudo mv /etc/systemd/system/fipni.service ~/`), install again, and put lines of your
+own back.
+
+## Stopping it for good
+
+```bash
+sudo /usr/local/bin/fipni service uninstall
+```
+
+Success: `Fipni is stopped and does not start by itself any more.` **Only the service is removed.** The
+pages, settings, keys and backups stay in `/var/lib/fipni`, and so do the program and the user `fipni`,
+so that you can still look at them, or [export](backups.md) the pages. If the service file had lines of
+your own, it is kept as `fipni.service.old`. The command prints how to go on later, and how to delete the
+rest as well, which cannot be undone.
+
+## The simple way: as yourself
+
+On a computer where **no agent runs commands**, Fipni can run as you, without `sudo`:
+
+```bash
+./fipni service install --just-me
+```
+
+It puts the program at `~/.local/bin/fipni` and keeps the data in `~/.fipni` (`--data FOLDER` chooses
+another place). Fipni then starts when you log in and stops when you log out. `status`, `restart`,
+`uninstall` and an upgrade (`./fipni service install`) work as above, all without `sudo`, and you type
+the person's commands without `sudo -u fipni`.
+
+> ⚠️ **Approvals are not protected this way.** Whatever runs as you, agents included, can do
+> everything in the table at the top: approve its own changes, release the kill switch, read every
+> secret. The command says so each time, and so does `service status`.
+
+To have it run from the start of the computer, logged in or not: `loginctl enable-linger`. That is a
+setting for all the services of your own, not only Fipni, so Fipni leaves it to you.
 
 ## What this does not protect against
 
@@ -189,6 +250,9 @@ already being done by the service.) Seen in the M7 upgrade: it worked a few seco
   the full path, `/usr/bin/sudo`, gets around the simple version of this. Fipni cannot fully
   prevent it: this setup guards against a confused or over-eager agent, not a deliberate
   attack from your own account.
+- **The program you install runs once as the administrator.** An agent that works as you could change
+  the source or the file between your build and your `sudo`. Build it from a fresh copy of the source, and
+  install it right away.
 - **Agents that share one user can read each other's key files**, and so act as each other,
   including as a secret's creator: for secrets they count as one. To keep one apart, run it
   under a user of its own, as this guide does for Fipni.

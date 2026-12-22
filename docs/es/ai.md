@@ -88,7 +88,7 @@ es del usuario `fipni`. Para editarlo, hazlo como ese usuario y después reinici
 
 ```bash
 sudoedit -u fipni /var/lib/fipni/.fipni/config.json
-sudo systemctl restart fipni
+sudo /usr/local/bin/fipni service restart
 sudo -u fipni /usr/local/bin/fipni setup show
 ```
 

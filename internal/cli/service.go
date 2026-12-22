@@ -1,0 +1,302 @@
+package cli
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/service"
+)
+
+// The two kinds of service. Tests put their own in their place, so that no test
+// touches a service of the computer it runs on.
+var (
+	ownService    = service.OwnUser
+	justMeService = service.JustMe
+)
+
+// serviceCommand is "fipni service": it makes Fipni start by itself. With sudo
+// it is about the service under Fipni's own user, and without it about the
+// person's own (--just-me).
+//
+// It is the one command the administrator may run (see Run), because only the
+// administrator can make a user and a service for the whole computer. As the
+// administrator it opens nothing in the data folder but config.json, to read it.
+func (e env) serviceCommand(ctx context.Context, args []string) int {
+	if len(args) == 0 || !slices.Contains([]string{"install", "status", "restart", "uninstall"}, args[0]) {
+		fmt.Fprintln(e.stderr, e.text.T("service_usage"))
+		return exitUsage
+	}
+	word := args[0]
+	flags := flag.NewFlagSet("service "+word, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	justMe := flags.Bool("just-me", false, "")
+	var data typed
+	if word == "install" {
+		flags.Var(&data, "data", "")
+	}
+	if err := flags.Parse(args[1:]); err != nil {
+		fmt.Fprintln(e.stderr, e.text.T("failed", e.text.Error(err)))
+		return exitUsage
+	}
+	if flags.NArg() > 0 {
+		fmt.Fprintln(e.stderr, e.text.T("unexpected_argument", flags.Arg(0)))
+		return exitUsage
+	}
+
+	administrator := geteuid() == 0
+	if administrator && *justMe {
+		// It would be a service of the administrator's, with every power there is.
+		return e.failed(i18n.Err("err_service_just_me_root"))
+	}
+	own, err := ownService()
+	if err != nil {
+		return e.failed(err)
+	}
+	if data.given && !*justMe {
+		return e.failed(i18n.Err("err_service_data", own.Where().Home))
+	}
+	mine, err := justMeService(e.getenv)
+	if err != nil && !administrator {
+		return e.failed(err)
+	}
+
+	if word == "status" {
+		switch {
+		case administrator:
+			return e.serviceStatus(ctx, "service_none_own", own)
+		case *justMe:
+			return e.serviceStatus(ctx, "service_none", mine)
+		}
+		return e.serviceStatus(ctx, "service_none", own, mine)
+	}
+	s := own
+	if !administrator {
+		s = mine
+		if !*justMe || word != "install" {
+			if code := e.servicePersonal(ctx, word, *justMe, own, mine); code != exitOK {
+				return code
+			}
+		}
+	}
+	switch word {
+	case "install":
+		folder := ""
+		if *justMe {
+			folder = cmp.Or(data.text, e.getenv("FIPNI_DATA"))
+		}
+		return e.serviceInstall(ctx, s, folder)
+	case "restart":
+		start := time.Now()
+		listens, err := s.Restart(ctx)
+		if err != nil {
+			return e.serviceFailed(ctx, s, start, err)
+		}
+		e.say("service_up", strings.Join(listens, ", "))
+		return exitOK
+	}
+	return e.serviceUninstall(ctx, s)
+}
+
+// servicePersonal makes sure that what a person types without sudo is about a
+// service of their own. When there is none, it says what to type instead.
+func (e env) servicePersonal(ctx context.Context, word string, justMe bool, own, mine service.Service) int {
+	state, err := mine.State(ctx)
+	if err == nil && state.Installed {
+		return exitOK
+	}
+	if there, ownErr := own.State(ctx); !justMe && ownErr == nil && there.Installed {
+		program := own.Where().Program
+		if word == "install" { // the program to put there is this one
+			program = thisProgram()
+		}
+		fmt.Fprintln(e.stderr, e.text.T("service_use_sudo", "sudo "+program+" service "+word))
+		return exitFailed
+	}
+	switch {
+	case word == "install":
+		fmt.Fprintln(e.stderr, e.text.T("service_choose", thisProgram()))
+		return exitFailed
+	case err != nil:
+		return e.failed(err)
+	}
+	return e.failed(service.ErrNotInstalled)
+}
+
+func (e env) serviceInstall(ctx context.Context, s service.Service, data string) int {
+	start := time.Now()
+	done, err := s.Install(ctx, e.text.Lang(), data, e.say)
+	if err != nil {
+		return e.serviceFailed(ctx, s, start, err)
+	}
+	if done.Same {
+		e.say("service_same")
+	}
+	if len(done.Listens) > 0 {
+		e.say("service_up", strings.Join(done.Listens, ", "))
+	}
+	where := s.Where()
+	if state, err := s.State(ctx); err == nil {
+		fmt.Fprintln(e.stdout, e.serviceStarts(where, state))
+	}
+	if !where.Own {
+		fmt.Fprintln(e.stdout)
+		e.say("service_just_me_warning")
+	} else if path, err := changeable(where.Program); err == nil && path != "" {
+		fmt.Fprintln(e.stdout)
+		e.say("program_changeable", path)
+	}
+	if done.New {
+		fmt.Fprintln(e.stdout)
+		if where.Own {
+			e.say("service_next_own", where.Program, where.Data)
+		} else {
+			e.say("service_next_me", shellWord(where.Program), where.Data, dataOption(where.Data))
+		}
+	}
+	return exitOK
+}
+
+// serviceFailed says why an install or a restart did not work. When Fipni was
+// started and did not stay up, the reason is in what it wrote.
+func (e env) serviceFailed(ctx context.Context, s service.Service, start time.Time, err error) int {
+	e.failed(err)
+	if !errors.Is(err, service.ErrStopped) && !errors.Is(err, service.ErrSlow) {
+		return exitFailed
+	}
+	if lines := s.Messages(ctx, start); len(lines) > 0 {
+		fmt.Fprintln(e.stderr, e.text.T("service_messages"))
+		for _, line := range lines {
+			fmt.Fprintln(e.stderr, "  "+visible(line))
+		}
+	}
+	fmt.Fprintln(e.stderr, e.text.T("service_more_messages", messagesCommand(s.Where())))
+	return exitFailed
+}
+
+func (e env) serviceUninstall(ctx context.Context, s service.Service) int {
+	where := s.Where() // the service file says where the data is, so before it goes
+	kept, err := s.Uninstall(ctx)
+	if err != nil {
+		return e.failed(err)
+	}
+	e.say("service_removed", where.File)
+	if kept != "" {
+		e.say("service_removed_kept", kept)
+	}
+	fmt.Fprintln(e.stdout)
+	if where.Own {
+		e.say("service_left_own", where.Program, service.Name, where.Home)
+	} else {
+		e.say("service_left_me", shellWord(where.Program), cmp.Or(where.Data, "?"), dataOption(where.Data))
+	}
+	return exitOK
+}
+
+// serviceStatus says how each installed service among these is. It succeeds only
+// when what is installed also runs, so that a script can ask.
+func (e env) serviceStatus(ctx context.Context, none string, services ...service.Service) int {
+	code, shown := exitOK, 0
+	var failure error
+	for _, s := range services {
+		state, err := s.State(ctx)
+		if err != nil {
+			failure = err
+			continue
+		}
+		if !state.Installed {
+			continue
+		}
+		where := s.Where()
+		if shown++; shown > 1 {
+			fmt.Fprintln(e.stdout)
+		}
+		if where.Own {
+			e.say("service_status_own", service.Name)
+		} else {
+			e.say("service_status_me")
+		}
+		if state.Is == service.Running {
+			e.say("service_is_running", e.when(state.Since))
+		} else {
+			e.say("service_is_" + state.Is)
+			code = exitFailed
+		}
+		fmt.Fprintln(e.stdout, "  "+e.serviceStarts(where, state))
+		if where.Data != "" {
+			e.say("service_data", where.Data)
+		}
+		fmt.Fprintln(e.stdout, "  "+e.text.T("service_more_messages", messagesCommand(where)))
+		if !where.Own {
+			fmt.Fprintln(e.stdout, "  "+e.text.T("service_just_me_warning"))
+		}
+	}
+	if shown > 0 {
+		return code
+	}
+	if failure != nil {
+		return e.failed(failure)
+	}
+	e.say(none)
+	return exitFailed
+}
+
+// serviceStarts says when the service starts by itself, and how to turn that on
+// when it does not.
+func (e env) serviceStarts(where service.Places, state service.State) string {
+	if state.Starts != service.Never {
+		return e.text.T("service_" + state.Starts)
+	}
+	if where.Own {
+		return e.text.T("service_never", "sudo systemctl enable fipni")
+	}
+	return e.text.T("service_never", "systemctl --user enable fipni")
+}
+
+// messagesCommand is the system's own command that shows what Fipni wrote.
+func messagesCommand(where service.Places) string {
+	if where.Own {
+		return "sudo journalctl -u fipni -n 50"
+	}
+	return "journalctl --user -u fipni -n 50"
+}
+
+// dataOption is what a person's commands need to find a data folder: nothing
+// for the usual one.
+func dataOption(data string) string {
+	if home, err := os.UserHomeDir(); data == "" || err == nil && data == filepath.Join(home, ".fipni") {
+		return ""
+	}
+	return " --data " + shellWord(data)
+}
+
+// thisProgram is the program running now, as it is typed in a shell.
+func thisProgram() string {
+	program, err := os.Executable()
+	if err != nil {
+		return "fipni"
+	}
+	return shellWord(visible(program))
+}
+
+// shellWord is text as one word of a command: in quotes when a shell would take
+// something in it for more than itself.
+func shellWord(text string) string {
+	special := func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune("/._-+:@,=", r)
+	}
+	if text != "" && !strings.ContainsFunc(text, special) {
+		return text
+	}
+	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
+}

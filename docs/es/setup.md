@@ -108,7 +108,7 @@ sudo -u fipni /usr/local/bin/fipni setup apply --backup-every 12h --backup-dir /
 ```
 
 Si ha funcionado: `Saved in /var/lib/fipni/.fipni/config.json`, con cada cambio en una lista.
-Después, `sudo systemctl restart fipni` si ya estaba en marcha. Una carpeta de copias en otra
+Después, `sudo /usr/local/bin/fipni service restart`. Una carpeta de copias en otra
 unidad también debe figurar en el archivo del servicio, o fallan todas las copias: consulta
 [backups.md](backups.md#otra-unidad-con-fipni-como-servicio).
 

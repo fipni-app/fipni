@@ -40,6 +40,10 @@ func Run(ctx context.Context, args []string, getenv func(string) string, stdin i
 	}
 	switch command {
 	case "version", "--version", "help", "--help", "-h":
+	case "service":
+		// The one command that needs the administrator: it makes Fipni's own user
+		// and its service. It starts no Fipni itself, and makes no file in the data
+		// folder.
 	default:
 		// As the administrator, Fipni could do more harm than it needs to, and
 		// files it made would belong to the administrator, which Fipni's own
@@ -52,6 +56,8 @@ func Run(ctx context.Context, args []string, getenv func(string) string, stdin i
 	switch command {
 	case "serve":
 		return e.serve(ctx, rest)
+	case "service":
+		return e.serviceCommand(ctx, rest)
 	case "setup":
 		return e.setupCommand(rest)
 	case "check", "reindex", "accept", "revert":

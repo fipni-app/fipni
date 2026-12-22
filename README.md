@@ -55,6 +55,8 @@ curl -H @<(printf 'Authorization: Bearer %s' "$(cat data/me.key)") \
 
 That last form (in the bash shell) keeps the key off the command line and the screen. The reply shows the saved page at `"revision":1`. Press Ctrl+C in the first terminal to stop.
 
+**To keep it running**, on Linux: `sudo ./fipni service install` gives Fipni a user of its own and starts it with the computer, with a new, empty wiki. [Running Fipni under its own user](docs/own-user.md) explains it, and has a simpler way without `sudo`.
+
 ## Documentation
 
 ### Getting started
@@ -65,7 +67,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 - [Agents on other computers](docs/network.md)
 - [In Docker or Podman](docs/docker.md): Fipni in a container, reached only encrypted, and who can approve there
 - [Behind a reverse proxy](docs/reverse-proxy.md): Nginx, Caddy or Tailscale Serve in front of Fipni
-- [Running Fipni under its own user](docs/own-user.md): needed for approvals to mean anything when agents can run commands on Fipni's computer
+- [Running Fipni under its own user](docs/own-user.md): install it as a service (`fipni service`), which starts with the computer; needed for approvals to mean anything when agents can run commands on Fipni's computer
 - [The web page](docs/web.md): a page for people, to read the pages and change the settings; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)
 
 ### Agents, safety & secrets

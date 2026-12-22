@@ -34,6 +34,7 @@ variantes de la última columna en los mensajes y en los textos incluidos.
 | near copy | casi copia | |
 | orphan page | página huérfana | |
 | owner | dueño | propietario |
+| own user (Fipni's, on the computer) | usuario propio | |
 | page | página | |
 | page history | historial | |
 | quote (the exact words, kept with a source) | cita | |
@@ -48,6 +49,7 @@ variantes de la última columna en los mensajes y en los textos incluidos.
 | rule pack | paquete de reglas | |
 | runaway brake | freno de cambios | freno de emergencia |
 | secret | secreto | |
+| service (started by the computer) | servicio | |
 | settings | ajustes | configuración (para los ajustes) |
 | setup (the wizard) | configuración; *asistente de configuración* | |
 | shared folder | carpeta compartida | |

@@ -9,7 +9,10 @@ import (
 
 // programChangeable is not checked on Windows, whose file permissions Fipni does
 // not read.
-func programChangeable() (string, error) {
+func programChangeable() (string, error) { return changeable("") }
+
+// changeable is the same for a program that is not the one running now.
+func changeable(string) (string, error) {
 	return "", errors.New("not checked on Windows")
 }
 

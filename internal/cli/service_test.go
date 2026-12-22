@@ -1,0 +1,475 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/fipni-app/fipni/internal/service"
+)
+
+// fakeService plays one kind of service and writes down what it is told to do.
+type fakeService struct {
+	where    service.Places
+	state    service.State
+	stateErr error
+	done     service.Done
+	err      error // of whatever is done
+	kept     string
+	messages []string
+	did      []string
+}
+
+func (f *fakeService) Where() service.Places                        { return f.where }
+func (f *fakeService) State(context.Context) (service.State, error) { return f.state, f.stateErr }
+
+func (f *fakeService) Install(_ context.Context, lang, data string, say service.Say) (service.Done, error) {
+	f.did = append(f.did, "install "+lang+" ["+data+"]")
+	if f.err == nil && !f.done.Same {
+		say("service_program_put", f.where.Program)
+	}
+	return f.done, f.err
+}
+
+func (f *fakeService) Restart(context.Context) ([]string, error) {
+	f.did = append(f.did, "restart")
+	return []string{"127.0.0.1:8765", "192.168.1.20:8766"}, f.err
+}
+
+func (f *fakeService) Uninstall(context.Context) (string, error) {
+	f.did = append(f.did, "uninstall")
+	return f.kept, f.err
+}
+
+func (f *fakeService) Messages(context.Context, time.Time) []string { return f.messages }
+
+// services is a computer with both kinds, neither installed, where "fipni
+// service" is typed by the administrator or by a person.
+type services struct {
+	t         *testing.T
+	own, mine *fakeService
+	lang      string
+	data      string // FIPNI_DATA
+}
+
+func fakeServices(t *testing.T, administrator bool) *services {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // its name on Windows
+	s := &services{t: t, lang: "en",
+		own: &fakeService{where: service.Places{Own: true, Program: "/usr/local/bin/fipni", File: "/etc/systemd/system/fipni.service",
+			Home: "/var/lib/fipni", Data: "/var/lib/fipni/.fipni"}},
+		mine: &fakeService{where: service.Places{Program: "/home/me/.local/bin/fipni", File: "/home/me/.config/systemd/user/fipni.service",
+			Data: filepath.Join(home, ".fipni")}},
+	}
+	for _, f := range []*fakeService{s.own, s.mine} {
+		f.state = service.State{Is: service.Stopped, Starts: service.Never}
+		f.done = service.Done{New: true, Listens: []string{"127.0.0.1:8765"}}
+	}
+	oldOwn, oldMine, oldID := ownService, justMeService, geteuid
+	t.Cleanup(func() { ownService, justMeService, geteuid = oldOwn, oldMine, oldID })
+	ownService = func() (service.Service, error) { return s.own, nil }
+	justMeService = func(func(string) string) (service.Service, error) { return s.mine, nil }
+	geteuid = func() int {
+		if administrator {
+			return 0
+		}
+		return 1000
+	}
+	return s
+}
+
+func (f *fakeService) install() {
+	f.state = service.State{Installed: true, Is: service.Running, Starts: service.WithComputer, Since: time.Date(2026, 12, 22, 16, 18, 0, 0, time.Local)}
+	f.done.New = false
+}
+
+func (s *services) run(args ...string) (code int, stdout, stderr string) {
+	s.t.Helper()
+	getenv := func(key string) string {
+		switch key {
+		case "FIPNI_LANG":
+			return s.lang
+		case "FIPNI_DATA":
+			return s.data
+		}
+		return ""
+	}
+	var out, errs bytes.Buffer
+	code = Run(context.Background(), append([]string{"service"}, args...), getenv, strings.NewReader(""), &out, &errs)
+	return code, out.String(), errs.String()
+}
+
+// Only "fipni service" gets past the refusal of the administrator, whatever
+// commands there are: the list is read from the code.
+func TestOnlyServiceRunsAsTheAdministrator(t *testing.T) {
+	fakeServices(t, true)
+	source, err := os.ReadFile("cli.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, dispatch, _ := strings.Cut(strings.ReplaceAll(string(source), "\r\n", "\n"), "switch command {\n\tcase \"serve\"")
+	var commands []string
+	for _, line := range regexp.MustCompile(`(?m)^\tcase ([^:]+):$`).FindAllStringSubmatch("\tcase \"serve\""+dispatch, -1) {
+		for _, name := range strings.Split(line[1], ",") {
+			commands = append(commands, strings.Trim(strings.TrimSpace(name), `"`))
+		}
+	}
+	if len(commands) < 30 || !slices.Contains(commands, "service") || !slices.Contains(commands, "approve") {
+		t.Fatalf("found %q: the pattern no longer matches the code", commands)
+	}
+	commands = append(commands, "no-such-command", "Service", "service ")
+	allowed := []string{"service", "version", "--version", "help", "--help", "-h"}
+	for _, command := range commands {
+		var out, errs bytes.Buffer
+		code := Run(context.Background(), []string{command}, func(string) string { return "" }, strings.NewReader(""), &out, &errs)
+		refused := code == exitFailed && strings.Contains(errs.String(), "Do not run fipni as the administrator")
+		if refused == slices.Contains(allowed, command) {
+			t.Errorf("fipni %s as the administrator: exit %d, %q", command, code, errs.String())
+		}
+	}
+}
+
+// Which service a command is about, and what is refused before either is
+// touched. The administrator never gets a service of their own.
+func TestServiceWhose(t *testing.T) {
+	const root, person = true, false
+	for _, c := range []struct {
+		administrator bool
+		args          string
+		own, mine     bool // which are installed
+		code          int
+		wantOwn       string // what each was told to do
+		wantMine      string
+		says          string
+	}{
+		{root, "install", false, false, exitOK, "install en []", "", "Put the program at"},
+		{root, "install", true, false, exitOK, "install en []", "", ""},
+		{root, "restart", true, true, exitOK, "restart", "", "takes connections at 127.0.0.1:8765, 192.168.1.20:8766"},
+		{root, "uninstall", true, true, exitOK, "uninstall", "", "does not start by itself any more"},
+		{root, "status", true, false, exitOK, "", "", "under its own user fipni"},
+		{root, "status", false, true, exitFailed, "", "", "ask as that person, without sudo"},
+		{root, "install --just-me", false, false, exitFailed, "", "", "run it without sudo"},
+		{root, "restart --just-me", false, true, exitFailed, "", "", "run it without sudo"},
+		{root, "uninstall --just-me", false, true, exitFailed, "", "", "run it without sudo"},
+		{root, "status --just-me", false, true, exitFailed, "", "", "run it without sudo"},
+		{root, "install --data /d", false, false, exitFailed, "", "", "--data goes only with --just-me. Under its own user, Fipni keeps its data in /var/lib/fipni"},
+		{root, "install --data=", false, false, exitFailed, "", "", "--data goes only with --just-me"},
+
+		{person, "install", false, false, exitFailed, "", "", "There are two ways to install, and nothing was changed yet."},
+		{person, "install", true, false, exitFailed, "", "", "this needs the administrator: sudo "},
+		{person, "install", false, true, exitOK, "", "install en []", ""},
+		{person, "install --just-me", false, false, exitOK, "", "install en []", "WARNING: approvals are not protected."},
+		{person, "install --just-me --data /d", false, false, exitOK, "", "install en [/d]", ""},
+		{person, "install --data /d", false, false, exitFailed, "", "", "--data goes only with --just-me"},
+		{person, "restart", false, true, exitOK, "", "restart", ""},
+		{person, "restart", true, true, exitOK, "", "restart", ""},
+		{person, "restart", true, false, exitFailed, "", "", "sudo /usr/local/bin/fipni service restart"},
+		{person, "restart", false, false, exitFailed, "", "", "Fipni is not installed as a service"},
+		{person, "restart --just-me", true, false, exitFailed, "", "", "Fipni is not installed as a service"},
+		{person, "uninstall", false, true, exitOK, "", "uninstall", ""},
+		{person, "uninstall", true, false, exitFailed, "", "", "sudo /usr/local/bin/fipni service uninstall"},
+		{person, "uninstall", false, false, exitFailed, "", "", "Fipni is not installed as a service"},
+		{person, "status", false, false, exitFailed, "", "", "To install it: fipni service install"},
+		{person, "status", true, false, exitOK, "", "", "under its own user fipni"},
+		{person, "status", false, true, exitOK, "", "", "run as you (--just-me)"},
+		{person, "status --just-me", true, false, exitFailed, "", "", "Fipni is not installed as a service"},
+
+		{person, "", false, false, exitUsage, "", "", "Usage: fipni service install"},
+		{root, "", false, false, exitUsage, "", "", "Usage: fipni service install"},
+		{root, "start", true, false, exitUsage, "", "", "Usage: fipni service install"},
+		{root, "--just-me install", true, false, exitUsage, "", "", "Usage: fipni service install"},
+		{root, "uninstall now", true, false, exitUsage, "", "", `Unexpected argument: "now"`},
+		{root, "uninstall --purge", true, false, exitUsage, "", "", "purge"},
+		{root, "uninstall --data /d", true, false, exitUsage, "", "", "data"},
+	} {
+		s := fakeServices(t, c.administrator)
+		if c.own {
+			s.own.install()
+		}
+		if c.mine {
+			s.mine.install()
+		}
+		code, out, errs := s.run(strings.Fields(c.args)...)
+		what := "fipni service " + c.args
+		if c.administrator {
+			what = "sudo " + what
+		}
+		if code != c.code || !strings.Contains(out+errs, c.says) {
+			t.Errorf("%s (own %v, mine %v): exit %d, want %d and %q:\n%s%s", what, c.own, c.mine, code, c.code, c.says, out, errs)
+		}
+		if got := strings.Join(s.own.did, ", "); got != c.wantOwn {
+			t.Errorf("%s (own %v, mine %v): the own one was told %q, want %q", what, c.own, c.mine, got, c.wantOwn)
+		}
+		if got := strings.Join(s.mine.did, ", "); got != c.wantMine {
+			t.Errorf("%s (own %v, mine %v): the person's was told %q, want %q", what, c.own, c.mine, got, c.wantMine)
+		}
+	}
+}
+
+// Someone who comes in over the network may not be able to ask for services of
+// their own. That does not hide the one for the whole computer.
+func TestServiceWithoutASession(t *testing.T) {
+	s := fakeServices(t, false)
+	s.mine.stateErr = errors.New("no session here")
+	s.own.install()
+	if code, out, errs := s.run("status"); code != exitOK || !strings.Contains(out, "under its own user") || errs != "" {
+		t.Errorf("status: exit %d, %q, %q", code, out, errs)
+	}
+	if code, _, errs := s.run("restart"); code != exitFailed || !strings.Contains(errs, "sudo /usr/local/bin/fipni service restart") {
+		t.Errorf("restart: exit %d, %q", code, errs)
+	}
+	s.own.state.Installed = false
+	for _, word := range []string{"status", "restart", "uninstall"} {
+		if code, _, errs := s.run(word); code != exitFailed || !strings.Contains(errs, "no session here") {
+			t.Errorf("%s: exit %d, %q", word, code, errs)
+		}
+	}
+	if s.mine.did != nil || s.own.did != nil {
+		t.Errorf("done all the same: %q, %q", s.mine.did, s.own.did)
+	}
+}
+
+func TestServiceInstallSays(t *testing.T) {
+	s := fakeServices(t, true)
+	s.own.state = service.State{Installed: true, Is: service.Running, Starts: service.WithComputer}
+	_, out, _ := s.run("install")
+	for _, want := range []string{"Put the program at /usr/local/bin/fipni.\n", "It takes connections at 127.0.0.1:8765.\n", "\nIt starts with the computer.\n",
+		"sudo -u fipni /usr/local/bin/fipni setup questions\n", "sudo /usr/local/bin/fipni service restart\n", "sudo -u fipni /usr/local/bin/fipni web password --user admin\n",
+		"sudo -u fipni /usr/local/bin/fipni invite NAME\n", "/var/lib/fipni/.fipni."} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Fipni runs as you") || strings.Contains(out, "%!") {
+		t.Errorf("under its own user:\n%s", out)
+	}
+	// A later time needs no first steps.
+	s.own.done = service.Done{Listens: []string{"127.0.0.1:8765"}}
+	if _, out, _ := s.run("install"); strings.Contains(out, "Next, for the person") || !strings.Contains(out, "Fipni is running.") {
+		t.Errorf("a newer program:\n%s", out)
+	}
+	s.own.done.Same = true
+	if _, out, _ := s.run("install"); !strings.Contains(out, "Nothing was changed.") || strings.Contains(out, "Put the program") {
+		t.Errorf("the same program:\n%s", out)
+	}
+
+	s = fakeServices(t, false)
+	s.lang = "es"
+	s.mine.where.Data = "/mnt/my wiki"
+	s.mine.state = service.State{Installed: true, Is: service.Running, Starts: service.AtLogin}
+	s.data = "/from/the/environment"
+	_, out, _ = s.run("install", "--just-me")
+	for _, want := range []string{"AVISO: las aprobaciones no están protegidas.", "loginctl enable-linger", "/home/me/.local/bin/fipni setup questions --data '/mnt/my wiki'\n",
+		"web password --data '/mnt/my wiki' --user admin\n", "/home/me/.local/bin/fipni invite --data '/mnt/my wiki' NOMBRE\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	if want := []string{"install es [/from/the/environment]"}; !slices.Equal(s.mine.did, want) {
+		t.Errorf("told %q, want %q", s.mine.did, want)
+	}
+	if strings.Contains(out, "sudo ") || strings.Contains(out, "%!") {
+		t.Errorf("for one person:\n%s", out)
+	}
+	s.mine.did = nil
+	s.run("install", "--just-me", "--data", "/named")
+	if want := []string{"install es [/named]"}; !slices.Equal(s.mine.did, want) {
+		t.Errorf("--data comes before FIPNI_DATA: %q", s.mine.did)
+	}
+}
+
+// FIPNI_DATA is about a person's own Fipni. It names no folder for the one under
+// its own user, nor for one that has its folder already.
+func TestServiceFolderFromTheEnvironment(t *testing.T) {
+	for _, administrator := range []bool{true, false} {
+		s := fakeServices(t, administrator)
+		s.data = "/from/the/environment"
+		s.own.install()
+		s.mine.install()
+		s.run("install")
+		if did := append(s.own.did, s.mine.did...); !slices.Equal(did, []string{"install en []"}) {
+			t.Errorf("administrator %v: %q", administrator, did)
+		}
+	}
+}
+
+// Under its own user Fipni warns when others can change its program all the same.
+func TestServiceWarnsOfAChangeableProgram(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("whose a file is does not count here")
+	}
+	s := fakeServices(t, true)
+	program := filepath.Join(t.TempDir(), "fipni")
+	if err := os.WriteFile(program, nil, 0o755); err != nil { // mine, not the administrator's
+		t.Fatal(err)
+	}
+	s.own.where.Program = program
+	if _, out, _ := s.run("install"); !strings.Contains(out, "WARNING: approvals are not protected. Someone other than the administrator can change this") {
+		t.Errorf("no warning:\n%s", out)
+	}
+}
+
+// The usual folder needs no --data in the person's commands.
+func TestServiceUsualFolder(t *testing.T) {
+	s := fakeServices(t, false)
+	if _, out, _ := s.run("install", "--just-me"); strings.Contains(out, "--data") || !strings.Contains(out, "fipni invite NAME\n") {
+		t.Errorf("%s", out)
+	}
+}
+
+// A Fipni that does not stay up is a failure, with its own words for why. They
+// can hold text from anywhere, so nothing in them reaches the terminal as it is.
+func TestServiceFailureShowsWhy(t *testing.T) {
+	for _, word := range []string{"install", "restart"} {
+		for _, failure := range []error{service.ErrStopped, service.ErrSlow} {
+			s := fakeServices(t, true)
+			s.own.install()
+			s.own.err = failure
+			s.own.messages = []string{"config.json: a mistake", "\x1b[2Jgone"}
+			code, out, errs := s.run(word)
+			if code != exitFailed || !strings.Contains(errs, "\n  config.json: a mistake\n") || !strings.Contains(errs, "sudo journalctl -u fipni") {
+				t.Errorf("%s, %v: exit %d, %q", word, failure, code, errs)
+			}
+			if strings.Contains(errs, "\x1b") || strings.Contains(out, "It takes connections") {
+				t.Errorf("%s, %v: %q, %q", word, failure, out, errs)
+			}
+		}
+		// Refused before anything was started: there are no messages to show.
+		s := fakeServices(t, true)
+		s.own.install()
+		s.own.err = errors.New("no such luck")
+		s.own.messages = []string{"from before"}
+		if code, _, errs := s.run(word); code != exitFailed || errs != "Fipni could not do that: no such luck\n" {
+			t.Errorf("%s refused: exit %d, %q", word, code, errs)
+		}
+	}
+}
+
+func TestServiceStatusSays(t *testing.T) {
+	for is, want := range map[string]string{
+		service.Running:  "  It is running, since 2026-12-22 16:18.\n",
+		service.Starting: "  It is starting.\n",
+		service.Retrying: "  It is NOT running: it stopped with an error, and the computer tries again",
+		service.Failed:   "  It is NOT running: it stopped with an error.\n",
+		service.Stopped:  "  It is NOT running.\n",
+	} {
+		s := fakeServices(t, false)
+		s.own.install()
+		s.own.state.Is = is
+		code, out, errs := s.run("status")
+		if (code == exitOK) != (is == service.Running) || !strings.Contains(out, want) || errs != "" {
+			t.Errorf("%s: exit %d, %q, %q", is, code, out, errs)
+		}
+	}
+	for starts, want := range map[string][2]string{
+		service.WithComputer: {"  It starts with the computer.\n", "  It starts with the computer.\n"},
+		service.AtLogin:      {"  It starts when you log in", "  It starts when you log in"},
+		service.Never:        {"To change that: sudo systemctl enable fipni\n", "To change that: systemctl --user enable fipni\n"},
+	} {
+		s := fakeServices(t, false)
+		s.own.install()
+		s.mine.install()
+		s.own.state.Starts, s.mine.state.Starts = starts, starts
+		_, out, _ := s.run("status")
+		own, mine, both := strings.Cut(out, "\n\n")
+		if !both || !strings.Contains(own, "under its own user fipni:") || !strings.Contains(mine, "(--just-me):") {
+			t.Fatalf("both kinds:\n%s", out)
+		}
+		if !strings.Contains(own+"\n", want[0]) || !strings.Contains(mine, want[1]) || strings.Contains(out, "%!") {
+			t.Errorf("%s:\n%s", starts, out)
+		}
+		if strings.Contains(own, "WARNING") || !strings.Contains(mine, "WARNING: approvals are not protected.") {
+			t.Errorf("the warning belongs to the second only:\n%s", out)
+		}
+		if !strings.Contains(own, "Its data folder: /var/lib/fipni/.fipni\n") || !strings.Contains(own, ": sudo journalctl -u fipni -n 50") || !strings.Contains(mine, ": journalctl --user -u fipni -n 50") {
+			t.Errorf("the folder or the messages:\n%s", out)
+		}
+	}
+	// A script that asks must hear of one that does not run, whichever it is.
+	s := fakeServices(t, false)
+	s.own.install()
+	s.mine.install()
+	s.own.state.Is = service.Failed
+	if code, _, _ := s.run("status"); code != exitFailed {
+		t.Errorf("one of two does not run: exit %d", code)
+	}
+	// A changed service file does not say where the data is.
+	s.own.where.Data = ""
+	if _, out, _ := s.run("status"); strings.Count(out, "Its data folder:") != 1 {
+		t.Errorf("a folder that is not known:\n%s", out)
+	}
+}
+
+func TestServiceUninstallSays(t *testing.T) {
+	s := fakeServices(t, true)
+	s.own.install()
+	_, out, _ := s.run("uninstall")
+	for _, want := range []string{"The service file /etc/systemd/system/fipni.service is removed.\n", "its folder: /var/lib/fipni, with the pages, settings, keys and backups\n",
+		"sudo /usr/local/bin/fipni service install\n", "for good:\n  sudo userdel --remove fipni\n  sudo rm /usr/local/bin/fipni\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "it is kept as") {
+		t.Errorf("nothing was kept:\n%s", out)
+	}
+	s.own.kept = "/etc/systemd/system/fipni.service.old"
+	if _, out, _ := s.run("uninstall"); !strings.Contains(out, "it is kept as /etc/systemd/system/fipni.service.old.\n") {
+		t.Errorf("a changed file:\n%s", out)
+	}
+	s.own.err = errors.New("it did not stop")
+	if code, out, errs := s.run("uninstall"); code != exitFailed || out != "" || !strings.Contains(errs, "it did not stop") {
+		t.Errorf("a failure: exit %d, %q, %q", code, out, errs)
+	}
+
+	s = fakeServices(t, false)
+	s.mine.install()
+	s.mine.where.Data = "/mnt/it's mine"
+	if _, out, _ := s.run("uninstall"); !strings.Contains(out, `/home/me/.local/bin/fipni service install --just-me --data '/mnt/it'\''s mine'`+"\n") || strings.Contains(out, "sudo") {
+		t.Errorf("for one person:\n%s", out)
+	}
+}
+
+// Where there is no such service yet, every form says so, for whoever asks.
+func TestServiceOnAnotherSystem(t *testing.T) {
+	for _, administrator := range []bool{true, false} {
+		s := fakeServices(t, administrator)
+		ownService = func() (service.Service, error) { return nil, service.ErrNotHere }
+		justMeService = func(func(string) string) (service.Service, error) { return nil, service.ErrNotHere }
+		for _, word := range []string{"install", "status", "restart", "uninstall"} {
+			if code, out, errs := s.run(word); code != exitFailed || out != "" || !strings.Contains(errs, "works only on Linux so far") {
+				t.Errorf("%s: exit %d, %q, %q", word, code, out, errs)
+			}
+		}
+	}
+	if runtime.GOOS == "linux" {
+		return
+	}
+	if _, err := service.OwnUser(); !errors.Is(err, service.ErrNotHere) {
+		t.Errorf("the real one here: %v", err)
+	}
+	if _, err := service.JustMe(os.Getenv); !errors.Is(err, service.ErrNotHere) {
+		t.Errorf("the real one here: %v", err)
+	}
+}
+
+func TestShellWord(t *testing.T) {
+	for text, want := range map[string]string{
+		"/usr/local/bin/fipni": "/usr/local/bin/fipni", "/home/josé/x_1.2+3:4@5,6=7-8": "/home/josé/x_1.2+3:4@5,6=7-8",
+		"": "''", "a b": "'a b'", "$HOME": "'$HOME'", "a;rm": "'a;rm'", "it's": `'it'\''s'`, "`id`": "'`id`'", "~x": "'~x'", "a\\b": `'a\b'`, "*": "'*'", "100%": "'100%'",
+	} {
+		if got := shellWord(text); got != want {
+			t.Errorf("%q: %s, want %s", text, got, want)
+		}
+	}
+}

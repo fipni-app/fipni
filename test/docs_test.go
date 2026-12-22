@@ -75,6 +75,7 @@ func TestEveryCommandIsInTheHelp(t *testing.T) {
 	if len(commands) < 25 {
 		t.Fatalf("found only %d commands: the pattern no longer matches the code", len(commands))
 	}
+	typed := map[string]string{}
 	for _, lang := range []string{"en", "es"} {
 		var messages map[string]string
 		if err := json.Unmarshal([]byte(read(t, "../internal/i18n/messages/"+lang+".json")), &messages); err != nil {
@@ -85,8 +86,16 @@ func TestEveryCommandIsInTheHelp(t *testing.T) {
 				t.Errorf("%s: the help does not list %q", lang, name)
 			}
 		}
+		// Second words too, such as "service restart": the same lines in each language.
+		typed[lang] = strings.Join(helpCommand.FindAllString(messages["usage"], -1), "\n")
+	}
+	if typed["en"] != typed["es"] {
+		t.Errorf("the help lists other commands in Spanish than in English:\n%s\n--- and in English:\n%s", typed["es"], typed["en"])
 	}
 }
+
+// helpCommand is what is to be typed in a line of the help: one word or two.
+var helpCommand = regexp.MustCompile(`(?m)^  [a-z][a-z-]*(?: [a-z][a-z-]*)?\b`)
 
 // Every command in the help is named in the docs for people, as "fipni
 // COMMAND", in English and in Spanish, so the person can find out what it

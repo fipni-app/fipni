@@ -80,7 +80,7 @@ On an install that runs as its own user ([own-user.md](own-user.md)), the file b
 
 ```bash
 sudoedit -u fipni /var/lib/fipni/.fipni/config.json
-sudo systemctl restart fipni
+sudo /usr/local/bin/fipni service restart
 sudo -u fipni /usr/local/bin/fipni setup show
 ```
 

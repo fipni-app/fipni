@@ -100,7 +100,7 @@ sudo -u fipni /usr/local/bin/fipni setup apply --backup-every 12h --backup-dir /
 ```
 
 Success: `Saved in /var/lib/fipni/.fipni/config.json`, with each change listed. Then
-`sudo systemctl restart fipni` if it is already running. A backup folder on another drive must
+`sudo /usr/local/bin/fipni service restart`. A backup folder on another drive must
 also be named in the service file, or every backup fails: see
 [backups.md](backups.md#another-drive-with-fipni-as-a-service).
 

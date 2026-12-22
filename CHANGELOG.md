@@ -72,6 +72,13 @@ first; within a day, in the order they were made.
   user than the one Fipni runs as, or when a folder further up can be changed. It names the file or folder.
 - The tidy-up check for agents and on the health page reads Fipni's saved copy of each page, as `fipni tidy` does. Text
   that was put into a page file outside Fipni counts once you accept it. Before, Dismiss could fail on such a page.
+- `fipni service`, on Linux with systemd: `sudo ./fipni service install` has Fipni start with the computer, under a
+  user of its own, in place of the commands of [docs/own-user.md](docs/own-user.md) that were typed by hand. It puts
+  the program where only the administrator can change it, and says that Fipni runs only once Fipni takes connections.
+  Run again with a newer program it upgrades; a service file with lines of your own is left as it is. `status`,
+  `restart`, which first checks the settings, and `uninstall`, which keeps the data. `--just-me` installs it as
+  yourself, without `sudo`, and warns that approvals are not protected then. It is the only command that the
+  administrator may run.
 - The service file for Linux is now `internal/service/fipni.service`, and gives Fipni 75 seconds to stop: some
   systems give 45, less than a running request may take. An install made by hand keeps its own file.
 

@@ -31,6 +31,9 @@ la línea `ReadWritePaths=`, **con un `-` delante**:
 ReadWritePaths=/var/lib/fipni -/media/usb/fipni-backups
 ```
 
+El archivo es `/etc/systemd/system/fipni.service`. Actualizar con `fipni service install` conserva tu línea.
+Un Fipni instalado con `--just-me` no tiene ese límite.
+
 Crea antes la carpeta, solo para el usuario de Fipni, y después recarga y reinicia:
 
 ```bash

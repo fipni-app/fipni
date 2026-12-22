@@ -26,6 +26,11 @@ func programChangeable() (path string, err error) {
 	if err != nil {
 		return "", err
 	}
+	return changeable(file)
+}
+
+// changeable is the same for a program that is not the one running now.
+func changeable(file string) (path string, err error) {
 	_, path, err = wayIn(file, 0)
 	return path, err
 }
