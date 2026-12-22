@@ -12,6 +12,7 @@
 <form class="settings paused" method="post" action="/web/health/unpause">
 <input type="hidden" name="csrf" value="{{$.CSRF}}">
 <input type="hidden" name="agent" value="{{.Agent}}">
+<input type="hidden" name="since" value="{{.Since.UnixNano}}">
 <p class="warning-box">{{if .Agent}}{{t "web_paused_agent" .Agent (when .Since) (stoppedby .By)}}{{else}}{{t "web_paused_all" (when .Since) (stoppedby .By)}}{{end}}</p>
 <p class="hint">{{t "web_unpause_help"}}</p>
 {{- if $.Data.Confirm.PasswordSet}}

@@ -102,10 +102,12 @@ type HealthReport struct {
 
 // PersonResume turns the kill switch off (an empty name), or lets one agent that
 // the runaway brake paused go on, as "fipni resume" does. The activity log says so.
-// It fails with store.ErrNotStopped if that is not paused, and with
-// store.ErrWebSessionOver if what the person confirmed it with no longer holds.
-func (s *Service) PersonResume(agent string, proof store.WebProof) error {
-	return s.store.ResumeConfirmed(agent, proof)
+// seen is what the person saw paused, and since when. It fails with
+// store.ErrNotStopped if that is not paused, with store.ErrOtherStop if it was
+// paused again since, and with store.ErrWebSessionOver if what the person
+// confirmed it with no longer holds.
+func (s *Service) PersonResume(seen store.Stop, proof store.WebProof) error {
+	return s.store.ResumeConfirmed(seen, proof)
 }
 
 // PersonHealth gathers the health page: the latest check and backups, the

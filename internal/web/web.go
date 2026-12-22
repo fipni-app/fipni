@@ -950,7 +950,7 @@ func (h *handler) health(w http.ResponseWriter, r *http.Request) {
 type healthData struct {
 	core.HealthReport
 	Problem  string // why something was not unpaused, or ""
-	Unpaused bool   // it just was
+	Unpaused bool   // it just was, and nothing is paused now
 	Confirm  confirmState
 }
 
@@ -960,7 +960,8 @@ func (h *handler) showHealth(w http.ResponseWriter, r *http.Request, session str
 		h.failed(w, r, err)
 		return
 	}
-	data := healthData{HealthReport: report, Problem: problem, Unpaused: r.URL.Query().Get("done") == "unpaused"}
+	data := healthData{HealthReport: report, Problem: problem,
+		Unpaused: r.URL.Query().Get("done") == "unpaused" && len(report.Stops) == 0}
 	if data.Confirm, err = h.confirmState(session); err != nil {
 		h.failed(w, r, err)
 		return
@@ -970,9 +971,21 @@ func (h *handler) showHealth(w http.ResponseWriter, r *http.Request, session str
 
 // unpause turns the kill switch off, or lets an agent that the runaway brake
 // paused go on. It asks for the web password: an agent that could use the
-// person's browser session must not be able to let itself back in.
+// person's browser session must not be able to let itself back in. The form names
+// what the person saw paused, and since when: an old page unpauses nothing that
+// was paused after it.
 func (h *handler) unpause(w http.ResponseWriter, r *http.Request, session string, owner bool) {
 	if !h.changeAllowed(w, r, session, owner, "web_unpause_refused") {
+		return
+	}
+	agents, since := r.PostForm["agent"], r.PostForm["since"]
+	if len(agents) != 1 || len(since) != 1 { // an empty name is the kill switch, so it must be there
+		h.message(w, r, http.StatusBadRequest, "web_unpause_refused", true)
+		return
+	}
+	began, err := strconv.ParseInt(since[0], 10, 64)
+	if err != nil {
+		h.message(w, r, http.StatusBadRequest, "web_unpause_refused", true)
 		return
 	}
 	proof, status, problem, err := h.confirm(w, r, session)
@@ -984,7 +997,9 @@ func (h *handler) unpause(w http.ResponseWriter, r *http.Request, session string
 		h.showHealth(w, r, session, status, h.text.T("web_unpause_problem", h.text.T(problem)))
 		return
 	}
-	switch err := h.core.PersonResume(r.PostForm.Get("agent"), proof); {
+	switch err := h.core.PersonResume(store.Stop{Agent: agents[0], Since: time.Unix(0, began)}, proof); {
+	case errors.Is(err, store.ErrOtherStop):
+		h.showHealth(w, r, session, http.StatusConflict, h.text.T("web_unpause_problem", h.text.Error(err)))
 	case errors.Is(err, store.ErrNotStopped): // unpaused elsewhere meanwhile: the page shows how things are
 		http.Redirect(w, r, healthPath, http.StatusSeeOther)
 	case err != nil:

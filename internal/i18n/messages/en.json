@@ -968,6 +968,7 @@
   "err_too_many_waiting": "this agent already has too many approval requests waiting",
   "err_not_approved": "that approval request does not allow this change",
   "err_not_stopped": "that is not stopped",
+  "err_other_stop": "it was unpaused and paused again since you opened this page. Look below at who paused it now, and unpause it then if you still want to",
   "err_it_is": "%v (it is %s)",
   "err_revision_of_unreadable": "%v: revision %d of %s can no longer be read",
   "err_quoted": "%v: %q",

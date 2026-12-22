@@ -32,7 +32,7 @@ página sigue el ajuste claro u oscuro del navegador.
 - **Estado:** qué está en pausa, si hay algo: Fipni, por el interruptor de emergencia, o un agente, por
   el freno de cambios ([safety.md](safety.md#cuando-algo-va-mal-el-interruptor-de-emergencia)), desde
   cuándo y por quién, cada uno con un botón **Reanudar** que pide la contraseña web, como los
-  [Ajustes](#ajustes) importantes;
+  [Ajustes](#ajustes) importantes (termina la pausa que viste, no una que empezó después de abrir la página);
   la última comprobación (se hace cada vez que Fipni arranca, con cada copia de seguridad y con `fipni check`);
   la última copia de seguridad y, si falló, la última buena; cuántas líneas tiene el registro de
   actividad; los intentos recientes de entrar en la página web (los 50 últimos que funcionaron y

@@ -50,7 +50,7 @@ func TestLoggedOutWhileAFormArrives(t *testing.T) {
 		"/web/settings/backup":   {},
 		"/web/settings/download": {},
 		"/web/settings/test-ai":  {},
-		unpausePath:              {"agent": {""}},
+		unpausePath:              s.unpauseForm(s.login(), "", goodPassword),
 		"/web/devices/revoke":    {"id": {"1"}},
 	} {
 		session := s.passwordSession("192.0.2.30:1000")
@@ -113,7 +113,11 @@ func TestLoggedOutAfterTheConfirmation(t *testing.T) {
 	if file, _, err := s.manager.OpenLatestBackup(holds); !errors.Is(err, store.ErrWebSessionOver) || file != nil {
 		t.Errorf("opening the latest backup: %v %v", file, err)
 	}
-	if err := s.service.PersonResume("", proof); !errors.Is(err, store.ErrWebSessionOver) || s.may("bob") {
+	stops, err := s.store.Stops()
+	if err != nil || len(stops) != 1 {
+		t.Fatalf("%+v %v", stops, err)
+	}
+	if err := s.service.PersonResume(stops[0], proof); !errors.Is(err, store.ErrWebSessionOver) || s.may("bob") {
 		t.Errorf("unpausing: %v", err)
 	}
 	if log, err := s.store.Activity("", 1); err != nil || log[0].Action != "web_logout_all" {

@@ -968,6 +968,7 @@
   "err_too_many_waiting": "este agente ya tiene demasiadas solicitudes de aprobación pendientes",
   "err_not_approved": "esa solicitud de aprobación no permite este cambio",
   "err_not_stopped": "eso no está detenido",
+  "err_other_stop": "se reanudó y se volvió a poner en pausa desde que abriste esta página. Mira abajo quién lo ha hecho ahora, y reanúdalo entonces si aún quieres",
   "err_it_is": "%v (está en %s)",
   "err_revision_of_unreadable": "%v: la versión %d de %s ya no se puede leer",
   "err_quoted": "%v: %q",

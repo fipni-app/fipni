@@ -33,6 +33,9 @@ var (
 	ErrTooManyWaiting = i18n.Err("err_too_many_waiting")
 	ErrNotApproved    = i18n.Err("err_not_approved")
 	ErrNotStopped     = i18n.Err("err_not_stopped")
+	// ErrOtherStop means a switch is on, but not since the moment the person
+	// saw: it was turned off and on again.
+	ErrOtherStop = i18n.Err("err_other_stop")
 )
 
 // Approval is a change an agent asked for that needs a person's approval.
@@ -405,16 +408,28 @@ func (a *Access) Resume(agent string) error {
 	return a.change(func(tx *sql.Tx) error { return resume(tx, a.now(), agent) })
 }
 
-// ResumeConfirmed is Resume from the web page. In the same step it looks again at
-// what the person confirmed it with, and fails with ErrWebSessionOver if that no
-// longer holds.
-func (a *Access) ResumeConfirmed(agent string, proof WebProof) error {
+// ResumeConfirmed is Resume from the web page, for the switch that the person saw
+// there: seen is whose it is and since when it was on. If it was pulled again
+// since, by whomever, they have not looked at that yet, and it fails with
+// ErrOtherStop. In the same step it looks again at what the person confirmed it
+// with, and fails with ErrWebSessionOver if that no longer holds.
+func (a *Access) ResumeConfirmed(seen Stop, proof WebProof) error {
 	return a.change(func(tx *sql.Tx) error {
 		now := a.now()
 		if err := proof.holds(tx, now); err != nil {
 			return err
 		}
-		return resume(tx, now, agent)
+		s, err := scanStop(tx.QueryRow("SELECT agent, since, by FROM stops WHERE agent = ?", seen.Agent))
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotStopped
+		}
+		if err != nil {
+			return err
+		}
+		if !s.Since.Equal(seen.Since) {
+			return ErrOtherStop
+		}
+		return resume(tx, now, seen.Agent)
 	})
 }
 

@@ -3,7 +3,9 @@ package web_test
 import (
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -24,6 +26,18 @@ func (s *site) may(agent string) bool {
 	return !stopped
 }
 
+// unpauseForm is the form of an agent's Unpause button, "" for the kill switch, as
+// the health page has it now.
+func (s *site) unpauseForm(session, agent, password string) url.Values {
+	s.t.Helper()
+	page := s.get("GET", "/web/health", session).Body.String()
+	m := regexp.MustCompile(`name="agent" value="` + agent + `">\s*<input type="hidden" name="since" value="(\d+)">`).FindStringSubmatch(page)
+	if m == nil {
+		s.t.Fatalf("no Unpause button for %q:\n%s", agent, page)
+	}
+	return url.Values{"csrf": {s.csrf(session)}, "agent": {agent}, "since": {m[1]}, "password": {password}}
+}
+
 // While the kill switch is on, the health page says so and since when, by whom,
 // with an Unpause button that asks for the web password and is in the activity
 // log. With nothing paused, there is no such button.
@@ -35,14 +49,19 @@ func TestUnpauseTheKillSwitch(t *testing.T) {
 	if _, err := s.service.Stop("alice"); err != nil {
 		t.Fatal(err)
 	}
+	form := s.unpauseForm(session, "", "")
 	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{"Fipni is paused: the kill switch has been on since", "(by alice)", "Unpause Fipni", unpausePath})
 
-	body(t, s.button(unpausePath, session, ""), http.StatusForbidden, []string{"Nothing was unpaused: this change asks for the web password", "Unpause Fipni"})
-	body(t, s.button(unpausePath, session, "wrong one"), http.StatusForbidden, []string{"Nothing was unpaused: wrong web password"}, "wrong one")
+	post := func(password string) *httptest.ResponseRecorder {
+		form.Set("password", password)
+		return s.postDevices(unpausePath, session, form)
+	}
+	body(t, post(""), http.StatusForbidden, []string{"Nothing was unpaused: this change asks for the web password", "Unpause Fipni"})
+	body(t, post("wrong one"), http.StatusForbidden, []string{"Nothing was unpaused: wrong web password"}, "wrong one")
 	if s.may("bob") {
 		t.Fatal("unpaused without the password")
 	}
-	w := s.button(unpausePath, session, goodPassword)
+	w := post(goodPassword)
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/web/health?done=unpaused" || !s.may("bob") {
 		t.Fatalf("%d %q", w.Code, w.Header().Get("Location"))
 	}
@@ -51,7 +70,7 @@ func TestUnpauseTheKillSwitch(t *testing.T) {
 		t.Errorf("activity log: %+v %v", log, err)
 	}
 	// Clicked again on an old page: nothing is paused any more, and nothing breaks.
-	if w := s.button(unpausePath, session, goodPassword); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/web/health" {
+	if w := post(goodPassword); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/web/health" {
 		t.Errorf("again: %d %q", w.Code, w.Header().Get("Location"))
 	}
 }
@@ -76,7 +95,7 @@ func TestUnpauseOneAgent(t *testing.T) {
 	if page := s.get("GET", "/web/health", session).Body.String(); strings.Count(page, "No web password is set. You came in with a one-time link") != 2 {
 		t.Errorf("the page does not say how to unpause:\n%s", page)
 	}
-	w := s.postDevices(unpausePath, session, url.Values{"csrf": {s.csrf(session)}, "agent": {"alice"}}) // fresh from a link, no password set
+	w := s.postDevices(unpausePath, session, s.unpauseForm(session, "alice", "")) // fresh from a link, no password set
 	if w.Code != http.StatusSeeOther {
 		t.Fatalf("%d\n%s", w.Code, w.Body)
 	}
@@ -84,7 +103,68 @@ func TestUnpauseOneAgent(t *testing.T) {
 	if err != nil || len(stops) != 1 || stops[0].Agent != "" {
 		t.Errorf("still paused: %+v %v", stops, err)
 	}
-	body(t, s.get("GET", "/web/health", session), http.StatusOK, []string{"Unpause Fipni"}, "Unpause alice")
+	// Fipni itself is still paused, so the page does not say "Unpaused".
+	body(t, s.get("GET", w.Header().Get("Location"), session), http.StatusOK, []string{"Unpause Fipni"}, "Unpause alice", "It counts from now on")
+}
+
+// A page left open unpauses nothing that was paused after it, the kill switch or an
+// agent: it says so, shows who paused it now, and that one has to be looked at first.
+func TestAnOldHealthPageLeavesANewPauseAlone(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	for agent, pause := range map[string]func(by string) error{
+		"":      func(by string) error { _, err := s.service.Stop(by); return err },
+		"alice": func(string) error { _, err := s.store.Pause("alice", "60 changes in 10m"); return err },
+	} {
+		if err := pause("alice"); err != nil {
+			t.Fatal(err)
+		}
+		old := s.unpauseForm(session, agent, goodPassword)
+		if err := s.store.Resume(agent); err != nil {
+			t.Fatal(err)
+		}
+		if err := pause("bob"); err != nil {
+			t.Fatal(err)
+		}
+		w := s.postDevices(unpausePath, session, old)
+		body(t, w, http.StatusConflict, []string{"Nothing was unpaused: it was unpaused and paused again since you opened this page", unpausePath}, "Unpaused.")
+		if agent == "" {
+			want(t, w, http.StatusConflict, "(by bob)")
+		}
+		if log, err := s.store.Activity("", 1); err != nil || log[0].Action == "resume" || s.may("alice") {
+			t.Errorf("%q: unpaused by an old page: %+v %v", agent, log, err)
+		}
+		w = s.postDevices(unpausePath, session, s.unpauseForm(session, agent, goodPassword))
+		if w.Code != http.StatusSeeOther || !s.may("alice") {
+			t.Errorf("%q: with the page as it is now: %d", agent, w.Code)
+		}
+	}
+}
+
+// The form must say what to unpause, once: leaving the name out does not mean
+// everyone.
+func TestUnpauseNamesWhatItUnpauses(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	if _, err := s.service.Stop("alice"); err != nil {
+		t.Fatal(err)
+	}
+	for name, change := range map[string]func(url.Values){
+		"no agent":            func(form url.Values) { form.Del("agent") },
+		"two agents":          func(form url.Values) { form.Add("agent", "alice") },
+		"no moment":           func(form url.Values) { form.Del("since") },
+		"two moments":         func(form url.Values) { form.Add("since", "1") },
+		"a moment in letters": func(form url.Values) { form.Set("since", "now") },
+	} {
+		form := s.unpauseForm(session, "", goodPassword)
+		change(form)
+		w := s.postDevices(unpausePath, session, form)
+		if want(t, w, http.StatusBadRequest, "Nothing was unpaused: the form was too old"); s.may("bob") {
+			t.Fatalf("%s: unpaused", name)
+		}
+	}
 }
 
 // Nobody but the person unpauses: not an agent with its key, not another site,
@@ -96,7 +176,7 @@ func TestUnpauseIsProtected(t *testing.T) {
 	if _, err := s.service.Stop("alice"); err != nil {
 		t.Fatal(err)
 	}
-	form := url.Values{"csrf": {s.csrf(session)}}
+	form := s.unpauseForm(session, "", "")
 	want(t, s.postDevices(unpausePath, "", form), http.StatusUnauthorized, "Log in first")
 	want(t, s.postDevices(unpausePath, "", form, func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+s.key) }), http.StatusUnauthorized, "Log in first")
 	want(t, s.postDevices(unpausePath, session, form, func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") }), http.StatusForbidden, "Nothing was unpaused")
