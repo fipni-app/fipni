@@ -1,0 +1,65 @@
+internal/cli/cli.go|s/\tcase "service":\n\t\t\/\/ The one command/\tcase "service", "invite":\n\t\t\/\/ The one command/|the administrator may run another command than "fipni service"
+internal/cli/cli.go|s/\tcase "service":\n\t\t\/\/ The one command/\tcase "-":\n\t\t\/\/ The one command/|the administrator may not run "fipni service"
+internal/cli/service.go|s/if administrator \&\& \*justMe \{/if false {/|sudo with --just-me makes a service that runs as the administrator
+internal/cli/service.go|s/if data.given \&\& !\*justMe \{/if false {/|--data for the one under its own user is ignored without a word
+internal/cli/service.go|s/\t\tif \*justMe \{\n\t\t\tfolder/\t\tif true {\n\t\t\tfolder/|the FIPNI_DATA of a person's shell reaches the one under its own user
+internal/cli/service.go|s/if !\*justMe \x7c\x7c word != "install" \{/if false {/|without sudo, install goes ahead before a choice was made
+internal/cli/service.go|s/!justMe \&\& ownErr == nil \&\& there.Installed \{/false \&\& ownErr == nil \&\& there.Installed {/|a command without sudo does not say that the installed one needs it
+internal/cli/service.go|s/\t\te.say\("service_just_me_warning"\)\n//|installing with --just-me does not warn that approvals are not protected
+internal/cli/service.go|s/\t\t\tfmt.Fprintln\(e.stdout, "  "\+e.text.T\("service_just_me_warning"\)\)\n//|status does not warn that approvals are not protected with --just-me
+internal/cli/service.go|s/ err == nil \&\& path != "" \{/ false \&\& err == nil {/|no warning when others can change the program under its own user
+internal/cli/service.go|s/(e.say\("service_is_" \+ state.Is\)\n)\t\t\tcode = exitFailed\n/$1/|status succeeds for a Fipni that does not run
+internal/cli/service.go|s/"  "\+visible\(line\)/"  "+line/|Fipni's messages can send control characters to the terminal
+internal/cli/service.go|s/if !errors.Is\(err, service.ErrStopped\) \&\& /if true \x7c\x7c !errors.Is(err, service.ErrStopped) \&\& /|a start that failed does not show why
+internal/cli/service.go|s/strings.ReplaceAll\(text, "'", `'\\''`\)/text/|a quote in a folder's name ends the word in a command that is shown
+internal/service/service.go|s/langLine\+lang\+"\\n", 1\)/langLine+"en\\n", 1)/|the one under its own user speaks English whatever was chosen
+internal/service/service.go|s/, `%`, `%%`\)\n\tunescaped/)\n\tunescaped/|a % in a folder's name is taken for a sign of systemd's own
+internal/service/service.go|s/return unescaped.Replace\((strings.TrimSuffix\(rest, `"`\))\)/return $1/|a folder with a special character is not found again
+internal/service/service.go|s/line\[0\] == '#' \x7c\x7c //|a comment that differs counts as a change of the person's
+internal/service/service.go|s/return strings.Join\(counting\(a\), "\\n"\) != [^\n]*/return false/|a service file with lines of the person's own counts as Fipni's
+internal/service/fipni.service|s/User=fipni\n/User=root\n/|the service runs Fipni as the administrator
+internal/service/fipni.service|s/ProtectSystem=strict\n//|the service may write outside its own folder
+internal/service/fipni.service|s/TimeoutStopSec=75s/TimeoutStopSec=45s/|the one under its own user is cut off while it finishes a request
+internal/service/just-me.service|s/TimeoutStopSec=75s/TimeoutStopSec=45s/|the person's own one is cut off while it finishes a request
+internal/service/just-me.service|s/FIPNI_DATA=\@DATA\@/FIPNI_DATA=%h\/.fipni/|--just-me ignores the folder the person named
+internal/service/linux.go|s/!s.Own \&\& err == nil \{\n\t\treturn Done/false \&\& err == nil {\n\t\treturn Done/|--just-me is installed next to the one under its own user
+internal/service/linux.go|s/if err := s.free\(settings.Listen\); err != nil \{/if err := s.free(settings.Listen); false \&\& err != nil {/|an address in use is found only after everything was installed
+internal/service/linux.go|s/!fresh \&\& was != data \{/false \&\& was != data {/|another folder for an installed Fipni is ignored without a word
+internal/service/linux.go|s/\tif err := s.settings\(\); err != nil \{\n\t\treturn Done\{\}, err\n\t\}\n//|an upgrade stops a Fipni that runs well for a mistake in the settings
+internal/service/linux.go|s/\tif err := s.settings\(\); err != nil \{\n\t\treturn nil, err\n\t\}\n//|a restart stops a Fipni that runs well for a mistake in the settings
+internal/service/linux.go|s/ \&\& closed \&\& / \&\& (closed \x7c\x7c true) \&\& /|install leaves a folder open that others can look into
+internal/service/linux.go|s/ \&\& state.Is == Running \&\& state.Starts/ \&\& state.Starts/|install leaves a stopped Fipni stopped
+internal/service/linux.go|s/ \&\& state.Starts != Never \&\& / \&\& /|install leaves a Fipni that does not start by itself
+internal/service/linux.go|s/ \&\& s.runs\(state.pid, s.Program\) \{/ {/|an upgrade that broke off halfway is never finished
+internal/service/linux.go|s/\t\tif err == nil \{\n\t\t\treturn false, false, i18n.Err\("err_service_folder_taken", s.Home, Name\)\n\t\t\}\n//|a folder of somebody else's becomes the home of Fipni's new user
+internal/service/linux.go|s/account.Uid == "0" \x7c\x7c //|an account with the administrator's powers is taken for Fipni's own
+internal/service/linux.go|s/ \x7c\x7c filepath.Clean\(account.HomeDir\) != s.Home \{/ {/|a person who is called fipni is taken for Fipni's own user
+internal/service/linux.go|s/!info.IsDir\(\) \x7c\x7c strconv/!info.IsDir() \x7c\x7c false \&\& strconv/|a folder that belongs to another user is taken over
+internal/service/linux.go|s/Perm\(\)\&0o077 == 0/Perm()\&0o007 == 0/|a folder that a group can look into counts as closed
+internal/service/linux.go|s/return os.Chmod\(s.Home, 0o700\)/return os.Chmod(s.Home, 0o755)/|everyone can look into the folder of Fipni's own user
+internal/service/linux.go|s/info, err := os.Lstat\(s.Program\)/info, err := os.Stat(s.Program)/|a link in the program's place counts as the program
+internal/service/linux.go|s/ \x7c\x7c info.Mode\(\) != 0o755 \{/ {/|a program that others may change is left in place
+internal/service/linux.go|s/return bytes.Equal\(installed, mine\), err/return bytes.Equal(installed, mine) \x7c\x7c true, err/|a newer program is never put in place
+internal/service/linux.go|s/\t_, _ = s.systemctl\(ctx, "reset-failed", unit\)\n(\tif _, err := s.systemctl\(ctx, "restart")/$1/|a sixth restart in ten seconds leaves Fipni stopped
+internal/service/linux.go|s/ else if time.Since\(steady\) >= s.settle \{/ else {/|a Fipni that stops right after its start counts as running
+internal/service/linux.go|s/ \&\& \(first == 0 \x7c\x7c first == state.pid\):/:/|a Fipni that keeps stopping and starting counts as running
+internal/service/linux.go|s/case state.Is != Starting:/case false:/|a Fipni that stopped is waited for to the end
+internal/service/linux.go|s/if len\(at\) == 0 \{/if false {/|a Fipni that takes no connections counts as running
+internal/service/linux.go|s/\} else if state.pid != 0 \{/} else if false {/|the service file is removed while Fipni still runs
+internal/service/linux.go|s/err = os.Rename\(s.File, kept\)/err = os.Remove(s.File)/|uninstalling deletes a service file with lines of the person's own
+internal/service/linux.go|s/"disable", "--now", unit/"disable", unit/|uninstalling leaves Fipni running
+internal/service/linux.go|s/; !s.Own \&\& errors.Is\(err, fs.ErrNotExist\) \{/; false \&\& errors.Is(err, fs.ErrNotExist) {/|without a login session, "not installed" becomes an error
+internal/service/linux.go|s/!s.Own \&\& !s.lingers\(ctx\)/false \&\& !s.lingers(ctx)/|a person's own one claims to start with the computer
+internal/service/linux.go|s/\t\t\tcmd.Env = \[\]string\{[^\n]*\n//|what the administrator runs gets the caller's surroundings
+internal/service/linux.go|s/exec.LookPath\(filepath.Join\(dir, name\)\)/exec.LookPath(cmp.Or(name, dir))/|the caller's PATH chooses what the administrator runs
+internal/service/linux.go|s/"\/proc\/self\/exe"/os.Args[0]/|the program is copied from the path it was typed by
+internal/service/linux.go|s/strings.ContainsFunc\(name, unicode.IsControl\)/false \&\& strings.ContainsFunc(name, unicode.IsControl)/|a line break in a folder's name adds lines to the service file
+internal/service/linux.go|s/\t\t\tos.Remove\(f.Name\(\)\)\n//|a copy that failed leaves its piece behind
+internal/service/linux.go|s/f.Chmod\(mode\)/f.Chmod(mode \x7c 0o022)/|others may change the program that is put in place
+internal/service/linux.go|s/f\[3\] == "0A" \&\& //|a connection to somewhere else counts as taking connections
+internal/service/linux.go|s/ \&\& slices.Contains\(sockets, f\[9\]\) \{/ {/|another program's connections count as Fipni's
+internal/service/linux.go|s/return err == nil \&\& os.SameFile\(started, now\)/return err == nil \&\& (true \x7c\x7c os.SameFile(started, now))/|the old program that still runs counts as the new one
+internal/service/linux.go|s/"--since=\@"\+strconv.FormatInt\(since.Unix\(\), 10\), //|a start that failed shows messages of long ago
+internal/i18n/messages/es.json|s/\\n  service restart[^\\]*//|the Spanish help leaves out "service restart"
+docs/es/own-user.md|s/sudo .\/fipni service install\n/sudo .\/fipni service status\n/|the Spanish guide has another command than the English one
+docs/own-user.md|s/fipni service uninstall/fipni service remove/g|the guide names a command that does not exist

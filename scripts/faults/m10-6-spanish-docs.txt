@@ -1,6 +1,6 @@
 docs/es/backups.md|s/\n## Exportar\n/\n/|a heading is missing from a Spanish doc
 docs/web.md|s/\n## Why it works this way\n/\n## Why it works this way\n\n## A new section\n/|an English doc gains a section the Spanish copy lacks
-docs/own-user.md|s/sudo systemctl daemon-reload/sudo systemctl daemon-reexec/|a command changes in English but not in Spanish
+docs/own-user.md|s{sudo systemctl stop fipni}{sudo systemctl kill fipni}|a command changes in English but not in Spanish
 docs/es/safety.md|s/fipni undo --since 2h bot-name          # muestra/fipni undo --since 3h bot-name          # muestra/|a command is changed in the Spanish copy
 docs/es/problems.md|s/.*//s|a Spanish copy is emptied
 docs/es/connect.md|s/\(secrets.md#permisos-de-las-claves\)/(secrets.md#permisos-de-claves)/|a link to a heading that does not exist
