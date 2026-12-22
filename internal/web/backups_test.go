@@ -151,14 +151,17 @@ func TestOnlyFipnisOwnLatestBackupIsSent(t *testing.T) {
 		}
 		return file
 	}
-	put("fipni-00000000-29990101T000000.000Z-manual.zip")
+	// Newer than both, but not from the future: that would not count anyway.
+	time.Sleep(2 * time.Millisecond)
+	newest := time.Now().UTC().Format("20060102T150405.000Z")
+	put("fipni-00000000-" + newest + "-manual.zip")
 	put("notes.zip")
 	mine := strings.Split(filepath.Base(files[1]), "-")[1]
 	secret := filepath.Join(t.TempDir(), "secret")
 	if err := os.WriteFile(secret, []byte("not for you"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(secret, filepath.Join(dir, "fipni-"+mine+"-29990101T000000.000Z-manual.zip")); err != nil {
+	if err := os.Symlink(secret, filepath.Join(dir, "fipni-"+mine+"-"+newest+"-manual.zip")); err != nil {
 		t.Skip("no symbolic links here:", err)
 	}
 	w := s.postDevices("/web/settings/download", session, url.Values{"csrf": {s.csrf(session)}, "password": {goodPassword},
