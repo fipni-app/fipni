@@ -184,10 +184,7 @@ func mcpHost(service *core.Service, text i18n.Printer, next http.Handler) http.H
 // port, is this computer's own: localhost, 127.0.0.1 (or another 127 address) or
 // ::1.
 func thisComputer(address string) bool {
-	host, _, err := net.SplitHostPort(address)
-	if err != nil { // no port
-		host = strings.Trim(address, "[]")
-	}
+	host := withoutPort(address)
 	if strings.EqualFold(host, "localhost") {
 		return true
 	}
@@ -198,11 +195,18 @@ func thisComputer(address string) bool {
 // ownName says whether an encrypted request asks for one of the names in
 // network_names, with or without a port.
 func ownName(r *http.Request, names []string) bool {
-	host, _, err := net.SplitHostPort(r.Host)
-	if err != nil { // no port
-		host = r.Host
-	}
+	host := withoutPort(r.Host)
 	return r.TLS != nil && slices.ContainsFunc(names, func(name string) bool { return strings.EqualFold(name, host) })
+}
+
+// withoutPort is the host in an address or a Host header, which may have a port
+// or not. An IPv6 address loses its brackets either way.
+func withoutPort(address string) string {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil { // no port
+		host = strings.Trim(address, "[]")
+	}
+	return host
 }
 
 // counter passes a response on and counts its characters: the bytes that

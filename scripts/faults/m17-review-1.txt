@@ -1,0 +1,1 @@
+internal/server/server.go|s/\thost := withoutPort\(r\.Host\)\n/\thost, _, err := net.SplitHostPort(r.Host)\n\tif err != nil {\n\t\thost = r.Host\n\t}\n/|a listed IPv6 address without a port is refused
