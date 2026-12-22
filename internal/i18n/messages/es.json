@@ -524,7 +524,7 @@
   "web_confirm_password": "Contraseña web, para guardar un cambio aquí",
   "web_confirm_link": "No hay contraseña web. Has entrado con un enlace de un solo uso, así que hasta %s puedes guardar cambios aquí sin ella.",
   "web_confirm_none_set": "Un cambio aquí pide la contraseña web, y no hay ninguna. En el ordenador de Fipni, ejecuta fipni web password --user NOMBRE para elegir una, o fipni web para un enlace nuevo de un solo uso: durante los 10 minutos después de abrirlo no hace falta contraseña.",
-  "web_confirm_missing": "este cambio pide la contraseña web. Escríbela encima de Guardar.",
+  "web_confirm_missing": "este cambio pide la contraseña web. Escríbela encima del botón.",
   "web_confirm_wrong": "contraseña web incorrecta. Tras 5 intentos fallidos en 15 minutos, se rechaza durante 15 minutos.",
   "web_confirm_locked": "demasiados intentos fallidos. La contraseña web se rechaza durante 15 minutos desde esta dirección, o con este nombre.",
   "setting_depth_warning": "Avisar de carpetas así de profundas",

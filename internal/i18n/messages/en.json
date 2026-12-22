@@ -524,7 +524,7 @@
   "web_confirm_password": "Web password, to save a change here",
   "web_confirm_link": "No web password is set. You came in with a one-time link, so until %s you can save changes here without one.",
   "web_confirm_none_set": "A change here asks for the web password, and none is set. On Fipni's computer, run fipni web password --user NAME to choose one, or fipni web for a new one-time link: for 10 minutes after you open it, no password is needed.",
-  "web_confirm_missing": "this change asks for the web password. Type it above Save.",
+  "web_confirm_missing": "this change asks for the web password. Type it above the button.",
   "web_confirm_wrong": "wrong web password. After 5 wrong tries in 15 minutes, it is refused for 15 minutes.",
   "web_confirm_locked": "too many wrong tries. The web password is refused for 15 minutes from this address, or with this name.",
   "setting_depth_warning": "Warn about folders this deep",

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/fipni-app/fipni/internal/config"
@@ -71,6 +72,10 @@ func TestUnpauseOneAgent(t *testing.T) {
 	}
 	want(t, s.get("GET", "/web/health", session), http.StatusOK, "alice is paused since")
 	want(t, s.get("GET", "/web/health", session), http.StatusOK, "(by the runaway brake, for too many changes in a short time)")
+	// With no password set, each button says what counts instead.
+	if page := s.get("GET", "/web/health", session).Body.String(); strings.Count(page, "No web password is set. You came in with a one-time link") != 2 {
+		t.Errorf("the page does not say how to unpause:\n%s", page)
+	}
 	w := s.postDevices(unpausePath, session, url.Values{"csrf": {s.csrf(session)}, "agent": {"alice"}}) // fresh from a link, no password set
 	if w.Code != http.StatusSeeOther {
 		t.Fatalf("%d\n%s", w.Code, w.Body)
