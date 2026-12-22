@@ -1,6 +1,7 @@
 package web
 
 import (
+	"crypto/tls"
 	"net/http/httptest"
 	"net/netip"
 	"testing"
@@ -51,5 +52,50 @@ func TestClientAddress(t *testing.T) {
 	r.Header.Set("X-Real-IP", "198.51.100.2")
 	if got := clientAddress(r, nil); got.String() != "127.0.0.1" {
 		t.Errorf("no trusted proxies: %s", got)
+	}
+}
+
+// Whether the browser's connection is encrypted: Fipni's own encrypted address,
+// or a trusted proxy that says so, by the last value it sends. From anyone
+// else the header is ignored.
+func TestOverHTTPS(t *testing.T) {
+	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.1/32"), netip.MustParsePrefix("::1/128")}
+	for _, c := range []struct {
+		name, remote string
+		proto        []string
+		tls, want    bool
+	}{
+		{name: "plain", remote: "192.0.2.5:4000"},
+		{name: "Fipni's own encryption", remote: "192.0.2.5:4000", tls: true, want: true},
+		{name: "a stranger's header is ignored", remote: "192.0.2.5:4000", proto: []string{"https"}},
+		{name: "a trusted proxy, https", remote: "10.0.0.1:80", proto: []string{"https"}, want: true},
+		{name: "a trusted proxy, IPv6", remote: "[::1]:80", proto: []string{"https"}, want: true},
+		{name: "in capitals, with a space", remote: "10.0.0.1:80", proto: []string{" HTTPS "}, want: true},
+		{name: "a trusted proxy, http", remote: "10.0.0.1:80", proto: []string{"http"}},
+		{name: "a trusted proxy that says nothing", remote: "10.0.0.1:80"},
+		{name: "the browser's own made-up value", remote: "10.0.0.1:80", proto: []string{"https, http"}},
+		{name: "the same in two headers", remote: "10.0.0.1:80", proto: []string{"https", "http"}},
+		{name: "the last of several is https", remote: "10.0.0.1:80", proto: []string{"http,https"}, want: true},
+		{name: "another word", remote: "10.0.0.1:80", proto: []string{"httpsx"}},
+		{name: "no address", remote: "", proto: []string{"https"}},
+	} {
+		r := httptest.NewRequest("GET", "/web/login", nil)
+		r.RemoteAddr = c.remote
+		for _, p := range c.proto {
+			r.Header.Add("X-Forwarded-Proto", p)
+		}
+		if c.tls {
+			r.TLS = &tls.ConnectionState{}
+		}
+		if got := overHTTPS(r, trusted); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+	// With trusted_proxies empty, the default, the header never counts.
+	r := httptest.NewRequest("GET", "/web/login", nil)
+	r.RemoteAddr = "127.0.0.1:5000"
+	r.Header.Set("X-Forwarded-Proto", "https")
+	if overHTTPS(r, nil) {
+		t.Error("no trusted proxies: the header was believed")
 	}
 }

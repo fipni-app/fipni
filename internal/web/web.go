@@ -302,16 +302,16 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.links.Worked(from)
-	setSession(w, r, session, expires)
+	h.setSession(w, r, session, expires)
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
 }
 
 // setSession gives the browser its session cookie.
-func setSession(w http.ResponseWriter, r *http.Request, session string, expires time.Time) {
+func (h *handler) setSession(w http.ResponseWriter, r *http.Request, session string, expires time.Time) {
 	http.SetCookie(w, &http.Cookie{
 		Name: CookieName, Value: session, Path: Prefix, Expires: expires,
 		HttpOnly: true,                 // no script can read it
-		Secure:   r.TLS != nil,         // over the encrypted address, never sent without encryption
+		Secure:   h.https(r),           // over the encrypted address, never sent without encryption
 		SameSite: http.SameSiteLaxMode, // sent when following a link, not with requests other sites make
 	})
 }
@@ -346,7 +346,7 @@ func (h *handler) loginForm(w http.ResponseWriter, r *http.Request, status int, 
 		data.CSRF = loginToken(r)
 		http.SetCookie(w, &http.Cookie{
 			Name: LoginCookie, Value: data.CSRF, Path: LoginPath, MaxAge: int(time.Hour / time.Second),
-			HttpOnly: true, Secure: r.TLS != nil,
+			HttpOnly: true, Secure: h.https(r),
 			SameSite: http.SameSiteStrictMode, // never sent with a request another site starts
 		})
 	}
@@ -377,7 +377,7 @@ func validToken(token string) bool {
 // the password is checked, and take it back only if it was right: checking is
 // slow on purpose, and tries made meanwhile must already see it counted.
 func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
-	if !sameSitePost(r) {
+	if !h.sameSitePost(r) {
 		h.loginForm(w, r, http.StatusForbidden, "web_login_refused")
 		return
 	}
@@ -419,9 +419,9 @@ func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	h.logins.Worked(from)
 	h.lockout.Clear(from, name)
-	setSession(w, r, session, expires)
+	h.setSession(w, r, session, expires)
 	http.SetCookie(w, &http.Cookie{Name: LoginCookie, Value: "", Path: LoginPath, MaxAge: -1,
-		HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode})
+		HttpOnly: true, Secure: h.https(r), SameSite: http.SameSiteStrictMode})
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
 }
 
@@ -500,7 +500,7 @@ func (h *handler) setup(w http.ResponseWriter, r *http.Request) {
 		h.setupGone(w, r, err)
 		return
 	}
-	if !sameSitePost(r) {
+	if !h.sameSitePost(r) {
 		h.message(w, r, http.StatusForbidden, "web_setup_refused", false)
 		return
 	}
@@ -536,7 +536,7 @@ func (h *handler) setup(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, err)
 		return
 	}
-	setSession(w, r, session, expires)
+	h.setSession(w, r, session, expires)
 	http.Redirect(w, r, Prefix, http.StatusSeeOther)
 }
 
@@ -575,7 +575,7 @@ func (h *handler) changeAllowed(w http.ResponseWriter, r *http.Request, session 
 		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
 		return false
 	}
-	if !sameSitePost(r) {
+	if !h.sameSitePost(r) {
 		h.message(w, r, http.StatusForbidden, refused, true)
 		return false
 	}
@@ -592,11 +592,11 @@ func (h *handler) changeAllowed(w http.ResponseWriter, r *http.Request, session 
 }
 
 // clearSession tells the browser to forget its session cookie.
-func clearSession(w http.ResponseWriter, r *http.Request) {
+func (h *handler) clearSession(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name: CookieName, Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix(0, 0),
 		HttpOnly: true,
-		Secure:   r.TLS != nil,
+		Secure:   h.https(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 }
@@ -622,7 +622,7 @@ func (h *handler) revoke(w http.ResponseWriter, r *http.Request, session string,
 		return
 	}
 	if id == mine.ID {
-		clearSession(w, r)
+		h.clearSession(w, r)
 		h.message(w, r, http.StatusOK, "web_logged_out", false)
 		return
 	}
@@ -639,7 +639,7 @@ func (h *handler) logoutAll(w http.ResponseWriter, r *http.Request, session stri
 		h.failed(w, r, err)
 		return
 	}
-	clearSession(w, r)
+	h.clearSession(w, r)
 	h.show(w, r, http.StatusOK, "message", "", false, h.text.T("web_logged_out_all", ended))
 }
 
@@ -905,7 +905,7 @@ func (h *handler) dismiss(w http.ResponseWriter, r *http.Request, session string
 		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
 		return
 	}
-	if !sameSitePost(r) {
+	if !h.sameSitePost(r) {
 		h.message(w, r, http.StatusForbidden, "web_dismiss_refused", true)
 		return
 	}
@@ -943,7 +943,7 @@ func (h *handler) logout(w http.ResponseWriter, r *http.Request, session string,
 		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
 		return
 	}
-	if !sameSitePost(r) {
+	if !h.sameSitePost(r) {
 		h.message(w, r, http.StatusForbidden, "web_logout_refused", true)
 		return
 	}
@@ -963,7 +963,7 @@ func (h *handler) logout(w http.ResponseWriter, r *http.Request, session string,
 	http.SetCookie(w, &http.Cookie{
 		Name: CookieName, Value: "", Path: Prefix, MaxAge: -1, Expires: time.Unix(0, 0),
 		HttpOnly: true,
-		Secure:   r.TLS != nil,
+		Secure:   h.https(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 	h.message(w, r, http.StatusOK, "web_logged_out", false)
@@ -1078,8 +1078,10 @@ func csrfOK(session, got string) bool {
 // POST, and Sec-Fetch-Site when they have it. Both missing is refused too.
 // "Origin: null" is a browser hiding where a form is from (a page served with
 // "no-referrer", from before this one); then only the browser's own
-// Sec-Fetch-Site, which no page can set, may say it is this site.
-func sameSitePost(r *http.Request) bool {
+// Sec-Fetch-Site, which no page can set, may say it is this site. Over an
+// encrypted connection, to a trusted reverse proxy too, the Origin must be an
+// https one.
+func (h *handler) sameSitePost(r *http.Request) bool {
 	site := r.Header.Get("Sec-Fetch-Site")
 	if site != "" && site != "same-origin" && site != "none" {
 		return false
@@ -1092,14 +1094,29 @@ func sameSitePost(r *http.Request) bool {
 		return site == "same-origin" || site == "none"
 	}
 	u, err := url.Parse(origin)
-	if err != nil || u.Host == "" || u.Host != r.Host {
+	if err != nil || u.Host == "" || !strings.EqualFold(withoutUsualPort(u.Host, u.Scheme), withoutUsualPort(r.Host, u.Scheme)) {
 		return false
 	}
-	if r.TLS != nil {
+	if h.https(r) {
 		return u.Scheme == "https"
 	}
 	return u.Scheme == "http" || u.Scheme == "https"
 }
+
+// withoutUsualPort leaves out a port that is the scheme's usual one, 443 for
+// https and 80 for http: a browser never writes it, but some proxies do.
+func withoutUsualPort(host, scheme string) string {
+	switch scheme {
+	case "https":
+		return strings.TrimSuffix(host, ":443")
+	case "http":
+		return strings.TrimSuffix(host, ":80")
+	}
+	return host
+}
+
+// https says whether the browser's own connection is encrypted (overHTTPS).
+func (h *handler) https(r *http.Request) bool { return overHTTPS(r, h.proxies) }
 
 type meterData struct {
 	Days   int
@@ -1142,7 +1159,7 @@ func (h *handler) theme(w http.ResponseWriter, r *http.Request, session string, 
 		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
 		return
 	}
-	if !sameSitePost(r) {
+	if !h.sameSitePost(r) {
 		h.message(w, r, http.StatusForbidden, "web_theme_refused", true)
 		return
 	}
@@ -1163,7 +1180,7 @@ func (h *handler) theme(w http.ResponseWriter, r *http.Request, session string, 
 	http.SetCookie(w, &http.Cookie{
 		Name: ThemeCookie, Value: to, Path: "/",
 		HttpOnly: true,
-		Secure:   r.TLS != nil,
+		Secure:   h.https(r),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   365 * 24 * 60 * 60,
 	})

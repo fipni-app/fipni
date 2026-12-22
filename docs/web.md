@@ -216,14 +216,21 @@ changes it. An entry can be a range, such as `10.0.0.8/30`, but list only proxie
 proxy's own address and not your whole network**: any program or browser at a listed address
 could claim to be any other. Fipni reads the list when it starts.
 
-**With nginx**, add these two lines next to `proxy_pass`:
+**When the proxy speaks HTTPS to your browser**, it also has to say so, in `X-Forwarded-Proto: https`.
+From a listed proxy, and only from one, Fipni then marks its cookies `Secure`, so the browser never
+sends them without encryption, and takes a form only from the `https` page. If the header holds
+several values, the last one counts. Caddy sends it by itself.
+
+**With nginx**, add these three lines next to `proxy_pass`:
 
 ```nginx
 proxy_set_header Host $host;
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
 ```
 
 Without the first, nginx puts its own name for Fipni in place of the address your browser asked
 for, and Fipni refuses the login form as coming from another page. If you open nginx at a port
 other than 80 or 443, write `$http_host` instead of `$host`, which leaves the port out. The
-second passes on the browser's address, which nginx does not do by itself.
+second passes on the browser's address, and the third whether its connection is encrypted; nginx
+does neither by itself.

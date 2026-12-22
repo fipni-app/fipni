@@ -239,14 +239,22 @@ pero pon solo proxies que manejes tú, **la dirección del propio proxy y no tod
 programa o navegador en una dirección de la lista podría decir que es cualquier otro. Fipni lee la
 lista al arrancar.
 
-**Con nginx**, añade estas dos líneas junto a `proxy_pass`:
+**Cuando el proxy habla HTTPS con tu navegador**, también tiene que decirlo, en
+`X-Forwarded-Proto: https`. De un proxy de la lista, y solo de uno de la lista, Fipni marca
+entonces sus cookies como `Secure`, así que el navegador nunca las envía sin cifrado, y solo acepta
+un formulario de la página `https`. Si la cabecera trae varios valores, cuenta el último. Caddy la
+envía por sí solo.
+
+**Con nginx**, añade estas tres líneas junto a `proxy_pass`:
 
 ```nginx
 proxy_set_header Host $host;
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
 ```
 
 Sin la primera, nginx pone su propio nombre para Fipni en lugar de la dirección que pidió tu
 navegador, y Fipni rechaza el formulario de entrada como si viniera de otra página. Si abres nginx
 en un puerto que no sea el 80 o el 443, escribe `$http_host` en lugar de `$host`, que deja fuera
-el puerto. La segunda pasa la dirección del navegador, que nginx no pasa por sí solo.
+el puerto. La segunda pasa la dirección del navegador, y la tercera, si su conexión está cifrada;
+nginx no hace ninguna de las dos cosas por sí solo.

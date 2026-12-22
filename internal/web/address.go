@@ -55,6 +55,24 @@ func clientAddress(r *http.Request, trusted []netip.Prefix) netip.Addr {
 	return peer
 }
 
+// overHTTPS says whether the browser's own connection is encrypted: straight to
+// Fipni's network address, or to a reverse proxy the person listed in
+// trusted_proxies that says so in X-Forwarded-Proto. From anyone else that
+// header is ignored, as X-Forwarded-For is. If it holds several values, the last
+// one counts: the proxy next to Fipni wrote it, and what is before it could
+// come from the browser.
+func overHTTPS(r *http.Request, trusted []netip.Prefix) bool {
+	if r.TLS != nil {
+		return true
+	}
+	at, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil || !isTrusted(at.Addr().Unmap(), trusted) {
+		return false
+	}
+	values := strings.Split(strings.Join(r.Header.Values("X-Forwarded-Proto"), ","), ",")
+	return strings.EqualFold(strings.TrimSpace(values[len(values)-1]), "https")
+}
+
 func isTrusted(addr netip.Addr, trusted []netip.Prefix) bool {
 	for _, p := range trusted {
 		if p.Contains(addr) {

@@ -82,7 +82,8 @@ type Config struct {
 	// (such as "10.0.0.8/30") of reverse proxies in front of Fipni, not of the
 	// network the browsers are on. Only a request
 	// that comes straight from one of them may say, in X-Forwarded-For or
-	// X-Real-IP, which browser it carries; the web page's login lockout then
+	// X-Real-IP, which browser it carries, and in X-Forwarded-Proto whether that
+	// browser's connection is encrypted; the web page's login lockout then
 	// counts that browser's address. From anywhere else those headers are
 	// ignored, so a browser cannot claim another address to get round the
 	// lockout. Empty, the default, trusts none. Only a person sets it.
