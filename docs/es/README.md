@@ -12,7 +12,7 @@
 
 ![La página web de Fipni, con la lista de carpetas a la izquierda y una guía de ejemplo abierta a la derecha.](../images/fipni-web.png)
 
-> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Se compila desde su código fuente, lo que lleva un minuto. Aún no hay instaladores ni programas listos para usar. Sus pruebas pasan en Linux y en macOS (Apple silicon). También se compila para Windows, pero todavía no se ha ejecutado allí.
+> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Se compila desde su código fuente, lo que lleva un minuto. Aún no hay instaladores ni programas listos para usar. Sus pruebas pasan en Linux, macOS (Apple silicon) y Windows, y se repiten con cada envío (push) a `main`.
 
 ## ¿Por qué Fipni?
 
