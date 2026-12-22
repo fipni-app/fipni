@@ -35,7 +35,8 @@ func (s *site) withBackups() string {
 	done := make(chan struct{})
 	go func() { scheduler.Run(ctx); close(done) }()
 	s.t.Cleanup(func() { stop(); <-done })
-	s.handler = server.New(s.service, i18n.New("en"), quiet, "test", &settings.Manager{Dir: s.dir, Service: s.service, Backups: scheduler, Log: quiet})
+	s.manager = &settings.Manager{Dir: s.dir, Service: s.service, Backups: scheduler, Log: quiet}
+	s.handler = server.New(s.service, i18n.New("en"), quiet, "test", s.manager)
 	return dir
 }
 

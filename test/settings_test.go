@@ -80,7 +80,7 @@ func TestAgentDoorsDoNotUseTheSettingsPage(t *testing.T) {
 // the front door.
 // Whole names are matched, called or not, so "Decided" is fine and
 // "t.core.Undo" is caught.
-var personOnly = regexp.MustCompile(`\.(Decide|Resume|Undo|PlanUndo|Invite|Revoke|RevokeAllKeys|SaveInvite|Redact|PlanRedact|InitSecrets|GrantSecret|UngrantSecret|ApplySecretRequest|RemoveSecret|SecretValues|RecoverSecrets|SetRulePack|RemoveRulePack|UseRules|StopRules|SetTemplate|RemoveTemplate|ApplyRulesProposal)\b|\bstore\.Person\b|\bbackup\.`)
+var personOnly = regexp.MustCompile(`\.(Decide|Resume|ResumeConfirmed|Undo|PlanUndo|Invite|Revoke|RevokeAllKeys|SaveInvite|Redact|PlanRedact|InitSecrets|GrantSecret|UngrantSecret|ApplySecretRequest|RemoveSecret|SecretValues|RecoverSecrets|SetRulePack|RemoveRulePack|UseRules|StopRules|SetTemplate|RemoveTemplate|ApplyRulesProposal)\b|\bstore\.Person\b|\bbackup\.`)
 
 func TestAgentDoorsCannotDoAPersonsJob(t *testing.T) {
 	for _, dir := range []string{"api", "mcp", "server"} {

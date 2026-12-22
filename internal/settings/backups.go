@@ -37,8 +37,9 @@ func (m *Manager) LatestBackup() (latest backup.Info, found bool, err error) {
 // OpenLatestBackup opens the newest backup, to send it to the person. Which
 // file that is comes from Fipni's own list, never from the request, and it is
 // opened inside the backup folder only: a link that leads out of it, put there
-// meanwhile, is refused.
-func (m *Manager) OpenLatestBackup() (file fs.File, latest backup.Info, err error) {
+// meanwhile, is refused. confirmed is asked last whether what the person confirmed
+// the download with still holds; its error refuses it.
+func (m *Manager) OpenLatestBackup(confirmed func() error) (file fs.File, latest backup.Info, err error) {
 	latest, found, err := m.LatestBackup()
 	if err == nil && !found {
 		err = fs.ErrNotExist
@@ -59,12 +60,14 @@ func (m *Manager) OpenLatestBackup() (file fs.File, latest backup.Info, err erro
 	if err == nil && !info.Mode().IsRegular() {
 		err = fs.ErrInvalid
 	}
-	if err != nil {
-		opened.Close()
-		return nil, latest, err
+	if err == nil {
+		latest.Size = info.Size()
+		err = confirmed()
 	}
-	latest.Size = info.Size()
-	if err := m.Service.PersonLog("backup_downloaded", filepath.Base(latest.File)); err != nil {
+	if err == nil {
+		err = m.Service.PersonLog("backup_downloaded", filepath.Base(latest.File))
+	}
+	if err != nil {
 		opened.Close()
 		return nil, latest, err
 	}

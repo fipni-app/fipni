@@ -127,6 +127,12 @@ func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string
 	return proof, 0, "", nil
 }
 
+// stillHolds asks whether a proof still holds, for what can only ask just before
+// it acts.
+func (h *handler) stillHolds(proof store.WebProof) func() error {
+	return func() error { return h.core.WebProofHolds(proof) }
+}
+
 // webNameField is the web page's new name among what the person had typed.
 const webNameField = "web_name"
 
@@ -241,9 +247,9 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 		h.showSettings(w, r, session, said{status: http.StatusBadRequest, problem: h.unchanged(h.plain(err)), typed: typed})
 		return
 	}
-	confirmed := false
+	var confirmed func() error
 	if settings.NeedsPassword(changes) {
-		_, status, problem, err := h.confirm(w, r, session)
+		proof, status, problem, err := h.confirm(w, r, session)
 		if err != nil {
 			h.failed(w, r, err)
 			return
@@ -252,9 +258,13 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 			h.showSettings(w, r, session, said{status: status, problem: h.unchanged(h.text.T(problem)), typed: typed})
 			return
 		}
-		confirmed = true
+		confirmed = h.stillHolds(proof)
 	}
 	changed, err := h.manager.Change(changes, confirmed)
+	if errors.Is(err, store.ErrWebSessionOver) {
+		h.failed(w, r, err)
+		return
+	}
 	if err != nil {
 		status := http.StatusBadRequest
 		if errors.Is(err, settings.ErrNotSaved) {

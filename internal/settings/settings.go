@@ -112,17 +112,21 @@ func (m *Manager) Check(changes []Change) error {
 }
 
 // Change makes the changes, all or none: in config.json, keeping everything
-// else there as it is, and in the running Fipni at once. confirmed says that the
-// person gave the web password (or what stands in for it while none is set):
-// without it, a change that asks for one is refused. It returns the names of
-// the settings that are different now.
-func (m *Manager) Change(changes []Change, confirmed bool) (changed []string, err error) {
-	if NeedsPassword(changes) && !confirmed {
+// else there as it is, and in the running Fipni at once. confirmed is nil unless
+// the person gave the web password (or what stands in for it while none is set):
+// without it, a change that asks for one is refused. It is asked, once it is this
+// change's turn, whether that still holds; its error refuses the change. Change
+// returns the names of the settings that are different now.
+func (m *Manager) Change(changes []Change, confirmed func() error) (changed []string, err error) {
+	if NeedsPassword(changes) && confirmed == nil {
 		return nil, i18n.Err("err_setting_password")
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	p, err := m.plan(changes)
+	if err == nil && confirmed != nil {
+		err = confirmed()
+	}
 	if err != nil {
 		return nil, err
 	}

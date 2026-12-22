@@ -628,6 +628,15 @@ func (h *handler) changeAllowedUpTo(w http.ResponseWriter, r *http.Request, sess
 		h.message(w, r, http.StatusForbidden, refused, true)
 		return false
 	}
+	// Looked at again: a form can take a while to arrive.
+	_, live, err := h.core.WebSession(session)
+	if err == nil && !live {
+		err = store.ErrWebSessionOver
+	}
+	if err != nil {
+		h.failed(w, r, err)
+		return false
+	}
 	return true
 }
 
@@ -966,7 +975,7 @@ func (h *handler) unpause(w http.ResponseWriter, r *http.Request, session string
 	if !h.changeAllowed(w, r, session, owner, "web_unpause_refused") {
 		return
 	}
-	_, status, problem, err := h.confirm(w, r, session)
+	proof, status, problem, err := h.confirm(w, r, session)
 	if err != nil {
 		h.failed(w, r, err)
 		return
@@ -975,7 +984,7 @@ func (h *handler) unpause(w http.ResponseWriter, r *http.Request, session string
 		h.showHealth(w, r, session, status, h.text.T("web_unpause_problem", h.text.T(problem)))
 		return
 	}
-	switch err := h.core.PersonResume(r.PostForm.Get("agent")); {
+	switch err := h.core.PersonResume(r.PostForm.Get("agent"), proof); {
 	case errors.Is(err, store.ErrNotStopped): // unpaused elsewhere meanwhile: the page shows how things are
 		http.Redirect(w, r, healthPath, http.StatusSeeOther)
 	case err != nil:

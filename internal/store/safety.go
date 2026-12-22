@@ -399,21 +399,36 @@ func (a *Access) stop(agent, by, why string) (s Stop, pulled bool, err error) {
 	return s, pulled, err
 }
 
-// Resume turns a switch off. Only a person can, through the fipni command:
-// nothing in REST or MCP calls it.
+// Resume turns a switch off. Only a person can, through the fipni command or on
+// the web page (ResumeConfirmed): nothing in REST or MCP calls it.
 func (a *Access) Resume(agent string) error {
+	return a.change(func(tx *sql.Tx) error { return resume(tx, a.now(), agent) })
+}
+
+// ResumeConfirmed is Resume from the web page. In the same step it looks again at
+// what the person confirmed it with, and fails with ErrWebSessionOver if that no
+// longer holds.
+func (a *Access) ResumeConfirmed(agent string, proof WebProof) error {
 	return a.change(func(tx *sql.Tx) error {
-		result, err := tx.Exec("DELETE FROM stops WHERE agent = ?", agent)
-		if err != nil {
+		now := a.now()
+		if err := proof.holds(tx, now); err != nil {
 			return err
 		}
-		if n, err := result.RowsAffected(); err != nil {
-			return err
-		} else if n == 0 {
-			return ErrNotStopped
-		}
-		return logEntry(tx, a.now(), Entry{Agent: Person, Action: "resume", Detail: agent})
+		return resume(tx, now, agent)
 	})
+}
+
+func resume(tx *sql.Tx, now time.Time, agent string) error {
+	result, err := tx.Exec("DELETE FROM stops WHERE agent = ?", agent)
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrNotStopped
+	}
+	return logEntry(tx, now, Entry{Agent: Person, Action: "resume", Detail: agent})
 }
 
 func scanStop(row interface{ Scan(...any) error }) (Stop, error) {

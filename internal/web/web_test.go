@@ -27,6 +27,7 @@ type site struct {
 	service *core.Service
 	handler http.Handler
 	key     string // alice's key, which must never open the web page
+	manager *settings.Manager
 }
 
 func newSite(t *testing.T) *site { return newSiteWith(t, "en", nil) }
@@ -58,7 +59,7 @@ func newSiteWith(t *testing.T, lang string, change func(*config.Config)) *site {
 	}
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	manager := &settings.Manager{Dir: dir, Service: service, Log: quiet}
-	return &site{t, dir, s, service, server.New(service, i18n.New(lang), quiet, "test", manager), key}
+	return &site{t, dir, s, service, server.New(service, i18n.New(lang), quiet, "test", manager), key, manager}
 }
 
 // login opens a fresh link and returns the session.

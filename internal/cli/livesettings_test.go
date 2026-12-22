@@ -26,7 +26,7 @@ func TestSavedSettingsReachTheRunningParts(t *testing.T) {
 	manager := liveSettings(context.Background(), in.dir, in.service, scheduler, helper, quiet)
 	save := func(changes ...settings.Change) {
 		t.Helper()
-		if _, err := manager.Change(changes, true); err != nil {
+		if _, err := manager.Change(changes, func() error { return nil }); err != nil {
 			t.Fatal(err)
 		}
 	}

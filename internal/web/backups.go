@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/fipni-app/fipni/internal/settings"
+	"github.com/fipni-app/fipni/internal/store"
 )
 
 // The server ends an answer after a minute, which is too short for these two on a
@@ -48,32 +49,33 @@ func (h *handler) cutAtStop(w http.ResponseWriter) (done func()) {
 
 // backupAllowed says whether a button about backups may do its work: it was
 // pressed on this site by the person, who gave the web password with it. If not,
-// it has answered already, with the message named by refused.
-func (h *handler) backupAllowed(w http.ResponseWriter, r *http.Request, session string, owner bool, refused string) bool {
+// it has answered already, with the message named by refused. The proof is for
+// what takes a while before it acts.
+func (h *handler) backupAllowed(w http.ResponseWriter, r *http.Request, session string, owner bool, refused string) (proof store.WebProof, ok bool) {
 	if !h.changeAllowed(w, r, session, owner, "web_settings_refused") {
-		return false
+		return proof, false
 	}
 	if h.manager.Backups == nil {
 		h.message(w, r, http.StatusNotFound, "web_not_found", true)
-		return false
+		return proof, false
 	}
-	_, status, problem, err := h.confirm(w, r, session)
+	proof, status, problem, err := h.confirm(w, r, session)
 	if err != nil {
 		h.failed(w, r, err)
-		return false
+		return proof, false
 	}
 	if problem != "" {
 		h.showSettings(w, r, session, said{status: status, problem: h.text.T(refused, h.text.T(problem))})
-		return false
+		return proof, false
 	}
-	return true
+	return proof, true
 }
 
 // backupNow makes a backup while the person waits. Fipni never removes such a
 // backup by itself, so a program that only copied the browser's session could
 // fill the disk with them: that is why it asks for the web password.
 func (h *handler) backupNow(w http.ResponseWriter, r *http.Request, session string, owner bool) {
-	if !h.backupAllowed(w, r, session, owner, "web_backup_now_refused") {
+	if _, ok := h.backupAllowed(w, r, session, owner, "web_backup_now_refused"); !ok {
 		return
 	}
 	// Not the request's own context: that one ends if the browser goes, or after
@@ -101,10 +103,15 @@ func (h *handler) backupNow(w http.ResponseWriter, r *http.Request, session stri
 // and all versions, so it asks for the web password; which file is sent is never
 // up to the request.
 func (h *handler) download(w http.ResponseWriter, r *http.Request, session string, owner bool) {
-	if !h.backupAllowed(w, r, session, owner, "web_backup_download_refused") {
+	proof, ok := h.backupAllowed(w, r, session, owner, "web_backup_download_refused")
+	if !ok {
 		return
 	}
-	file, latest, err := h.manager.OpenLatestBackup()
+	file, latest, err := h.manager.OpenLatestBackup(h.stillHolds(proof))
+	if errors.Is(err, store.ErrWebSessionOver) {
+		h.failed(w, r, err)
+		return
+	}
 	if err != nil {
 		h.log.Error("could not send the latest backup", "error", err)
 		h.showSettings(w, r, session, said{status: http.StatusInternalServerError, problem: h.text.T("web_backup_download_refused", h.text.Error(err))})

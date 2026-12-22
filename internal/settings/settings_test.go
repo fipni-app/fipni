@@ -79,12 +79,19 @@ func (in *install) setting(name string) Setting {
 
 func (in *install) change(confirmed bool, changes ...Change) []string {
 	in.t.Helper()
-	changed, err := in.Change(changes, confirmed)
+	var holds func() error
+	if confirmed {
+		holds = yes
+	}
+	changed, err := in.Change(changes, holds)
 	if err != nil {
 		in.t.Fatalf("%v: %v", changes, err)
 	}
 	return changed
 }
+
+// yes is a confirmation that still holds.
+func yes() error { return nil }
 
 func set(name, value string) Change { return Change{Name: name, Value: value} }
 func reset(name string) Change      { return Change{Name: name, Reset: true} }
@@ -181,7 +188,7 @@ func TestImportantChangesNeedThePassword(t *testing.T) {
 			continue
 		}
 		for _, changes := range [][]Change{{set(f.Name, "1")}, {reset(f.Name)}, {set("depth_warning", "3"), reset(f.Name)}} {
-			if _, err := in.Change(changes, false); err == nil || !strings.Contains(err.Error(), "asks for the web password") {
+			if _, err := in.Change(changes, nil); err == nil || !strings.Contains(err.Error(), "asks for the web password") {
 				t.Errorf("%v without the password: %v", changes, err)
 			}
 		}
@@ -221,7 +228,7 @@ func TestWrongChangesChangeNothing(t *testing.T) {
 		if err := in.Check([]Change{set("depth_warning", "3"), c.change}); err == nil || !strings.Contains(err.Error(), c.say) {
 			t.Errorf("Check %v: %v", c.change, err)
 		}
-		if _, err := in.Change([]Change{set("depth_warning", "3"), c.change}, true); err == nil || !strings.Contains(err.Error(), c.say) {
+		if _, err := in.Change([]Change{set("depth_warning", "3"), c.change}, yes); err == nil || !strings.Contains(err.Error(), c.say) {
 			t.Errorf("Change %v: %v", c.change, err)
 		}
 	}
@@ -266,7 +273,7 @@ func TestAMistakeInTheFileIsLeftAlone(t *testing.T) {
 		if _, err := in.List(); err == nil {
 			t.Errorf("%q: no mistake shown", broken)
 		}
-		if _, err := in.Change([]Change{set("depth_warning", "3")}, true); err == nil || !strings.Contains(err.Error(), "nothing was written") {
+		if _, err := in.Change([]Change{set("depth_warning", "3")}, yes); err == nil || !strings.Contains(err.Error(), "nothing was written") {
 			t.Errorf("%q: %v", broken, err)
 		}
 		if in.file() != broken || in.Service.Settings().DepthWarning != 10 {
@@ -286,7 +293,7 @@ func TestNotSavedMeansNotChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chmod(in.Dir, 0o700)
-	if _, err := in.Change([]Change{set("depth_warning", "3")}, false); !errors.Is(err, ErrNotSaved) {
+	if _, err := in.Change([]Change{set("depth_warning", "3")}, nil); !errors.Is(err, ErrNotSaved) {
 		t.Errorf("%v, want ErrNotSaved", err)
 	}
 	if in.Service.Settings().DepthWarning != 10 || len(in.followed) != 0 {
