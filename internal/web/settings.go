@@ -84,11 +84,13 @@ func (h *handler) confirmState(session string) (confirmState, error) {
 	return confirmState{LinkUntil: until}, nil
 }
 
-// confirm checks the web password that came with a change, with the same limits
-// as the login page: both count wrong tries together, so this is no second
-// place to guess at. While no password is set, a browser that a one-time link
-// has just let in needs none. It returns "" if the person is confirmed,
-// otherwise the message to show, with its status.
+// confirm checks the web password that came with a change, under the login
+// page's lockout: both count wrong tries together, so this is no second place to
+// guess at. It needs no limit a minute besides, as the login page does for names
+// that do not exist: here the name is always the real one, and its lockout comes
+// sooner. While no password is set, a browser that a one-time link has just let
+// in needs none. It returns "" if the person is confirmed, otherwise the message
+// to show, with its status.
 func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string) (status int, problem string, err error) {
 	name, set, err := h.core.WebAdminName()
 	if err != nil {
@@ -107,10 +109,6 @@ func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string
 	}
 	client := h.client(r)
 	from := limiterKey(clientAddress(r, h.core.TrustedProxies()))
-	if !h.logins.Try(from) {
-		w.Header().Set("Retry-After", "60")
-		return http.StatusTooManyRequests, "web_slow_down", nil
-	}
 	if !h.lockout.Try(from, name) {
 		if err := h.core.WebConfirmLocked(client); err != nil {
 			h.log.Error("could not record a refused password", "error", err)
@@ -125,7 +123,6 @@ func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string
 	if err != nil {
 		return 0, "", err
 	}
-	h.logins.Worked(from)
 	h.lockout.Clear(from, name)
 	return 0, "", nil
 }

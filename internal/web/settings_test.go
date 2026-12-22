@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -91,6 +93,14 @@ func TestSaveAnEverydaySetting(t *testing.T) {
 	if got := s.service.Settings().DepthWarning; got != 3 || s.configFile() != "{\n  \"depth_warning\": 3\n}\n" {
 		t.Errorf("depth_warning %d, %s", got, s.configFile())
 	}
+	page := s.get("GET", "/web/settings", session)
+	body(t, page, http.StatusOK, []string{`name="reset" value="depth_warning"`}, "since Fipni started")
+	// The Enter key presses a form's first button: that must never be a Reset.
+	for _, form := range strings.Split(page.Body.String(), `<form class="settings"`)[1:] {
+		if first := regexp.MustCompile(`<button[^>]*>`).FindString(form); !strings.Contains(first, `class="unseen"`) || strings.Contains(first, "reset") {
+			t.Errorf("a form's first button is %s", first)
+		}
+	}
 	s.saved(s.postDevices("/web/settings/save", session, url.Values{"csrf": {s.csrf(session)}, "reset": {"depth_warning"},
 		"depth_warning": {"77"}, "was_depth_warning": {"3"}}), session, "Back to its default.")
 	if got := s.service.Settings().DepthWarning; got != 10 || s.configFile() != "{}\n" {
@@ -129,6 +139,16 @@ func TestImportantSettingsAskForThePassword(t *testing.T) {
 	}
 }
 
+// A right password takes its try back: many changes in a row lock nobody out.
+func TestRightPasswordsOnSettingsAreNotCounted(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	for i := range 7 {
+		s.saved(s.saveSettings(session, goodPassword, "backup_keep", strconv.Itoa(20+i)), session, "Saved.")
+	}
+}
+
 // Wrong passwords here and on the login page count together: this page is no
 // second place to guess at, and five wrong ones lock both, even for the right one.
 func TestThePasswordHereLocksLikeTheLoginPage(t *testing.T) {
@@ -152,6 +172,13 @@ func TestThePasswordHereLocksLikeTheLoginPage(t *testing.T) {
 	if s.service.Settings().BackupKeep != 14 {
 		t.Error("changed while locked")
 	}
+	// The health page tells the person of that one too.
+	events, err := s.store.LoginEvents()
+	if err != nil || !slices.ContainsFunc(events, func(e store.LoginEvent) bool {
+		return e.How == store.HowConfirm && e.Outcome == store.LoginLocked && e.Username == "me" && e.Address == "192.0.2.30"
+	}) {
+		t.Errorf("the refused try is not recorded: %+v %v", events, err)
+	}
 	// An everyday setting needs no password, so the lock does not touch it.
 	s.saved(s.saveSettings(session, "", "todo_stale_days", "7"), session, "Saved.")
 }
@@ -173,15 +200,31 @@ func TestWithNoPasswordSetAFreshLinkCounts(t *testing.T) {
 	s.saved(s.saveSettings(session, "", "depth_warning", "4"), session, "Saved.")
 }
 
+// Only a link is as good as the password: a session that began with a password
+// does not count, however new it is, should there be none any more.
+func TestOnlyALinkStandsInForThePassword(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	s.database("DELETE FROM web_admin")
+	want(t, s.saveSettings(session, "", "backup_keep", "3"), http.StatusForbidden, "and none is set")
+}
+
 // agedBy makes every session look as if it had started that much earlier.
 func (s *site) agedBy(age time.Duration) {
+	s.t.Helper()
+	s.database("UPDATE web_sessions SET created = ?", time.Now().Add(-age).UnixNano())
+}
+
+// database changes the site's database behind Fipni's back.
+func (s *site) database(change string, values ...any) {
 	s.t.Helper()
 	db, err := sql.Open("sqlite", filepath.Join(s.dir, store.DatabaseName))
 	if err != nil {
 		s.t.Fatal(err)
 	}
 	defer db.Close()
-	if _, err := db.Exec("UPDATE web_sessions SET created = ?", time.Now().Add(-age).UnixNano()); err != nil {
+	if _, err := db.Exec(change, values...); err != nil {
 		s.t.Fatal(err)
 	}
 }

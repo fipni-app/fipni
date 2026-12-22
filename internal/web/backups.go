@@ -91,8 +91,6 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request, session strin
 	// The name is Fipni's own (backup.List takes no other), so it needs no escaping.
 	header.Set("Content-Disposition", `attachment; filename="`+filepath.Base(latest.File)+`"`)
 	header.Set("Content-Length", strconv.FormatInt(latest.Size, 10))
-	header.Set("Cache-Control", "no-store")
-	header.Set("X-Content-Type-Options", "nosniff")
 	if _, err := io.CopyN(w, file, latest.Size); err != nil {
 		h.log.Warn("the latest backup was not sent whole", "error", err)
 	}
