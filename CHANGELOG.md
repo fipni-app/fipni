@@ -72,6 +72,8 @@ first; within a day, in the order they were made.
   user than the one Fipni runs as, or when a folder further up can be changed. It names the file or folder.
 - The tidy-up check for agents and on the health page reads Fipni's saved copy of each page, as `fipni tidy` does. Text
   that was put into a page file outside Fipni counts once you accept it. Before, Dismiss could fail on such a page.
+- The service file for Linux is now `internal/service/fipni.service`, and gives Fipni 75 seconds to stop: some
+  systems give 45, less than a running request may take. An install made by hand keeps its own file.
 
 ### 2026-12-21
 

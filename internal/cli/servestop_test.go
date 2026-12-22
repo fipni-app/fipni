@@ -214,3 +214,26 @@ func TestAStopCutsOffWhatIsStillRunning(t *testing.T) {
 	}
 	s.stops("half a form")
 }
+
+// Systemd gives a service longer to stop than Fipni itself waits for a request
+// that is running.
+func TestAServiceMayFinishItsRequests(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "service", "*.service"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no service file found: %v", err)
+	}
+	for _, name := range files {
+		text, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := regexp.MustCompile(`(?m)^TimeoutStopSec=(\w+)\r?$`).FindSubmatch(text)
+		if m == nil {
+			t.Errorf("%s does not say how long a stop may take", name)
+			continue
+		}
+		if limit, err := time.ParseDuration(string(m[1])); err != nil || limit <= stopWait {
+			t.Errorf("%s: %s to stop, but Fipni takes up to %v", name, m[1], stopWait)
+		}
+	}
+}

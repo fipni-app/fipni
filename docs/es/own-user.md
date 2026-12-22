@@ -95,7 +95,7 @@ datos antigua cuando todo vaya bien, para que nadie la use por error.
 ## 4. Inícialo como servicio
 
 ```bash
-sudo install -o root -g root -m 0644 docs/fipni.service /etc/systemd/system/fipni.service
+sudo install -o root -g root -m 0644 internal/service/fipni.service /etc/systemd/system/fipni.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now fipni
 systemctl status fipni

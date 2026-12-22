@@ -51,7 +51,7 @@ The options of `apply`, one per question:
 
 The language is not in `config.json`: `FIPNI_LANG=es` or `FIPNI_LANG=en` chooses it, for the
 wizard as for every command. For Fipni as a service, it is the line
-`Environment=FIPNI_LANG=...` in its service file ([fipni.service](fipni.service)).
+`Environment=FIPNI_LANG=...` in its service file ([fipni.service](../internal/service/fipni.service)).
 
 ## What a good setup chat looks like
 

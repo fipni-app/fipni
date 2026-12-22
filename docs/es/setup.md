@@ -56,7 +56,7 @@ Las opciones de `apply`, una por pregunta:
 
 El idioma no está en `config.json`: lo elige `FIPNI_LANG=es` o `FIPNI_LANG=en`, para el
 asistente como para cualquier comando. Si Fipni funciona como servicio, es la línea
-`Environment=FIPNI_LANG=...` de su archivo de servicio ([fipni.service](../fipni.service)).
+`Environment=FIPNI_LANG=...` de su archivo de servicio ([fipni.service](../../internal/service/fipni.service)).
 
 ## Cómo es una buena charla de configuración
 
