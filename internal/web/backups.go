@@ -107,6 +107,8 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request, session strin
 	if !ok {
 		return
 	}
+	h.allowTime(w, downloadLimit) // checking a large one takes a while too
+	defer h.cutAtStop(w)()
 	file, latest, err := h.manager.OpenLatestBackup(h.stillHolds(proof))
 	if errors.Is(err, store.ErrWebSessionOver) {
 		h.failed(w, r, err)
@@ -118,8 +120,6 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request, session strin
 		return
 	}
 	defer file.Close()
-	h.allowTime(w, downloadLimit)
-	defer h.cutAtStop(w)()
 	header := w.Header()
 	header.Set("Content-Type", "application/zip")
 	// The name is Fipni's own (backup.List takes no other), so it needs no escaping.

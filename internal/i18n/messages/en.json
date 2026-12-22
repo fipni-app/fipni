@@ -500,6 +500,8 @@
   "web_backup_download_refused": "Nothing was downloaded: %s",
   "err_backing_up": "a backup is being made already; wait for it",
   "err_backup_ending": "Fipni is being stopped, so no backup was made",
+  "err_backup_send_ending": "Fipni is being stopped, so no backup was sent",
+  "err_backup_latest_bad": "the latest backup, %s, failed its check: %v. Make a new one with Backup now",
   "web_ai_test_title": "Test the connection",
   "web_ai_test_help": "Asks the saved model at the saved address one question, as a search does. It sends one fixed sentence, no text of your pages.",
   "web_ai_test_off": "The AI helper is off. Save an address and a model first; then you can test the connection here.",

@@ -158,6 +158,136 @@ func TestOnlyFipnisOwnLatestBackupIsSent(t *testing.T) {
 	}
 }
 
+// A backup dated in the future, from when the clock was wrong, is not the latest
+// one: neither on the page nor for the download.
+func TestABackupFromTheFutureIsNotTheLatest(t *testing.T) {
+	s := newSite(t)
+	dir := s.withBackups()
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	s.saved(s.button("/web/settings/backup", session, goodPassword), session, "A backup was made")
+	now := zips(t, dir)[0]
+	data, err := os.ReadFile(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	future := strings.Join(strings.Split(filepath.Base(now), "-")[:2], "-") + "-29990101T000000.000Z-manual.zip"
+	if err := os.WriteFile(filepath.Join(dir, future), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	body(t, s.get("GET", "/web/settings", session), http.StatusOK, []string{filepath.Base(now)}, future)
+	w := s.button("/web/settings/download", session, goodPassword)
+	if got := w.Header().Get("Content-Disposition"); w.Code != http.StatusOK || !strings.Contains(got, filepath.Base(now)) {
+		t.Errorf("%d %q", w.Code, got)
+	}
+	if err := os.Remove(now); err != nil {
+		t.Fatal(err)
+	}
+	body(t, s.get("GET", "/web/settings", session), http.StatusOK, []string{"There is no backup in the folder yet."}, future)
+	body(t, s.button("/web/settings/download", session, goodPassword), http.StatusInternalServerError, []string{"Nothing was downloaded"})
+}
+
+// rezip is a backup with one file in it changed, as a good ZIP file.
+func rezip(t *testing.T, data []byte, name string, change func([]byte) []byte) []byte {
+	t.Helper()
+	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	made := zip.NewWriter(&out)
+	found := false
+	for _, f := range archive.File {
+		r, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Close()
+		if f.Name == name {
+			content, found = change(content), true
+		}
+		w, err := made.Create(f.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write(content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := made.Close(); err != nil || !found {
+		t.Fatalf("%s found: %v, %v", name, found, err)
+	}
+	return out.Bytes()
+}
+
+// The latest backup is checked before it is sent. One that is damaged, or another
+// install's under this one's name, is not sent, and neither is an older one in its
+// place: the page says what is wrong.
+func TestABadLatestBackupIsNotSent(t *testing.T) {
+	s := newSite(t)
+	dir := s.withBackups()
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	for range 2 {
+		s.saved(s.button("/web/settings/backup", session, goodPassword), session, "A backup was made")
+	}
+	latest := zips(t, dir)[1]
+	good, err := os.ReadFile(latest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := s.store.InstallID()
+	other := id[:8] + strings.Repeat("0", len(id)-8)
+	for name, c := range map[string]struct {
+		data []byte
+		why  string
+	}{
+		"cut short":      {good[:len(good)/2], "not a usable backup"},
+		"a changed file": {rezip(t, good, store.DatabaseName, func(b []byte) []byte { b[len(b)-1]++; return b }), "does not match its fingerprint"},
+		"another install's": {rezip(t, good, "manifest.json", func(b []byte) []byte {
+			return bytes.ReplaceAll(b, []byte(id), []byte(other))
+		}), "belongs to another install"},
+	} {
+		if err := os.WriteFile(latest, c.data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		w := s.button("/web/settings/download", session, goodPassword)
+		body(t, w, http.StatusInternalServerError, []string{"Nothing was downloaded: the latest backup, " + filepath.Base(latest), c.why, "Make a new one with Backup now"})
+		if w.Header().Get("Content-Disposition") != "" {
+			t.Errorf("%s: sent", name)
+		}
+		if log, err := s.store.Activity("", 1); err != nil || log[0].Action == "backup_downloaded" {
+			t.Errorf("%s: the activity log: %+v %v", name, log, err)
+		}
+	}
+	if err := os.WriteFile(latest, good, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if w := s.button("/web/settings/download", session, goodPassword); w.Code != http.StatusOK || !bytes.Equal(w.Body.Bytes(), good) {
+		t.Errorf("as it was: %d, %d bytes, want %d", w.Code, w.Body.Len(), len(good))
+	}
+}
+
+// Checking a large backup takes a while, so it ends when Fipni is asked to stop.
+func TestAStopEndsTheCheckOfABackup(t *testing.T) {
+	s := newSite(t)
+	s.withBackups()
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	s.saved(s.button("/web/settings/backup", session, goodPassword), session, "A backup was made")
+	running, stop := context.WithCancel(context.Background())
+	stop()
+	s.manager.Running = running
+	file, _, err := s.manager.OpenLatestBackup(func() error { return nil })
+	if file != nil || err == nil || !strings.Contains(err.Error(), "Fipni is being stopped") {
+		t.Errorf("%v %v", file, err)
+	}
+}
+
 // Nobody else makes a backup or gets one: not without the password, not with a wrong one, not
 // logged out, not with an agent's key, not from another site, and never by GET.
 func TestBackupButtonsAreProtected(t *testing.T) {

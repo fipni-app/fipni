@@ -500,6 +500,8 @@
   "web_backup_download_refused": "No se ha descargado nada: %s",
   "err_backing_up": "ya se está haciendo una copia de seguridad; espera a que termine",
   "err_backup_ending": "Fipni se está deteniendo, así que no se ha hecho ninguna copia de seguridad",
+  "err_backup_send_ending": "Fipni se está parando, así que no se ha enviado ninguna copia de seguridad",
+  "err_backup_latest_bad": "la última copia de seguridad, %s, no ha pasado su comprobación: %v. Haz una nueva con Hacer una copia ahora",
   "web_ai_test_title": "Probar la conexión",
   "web_ai_test_help": "Hace una pregunta al modelo guardado en la dirección guardada, igual que una búsqueda. Envía una frase fija, nada del texto de tus páginas.",
   "web_ai_test_off": "El ayudante de IA está desactivado. Guarda antes una dirección y un modelo; después puedes probar aquí la conexión.",

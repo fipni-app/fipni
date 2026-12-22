@@ -2,9 +2,11 @@ package settings
 
 import (
 	"context"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/fipni-app/fipni/internal/backup"
 	"github.com/fipni-app/fipni/internal/i18n"
@@ -25,20 +27,30 @@ func (m *Manager) BackupNow(ctx context.Context) (backup.Result, error) {
 	return m.Backups.BackupNow(ctx)
 }
 
-// LatestBackup is this install's newest backup in the backup folder.
+// LatestBackup is this install's newest backup in the backup folder. One dated in
+// the future (the clock was wrong) does not count, as for the schedule: it would
+// be the newest one until that day.
 func (m *Manager) LatestBackup() (latest backup.Info, found bool, err error) {
 	all, err := backup.List(m.Backups.Options.Dir, m.Backups.Store.InstallID())
-	if err != nil || len(all) == 0 {
+	if err != nil {
 		return backup.Info{}, false, err
 	}
-	return all[len(all)-1], true, nil
+	now := m.Backups.Options.Now()
+	for _, b := range slices.Backward(all) {
+		if !b.Created.After(now) {
+			return b, true, nil
+		}
+	}
+	return backup.Info{}, false, nil
 }
 
 // OpenLatestBackup opens the newest backup, to send it to the person. Which
 // file that is comes from Fipni's own list, never from the request, and it is
 // opened inside the backup folder only: a link that leads out of it, put there
-// meanwhile, is refused. confirmed is asked last whether what the person confirmed
-// the download with still holds; its error refuses it.
+// meanwhile, is refused. All of it is checked first, and that it is this
+// install's: a damaged one is an error and never an older one instead, which the
+// person would take for the newest. confirmed is asked last whether what the
+// person confirmed the download with still holds; its error refuses it.
 func (m *Manager) OpenLatestBackup(confirmed func() error) (file fs.File, latest backup.Info, err error) {
 	latest, found, err := m.LatestBackup()
 	if err == nil && !found {
@@ -52,7 +64,8 @@ func (m *Manager) OpenLatestBackup(confirmed func() error) (file fs.File, latest
 		return nil, latest, err
 	}
 	defer root.Close()
-	opened, err := root.Open(filepath.Base(latest.File))
+	name := filepath.Base(latest.File)
+	opened, err := root.Open(name)
 	if err != nil {
 		return nil, latest, err
 	}
@@ -62,14 +75,46 @@ func (m *Manager) OpenLatestBackup(confirmed func() error) (file fs.File, latest
 	}
 	if err == nil {
 		latest.Size = info.Size()
+		err = m.checkBackup(opened, latest.Size, name)
+	}
+	if err == nil {
 		err = confirmed()
 	}
 	if err == nil {
-		err = m.Service.PersonLog("backup_downloaded", filepath.Base(latest.File))
+		err = m.Service.PersonLog("backup_downloaded", name)
 	}
 	if err != nil {
 		opened.Close()
 		return nil, latest, err
 	}
 	return opened, latest, nil
+}
+
+// checkBackup reads a whole backup and checks it. It gives up when Fipni is asked
+// to stop.
+func (m *Manager) checkBackup(file io.ReaderAt, size int64, name string) error {
+	manifest, err := backup.VerifyOpen(untilStopped{file, m.Ending()}, size)
+	if m.Ending().Err() != nil {
+		return i18n.Err("err_backup_send_ending")
+	}
+	if err == nil && manifest.InstallID != m.Backups.Store.InstallID() {
+		err = i18n.Err("err_backup_other_install", backup.ErrBad)
+	}
+	if err != nil {
+		return i18n.Err("err_backup_latest_bad", name, err)
+	}
+	return nil
+}
+
+// untilStopped is a file that cannot be read any more once Fipni is asked to stop.
+type untilStopped struct {
+	io.ReaderAt
+	running context.Context
+}
+
+func (u untilStopped) ReadAt(p []byte, at int64) (int, error) {
+	if err := u.running.Err(); err != nil {
+		return 0, err
+	}
+	return u.ReaderAt.ReadAt(p, at)
 }

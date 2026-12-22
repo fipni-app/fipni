@@ -338,18 +338,31 @@ func syncPath(dir string) error {
 	return f.Sync()
 }
 
-func openArchive(file string) (*zip.ReadCloser, Manifest, map[string]*zip.File, error) {
-	var m Manifest
-	archive, err := zip.OpenReader(file)
+// openFile opens a backup to look into it.
+func openFile(file string) (*os.File, int64, error) {
+	f, err := os.Open(file)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrPermission) {
-			return nil, m, nil, err
+			return nil, 0, err
 		}
-		return nil, m, nil, i18n.Err("err_pair", ErrBad, err)
+		return nil, 0, i18n.Err("err_pair", ErrBad, err)
 	}
-	fail := func(why string, args ...any) (*zip.ReadCloser, Manifest, map[string]*zip.File, error) {
-		archive.Close()
-		return nil, m, nil, i18n.Err("err_pair", ErrBad, i18n.Err(why, args...))
+	info, err := f.Stat()
+	if err != nil {
+		f.Close()
+		return nil, 0, i18n.Err("err_pair", ErrBad, err)
+	}
+	return f, info.Size(), nil
+}
+
+func readArchive(file io.ReaderAt, size int64) (Manifest, map[string]*zip.File, error) {
+	var m Manifest
+	archive, err := zip.NewReader(file, size)
+	if err != nil {
+		return m, nil, i18n.Err("err_pair", ErrBad, err)
+	}
+	fail := func(why string, args ...any) (Manifest, map[string]*zip.File, error) {
+		return m, nil, i18n.Err("err_pair", ErrBad, i18n.Err(why, args...))
 	}
 	entries := map[string]*zip.File{}
 	for _, f := range archive.File {
@@ -374,14 +387,16 @@ func openArchive(file string) (*zip.ReadCloser, Manifest, map[string]*zip.File, 
 	if m.Format != formatVersion {
 		return fail("err_backup_format", m.Format, formatVersion)
 	}
-	return archive, m, entries, nil
+	return m, entries, nil
 }
 
 func readManifest(file string) (Manifest, error) {
-	archive, m, _, err := openArchive(file)
-	if err == nil {
-		archive.Close()
+	f, size, err := openFile(file)
+	if err != nil {
+		return Manifest{}, err
 	}
+	defer f.Close()
+	m, _, err := readArchive(f, size)
 	return m, err
 }
 
@@ -405,11 +420,19 @@ func allowed(name string) bool {
 // A file's fingerprint is only known to be right once all of it has been read,
 // so use must not treat anything as final until walk returns without an error.
 func walk(file string, use func(name string, content io.Reader) error) (Manifest, error) {
-	archive, m, entries, err := openArchive(file)
+	f, size, err := openFile(file)
+	if err != nil {
+		return Manifest{}, err
+	}
+	defer f.Close()
+	return walkOpen(f, size, use)
+}
+
+func walkOpen(file io.ReaderAt, size int64, use func(name string, content io.Reader) error) (Manifest, error) {
+	m, entries, err := readArchive(file, size)
 	if err != nil {
 		return m, err
 	}
-	defer archive.Close()
 	bad := func(why string, args ...any) (Manifest, error) {
 		return m, i18n.Err("err_pair", ErrBad, i18n.Err(why, args...))
 	}
@@ -479,3 +502,7 @@ func (c *counter) Read(p []byte) (int, error) {
 
 // Verify reads a whole backup and checks every file against the manifest.
 func Verify(file string) (Manifest, error) { return walk(file, nil) }
+
+// VerifyOpen is Verify for a backup that is open already, so that what was checked
+// is what is used next, also if another file takes its name meanwhile.
+func VerifyOpen(file io.ReaderAt, size int64) (Manifest, error) { return walkOpen(file, size, nil) }
