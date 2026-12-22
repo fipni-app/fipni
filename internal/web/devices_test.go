@@ -12,6 +12,12 @@ import (
 
 func (s *site) postDevices(path, session string, form url.Values, change ...func(*http.Request)) *httptest.ResponseRecorder {
 	s.t.Helper()
+	w := httptest.NewRecorder()
+	s.handler.ServeHTTP(w, devicesRequest(path, session, form, change...))
+	return w
+}
+
+func devicesRequest(path, session string, form url.Values, change ...func(*http.Request)) *http.Request {
 	r := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.Header.Set("Origin", "http://example.com")
@@ -22,9 +28,7 @@ func (s *site) postDevices(path, session string, form url.Values, change ...func
 	for _, c := range change {
 		c(r)
 	}
-	w := httptest.NewRecorder()
-	s.handler.ServeHTTP(w, r)
-	return w
+	return r
 }
 
 // passwordSession logs in with the password, as a browser from an address.

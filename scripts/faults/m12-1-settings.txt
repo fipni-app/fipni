@@ -1,8 +1,8 @@
-internal/config/config.go|s/\tif c.TodoStaleDays < 1 \{/\tif c.TodoStaleDays < 0 {/|a to-do stale age of 0 days is allowed
-internal/config/config.go|s/\tif c.TodoStaleDays < 1 \{\n\t\treturn c, i18n.Err\("err_config_todo_stale"\)\n\t\}\n//|todo_stale_days is never checked
+internal/config/config.go|s/\tif c.TodoStaleDays < 1 /\tif c.TodoStaleDays < 0 /|a to-do stale age of 0 days is allowed
+internal/config/config.go|s/\tif c.TodoStaleDays < 1 \x7c\x7c c.TodoStaleDays > MaxTodoStaleDays \{\n\t\treturn c, i18n.Err\("err_config_todo_stale", MaxTodoStaleDays\)\n\t\}\n//|todo_stale_days is never checked
 internal/config/config.go|s/TodoStaleDays: 30,/TodoStaleDays: 60,/|the default to-do stale age is not 30 days
 internal/config/config.go|s/`json:"todo_stale_days"`/`json:"todo_stale"`/|the setting has another name in config.json
-internal/config/config.go|s/i18n.Err\("err_config_todo_stale"\)/i18n.Err("err_config_source_age")/|the refusal names the wrong setting
+internal/config/config.go|s/i18n.Err\("err_config_todo_stale", MaxTodoStaleDays\)/i18n.Err("err_config_source_age")/|the refusal names the wrong setting
 internal/cli/setup.go|s/\te.say\("setup_q_todo_stale", settings.TodoStaleDays\)\n//|the wizard does not ask question 9
 internal/cli/setup.go|s/\te.say\("setup_q_todo_stale", settings.TodoStaleDays\)/\te.say("setup_q_todo_stale", 30)/|question 9 shows the default, not the value now
 internal/cli/setup.go|s/\t\{"todo-stale-days", "todo_stale_days"\},\n//|the wizard cannot save todo_stale_days

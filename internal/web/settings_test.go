@@ -330,7 +330,7 @@ func TestTryingAgainUndoesNothing(t *testing.T) {
 	}{
 		{"no password", map[string]string{"brake_changes": "90"}, http.StatusForbidden, config.ApprovalAllChanges},
 		{"a wrong value", map[string]string{"brake_changes": "none", "password": goodPassword}, http.StatusBadRequest, config.ApprovalNothing},
-		{"a Reset with no password", map[string]string{"brake_changes": "70", "reset": "brake_window"}, http.StatusForbidden, config.ApprovalAllChanges},
+		{"a Reset with no password", map[string]string{"brake_changes": "70", "brake_window": "20m", "reset": "brake_window"}, http.StatusForbidden, config.ApprovalAllChanges},
 	} {
 		old := formOf(t, s.get("GET", "/web/settings", session).Body.String(), "brake_changes")
 		s.saved(s.saveSettings(session, goodPassword, "approval_for", c.approval), session, "Saved.")

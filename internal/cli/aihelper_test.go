@@ -11,8 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fipni-app/fipni/internal/ai"
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
+	"github.com/fipni-app/fipni/internal/store"
 )
 
 // countingModel is a model server that counts the texts it is sent.
@@ -116,4 +118,47 @@ func TestTheAIHelperFollowsTheSettings(t *testing.T) {
 	if h.stop != nil {
 		t.Error("the helper started again after Fipni closed it")
 	}
+}
+
+// slowPages are the pages of an install, but saving what the model answered waits
+// until it is let go.
+type slowPages struct {
+	ai.Pages
+	saving chan struct{} // gets one when a save begins
+	letGo  chan struct{}
+}
+
+func (p slowPages) SaveAIVector(v store.AIVector) error {
+	p.saving <- struct{}{}
+	<-p.letGo
+	return p.Pages.SaveAIVector(v)
+}
+
+// Turning the helper off, or moving it to another model, waits until its worker
+// has finished what it is writing, so that two never write at once and none writes
+// after the store is closed.
+func TestAIHelperWaitsForItsWorker(t *testing.T) {
+	in := newInstall(t)
+	model, _ := countingModel(t)
+	if _, err := in.service.Create("alice", newPage("one")); err != nil {
+		t.Fatal(err)
+	}
+	pages := slowPages{in.store, make(chan struct{}, 10), make(chan struct{})}
+	h := &aiHelper{ctx: context.Background(), service: in.service, pages: pages, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h.follow(model)
+	select {
+	case <-pages.saving:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the worker saved nothing, so nothing was tested")
+	}
+	off := make(chan struct{})
+	go func() { h.follow(config.Default()); close(off) }()
+	select {
+	case <-off:
+		t.Error("the helper is off while its worker still writes")
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(pages.letGo)
+	<-off
+	h.close()
 }

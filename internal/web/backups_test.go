@@ -28,16 +28,26 @@ import (
 // with scheduled backups off. It returns the backup folder.
 func (s *site) withBackups() string {
 	s.t.Helper()
-	dir := filepath.Join(s.t.TempDir(), "backups")
+	dir, start := s.withIdleBackups()
+	start()
+	return dir
+}
+
+// withIdleBackups is withBackups, but the scheduler does nothing until start.
+func (s *site) withIdleBackups() (dir string, start func()) {
+	s.t.Helper()
+	dir = filepath.Join(s.t.TempDir(), "backups")
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	scheduler := &backup.Scheduler{Store: s.store, Log: quiet, Options: backup.Options{DataDir: s.dir, Dir: dir, Keep: 1, Version: "test", Now: time.Now}}
-	ctx, stop := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { scheduler.Run(ctx); close(done) }()
-	s.t.Cleanup(func() { stop(); <-done })
+	start = func() {
+		ctx, stop := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() { scheduler.Run(ctx); close(done) }()
+		s.t.Cleanup(func() { stop(); <-done })
+	}
 	s.manager = &settings.Manager{Dir: s.dir, Service: s.service, Backups: scheduler, Log: quiet}
 	s.handler = server.New(s.service, i18n.New("en"), quiet, "test", s.manager)
-	return dir
+	return dir, start
 }
 
 func (s *site) button(path, session, password string, change ...func(*http.Request)) *httptest.ResponseRecorder {
@@ -285,6 +295,80 @@ func TestAStopEndsTheCheckOfABackup(t *testing.T) {
 	file, _, err := s.manager.OpenLatestBackup(func() error { return nil })
 	if file != nil || err == nil || !strings.Contains(err.Error(), "Fipni is being stopped") {
 		t.Errorf("%v %v", file, err)
+	}
+}
+
+// timed is a browser's connection that remembers the time it was given.
+type timed struct {
+	*httptest.ResponseRecorder
+	until time.Time
+}
+
+func (w *timed) SetWriteDeadline(until time.Time) error {
+	w.until = until
+	return nil
+}
+
+// Making a backup and sending one can take longer than the server gives other
+// answers, so both ask for more time.
+func TestBackupAnswersGetMoreTime(t *testing.T) {
+	s := newSite(t)
+	s.withBackups()
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	for path, atLeast := range map[string]time.Duration{"/web/settings/backup": 10 * time.Minute, "/web/settings/download": 59 * time.Minute} {
+		w := &timed{ResponseRecorder: httptest.NewRecorder()}
+		started := time.Now()
+		s.handler.ServeHTTP(w, devicesRequest(path, session, url.Values{"csrf": {s.csrf(session)}, "password": {goodPassword}}))
+		if got := w.until.Sub(started); got < atLeast || got > 2*time.Hour {
+			t.Errorf("%s: %d, with %v to answer, want at least %v", path, w.Code, got, atLeast)
+		}
+	}
+}
+
+// Backup now goes on when the browser goes away: the backup is made all the same,
+// so its answer must not say that it failed.
+func TestBackupNowOutlivesTheBrowser(t *testing.T) {
+	s := newSite(t)
+	dir := s.withBackups()
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	gone := func(r *http.Request) {
+		ctx, leave := context.WithCancel(r.Context())
+		leave()
+		*r = *r.WithContext(ctx)
+	}
+	s.saved(s.button("/web/settings/backup", session, goodPassword, gone), session, "A backup was made and checked.")
+	if n := len(zips(t, dir)); n != 1 {
+		t.Errorf("%d backups, want 1", n)
+	}
+}
+
+// A second click on Backup now while the first is at work makes no second one, and
+// the page says so.
+func TestASecondBackupNowIsRefused(t *testing.T) {
+	s := newSite(t)
+	dir, start := s.withIdleBackups()
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	form := url.Values{"csrf": {s.csrf(session)}, "password": {goodPassword}}
+	answers := make(chan *httptest.ResponseRecorder, 2)
+	for range 2 {
+		go func() { answers <- s.postDevices("/web/settings/backup", session, form) }()
+	}
+	// Nothing makes a backup yet, so whichever came first waits.
+	select {
+	case w := <-answers:
+		body(t, w, http.StatusConflict, []string{"already"}, "The backup failed")
+	case <-time.After(10 * time.Second):
+		t.Error("both clicks wait for a backup")
+	}
+	start()
+	if w := <-answers; w.Code != http.StatusSeeOther {
+		t.Errorf("the first click: %d", w.Code)
+	}
+	if n := len(zips(t, dir)); n != 1 {
+		t.Errorf("%d backups, want 1", n)
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"testing"
 	"time"
 
@@ -106,6 +107,30 @@ func TestOriginBehindATrustedHTTPSProxy(t *testing.T) {
 		})
 		if w.Code != c.status {
 			t.Errorf("%s, Host %s, Origin %s: %d, want %d", c.proto, c.host, c.origin, w.Code, c.status)
+		}
+	}
+}
+
+// The cookie that ends a session is Secure in the same cases as the one that began
+// it: a browser does not let go of a Secure one for another that is not.
+func TestLoggingOutBehindAnHTTPSProxy(t *testing.T) {
+	s := newSiteWith(t, "en", func(c *config.Config) { c.TrustedProxies = []string{"10.0.0.1"} })
+	s.setPassword("me", goodPassword)
+	for proto, secure := range map[string]bool{"https": true, "http": false} {
+		for name, form := range map[string]url.Values{"/web/devices/logout-all": {}, "/web/devices/revoke": {"id": {""}}, "/web/logout": {}} {
+			session := s.passwordSession("192.0.2.30:1000")
+			form.Set("csrf", s.csrf(session))
+			if form.Has("id") {
+				mine, found, err := s.service.WebSession(session)
+				if err != nil || !found {
+					t.Fatal(found, err)
+				}
+				form.Set("id", strconv.FormatInt(mine.ID, 10))
+			}
+			w := s.postDevices(name, session, form, viaProxy(proto))
+			if c := cookies(t, w, web.CookieName)[web.CookieName]; c.Value != "" || c.MaxAge >= 0 || c.Secure != secure || s.live(session) {
+				t.Errorf("%s over %s: %d, cookie %+v", name, proto, w.Code, c)
+			}
 		}
 	}
 }

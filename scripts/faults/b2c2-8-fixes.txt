@@ -1,0 +1,54 @@
+internal/web/backups.go|s/\tdefer h\.cutAtStop\(w\)\(\)\n//|a stop waits for a long download
+internal/settings/testai.go|s/\tdefer context\.AfterFunc\(m\.Ending\(\), stop\)\(\)\n//|a stop waits for a test of the AI helper
+internal/cli/livesettings.go|s/Running: running, //|the Settings page does not learn that Fipni is being stopped
+internal/cli/data.go|s/\t\tif errors\.Is\(err, context\.DeadlineExceeded\) \{\n\t\t\t\/\/ Whoever/\t\tif false {\n\t\t\t\/\/ Whoever/|a stop that cut off a request counts as a failure
+internal/settings/backups.go|s/VerifyOpen\(untilStopped\{file, m\.Ending\(\)\}, size\)/VerifyOpen(file, size)/|a stop waits until a large backup is checked
+internal/store/web.go|s/\t\tif _, err := endAll\(tx, now\); err != nil \{\n\t\t\treturn err\n\t\t\}\n(\t\treturn startSession\(tx, now, s, username, "web_setup"\))/\t\tif err := endCodes(tx); err != nil {\n\t\t\treturn err\n\t\t}\n$1/|browsers that a link let in stay logged in after the first-run setup
+internal/store/web.go|s/\t\tif err := proof\.holds\(tx, now\); err != nil \{\n\t\t\treturn err\n\t\t\}\n(\t\tif _, err := setWebAdmin)/$1/|the first password can be chosen twice
+internal/store/web.go|s/if hash != p\.Hash \x7c\x7c \(/if (/|a change confirmed with a password that is not the one any more is made
+internal/store/web.go|s/ \x7c\x7c \(hash == "" && !s\.FreshLink\(p\.LinkLife, now\)\)//|with no password set, any browser session is proof enough
+internal/store/web.go|s/ && !now\.Before\(s\.Created\)//|a link session from the future, after the clock was set back, counts as fresh
+internal/store/web.go|s/WHERE token_hash = \? AND expires > \?`, p\.Session, now\.UnixNano\(\)\)/WHERE token_hash = ?`, p.Session)/|a session that has run out is proof enough
+internal/core/web.go|s/return proof, s\.WebProofHolds\(proof\)/return proof, nil/|a browser logged out while its password is checked is confirmed
+internal/web/web.go|s/\tif err == nil && !live \{\n\t\terr = store\.ErrWebSessionOver\n\t\}\n/\t_ = live\n/|a browser logged out while its form arrives can still make a change
+internal/web/settings.go|s/\t\tconfirmed = h\.stillHolds\(proof\)\n/\t\t_, confirmed = proof, func() error { return nil }\n/|a save that had to wait is made although the browser was logged out
+internal/settings/settings.go|s/\tif err == nil && confirmed != nil \{\n\t\terr = confirmed\(\)\n\t\}\n//|a change of a setting does not look again at the confirmation
+internal/web/backups.go|s/proof, ok := h\.backupAllowed/_, ok := h.backupAllowed/; s/OpenLatestBackup\(h\.stillHolds\(proof\)\)/OpenLatestBackup(func() error { return nil })/|a backup is sent to a browser logged out while it was checked
+internal/settings/backups.go|s/\t\terr = confirmed\(\)\n//|opening the latest backup does not look again at the confirmation
+internal/store/safety.go|s/\t\tif err := proof\.holds\(tx, now\); err != nil \{\n\t\t\treturn err\n\t\t\}\n//|unpausing does not look again at the confirmation
+internal/backup/schedule.go|s/\t\t_, err = s\.backup\(Auto, keep\)\n/\t\t_, keep = s.schedule()\n\t\t_, err = s.backup(Auto, keep)\n/|a scheduled backup keeps as many as a schedule that did not ask for it
+internal/web/settings.go|s/\t\tif value != shown \{\n\t\t\ttyped\[f\.Name\], was\[f\.Name\] = value, shown\n/\t\ttyped[f.Name], was[f.Name] = value, shown\n\t\tif value != shown {\n/|a refused form sent again puts back older values nobody had touched
+internal/web/settings.go|s/\t\t\trow\.Elsewhere = [^\n]*\n//|the page does not say that a setting was changed elsewhere
+internal/web/settings.go|s/ \x7c\x7c f\.Name == reset \{/ {/|a refused Reset turns into a change of that setting
+internal/store/safety.go|s/\t\tif !s\.Since\.Equal\(seen\.Since\) \{/\t\tif !s.Since.Equal(seen.Since) \&\& false {/|an old health page ends a pause that began after it
+internal/web/web.go|s/agents, since := r\.PostForm\["agent"\], r/agents, since := []string{r.PostForm.Get("agent")}, r/|a form that names nobody lifts the kill switch
+internal/web/web.go|s/len\(agents\) != 1 \x7c\x7c len\(since\) != 1/len(agents) < 1 \x7c\x7c len(since) < 1/|a form that names two agents unpauses the first
+internal/web/web.go|s/"unpaused" && len\(report\.Stops\) == 0/"unpaused"/|the page says Unpaused while something is paused
+internal/web/templates/health.html|s/value="\{\{\.Since\.UnixNano\}\}"/value="1"/|the Unpause button does not say which pause it means
+internal/config/save.go|s/return i18n\.Err\("err_pair", ErrUnsynced, err\)/return err/|a saved file that the disk did not confirm counts as not saved
+internal/settings/settings.go|s/\t\t\tunsynced = err\n/\t\t\treturn nil, err\n/|settings that are in the file are not in use when the disk did not confirm them
+internal/settings/settings.go|s/\treturn p\.changed, unsynced\n/\t_ = unsynced\n\treturn p.changed, nil\n/|nobody hears that the disk did not confirm the settings
+internal/web/settings.go|s/\tif errors\.Is\(err, config\.ErrUnsynced\) \{/\tif errors.Is(err, config.ErrUnsynced) \&\& false {/|the page says that nothing was changed though it was
+internal/cli/setup.go|s/\tif errors\.Is\(err, config\.ErrUnsynced\) \{/\tif errors.Is(err, config.ErrUnsynced) \&\& false {/|the setup says that it failed though the settings are in place
+internal/config/save.go|s/err != nil \x7c\x7c start == nil \{ [^\n]*\n\t\treturn settings, err/err != nil \x7c\x7c start == nil {\n\t\treturn nil, err/|a config.json of only null breaks saving
+internal/config/save.go|s/\t\t\tif strings\.EqualFold\(other, name\) \{/\t\t\tif other == name {/|a setting written twice, once with capitals, is written over
+internal/settings/settings.go|s/\t\tif live \x7c\x7c !bytes\.Equal/\t\tif live \x7c\x7c false \&\& !bytes.Equal/|taking out a setting that only waits in the file is not in the activity log
+internal/settings/settings.go|s/\tsaved, err := config\.Parse\(file\)\n\tif err != nil \{\n\t\treturn none, err\n\t\}\n/\tsaved, _ := config.Parse(file)\n/|a change can write a config.json that Fipni cannot start with
+internal/settings/settings.go|s/\tm\.mu\.Lock\(\)\n\tdefer m\.mu\.Unlock\(\)\n(\tp, err := m\.plan)/$1/|of two changes at once, one can be lost
+internal/cli/setup.go|s/\t\tconfig\.Put\(settings, o\.setting, value\)\n/\t\tif value == nil {\n\t\t\tdelete(settings, o.setting)\n\t\t} else {\n\t\t\tsettings[o.setting] = value\n\t\t}\n/|the setup writes a setting next to the same one with capitals
+internal/settings/backups.go|s/\t\tif !b\.Created\.After\(now\) \{/\t\tif !b.Created.After(now) \x7c\x7c true {/|a backup dated in the future is the latest one
+internal/settings/backups.go|s/\t\terr = m\.checkBackup\(opened, latest\.Size, name\)\n//|a damaged backup is sent as if it were good
+internal/settings/backups.go|s/manifest\.InstallID != m\.Backups\.Store\.InstallID\(\)/manifest.InstallID[:8] != m.Backups.Store.InstallID()[:8]/|another install's backup under this one's name is sent
+internal/web/backups.go|s/\th\.allowTime\(w, downloadLimit\)[^\n]*\n//|a download is cut off after a minute or so
+internal/web/backups.go|s/\th\.allowTime\(w, backupNowLimit\+time\.Minute\)\n//|Backup now gets no more time than another answer
+internal/web/backups.go|s/context\.WithoutCancel\(r\.Context\(\)\)/r.Context()/|Backup now ends when the browser goes away
+internal/web/backups.go|s/\tcase errors\.Is\(err, settings\.ErrBackingUp\):\n[^\n]*\n//|a second click on Backup now is an error of the server
+internal/config/config.go|s/ \x7c\x7c c\.TodoStaleDays > MaxTodoStaleDays//|todo_stale_days has no upper limit
+internal/config/config.go|s/const MaxTodoStaleDays = 36500/const MaxTodoStaleDays = 200000/|with the most days, a new to-do counts as stale
+internal/config/config.go|s/\t\tif prefix\.Bits\(\) == 0 \{/\t\tif p == "0.0.0.0\/0" {/|trusted_proxies takes a range of every address, written another way
+internal/ai/ai.go|s/short\(got\.Model\)/got.Model/|a model's name of any length goes into the message
+internal/i18n/messages/es.json|s/Solo una persona lo cambia, en la página de Ajustes de la página web o editando/Solo una persona lo cambia, editando/|the setup in Spanish does not name the Settings page
+internal/i18n/messages/en.json|s/for too many changes or refused requests in a short time/for too many changes in a short time/|the reason for a pause leaves out refused requests
+internal/web/web.go|s/(func \(h \*handler\) clearSession.*?)Secure:   h\.https\(r\),/$1Secure:   false,/s|behind an HTTPS proxy, logging out leaves the cookie in the browser
+internal/cli/aihelper.go|s/\t\tstop\(\)\n\t\t<-worked\n/\t\tstop()\n/|the old AI helper can still write when the new one begins
+internal/server/server.go|s/(\tpages := web\.New\(service, text, log, manager\)\n)/$1\t_ = service.PersonResume\n/|the front door, which agents reach, can unpause

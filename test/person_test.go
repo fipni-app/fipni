@@ -17,7 +17,7 @@ import (
 // the settings, unpausing, and what the web page asks about its password.
 func TestNoAgentDoorUsesThePersonsViews(t *testing.T) {
 	person := regexp.MustCompile(`\.(Person(Read|List|Shares|History|Revision|Meter|Health|Tidy|TidyOf|Log|Resume)|UseSettings|WebAdminName|WebConfirm|WebConfirmLocked|WebFreshLink|WebLinkProof|WebProofHolds|WebChangePassword|DismissTidy|UndismissTidy|PlanTransfer|TransferOwner|ActionTransferOwner|ShareFolder|UnshareFolder|SharedFolders|AutoGrant|AutoUngrant|AutoReaders|AddAutoReader|RemoveAutoReader)\b`)
-	for _, door := range []string{"../internal/api", "../internal/mcp"} {
+	for _, door := range []string{"../internal/api", "../internal/mcp", "../internal/server"} {
 		files, err := filepath.Glob(filepath.Join(door, "*.go"))
 		if err != nil || len(files) == 0 {
 			t.Fatalf("no files in %s: %v", door, err)

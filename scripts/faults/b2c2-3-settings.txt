@@ -1,21 +1,21 @@
-internal/settings/settings.go|s/\tif NeedsPassword\(changes\) && !confirmed \{\n/\tif false {\n/|a setting about safety can be changed without the password
+internal/settings/settings.go|s/\tif NeedsPassword\(changes\) && confirmed == nil \{\n/\tif false {\n/|a setting about safety can be changed without the password
 internal/settings/settings.go|s/\t\tif f, ok := field\(c\.Name\); ok && f\.Password \{/\t\tif f, ok := field(c.Name); ok && f.Password && !c.Reset {/|a setting about safety can be put back to its default without the password
 internal/settings/fields.go|s/\{Name: "trusted_proxies", Section: "login", Kind: List, Password: true\}/{Name: "trusted_proxies", Section: "login", Kind: List}/|the trusted proxies can be changed without the password
 internal/settings/fields.go|s/\{Name: "ai_url", Section: "ai", Kind: Text, Password: true\}/{Name: "ai_url", Section: "ai", Kind: Text}/|where page text goes can be changed without the password
 internal/settings/fields.go|s/\{Name: "listen", Section: "network", Kind: Text, ReadOnly: true\}/{Name: "listen", Section: "network", Kind: Text}/|the address can be changed on the page
 internal/settings/fields.go|s/\t\{Name: "todo_stale_days", Section: "pages", Kind: Number\},\n//|a setting is missing from the page
 internal/settings/settings.go|s/\t\tcase f\.ReadOnly:\n\t\t\treturn none, i18n\.Err\("err_setting_read_only", c\.Name\)\n//|a setting that is only shown can be changed by a made-up form
-internal/settings/settings.go|s/\t\tif err := config\.Save\(m\.Dir, p\.file\); err != nil \{\n\t\t\treturn nil, i18n\.Err\("err_pair", ErrNotSaved, err\)\n\t\t\}\n/\t\tif err := config.Save(m.Dir, p.file); err != nil {\n\t\t\tm.Log.Error("not saved")\n\t\t}\n/|a change that could not be saved counts until the next restart
-internal/settings/settings.go|s/\t\tif _, err := config\.Parse\(old\); err != nil \{\n\t\t\treturn none, i18n\.Err\("err_settings_file", err\)\n\t\t\}\n//|a config.json with a mistake is written over
+internal/settings/settings.go|s/\t\t\} else if err != nil \{\n\t\t\treturn nil, i18n\.Err\("err_pair", ErrNotSaved, err\)\n\t\t\}\n/\t\t} else if err != nil {\n\t\t\tm.Log.Error("not saved")\n\t\t}\n/|a change that could not be saved counts until the next restart
+internal/settings/settings.go|s/\told, inFile, err := m\.file\(\)\n\tif err != nil \{\n\t\treturn none, i18n\.Err\("err_settings_file", err\)\n\t\}\n/\told, inFile, err := m.file()\n\tif err != nil {\n\t\tinFile = map[string]json.RawMessage{}\n\t}\n/|a config.json with a mistake is written over
 internal/settings/settings.go|s/\tif p\.inUse, err = config\.Parse\(all\); err != nil \{\n\t\treturn none, err\n\t\}\n/\tp.inUse, _ = m.Service.Settings(), all\n/|the running Fipni does not follow a saved change
-internal/settings/settings.go|s/strings\.EqualFold\(key, name\) && \(key != name \x7c\x7c !bytes\.Equal\(old, value\)\)/key == name && !bytes.Equal(old, value)/|a setting spelled with capitals in the file stays there beside the new one
-internal/settings/settings.go|s/\tif m\.Follow != nil \{\n\t\tm\.Follow\(p\.inUse\)\n\t\}\n//|the scheduler and the AI helper do not follow a change
+internal/config/save.go|s/strings\.EqualFold\(key, name\) && \(key != name \x7c\x7c !bytes\.Equal\(old, value\)\)/key == name && !bytes.Equal(old, value)/|a setting spelled with capitals in the file stays there beside the new one
+internal/settings/settings.go|s/\t\tif m\.Follow != nil \{\n\t\t\tm\.Follow\(p\.inUse\)\n\t\t\}\n//|the scheduler and the AI helper do not follow a change
 internal/settings/settings.go|s/m\.Service\.PersonLog\("settings_changed", strings\.Join\(p\.changed, ", "\)\)/m.Service.PersonLog("settings_changed", string(p.file))/|the activity log, which agents can read, holds the settings' values
 internal/settings/settings.go|s/\t\tif fileProblem == nil && !bytes\.Equal\(inUse\[f\.Name\], inFile\[f\.Name\]\) \{/\t\tif false {/|a value in the file that waits for a restart is not shown
 internal/settings/settings.go|s/\t\t\tChanged: !bytes\.Equal\(inUse\[f\.Name\], defaults\[f\.Name\]\)\}/\t\t\tChanged: false}/|no setting is marked as changed from its default
 internal/config/save.go|s/\tif err := os\.Rename\(temp\.Name\(\), filepath\.Join\(dir, FileName\)\); err != nil \{/\tif err := os.WriteFile(filepath.Join(dir, FileName+"-new"), data, 0o600); err != nil {/|the new settings never take the old file's place
 internal/config/save.go|s/\tdefer os\.Remove\(temp\.Name\(\)\) \/\/ nothing to remove once it has been renamed\n//|a failed save leaves its half-made file behind
-internal/web/settings.go|s/\t\t\tif value != r\.PostForm\.Get\("was_"\+f\.Name\) \{\n\t\t\t\tchanges/\t\t\tif true {\n\t\t\t\tchanges/|a page left open undoes what was changed since
+internal/web/settings.go|s/\t\tif value != shown \{\n/\t\tif true {\n/|a page left open undoes what was changed since
 internal/web/settings.go|s/\tif !h\.changeAllowedUpTo\(w, r, session, owner, "web_settings_refused", maxSettingsBytes\) \{\n\t\treturn\n\t\}\n\tvar changes/\tr.ParseForm()\n\tvar changes/|the Settings form is taken from anyone
 internal/web/web.go|s/\tr\.Body = http\.MaxBytesReader\(w, r\.Body, max\)\n//|a form can be as large as it likes
 internal/web/settings.go|s/\tif err := h\.manager\.Check\(changes\); err != nil \{/\tif err := error(nil); err != nil {/|a mistake in a value costs a try of the password

@@ -19,7 +19,7 @@ internal/core/web.go|s/strings.TrimSpace\(name\) != name \x7c\x7c/false \x7c\x7c
 internal/store/web.go|s/\(err == nil && hash != checkedHash\)/(err == nil \&\& hash == "")/|a login under way with the old password gets a session after the password was changed
 internal/core/web.go|s/\t\terr := s.store.StartWebSession\(started, user, hash\)/\t\t_, hash, _, _ = s.store.WebAdmin()\n\t\terr := s.store.StartWebSession(started, user, hash)/|the login hands over the hash stored now, not the one the password was checked against
 internal/store/web.go|s/\tif err := endCodes\(tx\); err != nil \{\n\t\treturn 0, err\n\t\}\n//|a link made before still logs a browser in after the password changed, and after Log out all
-internal/store/web.go|s/\t\tif err := endCodes\(tx\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\treturn startSession/\t\treturn startSession/|the first-run setup leaves other links made before working
+internal/store/web.go|s/\t\tif _, err := endAll\(tx, now\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\treturn startSession\(tx, now, s, username, "web_setup"\)/\t\treturn startSession(tx, now, s, username, "web_setup")/|the first-run setup leaves other links made before working
 internal/store/web.go|s/\t\t\ta.seenFailed.Store\(now.UnixNano\(\)\)\n\t\t\} else \{/\t\t\treturn WebSession{}, false, err\n\t\t} else {/|a page cannot be read while the "last seen" time cannot be saved
 internal/store/web.go|s/ && now.Sub\(time.Unix\(0, a.seenFailed.Load\(\)\)\) >= lastSeenEvery \{/ {/|while the "last seen" time cannot be saved, every page waits to try again
 internal/store/migrations/0021_web_password.sql|s/INTEGER PRIMARY KEY AUTOINCREMENT/INTEGER PRIMARY KEY/|a session gets the number of one that ended, so an old list of devices can end the wrong one

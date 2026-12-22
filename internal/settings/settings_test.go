@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
@@ -370,5 +372,69 @@ func TestSavedButNotConfirmedByTheDisk(t *testing.T) {
 	}
 	if changed, err := in.Change([]Change{set("depth_warning", "3")}, nil); err != nil || len(changed) != 0 {
 		t.Errorf("trying again: %q %v", changed, err)
+	}
+}
+
+// Two changes at once are made one after the other: the second waits until the
+// first is done, all of it, so neither takes the other's place in the file.
+func TestChangesAreMadeOneAtATime(t *testing.T) {
+	in := open(t, "")
+	second := make(chan error, 1)
+	in.Follow = func(config.Config) { // the last thing the first one does with the settings
+		in.Follow = nil
+		go func() {
+			_, err := in.Change([]Change{set("source_max_age_days", "90")}, nil)
+			second <- err
+		}()
+		select {
+		case err := <-second:
+			t.Errorf("the second change did not wait: %v", err)
+			second <- err
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	in.change(false, set("depth_warning", "3"))
+	if err := <-second; err != nil {
+		t.Fatal(err)
+	}
+	if now := in.Service.Settings(); now.DepthWarning != 3 || now.SourceMaxAgeDays != 90 ||
+		!strings.Contains(in.file(), `"depth_warning": 3`) || !strings.Contains(in.file(), `"source_max_age_days": 90`) {
+		t.Errorf("one of the two was lost: %+v\n%s", now, in.file())
+	}
+}
+
+// config.json is checked as it would be after the change, with what the person
+// wrote there since the start: Fipni never writes a file it could not start with.
+func TestTheFileIsCheckedAfterTheChange(t *testing.T) {
+	in := open(t, "")
+	const waiting = `{"ai_url": "http://127.0.0.1:1234", "ai_model": "a-model"}`
+	in.write(waiting)
+	if got, err := in.Change([]Change{reset("ai_model")}, yes); err == nil || !strings.Contains(err.Error(), "ai_model") {
+		t.Errorf("an address without a model: %v %v", got, err)
+	}
+	if in.file() != waiting || len(in.followed) != 0 {
+		t.Errorf("written: %s", in.file())
+	}
+}
+
+// counted counts how often a file is read.
+type counted struct {
+	io.ReaderAt
+	reads int
+}
+
+func (c *counted) ReadAt(p []byte, at int64) (int, error) {
+	c.reads++
+	return c.ReaderAt.ReadAt(p, at)
+}
+
+// Once Fipni is asked to stop, no more of a backup is read to check it.
+func TestCheckingABackupEndsWithFipni(t *testing.T) {
+	running, stop := context.WithCancel(context.Background())
+	stop()
+	file := &counted{ReaderAt: strings.NewReader(strings.Repeat("x", 1000))}
+	err := (&Manager{Running: running}).checkBackup(file, 1000, "a.zip")
+	if err == nil || !strings.Contains(err.Error(), "being stopped") || file.reads != 0 {
+		t.Errorf("%v, after %d reads", err, file.reads)
 	}
 }

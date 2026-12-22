@@ -4,8 +4,14 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
@@ -122,5 +128,82 @@ func TestLoggedOutAfterTheConfirmation(t *testing.T) {
 	}
 	if log, err := s.store.Activity("", 1); err != nil || log[0].Action != "web_logout_all" {
 		t.Errorf("the activity log says %+v %v", log, err)
+	}
+}
+
+// The same through the page. A save whose password was right, but that has to wait
+// for another change, is refused if this browser was logged out in the meantime.
+// Passwords are checked one at a time, so others before it keep the save there
+// while the other change begins.
+func TestLoggedOutWhileASaveWaits(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	for i := range 20 {
+		var others sync.WaitGroup
+		for range 20 {
+			others.Go(func() { s.service.WebConfirm(goodPassword, core.WebClient{Session: session}) })
+		}
+		time.Sleep(5 * time.Millisecond)
+		keep := strconv.Itoa(20 + i)
+		answer := make(chan *httptest.ResponseRecorder, 1)
+		go func() { answer <- s.saveSettings(session, goodPassword, "backup_keep", keep) }()
+		time.Sleep(20 * time.Millisecond)
+		tooLate := false
+		s.manager.Follow = func(config.Config) {
+			if tooLate = len(answer) > 0; tooLate {
+				return
+			}
+			others.Wait()
+			time.Sleep(100 * time.Millisecond) // its own password is checked by now, and it waits
+			if _, err := s.service.WebLogoutAll(); err != nil {
+				t.Error(err)
+			}
+		}
+		if _, err := s.manager.Change([]settings.Change{{Name: "depth_warning", Value: keep}}, nil); err != nil {
+			t.Fatal(err)
+		}
+		s.manager.Follow = nil
+		if tooLate { // the save was done before the other change began
+			<-answer
+			others.Wait()
+			continue
+		}
+		body(t, <-answer, http.StatusUnauthorized, []string{"Log in first"})
+		if c := s.service.Settings(); strconv.Itoa(c.BackupKeep) == keep || strings.Contains(s.configFile(), `"backup_keep": `+keep) {
+			t.Errorf("%+v %s", c, s.configFile())
+		}
+		return
+	}
+	t.Fatal("the save never had to wait, so nothing was tested")
+}
+
+// A backup whose download was confirmed is not sent if this browser is logged out
+// while Fipni looks for it and checks it.
+func TestLoggedOutWhileABackupIsChecked(t *testing.T) {
+	s := newSite(t)
+	_, start := s.withIdleBackups()
+	var logout atomic.Bool
+	s.manager.Backups.Options.Now = func() time.Time { // asked for the latest backup, after the password
+		if logout.CompareAndSwap(true, false) {
+			if _, err := s.service.WebLogoutAll(); err != nil {
+				t.Error(err)
+			}
+		}
+		return time.Now()
+	}
+	start()
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	s.saved(s.button("/web/settings/backup", session, goodPassword), session, "A backup was made")
+	form := url.Values{"csrf": {s.csrf(session)}, "password": {goodPassword}}
+	logout.Store(true)
+	w := s.postDevices("/web/settings/download", session, form)
+	body(t, w, http.StatusUnauthorized, []string{"Log in first"})
+	if logout.Load() || w.Header().Get("Content-Disposition") != "" {
+		t.Errorf("logged out: %v; sent: %q", !logout.Load(), w.Header().Get("Content-Disposition"))
+	}
+	if log, err := s.store.Activity("", 1); err != nil || log[0].Action != "web_logout_all" {
+		t.Errorf("the activity log: %+v %v", log, err)
 	}
 }
