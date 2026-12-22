@@ -90,6 +90,10 @@ is fine: Fipni uses the defaults.
 the Fipni that runs goes on. As the administrator it reads them only from an ordinary file: it refuses a
 `config.json` that is a link, and a link in place of the data folder that leads out of `/var/lib/fipni`.
 
+**The language** is not in `config.json`. For a Fipni that is installed already, it is the line
+`Environment=FIPNI_LANG=en` in its service file: `sudoedit /etc/systemd/system/fipni.service`, make it
+`es`, then `sudo systemctl daemon-reload` and `service restart` as above.
+
 Or, if you already have a `config.json` (for example with `network_listen`), copy it in and restart:
 
 ```bash

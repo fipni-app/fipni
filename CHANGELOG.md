@@ -81,6 +81,8 @@ first; within a day, in the order they were made.
   administrator may run.
 - The service file for Linux is now `internal/service/fipni.service`, and gives Fipni 75 seconds to stop: some
   systems give 45, less than a running request may take. An install made by hand keeps its own file.
+- Setup wizard: the first question says where the language of a Fipni run as a service is chosen. It named a file
+  that has moved.
 
 ### 2026-12-21
 

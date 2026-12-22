@@ -74,6 +74,28 @@ func TestLanguagesMatch(t *testing.T) {
 	}
 }
 
+// guide finds the files of this repository that a message sends the reader to.
+var guide = regexp.MustCompile(`\b(?:docs|internal|scripts)/[\w./-]+\.[a-z]+\b`)
+
+// A message that names a file is of use only while the file is there. The setup
+// wizard went on naming docs/fipni.service after that file had moved (M17).
+func TestFilesInMessagesAreThere(t *testing.T) {
+	found := 0
+	for lang, messages := range catalogs {
+		for key, text := range messages {
+			for _, name := range guide.FindAllString(text, -1) {
+				found++
+				if _, err := os.Stat(filepath.Join("..", "..", filepath.FromSlash(name))); err != nil {
+					t.Errorf("%s.json, %q names %s: %v", lang, key, name, err)
+				}
+			}
+		}
+	}
+	if found < 20 {
+		t.Fatalf("only %d files named: the pattern no longer matches the messages", found)
+	}
+}
+
 func TestDetect(t *testing.T) {
 	tests := []struct {
 		name string

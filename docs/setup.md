@@ -50,8 +50,8 @@ The options of `apply`, one per question:
 | `--todo-stale-days` | `30` | `todo_stale_days` |
 
 The language is not in `config.json`: `FIPNI_LANG=es` or `FIPNI_LANG=en` chooses it, for the
-wizard as for every command. For Fipni as a service, it is the line
-`Environment=FIPNI_LANG=...` in its service file ([fipni.service](../internal/service/fipni.service)).
+wizard as for every command. For Fipni as a service, it is in its service file
+([own-user.md](own-user.md#2-settings)).
 
 ## What a good setup chat looks like
 

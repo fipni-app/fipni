@@ -95,6 +95,10 @@ cambio en una lista, y después del último, `Fipni está en marcha`. Para verlo
 está en marcha sigue. Como administrador solo los lee de un archivo normal: rechaza un `config.json` que
 sea un enlace, y un enlace en el lugar de la carpeta de datos que lleve fuera de `/var/lib/fipni`.
 
+**El idioma** no está en `config.json`. Para un Fipni que ya está instalado, es la línea
+`Environment=FIPNI_LANG=en` de su archivo de servicio: `sudoedit /etc/systemd/system/fipni.service`, pon
+`es`, y después `sudo systemctl daemon-reload` y `service restart`, como arriba.
+
 O, si ya tienes un `config.json` (por ejemplo, con `network_listen`), cópialo y reinicia:
 
 ```bash
