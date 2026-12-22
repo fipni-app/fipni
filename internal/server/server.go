@@ -47,7 +47,7 @@ const (
 // the web page; nil leaves Settings out.
 func New(service *core.Service, text i18n.Printer, log *slog.Logger, version string, manager *settings.Manager) http.Handler {
 	joins := &auth.Limiter{Max: maxJoinFailures, MaxAll: maxAllJoinFailures, Window: joinWindow}
-	join := api.NewJoin(service, text, log, joins.Record)
+	join := api.NewJoin(service, text, log, joins.Worked)
 	mux := http.NewServeMux()
 	mux.Handle("/mcp", mcpHost(service, text, mcp.New(service, text, log, version, MaxBodyBytes)))
 	mux.Handle("/", api.New(service, text, log))
@@ -83,7 +83,9 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 				api.WriteError(w, text, http.StatusForbidden, "forbidden", "joining from a web page is not allowed")
 				return
 			}
-			if !joins.Allowed(r.RemoteAddr) {
+			// Counted before it is read, and taken back once it has worked: of
+			// many tries at the same moment, each sees the others.
+			if !joins.Try(r.RemoteAddr) {
 				w.Header().Set("Retry-After", "60")
 				api.WriteError(w, text, http.StatusTooManyRequests, "slow_down", "")
 				return

@@ -1,7 +1,7 @@
 internal/server/server.go|s/\t\tw.Header\(\).Set\("Cache-Control", "no-store"\)\n//|answers may be kept by the browser
 internal/server/server.go|s/\t\tw.Header\(\).Set\("X-Content-Type-Options", "nosniff"\)\n//|the browser may guess what an answer holds
 internal/server/server.go|s/if r.Header.Get\("Origin"\) != "" \{/if false \&\& r.Header.Get("Origin") != "" {/|a web page may join
-internal/server/server.go|s/if !joins.Allowed\(r.RemoteAddr\) \{/if false \&\& !joins.Allowed(r.RemoteAddr) {/|failed joins never make an address wait
+internal/server/server.go|s/if !joins.Try\(r.RemoteAddr\) \{/if false \&\& !joins.Try(r.RemoteAddr) {/|failed joins never make an address wait
 internal/server/server.go|s/\t\t\t\tw.Header\(\).Set\("Retry-After", "60"\)\n//|a joiner made to wait is not told for how long
 internal/server/server.go|s/body\(w, r, maxJoinBytes\)/body(w, r, MaxBodyBytes)/|joining reads as much as a page
 internal/server/server.go|s/http.Redirect\(w, r, web.Prefix, http.StatusMovedPermanently\)/http.Redirect(w, r, web.Prefix, http.StatusFound)/|/web is sent on to /web/ only for now

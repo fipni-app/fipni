@@ -696,25 +696,24 @@ func (s *server) tags(w http.ResponseWriter, r *http.Request) {
 // JoinPath is the one address that needs no key: it is how a key is obtained.
 const JoinPath = "/api/v1/join"
 
-// NewJoin returns the handler that trades an invite code for a key. record is
-// told where each try came from and whether it worked, so the front door can
-// slow down guessing.
-func NewJoin(service *core.Service, text i18n.Printer, log *slog.Logger, record func(remote string, ok bool)) http.Handler {
+// NewJoin returns the handler that trades an invite code for a key. worked is
+// told where a try that worked came from. The front door has counted every try
+// already, to slow down guessing, and takes that one back.
+func NewJoin(service *core.Service, text i18n.Printer, log *slog.Logger, worked func(remote string)) http.Handler {
 	s := &server{service, text, log}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Code string `json:"code"`
 		}
 		if !s.decode(w, r, &in) {
-			record(r.RemoteAddr, false)
 			return
 		}
 		agent, key, err := s.core.Join(in.Code)
-		record(r.RemoteAddr, err == nil)
 		if err != nil {
 			s.fail(w, err)
 			return
 		}
+		worked(r.RemoteAddr)
 		s.send(w, http.StatusCreated, map[string]string{"agent": agent, "key": key})
 	})
 }

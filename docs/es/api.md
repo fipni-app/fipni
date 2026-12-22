@@ -18,7 +18,8 @@ invitaciones solo se pueden crear con el comando `fipni invite`, no por la API. 
 
 **Los intentos fallidos de unirse** se cuentan por separado para cada dirección. Tras 10 en un
 minuto, esa dirección tiene que esperar (`429 slow_down`) y las demás pueden seguir uniéndose.
-Tras 100 en un minuto entre todas las direcciones, esperan todos. Una dirección es el lugar del
+Tras 100 en un minuto entre todas las direcciones, esperan todos. Un intento cuenta desde que llega,
+y deja de contar cuando ha funcionado: de muchos a la vez, solo 10 se atienden. Una dirección es el lugar del
 que viene de verdad la conexión, nunca lo que una petición dice de sí misma. Por eso todos los
 programas de un mismo ordenador comparten una, igual que todo lo que llega por el mismo proxy.
 Una dirección IPv6 cuenta por su red (su primera mitad): los dispositivos de una misma red

@@ -111,22 +111,12 @@ type failure struct {
 	from string
 }
 
-// Allowed reports whether another try may be made now. remote is where the
-// connection comes from: http.Request.RemoteAddr, never a header, which can
-// claim anything.
-//
-// Asking and counting (Record) are two steps, so tries made at the same moment
-// can all be let through. Where that matters, as for passwords, use Try.
-func (l *Limiter) Allowed(remote string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.allowed(address(remote))
-}
-
 // Try asks and counts in one step: if another try may be made now, it counts
 // it at once, before anyone knows whether it works. So of many tries made at
 // the same moment, no more get through than of as many made one by one. A try
-// that is refused is not counted. remote is as for Allowed.
+// that is refused is not counted. remote is where the request comes from:
+// http.Request.RemoteAddr, or what a trusted proxy says, never a header that
+// anyone can write.
 func (l *Limiter) Try(remote string) bool {
 	from := address(remote)
 	l.mu.Lock()
@@ -168,16 +158,6 @@ func (l *Limiter) allowed(from string) bool {
 		}
 	}
 	return count < l.Max
-}
-
-// Record counts a try that failed; one that worked is not counted.
-func (l *Limiter) Record(remote string, ok bool) {
-	if ok {
-		return
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.failures = append(l.failures, failure{time.Now(), address(remote)})
 }
 
 // address is what counts as one address: an IPv4 address itself, and an IPv6

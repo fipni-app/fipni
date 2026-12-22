@@ -16,7 +16,8 @@ private file. Requests from web pages are refused. Invites can only be made with
 
 **Failed attempts at joining** are counted for each address apart. After 10 in a minute, that
 address has to wait (`429 slow_down`), and the others can still join. After 100 in a minute from
-all addresses together, everyone waits. An address is where the connection really comes from,
+all addresses together, everyone waits. An attempt counts from the moment it arrives, and no longer
+once it has worked, so of many at the same moment only 10 are looked at. An address is where the connection really comes from,
 never what a request says about itself. So all the programs on one computer share one, and so
 does everything that comes through the same proxy. An IPv6 address counts by its network (its
 first half): devices on one home network that connect over IPv6 usually count as one.

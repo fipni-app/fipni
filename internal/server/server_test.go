@@ -3,11 +3,14 @@ package server_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -191,6 +194,52 @@ func TestFailedJoinsMakeAnAddressWait(t *testing.T) {
 	if w := d.send("POST", "/api/v1/join", "", wrong, other); w.Code == http.StatusTooManyRequests {
 		t.Error("another address waits too")
 	}
+}
+
+// Tries made at the same moment count for each other: no more than ten of a
+// hundred wrong codes are looked at, also when they all come at once.
+func TestJoinsAtTheSameMomentAreCounted(t *testing.T) {
+	d := newDoor(t)
+	wrong := []byte(`{"code":"fipni_invite_` + strings.Repeat("0", 40) + `"}`)
+	var looked, waits atomic.Int64
+	var tries sync.WaitGroup
+	start := make(chan struct{})
+	for range 100 {
+		tries.Go(func() {
+			<-start
+			switch w := d.send("POST", "/api/v1/join", "", wrong); w.Code {
+			case http.StatusForbidden:
+				looked.Add(1)
+			case http.StatusTooManyRequests:
+				waits.Add(1)
+			}
+		})
+	}
+	close(start)
+	tries.Wait()
+	if looked.Load() != 10 || waits.Load() != 90 {
+		t.Errorf("%d codes were looked at and %d tries had to wait, want 10 and 90", looked.Load(), waits.Load())
+	}
+}
+
+// Only tries that fail slow an address down: many agents can join from one
+// computer, one after the other. One that cannot be read has failed too.
+func TestAJoinThatWorksIsNotCounted(t *testing.T) {
+	d := newDoor(t)
+	for i := range 12 {
+		body := []byte(`{"code":"` + invite(t, d.store, fmt.Sprintf("bot-%d", i)) + `"}`)
+		if w := d.send("POST", "/api/v1/join", "", body); w.Code != http.StatusCreated {
+			t.Fatalf("agent %d: %d %s", i, w.Code, w.Body)
+		}
+	}
+	good := []byte(`{"code":"` + invite(t, d.store, "last") + `"}`)
+	for i, bad := range []string{"x", "[]", `{"code":"wrong"}`, `{"code":"x","name":"y"}`, `{"code":"` + strings.Repeat("a", 5000) + `"}`,
+		"{\"code\":\"\xff\"}", "", "x", "x", "x"} {
+		if w := d.send("POST", "/api/v1/join", "", []byte(bad)); w.Code == http.StatusTooManyRequests || w.Code < 400 {
+			t.Errorf("bad try %d: %d", i, w.Code)
+		}
+	}
+	want(t, "a good code after ten bad tries", d.send("POST", "/api/v1/join", "", good), http.StatusTooManyRequests, "slow_down")
 }
 
 // What an agent sends is read whole, but no more than the largest page needs,

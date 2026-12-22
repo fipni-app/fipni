@@ -66,6 +66,8 @@ first; within a day, in the order they were made.
   ask.
 - A page file saved by an editor that ends lines the Windows way is still read as that page. Before, `fipni accept`
   took the lines about the page (title, tags, owner) for part of its text, and the page lost its tags and sources.
+- Joining: the limit of 10 failed tries a minute for each address also holds for tries that come at the same moment.
+  A try that is too long, or not text, counts too.
 
 ### 2026-12-21
 

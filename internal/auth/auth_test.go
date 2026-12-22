@@ -16,30 +16,31 @@ func TestLimiterCountsEachAddress(t *testing.T) {
 		l := &Limiter{Max: 3, MaxAll: 100, Window: time.Minute}
 		const one, other = "192.0.2.1:1000", "192.0.2.2:1000"
 		for i := range 3 {
-			if !l.Allowed(one) {
+			if !l.Try(one) {
 				t.Fatalf("waits after %d", i)
 			}
-			l.Record(one, true) // a try that worked is not counted
-			l.Record(one, false)
+			l.Worked(one) // a try that worked is not counted
+			if !l.Try(one) {
+				t.Fatalf("waits after %d and one that worked", i)
+			}
 			time.Sleep(10 * time.Second)
 		}
-		if l.Allowed(one) || l.Allowed("192.0.2.1:2000") {
+		if l.Try(one) || l.Try("192.0.2.1:2000") {
 			t.Error("not held back after 3, or only on the same port")
 		}
-		if !l.Allowed(other) {
+		if !l.Try(other) {
 			t.Error("another address waits too")
 		}
 		// 30 seconds have gone by. The first failure is a minute old in 30 more.
 		time.Sleep(30 * time.Second)
-		if l.Allowed(one) {
+		if l.Try(one) {
 			t.Error("let through before the minute is over")
 		}
 		time.Sleep(time.Second)
-		if !l.Allowed(one) {
+		if !l.Try(one) {
 			t.Error("still held back after the minute")
 		}
-		l.Record(one, false)
-		if l.Allowed(one) {
+		if l.Try(one) {
 			t.Error("only the oldest failure is forgotten, not all of them")
 		}
 	})
@@ -52,17 +53,15 @@ func TestLimiterHasACeilingForAll(t *testing.T) {
 		l := &Limiter{Max: 3, MaxAll: 5, Window: time.Minute}
 		for i := range 20 {
 			from := fmt.Sprintf("192.0.2.%d:1000", i)
-			if got := l.Allowed(from); got != (i < 5) {
-				t.Errorf("address %d: allowed = %v", i, got)
-			} else if got {
-				l.Record(from, false)
+			if got := l.Try(from); got != (i < 5) {
+				t.Errorf("address %d: let through = %v", i, got)
 			}
 		}
 		if len(l.failures) != 5 {
 			t.Errorf("%d failures remembered, want 5", len(l.failures))
 		}
 		time.Sleep(time.Minute + time.Second)
-		if !l.Allowed("192.0.2.99:1000") || len(l.failures) != 0 {
+		if !l.Try("192.0.2.99:1000") || len(l.failures) != 1 {
 			t.Errorf("after the minute: %d failures remembered", len(l.failures))
 		}
 	})
