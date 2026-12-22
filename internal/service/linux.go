@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -114,11 +115,77 @@ func (s *systemd) Where() Places {
 		switch named := dataIn(string(text)); {
 		case named != "":
 			p.Data = named
-		case differs(string(text), s.text("en")):
+		case s.Own && !usualFolder(string(text)), !s.Own && differs(string(text), s.text("en")):
 			p.Data = ""
 		}
 	}
 	return p
+}
+
+// choosesFolder finds a line that sets one of the two variables Fipni looks for its
+// data folder by.
+var choosesFolder = regexp.MustCompile(`\b(FIPNI_DATA|HOME)\s*=`)
+
+// usualFolder says whether a service file leaves the data of Fipni's own user in
+// the usual place, that user's home. A person may add any other line, such as one
+// for a backup drive, or have a file from an older Fipni: that moves nothing.
+func usualFolder(text string) bool {
+	user, start := "", ""
+	for _, line := range directives(text) {
+		name, value, _ := strings.Cut(line, "=")
+		value = strings.TrimSpace(value)
+		switch strings.TrimSpace(name) {
+		case "User":
+			user = value
+		case "ExecStart":
+			start = strings.Join(strings.Fields(value), " ")
+		case "Environment":
+			if choosesFolder.MatchString(value) {
+				return false
+			}
+		case "EnvironmentFile":
+			if fileChoosesFolder(strings.TrimPrefix(value, "-")) {
+				return false
+			}
+		}
+	}
+	return user == Name && start == ownProgram+" serve"
+}
+
+// fileChoosesFolder says whether a file of variables sets one of the two, or may do
+// so: one that cannot be read counts, and so does a name that stands for others.
+func fileChoosesFolder(name string) bool {
+	f, err := os.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if errors.Is(err, fs.ErrNotExist) {
+		return strings.ContainsAny(name, "*?[%")
+	}
+	if err != nil {
+		return true
+	}
+	text, err := little(f)
+	return err != nil || slices.ContainsFunc(directives(string(text)), choosesFolder.MatchString)
+}
+
+// mostText is far more than a file of settings holds.
+const mostText = 1 << 20
+
+// little reads a small file and closes it. Whoever made the file may mean harm, and
+// the administrator reads it: anything but an ordinary file, or one without an end,
+// is refused. Open it with O_NONBLOCK, as opening some others waits for ever.
+func little(f *os.File) ([]byte, error) {
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, i18n.Err("err_not_ordinary_file", f.Name())
+	}
+	text, err := io.ReadAll(io.LimitReader(f, mostText+1))
+	if err == nil && len(text) > mostText {
+		return nil, i18n.Err("err_pair", f.Name(), syscall.EFBIG)
+	}
+	return text, err
 }
 
 // text is the service file as this Fipni writes it.

@@ -545,12 +545,90 @@ func TestRestart(t *testing.T) {
 	if m.read(m.s.Program) != "program 1" {
 		t.Error("the program was replaced all the same")
 	}
+	// Nor does it with lines of the person's in the service file.
+	m.write(m.s.File, strings.Replace(ownText, "ReadWritePaths=/var/lib/fipni", "ReadWritePaths=/var/lib/fipni -/media/usb", 1), 0o644)
+	if _, err := m.s.Restart(t.Context()); !isErr(err, "err_service_settings") {
+		t.Errorf("a mistake in the settings, and a backup drive in the service file: %v", err)
+	}
+	m.did("a mistake in the settings, and a backup drive in the service file")
 	// A service file of the person's may lead to other settings: these say nothing,
 	// not even when the command is typed right next to them.
 	t.Chdir(m.s.Data)
 	m.write(m.s.File, strings.Replace(ownText, " serve", " serve --data /elsewhere", 1), 0o644)
 	if _, err := m.s.Restart(t.Context()); err != nil {
 		t.Errorf("settings that are not the ones used: %v", err)
+	}
+}
+
+// A person's own lines in the service file, or a file from an older Fipni, do not
+// move the data. Only where they may do so is the folder not known.
+func TestWhereTheDataIs(t *testing.T) {
+	dir := t.TempDir()
+	variables := func(name, text string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	pipe := filepath.Join(dir, "pipe")
+	if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	closed := variables("closed", "TZ=UTC\n")
+	if err := os.Chmod(closed, 0); err != nil {
+		t.Fatal(err)
+	}
+	other := variables("other", "# HOME=/x is not set here\nTZ=UTC\nXDG_CONFIG_HOME=/x\n")
+	with := func(line string) string { return strings.Replace(ownText, "[Install]", line+"\n[Install]", 1) }
+	start := func(command string) string {
+		return strings.Replace(ownText, "ExecStart=/usr/local/bin/fipni serve", "ExecStart="+command, 1)
+	}
+	const usual, unknown = "usual", ""
+	for _, c := range []struct{ what, file, want string }{
+		{"Fipni's own file", ownText, usual},
+		{"in Spanish", ownUnit("es"), usual},
+		{"a backup drive", strings.Replace(ownText, "ReadWritePaths=/var/lib/fipni", "ReadWritePaths=/var/lib/fipni -/media/usb", 1), usual},
+		{"the file of the older guide", strings.Replace(ownText, "TimeoutStopSec=75s\n", "", 1), usual},
+		{"another variable", with("Environment=TZ=UTC XDG_DATA_HOME=/x"), usual},
+		{"a file of other variables", with("EnvironmentFile=" + other), usual},
+		{"a file of variables that is not there", with("EnvironmentFile=-" + other + ".no"), usual},
+		{"a comment about the folder", with("# Environment=FIPNI_DATA=/x"), usual},
+		{"more space in the command", start("/usr/local/bin/fipni   serve"), usual},
+
+		{"the folder, as Fipni writes it", with(`Environment="FIPNI_DATA=/srv/my wiki"`), "/srv/my wiki"},
+		{"the folder, written in another way", with("Environment=FIPNI_DATA=/x"), unknown},
+		{"the folder next to the language", strings.Replace(ownText, "FIPNI_LANG=en", "FIPNI_LANG=en FIPNI_DATA=/x", 1), unknown},
+		{"the folder on a second line", with("Environment=TZ=UTC \\\n# more\n  FIPNI_DATA=/x"), unknown},
+		{"another home", with("Environment='HOME=/x'"), unknown},
+		{"a file with the folder", with("EnvironmentFile=" + variables("folder", "TZ=UTC\nFIPNI_DATA = /x\n")), unknown},
+		{"a file with another home, if it is there", with("EnvironmentFile=-" + variables("home", "HOME=/x\n")), unknown},
+		{"files by a pattern", with("EnvironmentFile=" + dir + "/*.none"), unknown},
+		{"a file of variables that cannot be read", with("EnvironmentFile=" + closed), unknown},
+		{"a file of variables that is none", with("EnvironmentFile=" + dir), unknown},
+		{"a pipe that nobody writes to", with("EnvironmentFile=" + pipe), unknown},
+		{"a file of variables without an end", with("EnvironmentFile=/dev/zero"), unknown},
+		{"another user", strings.Replace(ownText, "User=fipni", "User=me", 1), unknown},
+		{"no user", strings.Replace(ownText, "User=fipni\n", "", 1), unknown},
+		{"an option", start("/usr/local/bin/fipni serve --data /x"), unknown},
+		{"another command", start("/usr/bin/env HOME=/x /usr/local/bin/fipni serve"), unknown},
+		{"nothing at all", "", unknown},
+	} {
+		m := newMachine(t, true)
+		m.write(m.s.File, c.file, 0o644)
+		if c.want == usual {
+			c.want = m.s.Data
+		}
+		got := make(chan string, 1)
+		go func() { got <- m.s.Where().Data }()
+		select {
+		case data := <-got:
+			if data != c.want {
+				t.Errorf("%s: the data folder is %q, want %q", c.what, data, c.want)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s: still reading after 10 seconds", c.what)
+		}
 	}
 }
 

@@ -71,6 +71,7 @@ func TestDiffers(t *testing.T) {
 		{"a line more", ownText + "MemoryMax=1G\n", ownText, true},
 		{"a line less", strings.Replace(ownText, "ProtectHome=yes\n", "", 1), ownText, true},
 		{"a variable of the person's", strings.Replace(ownText, "[Install]", "Environment=TZ=UTC\n[Install]", 1), ownText, true},
+		{"a variable next to the language", strings.Replace(ownText, "FIPNI_LANG=en", "FIPNI_LANG=en TZ=UTC", 1), ownText, true},
 		{"empty", "", ownText, true},
 	} {
 		if got := differs(c.a, c.b); got != c.want {

@@ -12,6 +12,7 @@ package service
 import (
 	"context"
 	_ "embed"
+	"slices"
 	"strings"
 	"time"
 
@@ -148,14 +149,28 @@ func differs(a, b string) bool {
 	return strings.Join(counting(a), "\n") != strings.Join(counting(b), "\n")
 }
 
-func counting(text string) []string {
+// directives are the lines of a service file that say something, each whole: one
+// that ends with a "\" goes on in the next.
+func directives(text string) []string {
 	var lines []string
 	for line := range strings.Lines(text) {
 		line = strings.TrimSpace(line)
-		if line == "" || line[0] == '#' || line[0] == ';' || strings.HasPrefix(line, langLine) || strings.HasPrefix(line, dataLine) {
+		if line == "" || line[0] == '#' || line[0] == ';' {
+			continue
+		}
+		if last := len(lines) - 1; last >= 0 && strings.HasSuffix(lines[last], `\`) {
+			lines[last] = strings.TrimSuffix(lines[last], `\`) + " " + line
 			continue
 		}
 		lines = append(lines, line)
 	}
 	return lines
+}
+
+func counting(text string) []string {
+	return slices.DeleteFunc(directives(text), func(line string) bool {
+		// With something else on the same line, it says more than the language.
+		lang := strings.HasPrefix(line, langLine) && !strings.Contains(line, " ")
+		return lang || strings.HasPrefix(line, dataLine)
+	})
 }
