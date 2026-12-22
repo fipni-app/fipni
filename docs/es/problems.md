@@ -55,9 +55,9 @@ nunca escribe encima de una versión guardada, así que no se puede guardar ning
   terminar se mueve a `conflicts/`. Si la página nunca llegó a crearse, `revert` dice "no
   existe esa página": o `accept RUTA`, o saca el archivo de la carpeta de datos y vuelve a
   iniciar Fipni.
-- **Un borrado o una restauración interrumpidos:** hay dos sitios implicados, en `pages/` y
-  en `trash/`. Compáralos, saca el equivocado de la carpeta de datos y vuelve a iniciar Fipni.
-  No lo borres hasta estar seguro.
+- **Un borrado, una restauración o un traslado interrumpidos:** hay dos sitios implicados: en `pages/`
+  y en `trash/` o, en un traslado, la ruta antigua y la nueva dentro de `pages/`. Compáralos, saca el
+  equivocado de la carpeta de datos y vuelve a iniciar Fipni. No lo borres hasta estar seguro.
 
 ## Base de datos dañada
 

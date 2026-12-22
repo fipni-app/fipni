@@ -49,9 +49,9 @@ so no new one can be saved until they are out of the way.
 - **An interrupted save:** use `accept PATH` or `revert PATH`. The unfinished new version is
   moved to `conflicts/`. If the page was never created, `revert` reports "no such page":
   either `accept PATH`, or move the file out of the data folder and start Fipni again.
-- **An interrupted delete or restore:** two places are involved, under `pages/` and `trash/`.
-  Compare them, move the wrong one out of the data folder, then start Fipni again. Do not
-  delete it until you are sure.
+- **An interrupted delete, restore or move:** two places are involved: under `pages/` and `trash/`,
+  or, for a move, the old path and the new one under `pages/`. Compare them, move the wrong one out
+  of the data folder, then start Fipni again. Do not delete it until you are sure.
 
 ## Damaged database
 

@@ -462,6 +462,12 @@ func (s *Store) current(pagePath string, base int, id string) (Record, []byte, e
 	if id != "" && r.ID != id {
 		return r, nil, ErrOtherPage
 	}
+	// By its ID too: an unfinished move is noted under the path it goes to,
+	// while the page is still at this one. A page has one note, so a change
+	// that went ahead here would write its own over the move's.
+	if err := s.unblocked(r.ID, pagePath); err != nil {
+		return r, nil, err
+	}
 	if r.Revision != base {
 		return r, nil, i18n.Err("err_now_at_revision", ErrRevision, r.Revision)
 	}

@@ -391,6 +391,47 @@ func TestUnclearRecoveryBlocksOnlyThatPage(t *testing.T) {
 	must[Page](t)(s.Create("other", "T", "fine", nil, Author{})) // other pages still work
 }
 
+// An unfinished move is noted under the path the page goes to, and the page is
+// still at its old one. Changes there wait for the person as well: one that went
+// ahead would replace the move's note, and nobody would hear of the move again.
+func TestAnUnfinishedMoveBlocksThePageWhereItIs(t *testing.T) {
+	dir := t.TempDir()
+	s := open(t, dir)
+	must[Page](t)(s.Create("old", "T", "one", nil, Author{}))
+	s.crash = func(step string) error {
+		if step == stepNoted {
+			return errPowerCut
+		}
+		return nil
+	}
+	_, err := s.Move("old", 1, "new", Author{})
+	wantErr(t, err, errPowerCut)
+	s.Close()
+	put(t, dir, "pages/new.md", "something else entirely")
+
+	s = open(t, dir)
+	wantProblems(t, s, ProblemUnfinished)
+	_, err = s.Update("old", 1, Change{Content: text("two")})
+	wantErr(t, err, ErrBlocked)
+	_, err = s.Delete("old", 1, Author{})
+	wantErr(t, err, ErrBlocked)
+	_, err = s.Move("old", 1, "elsewhere", Author{})
+	wantErr(t, err, ErrBlocked)
+	wantProblems(t, s, ProblemUnfinished) // the move is still reported
+	if got := must[Page](t)(s.Get("old")); got.Content != "one" || got.Revision != 1 {
+		t.Errorf("the page changed: %+v", got)
+	}
+	s.Close()
+
+	// The way out in docs/problems.md: take the wrong file away, start again.
+	if err := os.Remove(filepath.Join(dir, "pages", "new.md")); err != nil {
+		t.Fatal(err)
+	}
+	s = open(t, dir)
+	wantProblems(t, s)
+	must[Page](t)(s.Update("old", 1, Change{Content: text("two")}))
+}
+
 func TestResolvingABlockedPage(t *testing.T) {
 	for _, choice := range []string{"accept", "revert"} {
 		t.Run(choice, func(t *testing.T) {
