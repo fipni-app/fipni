@@ -45,15 +45,17 @@ ordenadores tienen que encontrar ese nombre: en el DNS de tu router o de tu red,
 ## 2. Nginx
 
 Necesitas un certificado para el nombre, de donde saques los tuyos. Pon esto en un archivo aparte, como
-`/etc/nginx/conf.d/fipni.conf`, con tu nombre y tus archivos:
+`/etc/nginx/conf.d/fipni.conf`, con tu nombre y tus archivos, y en lugar de `192.168.1.20` **la dirección
+privada de este ordenador** que usarán los demás:
 
 ```nginx
 server {
-    listen 443 ssl;
+    listen 192.168.1.20:443 ssl;
     server_name wiki.example.com;
     ssl_certificate     /etc/ssl/wiki.example.com.crt;
     ssl_certificate_key /etc/ssl/wiki.example.com.key;
 
+    access_log off;
     client_max_body_size 7m;
 
     location / {
@@ -75,6 +77,13 @@ sudo systemctl reload nginx
 **No quites ninguna de estas líneas.** Nginx no hace nada de esto por sí solo, y las dos cabeceras
 `X-Forwarded` las pasaría tal como las escribió el navegador:
 
+- **La dirección en `listen`** deja el proxy en tu red privada. Si ahí solo pone `443`, Nginx responde en
+  todas las direcciones que tenga este ordenador, también en una pública. **Si Nginx tiene otros sitios**,
+  pon la misma dirección en sus líneas `listen`: ahora Nginx toma todo lo que llega a ella como si fuera
+  para uno de los sitios que la nombran, y los otros mostrarían Fipni. Nginx no arranca mientras la
+  dirección no esté, como la de Tailscale antes de que Tailscale esté activo.
+- **`access_log off`**: un enlace de un solo uso lleva su código en la dirección, y Nginx apunta todas las
+  direcciones que le piden. Quien lea ese archivo podría usar un enlace antes que tú.
 - **`Host`** pasa el nombre que se pidió. Sin ella, Nginx pone ahí su propio nombre para Fipni, y Fipni
   rechaza el formulario de entrada como si viniera de otra página. Si abres Nginx en un puerto que no sea
   el 443, escribe `$http_host` en lugar de `$host`, que deja fuera el puerto.
@@ -87,10 +96,12 @@ sudo systemctl reload nginx
 
 ## 3. Caddy
 
-Caddy pasa por sí solo el nombre y las dos cabeceras `X-Forwarded`. En el `Caddyfile`:
+Caddy pasa por sí solo el nombre y las dos cabeceras `X-Forwarded`, y no apunta lo que le piden salvo que
+añadas `log`: aquí no lo pongas. En el `Caddyfile`, con tu nombre y tu dirección privada:
 
 ```caddyfile
 wiki.example.com {
+    bind 192.168.1.20
     reverse_proxy 127.0.0.1:8765
 }
 ```
@@ -100,10 +111,15 @@ Caddy desde internet. **En una red privada, deja que Caddy haga el certificado �
 
 ```caddyfile
 wiki.example.com {
+    bind 192.168.1.20
     tls internal
     reverse_proxy 127.0.0.1:8765
 }
 ```
+
+**La línea `bind`** deja el proxy en tu red privada. Sin ella, Caddy responde en todas las direcciones que
+tenga este ordenador, también en una pública. Si Caddy tiene otros sitios, necesitan la misma línea para
+seguir respondiendo en esa dirección.
 
 Luego cárgalo, por ejemplo con `sudo systemctl reload caddy`. Tus ordenadores no conocen los
 certificados propios de Caddy, así que los agentes necesitan el **certificado raíz** de Caddy:
@@ -153,7 +169,8 @@ Entonces el proxy no puede usar `127.0.0.1`. Activa la dirección cifrada de Fip
 proxy**. MCP funciona ahí también sin eso, porque esta dirección no pregunta por ningún nombre; la
 página web sí lo necesita, por lo que dice la tabla de arriba.
 
-**Con Nginx**, usa el mismo archivo de arriba con esto en lugar de su parte `location`:
+En los dos, `192.168.1.20` es ahora una dirección privada del ordenador **del proxy**. **Con Nginx**, usa el
+mismo archivo de arriba con esto en lugar de su parte `location`:
 
 ```nginx
     location / {
@@ -175,6 +192,7 @@ como nombre, y responde `502`.
 
 ```caddyfile
 wiki.example.com {
+    bind 192.168.1.20
     reverse_proxy https://PRIVATE-ADDRESS:8766 {
         header_up Host {hostport}
         transport http {
@@ -215,6 +233,7 @@ lo que llega por un mismo proxy cuenta como una sola dirección cuando se falla 
 | MCP dice `403`, "a web page asked for MCP" | La petición lleva una cabecera `Origin`, que los navegadores añaden a lo que envía una página. Solo los agentes pueden usar MCP |
 | `413` al guardar una página larga | Falta `client_max_body_size` en Nginx |
 | `502` | Fipni no está en marcha, o el proxy no llega a él o no confía en su certificado: mira el registro del proxy. En Fedora y Red Hat, SELinux puede frenar a Nginx: `sudo setsebool -P httpd_can_network_connect 1` |
+| Otro sitio del mismo Nginx muestra Fipni, o en el mismo Caddy ya no responde | Necesita la misma dirección en su línea `listen` o `bind` |
 | El formulario de entrada se rechaza como si viniera de otra página | Falta la línea `Host`, o hace falta `$http_host` por ser otro puerto |
 | Todos los navegadores tienen la misma dirección en la lista de dispositivos | El proxy no está en `trusted_proxies`, o falta la línea `X-Forwarded-For` |
 

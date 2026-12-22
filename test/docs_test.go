@@ -2,6 +2,7 @@ package test
 
 import (
 	"encoding/json"
+	"net"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"unicode"
+
+	"github.com/fipni-app/fipni/internal/config"
 )
 
 // The docs must keep up with the program: every REST route is in api.md,
@@ -269,7 +272,9 @@ func TestDocLinksLeadSomewhere(t *testing.T) {
 // stays in them, the same in both languages. Nginx passes a browser's own
 // X-Forwarded-For on when it is not told to write it, which would let a browser
 // claim any address (tried on 2026-12-22), and does not check the certificate of
-// an encrypted address unless asked.
+// an encrypted address unless asked. It also writes down each address it is asked
+// for, with the code of a one-time link. And each proxy answers at one private
+// address, not at a public one that the computer may have.
 func TestProxyGuideKeepsItsSafeLines(t *testing.T) {
 	block := regexp.MustCompile("(?s)```(nginx|caddyfile)\n(.*?)```")
 	en := block.FindAllStringSubmatch(read(t, "../docs/reverse-proxy.md"), -1)
@@ -277,8 +282,19 @@ func TestProxyGuideKeepsItsSafeLines(t *testing.T) {
 	if len(en) != 5 || len(es) != len(en) {
 		t.Fatalf("%d and %d blocks of settings, want 5", len(en), len(es))
 	}
-	nginx := 0
+	nginx, sites := 0, 0
+	at := map[string]*regexp.Regexp{"nginx": regexp.MustCompile(`(?m)^    listen (.*):443 ssl;$`), "caddyfile": regexp.MustCompile(`(?m)^    bind (.*)$`)}
 	for i := range en {
+		if first, _, _ := strings.Cut(en[i][2], "\n"); strings.HasSuffix(first, " {") && !strings.HasPrefix(first, " ") { // a whole site, not a part of one
+			m := at[en[i][1]].FindAllStringSubmatch(en[i][2], -1)
+			if len(m) != 1 || !config.Private(net.ParseIP(m[0][1])) || strings.Count(en[i][2], "listen ") > 1 {
+				t.Errorf("block %d does not answer at one private address only:\n%s", i+1, en[i][2])
+			}
+			if off := strings.Contains(en[i][2], "\n    access_log off;\n"); en[i][1] == "nginx" && !off || regexp.MustCompile(`(?m)^\s*log\b`).MatchString(en[i][2]) {
+				t.Errorf("block %d writes down the addresses it is asked for:\n%s", i+1, en[i][2])
+			}
+			sites++
+		}
 		if en[i][0] != es[i][0] {
 			t.Errorf("block %d is not the same in Spanish:\n%s\n%s", i+1, en[i][0], es[i][0])
 		}
@@ -298,8 +314,8 @@ func TestProxyGuideKeepsItsSafeLines(t *testing.T) {
 			}
 		}
 	}
-	if nginx != 2 {
-		t.Errorf("%d blocks for Nginx, want 2", nginx)
+	if nginx != 2 || sites != 4 {
+		t.Errorf("%d blocks for Nginx, want 2; %d whole sites, want 4", nginx, sites)
 	}
 }
 

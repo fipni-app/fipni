@@ -44,15 +44,17 @@ have to find that name: in your router's or network's DNS, or in each computer's
 ## 2. Nginx
 
 You need a certificate for the name, from wherever you get yours. Put this in a file of its own, such
-as `/etc/nginx/conf.d/fipni.conf`, with your own name and files:
+as `/etc/nginx/conf.d/fipni.conf`, with your own name and files, and for `192.168.1.20` **the private
+address of this computer** that the others will use:
 
 ```nginx
 server {
-    listen 443 ssl;
+    listen 192.168.1.20:443 ssl;
     server_name wiki.example.com;
     ssl_certificate     /etc/ssl/wiki.example.com.crt;
     ssl_certificate_key /etc/ssl/wiki.example.com.key;
 
+    access_log off;
     client_max_body_size 7m;
 
     location / {
@@ -74,6 +76,13 @@ sudo systemctl reload nginx
 **Leave none of these lines out.** Nginx does none of it by itself, and the two `X-Forwarded` headers it
 would pass on just as the browser wrote them:
 
+- **The address in `listen`** keeps the proxy on your private network. With only `443` there, Nginx
+  answers at every address this computer has, a public one too. **If Nginx has other sites**, give
+  their `listen` lines the same address: Nginx now takes whatever comes to it for one of the sites
+  that name it, and the others would show Fipni. Nginx does not start while the address is not there,
+  such as Tailscale's before Tailscale is up.
+- **`access_log off`**: a one-time link has its code in the address, and Nginx writes down every
+  address it is asked for. Whoever reads that file could use a link before you do.
 - **`Host`** passes on the name that was asked for. Without it Nginx puts its own name for Fipni
   there, and Fipni refuses the login form as coming from another page. If you open Nginx at a port
   other than 443, write `$http_host` instead of `$host`, which leaves the port out.
@@ -85,10 +94,13 @@ would pass on just as the browser wrote them:
 
 ## 3. Caddy
 
-Caddy passes on the name and the two `X-Forwarded` headers by itself. In the `Caddyfile`:
+Caddy passes on the name and the two `X-Forwarded` headers by itself, and keeps no list of what was
+asked for unless you add `log`: leave that out here. In the `Caddyfile`, with your own name and private
+address:
 
 ```caddyfile
 wiki.example.com {
+    bind 192.168.1.20
     reverse_proxy 127.0.0.1:8765
 }
 ```
@@ -98,10 +110,15 @@ from the internet. **On a private network, let Caddy make the certificate itself
 
 ```caddyfile
 wiki.example.com {
+    bind 192.168.1.20
     tls internal
     reverse_proxy 127.0.0.1:8765
 }
 ```
+
+**The `bind` line** keeps the proxy on your private network. Without it, Caddy answers at every address
+this computer has, a public one too. If Caddy has other sites, they need the same line to go on
+answering at that address.
 
 Then load it, for example with `sudo systemctl reload caddy`. Your computers do not know Caddy's own
 certificates, so agents need Caddy's **root certificate**: `pki/authorities/local/root.crt` in Caddy's
@@ -148,7 +165,8 @@ Then the proxy cannot use `127.0.0.1`. Turn on Fipni's encrypted address, with a
 computer**. MCP works there without that too, because this address asks for no name; the web page needs
 it, for the reasons in the table above.
 
-**With Nginx**, use the same file as above with this in place of its `location` part:
+In both, `192.168.1.20` is now a private address of the **proxy's** computer. **With Nginx**, use the same
+file as above with this in place of its `location` part:
 
 ```nginx
     location / {
@@ -170,6 +188,7 @@ number in the certificate, does not find it there as a name, and answers `502`.
 
 ```caddyfile
 wiki.example.com {
+    bind 192.168.1.20
     reverse_proxy https://PRIVATE-ADDRESS:8766 {
         header_up Host {hostport}
         transport http {
@@ -210,6 +229,7 @@ that comes through one proxy counts as one address when joining fails too often
 | MCP says `403`, "a web page asked for MCP" | The request has an `Origin` header, which browsers add to what a page sends. Only agents may use MCP |
 | `413` when saving a long page | `client_max_body_size` is missing in Nginx |
 | `502` | Fipni is not running, or the proxy cannot reach it or does not trust its certificate: look in the proxy's log. On Fedora and Red Hat, SELinux may stop Nginx: `sudo setsebool -P httpd_can_network_connect 1` |
+| Another site on the same Nginx shows Fipni, or on the same Caddy no longer answers | It needs the same address in its `listen` or `bind` line |
 | The login form is refused as coming from another page | The `Host` line is missing, or `$http_host` is needed for another port |
 | Every browser has the same address in the list of devices | The proxy is not in `trusted_proxies`, or the `X-Forwarded-For` line is missing |
 

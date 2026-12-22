@@ -50,6 +50,8 @@ first; within a day, in the order they were made.
   Fipni does not listen, and nothing counts the addresses of a network connection that is turned off.
 - From one address to any IP: Fipni now says that the certificate from before does not cover `127.0.0.1` and
   `localhost`.
+- Docs: in the proxy guide, Nginx and Caddy answer at one private address, and Nginx writes no access log, as
+  a one-time link has its code in the address.
 
 ### 2026-12-21
 

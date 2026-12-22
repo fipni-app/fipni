@@ -15,3 +15,6 @@ internal/cli/web.go|s/\tencrypted\("web_link_here", at\.here\)\n//|fipni web giv
 internal/cli/cert.go|s/if uncovered = slices\.DeleteFunc\(thisComputersOwn\(\), certificate\.Covers\); len\(uncovered\) > 0 \{/if false {/|from one address to any IP, nobody is told that localhost is not covered
 test/anyip_test.go|s/\t\treturn errors\.New\("it lets the connection in, and waits for the first word"\)/\t\treturn nil/|a Fipni that lets the internet in passes the test with the real program
 test/anyip_test.go|s/errors\.Is\(err, io\.EOF\), /err != nil, errors.Is(err, io.EOF), /|a port where nobody listens passes for one that hangs up
+docs/reverse-proxy.md|s/listen 192\.168\.1\.20:443 ssl;/listen 443 ssl;/|the guide's Nginx answers at every address, a public one too
+docs/es/reverse-proxy.md|s/    access_log off;\n//|the Spanish guide's Nginx writes down the codes of one-time links
+docs/es/reverse-proxy.md|s/    bind 192\.168\.1\.20\n    tls internal/    tls internal/|the Spanish guide's Caddy answers at every address, a public one too
