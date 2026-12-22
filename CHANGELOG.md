@@ -64,6 +64,8 @@ first; within a day, in the order they were made.
 - `fipni revoke` cancels the agent's requests that still wait for you, and says which. When you approve a request about
   a secret or a rule pack, which carries it out at once, Fipni checks that the agent still has access and the right to
   ask.
+- A page file saved by an editor that ends lines the Windows way is still read as that page. Before, `fipni accept`
+  took the lines about the page (title, tags, owner) for part of its text, and the page lost its tags and sources.
 
 ### 2026-12-21
 

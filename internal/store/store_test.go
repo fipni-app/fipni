@@ -169,7 +169,8 @@ func TestPaths(t *testing.T) {
 
 func TestPageFileKeepsTextExactly(t *testing.T) {
 	s := open(t, t.TempDir())
-	contents := []string{"", "no newline", "---\n", "\n---\nnot a header\n---\n", "windows\r\nlines\r\n", "  spaces  \n\n\n", "ñ 日本 🎉"}
+	contents := []string{"", "no newline", "---\n", "\n---\nnot a header\n---\n", "windows\r\nlines\r\n",
+		"---\r\n", "\r\n---\r\nnot a header\r\n---\r\n", "  spaces  \n\n\n", "ñ 日本 🎉"}
 	titles := []string{"---", "a: b", `"quoted"`, "#hash", "true", "123", "  padded  ", "{x}", "ñ"}
 	for i, c := range contents {
 		path := "p" + strings.Repeat("x", i)
@@ -430,6 +431,54 @@ func TestAnUnfinishedMoveBlocksThePageWhereItIs(t *testing.T) {
 	s = open(t, dir)
 	wantProblems(t, s)
 	must[Page](t)(s.Update("old", 1, Change{Content: text("two")}))
+}
+
+// An editor on Windows can end every line of a page file with "\r\n". The file is
+// still that page: it can be read, and accepting it keeps its title, tags, owner
+// and sources, with one info block and the text as the person saved it.
+func TestAcceptAPageSavedWithWindowsLineEnds(t *testing.T) {
+	dir := t.TempDir()
+	s := open(t, dir)
+	from := []Source{{From: "the manual", Checked: "2026-12-01", Quote: "it starts: at 7"}}
+	page := must[Page](t)(s.Create("p", "Title: here", "one\n--- two\n---\nthree\n", []string{"garden", "water"},
+		Author{Name: "alice", BackupOwner: "bob", Sources: from}))
+	saved := strings.Replace(slurp(t, dir, "pages/p.md"), "three", "three, on Windows", 1)
+	put(t, dir, "pages/p.md", strings.ReplaceAll(saved, "\n", "\r\n"))
+
+	const text = "one\r\n--- two\r\n---\r\nthree, on Windows\r\n"
+	if got, err := s.Get("p"); err != nil || got.Content != text || !got.ChangedOutside {
+		t.Errorf("before it is accepted: %+v, %v", got, err)
+	}
+	wantProblems(t, s, ProblemChanged)
+	if _, _, err := s.Accept("p"); err != nil {
+		t.Fatal(err)
+	}
+	got := must[Page](t)(s.Get("p"))
+	if got.Content != text || got.ID != page.ID || got.Revision != 2 || got.Title != "Title: here" || got.ChangedOutside ||
+		!slices.Equal(got.Tags, page.Tags) || got.Owner != "alice" || got.BackupOwner != "bob" || !slices.Equal(got.Sources, from) {
+		t.Errorf("after accept: %+v", got)
+	}
+	if n := strings.Count(slurp(t, dir, "pages/p.md"), "revision:"); n != 1 {
+		t.Errorf("%d info blocks in the file", n)
+	}
+	wantProblems(t, s)
+
+	// Only one end of the info block saved that way, a line in it that starts with
+	// dashes, and no end at all.
+	for file, want := range map[string]error{
+		"---\r\nid: x\ntitle: T\n---\ntext":                           nil,
+		"---\nid: x\ntitle: T\n---\r\ntext":                           nil,
+		"---\r\nid: x\r\ntitle: T\r\n---- \r\ntext":                   errNotAPage,
+		"--- \r\nid: x\r\ntitle: T\r\n---\r\ntext":                    errNotAPage,
+		"---\r\nid: x\r\ntitle: T\r\n---":                             errNotAPage,
+		"---\rid: x\rtitle: T\r---\rtext":                             errNotAPage,
+		"---\r\nid: x\r\n---note: by hand\r\ntitle: T\r\n---\r\ntext": nil, // only starts with dashes
+	} {
+		h, content, err := decodePage([]byte(file))
+		if !errors.Is(err, want) || err == nil && (h.Title != "T" || content != "text") {
+			t.Errorf("%q: title %q, text %q, %v", file, h.Title, content, err)
+		}
+	}
 }
 
 func TestResolvingABlockedPage(t *testing.T) {

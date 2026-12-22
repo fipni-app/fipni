@@ -94,20 +94,41 @@ func encodePage(h header, content string) ([]byte, error) {
 
 var errNotAPage = i18n.Err("err_not_a_page")
 
+// decodePage reads a page file. Fipni ends every line of the info block with
+// "\n"; some editors on Windows turn that into "\r\n" when a person saves the
+// file, and it is read just the same. The content is kept exactly, line ends too.
 func decodePage(data []byte) (header, string, error) {
 	var h header
-	rest, ok := strings.CutPrefix(string(data), fence)
+	rest, ok := cutFence(string(data))
 	if !ok {
 		return h, "", errNotAPage
 	}
-	info, content, ok := strings.Cut(rest, "\n"+fence)
+	for at := 0; ; {
+		next := strings.Index(rest[at:], "\n---")
+		if next < 0 {
+			return h, "", errNotAPage
+		}
+		end := at + next // of the line before the dashes
+		at = end + 1
+		content, ok := cutFence(rest[at:])
+		if !ok {
+			continue // a line that only starts with dashes
+		}
+		if err := yaml.Unmarshal([]byte(strings.TrimSuffix(rest[:end], "\r")), &h); err != nil {
+			return h, "", i18n.Err("err_pair", errNotAPage, err)
+		}
+		return h, content, nil
+	}
+}
+
+// cutFence takes the line that opens or closes the info block off the start of a
+// text, whichever way the line ends.
+func cutFence(text string) (rest string, ok bool) {
+	rest, ok = strings.CutPrefix(text, fence)
 	if !ok {
-		return h, "", errNotAPage
+		rest, ok = strings.CutPrefix(text, strings.TrimSuffix(fence, "\n")+"\r\n")
 	}
-	if err := yaml.Unmarshal([]byte(info), &h); err != nil {
-		return h, "", i18n.Err("err_pair", errNotAPage, err)
-	}
-	return h, content, nil
+	return rest, ok
 }
 
 const (
