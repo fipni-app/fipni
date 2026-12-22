@@ -46,11 +46,11 @@ func (h *handler) backupNow(w http.ResponseWriter, r *http.Request, session stri
 	result, err := h.manager.BackupNow(ctx)
 	switch {
 	case errors.Is(err, settings.ErrBackingUp):
-		h.showSettings(w, r, session, http.StatusConflict, h.text.Error(err), nil)
+		h.showSettings(w, r, session, said{status: http.StatusConflict, problem: h.text.Error(err)})
 	case errors.Is(err, context.DeadlineExceeded):
-		h.showSettings(w, r, session, http.StatusGatewayTimeout, h.text.T("web_backup_now_slow"), nil)
+		h.showSettings(w, r, session, said{status: http.StatusGatewayTimeout, problem: h.text.T("web_backup_now_slow")})
 	case err != nil:
-		h.showSettings(w, r, session, http.StatusInternalServerError, h.text.T("web_backup_now_failed", h.text.Error(err)), nil)
+		h.showSettings(w, r, session, said{status: http.StatusInternalServerError, problem: h.text.T("web_backup_now_failed", h.text.Error(err))})
 	case result.Problems > 0:
 		http.Redirect(w, r, settingsPath+"?done=backup_problems", http.StatusSeeOther)
 	default:
@@ -75,13 +75,13 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request, session strin
 		return
 	}
 	if problem != "" {
-		h.showSettings(w, r, session, status, h.text.T("web_backup_download_refused", h.text.T(problem)), nil)
+		h.showSettings(w, r, session, said{status: status, problem: h.text.T("web_backup_download_refused", h.text.T(problem))})
 		return
 	}
 	file, latest, err := h.manager.OpenLatestBackup()
 	if err != nil {
 		h.log.Error("could not send the latest backup", "error", err)
-		h.showSettings(w, r, session, http.StatusInternalServerError, h.text.T("web_backup_download_refused", h.text.Error(err)), nil)
+		h.showSettings(w, r, session, said{status: http.StatusInternalServerError, problem: h.text.T("web_backup_download_refused", h.text.Error(err))})
 		return
 	}
 	defer file.Close()

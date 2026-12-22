@@ -233,6 +233,10 @@ first one here.
 your browser. That file holds every page with all its versions, and the trash, so it asks for the web
 password, and each download is in the activity log (`backup_downloaded`).
 
+**Test AI connection**, under AI helper, asks the saved model at the saved address one question, as a
+search does, and says how long the answer took or what went wrong. It sends one fixed sentence, no
+text of your pages.
+
 Agents have no way to this page: a key never opens it, and no REST or MCP call changes a setting. The
 activity log gets the names of the settings that changed (`settings_changed`), never their values.
 Fipni keeps no key or password in its settings, so there is none to show.

@@ -92,7 +92,8 @@ sudo systemctl restart fipni
 sudo -u fipni /usr/local/bin/fipni setup show
 ```
 
-**Cómo sabes que está activado:** las líneas de arranque de Fipni (`sudo journalctl -u fipni -n 30`)
+**Cómo sabes que está activado:** **Probar la conexión con la IA**, en la página de Ajustes, dice si el
+modelo responde. Las líneas de arranque de Fipni (`sudo journalctl -u fipni -n 30`)
 dicen "Ayudante de IA: activado. El texto de las páginas y las palabras de las búsquedas van al
 modelo ... en ...", y `fipni setup show` dice lo mismo. Si un ajuste está mal, Fipni no arranca, y
 dice cuál. En unos segundos la página de estado muestra páginas que van contando.

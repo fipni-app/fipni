@@ -12,8 +12,8 @@
 <h1>{{t "web_settings_title"}}</h1>
 {{- if .Problem}}
 <p class="bad" role="alert">{{.Problem}}</p>
-{{- else if .Done}}
-<p class="good" role="status">{{t (print "web_settings_done_" .Done)}}</p>
+{{- else if .Good}}
+<p class="good" role="status">{{.Good}}</p>
 {{- end}}
 {{- if .FileBad}}
 <p class="bad">{{t "web_settings_file_bad" .FileBad}}</p>
@@ -62,6 +62,20 @@
 <p><button class="main-button" type="submit">{{t "web_settings_save"}}</button></p>
 </form>
 {{- else}}
+</div>
+{{- end}}
+{{- if eq .Name "ai"}}
+<div class="settings">
+<h3>{{t "web_ai_test_title"}}</h3>
+{{- if $.Data.AIOn}}
+<p class="hint">{{t "web_ai_test_help"}}</p>
+<form method="post" action="/web/settings/test-ai">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<p><button type="submit">{{t "web_ai_test"}}</button></p>
+</form>
+{{- else}}
+<p class="hint">{{t "web_ai_test_off"}}</p>
+{{- end}}
 </div>
 {{- end}}
 {{- if eq .Name "backups"}}{{with $.Data.Backups}}

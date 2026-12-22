@@ -84,7 +84,8 @@ sudo systemctl restart fipni
 sudo -u fipni /usr/local/bin/fipni setup show
 ```
 
-**How you know it is on:** Fipni's startup lines (`sudo journalctl -u fipni -n 30`) say "AI helper:
+**How you know it is on:** **Test AI connection** on the Settings page says whether the model answers.
+Fipni's startup lines (`sudo journalctl -u fipni -n 30`) say "AI helper:
 on. Page text and search words go to the model ... at ...", and `fipni setup show` says the same.
 If a setting is wrong, Fipni does not start, and says which one. Within seconds the health page
 shows pages being counted.

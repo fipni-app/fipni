@@ -258,6 +258,10 @@ copia en el momento, como `fipni backup` ([backups.md](backups.md)). El segundo 
 la papelera, así que pide la contraseña web, y cada descarga queda en el registro de actividad
 (`backup_downloaded`).
 
+**Probar la conexión con la IA**, en Ayudante de IA, hace una pregunta al modelo guardado en la
+dirección guardada, igual que una búsqueda, y dice cuánto ha tardado la respuesta o qué ha fallado.
+Envía una frase fija, nada del texto de tus páginas.
+
 Los agentes no tienen forma de llegar a esta página: una clave nunca la abre, y ninguna llamada REST
 o MCP cambia un ajuste. El registro de actividad recibe los nombres de los ajustes que cambiaron
 (`settings_changed`), nunca sus valores. Fipni no guarda ninguna clave ni contraseña en sus ajustes,

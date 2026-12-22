@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 	"slices"
@@ -22,6 +23,7 @@ const (
 	settingsPasswordPath = settingsPath + "/password"
 	backupNowPath        = settingsPath + "/backup"
 	downloadPath         = settingsPath + "/download"
+	testAIPath           = settingsPath + "/test-ai"
 )
 
 // maxSettingsBytes is the most a form of the Settings page may send: a long
@@ -34,12 +36,13 @@ var settingsDone = []string{"saved", "reset", "same", "password", "backup", "bac
 
 type settingsData struct {
 	Problem  string // what went wrong, in a sentence, or ""
-	Done     string // one of settingsDone, or ""
+	Good     string // what went well, in a sentence, or ""
 	FileBad  string // the mistake in config.json, or ""
 	Sections []settingsSection
 	Confirm  confirmState
 	WebName  string       // the web page's name, or what the person had typed as the new one
 	Backups  *backupsData // nil if this page does not do backups
+	AIOn     bool
 	// AIElsewhere is the AI helper's address when that is not this computer.
 	AIElsewhere string
 }
@@ -130,17 +133,24 @@ func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string
 // webNameField is the web page's new name among what the person had typed.
 const webNameField = "web_name"
 
-// showSettings shows the Settings page. typed holds what the person had typed
-// when a change was refused, so that nothing has to be typed again; never a
-// password.
-func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session string, status int, problem string, typed map[string]string) {
+// said is what the Settings page says after something was done or refused there.
+type said struct {
+	status        int // 0 is 200 OK
+	problem, good string
+	// typed holds what the person had typed when a change was refused, so that
+	// nothing has to be typed again; never a password.
+	typed map[string]string
+}
+
+// showSettings shows the Settings page.
+func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session string, say said) {
 	all, fileProblem := h.manager.List()
-	data := settingsData{Problem: problem}
+	data := settingsData{Problem: say.problem, Good: say.good}
 	if fileProblem != nil {
 		data.FileBad = h.plain(fileProblem)
 	}
 	if done := r.URL.Query().Get("done"); slices.Contains(settingsDone, done) {
-		data.Done = done
+		data.Good = cmp.Or(data.Good, h.text.T("web_settings_done_"+done))
 	}
 	var err error
 	if data.Confirm, err = h.confirmState(session); err != nil {
@@ -156,15 +166,16 @@ func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session s
 		}
 	}
 	data.WebName = data.Confirm.Name
-	if name, ok := typed[webNameField]; ok {
+	if name, ok := say.typed[webNameField]; ok {
 		data.WebName = name
 	}
+	data.AIOn = h.core.Settings().AIOn()
 	if c := h.core.Settings(); c.AIOn() && !c.AIHere() {
 		data.AIElsewhere = c.AIAddress()
 	}
 	for _, s := range all {
 		row := settingRow{Setting: s, Typed: s.Value}
-		if text, ok := typed[s.Name]; ok {
+		if text, ok := say.typed[s.Name]; ok {
 			row.Typed = text
 		}
 		last := len(data.Sections) - 1
@@ -177,7 +188,7 @@ func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session s
 		section.Password = section.Password || s.Password
 		section.Editable = section.Editable || !s.ReadOnly
 	}
-	h.show(w, r, status, "settings", h.text.T("web_settings_title"), true, data)
+	h.show(w, r, cmp.Or(say.status, http.StatusOK), "settings", h.text.T("web_settings_title"), true, data)
 }
 
 // plain is an error in the person's language, without the name of the file the
@@ -195,7 +206,7 @@ func (h *handler) settingsPage(w http.ResponseWriter, r *http.Request) {
 		h.failed(w, r, err)
 		return
 	}
-	h.showSettings(w, r, session, http.StatusOK, "", nil)
+	h.showSettings(w, r, session, said{status: http.StatusOK, problem: ""})
 }
 
 // saveSettings changes the settings of one part of the page, or puts one of
@@ -230,7 +241,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 	}
 	// Looked at before the password is: a mistake in a value costs no try.
 	if err := h.manager.Check(changes); err != nil {
-		h.showSettings(w, r, session, http.StatusBadRequest, h.unchanged(h.plain(err)), typed)
+		h.showSettings(w, r, session, said{status: http.StatusBadRequest, problem: h.unchanged(h.plain(err)), typed: typed})
 		return
 	}
 	confirmed := false
@@ -241,7 +252,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 			return
 		}
 		if problem != "" {
-			h.showSettings(w, r, session, status, h.unchanged(h.text.T(problem)), typed)
+			h.showSettings(w, r, session, said{status: status, problem: h.unchanged(h.text.T(problem)), typed: typed})
 			return
 		}
 		confirmed = true
@@ -253,7 +264,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 			h.log.Error("could not save the settings", "error", err)
 			status = http.StatusInternalServerError
 		}
-		h.showSettings(w, r, session, status, h.unchanged(h.plain(err)), typed)
+		h.showSettings(w, r, session, said{status: status, problem: h.unchanged(h.plain(err)), typed: typed})
 		return
 	}
 	if len(changed) == 0 && done == "saved" {
@@ -270,7 +281,7 @@ func (h *handler) changePassword(w http.ResponseWriter, r *http.Request, session
 	}
 	name, password := r.PostForm.Get(webNameField), r.PostForm.Get("new")
 	again := func(status int, problem string) {
-		h.showSettings(w, r, session, status, h.unchanged(problem), map[string]string{webNameField: name})
+		h.showSettings(w, r, session, said{status: status, problem: h.unchanged(problem), typed: map[string]string{webNameField: name}})
 	}
 	if password != r.PostForm.Get("again") {
 		again(http.StatusBadRequest, h.text.T("web_setup_mismatch"))
@@ -300,6 +311,22 @@ func (h *handler) changePassword(w http.ResponseWriter, r *http.Request, session
 	}
 	h.setSession(w, r, fresh, expires)
 	http.Redirect(w, r, settingsPath+"?done=password", http.StatusSeeOther)
+}
+
+// testAI asks the model's server one question, as a search would, and says how it
+// went. It uses the saved address, never one from the request, and sends a fixed
+// sentence, no page's text.
+func (h *handler) testAI(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowed(w, r, session, owner, "web_settings_refused") {
+		return
+	}
+	h.allowTime(w, settings.TestAILimit+time.Minute)
+	result, err := h.manager.TestAI(r.Context())
+	if err != nil {
+		h.showSettings(w, r, session, said{problem: h.text.T("web_ai_test_failed", h.text.Error(err))})
+		return
+	}
+	h.showSettings(w, r, session, said{good: h.text.T("web_ai_test_worked", result.Model, result.Address, result.Took.Milliseconds())})
 }
 
 // settingValue shows a value as the page says it: a choice in words, and an

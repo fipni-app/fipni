@@ -274,6 +274,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case downloadPath:
 			h.download(w, r, session, owner)
 			return
+		case testAIPath:
+			h.testAI(w, r, session, owner)
+			return
 		}
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -1253,7 +1256,7 @@ func safeNext(next string) string {
 	switch path.Clean(u.Path) {
 	case dismissPath:
 		return healthPath
-	case settingsSavePath, settingsPasswordPath, backupNowPath, downloadPath:
+	case settingsSavePath, settingsPasswordPath, backupNowPath, downloadPath, testAIPath:
 		return settingsPath
 	case themePath, logoutPath, revokePath, logoutAll:
 		return Prefix
