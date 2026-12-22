@@ -82,6 +82,8 @@ first; within a day, in the order they were made.
   and Reset to default. Changes are saved in `config.json` and count at once, without a restart.
   Those about safety, backups, the AI helper and trusted proxies ask for the web password; the
   addresses and the backup folder are only shown.
+- Settings page: change the web page's name and password, with the password there is. Every
+  other browser is logged out, as with `fipni web password`.
 
 ### 2026-12-20
 

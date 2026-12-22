@@ -196,7 +196,7 @@ Sessions from before this list existed show "-" for what was not kept.
 **Log out** on a row ends that browser's session at once; on your own row it is the same as Log
 out in the top bar. **Log out all devices** ends every session, yours too, and cancels every
 one-time link not opened yet. Both are a POST with the same CSRF check as Log out. If you find a browser you do not know, log it out and change the
-password with `fipni web password`, which logs every browser out too.
+password on the [Settings page](#settings) or with `fipni web password`: both log out every other browser too.
 
 ## Settings
 
@@ -221,6 +221,12 @@ them in `config.json`, then restart Fipni.
 If you edit `config.json` by hand, or `fipni setup apply` does, while Fipni runs, that counts from
 the next start; until then the page shows both values. If the file has a mistake, the page says so
 and saves nothing over it.
+
+**Web password**, at the end, changes the name and password of the login page. It asks for the
+password there is and for the new one twice. This browser stays logged in; every other one is logged
+out, and one-time links not opened yet stop working, as with `fipni web password`. If you forgot the
+password, use that command. With no password set, a browser fresh from a one-time link can choose the
+first one here.
 
 Agents have no way to this page: a key never opens it, and no REST or MCP call changes a setting. The
 activity log gets the names of the settings that changed (`settings_changed`), never their values.

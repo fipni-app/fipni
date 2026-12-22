@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/settings"
 	"github.com/fipni-app/fipni/internal/store"
@@ -15,8 +16,9 @@ import (
 
 // The Settings page, and where its forms go: those take only a POST.
 const (
-	settingsPath     = Prefix + "settings"
-	settingsSavePath = settingsPath + "/save"
+	settingsPath         = Prefix + "settings"
+	settingsSavePath     = settingsPath + "/save"
+	settingsPasswordPath = settingsPath + "/password"
 )
 
 // maxSettingsBytes is the most a form of the Settings page may send: a long
@@ -25,7 +27,7 @@ const maxSettingsBytes = 16 << 10
 
 // settingsDone are the things the page can say it has just done; anything else
 // in the address says nothing.
-var settingsDone = []string{"saved", "reset", "same"}
+var settingsDone = []string{"saved", "reset", "same", "password"}
 
 type settingsData struct {
 	Problem  string // what went wrong, or ""
@@ -33,6 +35,7 @@ type settingsData struct {
 	FileBad  string // the mistake in config.json, or ""
 	Sections []settingsSection
 	Confirm  confirmState
+	WebName  string // the web page's name, or what the person had typed as the new one
 	// AIElsewhere is the AI helper's address when that is not this computer.
 	AIElsewhere string
 }
@@ -52,14 +55,15 @@ type settingRow struct {
 // confirmState is how the person can confirm a change that asks for the web
 // password.
 type confirmState struct {
+	Name        string // the web page's name, if a password is set
 	PasswordSet bool
 	LinkUntil   time.Time // with no password set: until when this browser's one-time link counts
 }
 
 func (h *handler) confirmState(session string) (confirmState, error) {
-	_, set, err := h.core.WebAdminName()
+	name, set, err := h.core.WebAdminName()
 	if err != nil || set {
-		return confirmState{PasswordSet: set}, err
+		return confirmState{Name: name, PasswordSet: set}, err
 	}
 	until, fresh, err := h.core.WebFreshLink(session)
 	if err != nil || !fresh {
@@ -114,6 +118,9 @@ func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string
 	return 0, "", nil
 }
 
+// webNameField is the web page's new name among what the person had typed.
+const webNameField = "web_name"
+
 // showSettings shows the Settings page. typed holds what the person had typed
 // when a change was refused, so that nothing has to be typed again; never a
 // password.
@@ -130,6 +137,10 @@ func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session s
 	if data.Confirm, err = h.confirmState(session); err != nil {
 		h.failed(w, r, err)
 		return
+	}
+	data.WebName = data.Confirm.Name
+	if name, ok := typed[webNameField]; ok {
+		data.WebName = name
 	}
 	if c := h.core.Settings(); c.AIOn() && !c.AIHere() {
 		data.AIElsewhere = c.AIAddress()
@@ -229,6 +240,46 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 		done = "same"
 	}
 	http.Redirect(w, r, settingsPath+"?done="+done, http.StatusSeeOther)
+}
+
+// changePassword sets or changes the web page's name and password, for a person
+// who gives the one there is. This browser stays logged in, with a new session.
+func (h *handler) changePassword(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowedUpTo(w, r, session, owner, "web_settings_refused", maxSettingsBytes) {
+		return
+	}
+	name, password := r.PostForm.Get(webNameField), r.PostForm.Get("new")
+	again := func(status int, problem string) {
+		h.showSettings(w, r, session, status, problem, map[string]string{webNameField: name})
+	}
+	if password != r.PostForm.Get("again") {
+		again(http.StatusBadRequest, h.text.T("web_setup_mismatch"))
+		return
+	}
+	if err := core.CheckWebChange(name, password); err != nil {
+		again(http.StatusBadRequest, h.text.Error(err))
+		return
+	}
+	status, problem, err := h.confirm(w, r, session)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	if problem != "" {
+		again(status, h.text.T(problem))
+		return
+	}
+	fresh, expires, err := h.core.WebChangePassword(name, password, h.client(r))
+	if errors.Is(err, store.ErrBadLogin) { // logged out meanwhile
+		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
+		return
+	}
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	h.setSession(w, r, fresh, expires)
+	http.Redirect(w, r, settingsPath+"?done=password", http.StatusSeeOther)
 }
 
 // settingValue shows a value as the page says it: a choice in words, and an

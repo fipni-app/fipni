@@ -257,9 +257,15 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.logoutAll(w, r, session, owner)
 		return
 	}
-	if r.URL.Path == settingsSavePath && h.manager != nil {
-		h.saveSettings(w, r, session, owner)
-		return
+	if h.manager != nil {
+		switch r.URL.Path {
+		case settingsSavePath:
+			h.saveSettings(w, r, session, owner)
+			return
+		case settingsPasswordPath:
+			h.changePassword(w, r, session, owner)
+			return
+		}
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		header.Set("Allow", "GET, HEAD")
@@ -1238,7 +1244,7 @@ func safeNext(next string) string {
 	switch path.Clean(u.Path) {
 	case dismissPath:
 		return healthPath
-	case settingsSavePath:
+	case settingsSavePath, settingsPasswordPath:
 		return settingsPath
 	case themePath, logoutPath, revokePath, logoutAll:
 		return Prefix

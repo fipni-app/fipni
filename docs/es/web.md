@@ -217,7 +217,8 @@ lo mismo que Cerrar sesión en la barra de arriba. **Cerrar sesión en todos los
 termina todas las sesiones, también la tuya, y anula todos los enlaces de un solo uso que aún no
 se hayan abierto. Las dos son un POST con la misma comprobación CSRF
 que Cerrar sesión. Si encuentras un navegador que no conoces, cierra su sesión y cambia la
-contraseña con `fipni web password`, que también cierra la sesión en todos los navegadores.
+contraseña en la [página de Ajustes](#ajustes) o con `fipni web password`: las dos cierran también la
+sesión en todos los demás navegadores.
 
 ## Ajustes
 
@@ -244,6 +245,12 @@ copias de seguridad. Cámbialos en `config.json` y reinicia Fipni.
 Si editas `config.json` a mano, o lo hace `fipni setup apply`, mientras Fipni está en marcha, eso
 cuenta desde el próximo arranque; hasta entonces la página muestra los dos valores. Si el archivo
 tiene un error, la página lo dice y no guarda nada encima.
+
+**Contraseña web**, al final, cambia el nombre y la contraseña de la página de entrada. Pide la
+contraseña actual y la nueva dos veces. Este navegador sigue con su sesión; en todos los demás se
+cierra, y los enlaces de un solo uso que no se hayan abierto dejan de servir, igual que con
+`fipni web password`. Si olvidaste la contraseña, usa ese comando. Si no hay contraseña, un navegador
+recién entrado con un enlace de un solo uso puede elegir aquí la primera.
 
 Los agentes no tienen forma de llegar a esta página: una clave nunca la abre, y ninguna llamada REST
 o MCP cambia un ajuste. El registro de actividad recibe los nombres de los ajustes que cambiaron

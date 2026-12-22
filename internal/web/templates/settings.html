@@ -65,4 +65,18 @@
 </div>
 {{- end}}
 {{- end}}
+
+<h2 id="password">{{t "web_settings_password"}}</h2>
+<p class="hint">{{t (print "web_settings_password_" (or (and .Confirm.PasswordSet "change") "choose"))}}</p>
+<form class="login" method="post" action="/web/settings/password">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label>{{t "web_login_name"}} <input type="text" name="web_name" value="{{.WebName}}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required></label>
+{{- if .Confirm.PasswordSet}}
+<label>{{t "web_settings_password_now"}} <input type="password" name="password" autocomplete="current-password" maxlength="256" required></label>
+{{- else}}{{template "confirm" .Confirm}}{{end}}
+<label>{{t "web_settings_password_new"}} <input type="password" name="new" autocomplete="new-password" minlength="10" maxlength="256" required></label>
+<label>{{t "web_setup_again"}} <input type="password" name="again" autocomplete="new-password" minlength="10" maxlength="256" required></label>
+<button type="submit">{{t "web_settings_password_save"}}</button>
+</form>
+<p class="hint">{{t "web_setup_hint"}}</p>
 {{end}}{{end}}

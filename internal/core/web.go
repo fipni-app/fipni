@@ -109,10 +109,7 @@ func newWebCode(a *store.Access, now time.Time, life time.Duration) (string, tim
 // person's command calls it ("fipni web password"). Every browser is logged
 // out in the same step; ended is how many were logged in.
 func SetWebPassword(a *store.Access, name, password string) (ended int64, err error) {
-	if err := CheckWebName(name); err != nil {
-		return 0, err
-	}
-	if err := CheckWebPassword(password); err != nil {
+	if err := CheckWebChange(name, password); err != nil {
 		return 0, err
 	}
 	return a.SetWebAdmin(name, auth.HashPassword(password))
@@ -280,6 +277,37 @@ func (s *Service) WebConfirmLocked(c WebClient) error {
 	}
 	return s.store.RecordLogin(store.LoginEvent{At: s.store.Now(), Username: user, Address: c.Address,
 		How: store.HowConfirm, Outcome: store.LoginLocked})
+}
+
+// CheckWebChange says what is wrong with a new name or password, or nil.
+func CheckWebChange(name, password string) error {
+	if err := CheckWebName(name); err != nil {
+		return err
+	}
+	return CheckWebPassword(password)
+}
+
+// WebChangePassword sets or changes the web page's name and password from the
+// web page itself, once WebConfirm (or WebFreshLink) said that this is the
+// person. This browser gets a new session; every other one is logged out, and
+// every one-time link not opened yet stops working, as with "fipni web password".
+func (s *Service) WebChangePassword(name, password string, c WebClient) (session string, expires time.Time, err error) {
+	if err := CheckWebChange(name, password); err != nil {
+		return "", time.Time{}, err
+	}
+	now, found, err := s.WebSession(c.Session)
+	if err == nil && !found {
+		err = store.ErrBadLogin
+	}
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	session = auth.NewSession()
+	started := c.session(session, now.How, s.store.Now())
+	if err := s.store.ChangeWebAdmin(name, auth.HashPassword(password), started); err != nil {
+		return "", time.Time{}, err
+	}
+	return session, started.Expires, nil
 }
 
 // WebFreshLink says until when a session stands in for the web password while

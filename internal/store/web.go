@@ -171,15 +171,20 @@ func startSession(tx *sql.Tx, now time.Time, s NewSession, username, action stri
 	if _, err := tx.Exec("DELETE FROM web_sessions WHERE expires <= ? OR token_hash = ?", now.UnixNano(), s.Replaces); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`INSERT INTO web_sessions (token_hash, expires, created, last_seen, address, browser, system, how)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, s.TokenHash, s.Expires.UnixNano(), now.UnixNano(), now.UnixNano(),
-		s.Address, s.Browser, s.System, s.How); err != nil {
+	if err := insertSession(tx, now, s); err != nil {
 		return err
 	}
 	if err := recordLogin(tx, LoginEvent{At: now, Username: username, Address: s.Address, How: s.How, Outcome: LoginSuccess}); err != nil {
 		return err
 	}
 	return logEntry(tx, now, Entry{Agent: Person, Action: action, Detail: s.How})
+}
+
+func insertSession(tx *sql.Tx, now time.Time, s NewSession) error {
+	_, err := tx.Exec(`INSERT INTO web_sessions (token_hash, expires, created, last_seen, address, browser, system, how)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, s.TokenHash, s.Expires.UnixNano(), now.UnixNano(), now.UnixNano(),
+		s.Address, s.Browser, s.System, s.How)
+	return err
 }
 
 // RecordLogin keeps a try to log in that did not start a session.
@@ -232,34 +237,60 @@ func (a *Access) WebAdmin() (username, passwordHash string, found bool, err erro
 }
 
 // SetWebAdmin sets or changes the web page's name and password hash. Only a
-// person's command does ("fipni web password"). Every browser session ends
+// person does, with "fipni web password" or on the Settings page. Every browser session ends
 // in the same step (the maintainer's choice, 2026-12-21), and every one-time
 // code not used yet stops working: after a password leaked, whoever used it is
 // out too. ended is how many sessions there were.
 func (a *Access) SetWebAdmin(username, passwordHash string) (ended int64, err error) {
 	err = a.change(func(tx *sql.Tx) error {
-		now := a.now()
-		var was string
-		err := tx.QueryRow("SELECT username FROM web_admin WHERE id = 1").Scan(&was)
-		action := "web_password_changed"
-		if errors.Is(err, sql.ErrNoRows) {
-			action = "web_password_set"
-		} else if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`INSERT INTO web_admin (id, username, password_hash, changed) VALUES (1, ?, ?, ?)
-			ON CONFLICT (id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash,
-			changed = excluded.changed`, username, passwordHash, now.UnixNano()); err != nil {
-			return err
-		}
-		if ended, err = endAll(tx, now); err != nil {
-			return err
-		}
-		// Without the name: agents can read the activity log, and the name is
-		// half of what the login page asks for.
-		return logEntry(tx, now, Entry{Agent: Person, Action: action})
+		ended, err = setWebAdmin(tx, a.now(), username, passwordHash)
+		return err
 	})
 	return ended, err
+}
+
+// ChangeWebAdmin is SetWebAdmin from the web page's Settings. The browser it was
+// done in goes on, with the new session s in place of its own; every other one is
+// logged out. It fails with ErrBadLogin if that browser's session has ended
+// meanwhile: someone changed the password, or logged every browser out, after
+// this one was checked, and that must not be undone from here.
+func (a *Access) ChangeWebAdmin(username, passwordHash string, s NewSession) error {
+	return a.change(func(tx *sql.Tx) error {
+		now := a.now()
+		var live int
+		if err := tx.QueryRow("SELECT COUNT(*) FROM web_sessions WHERE token_hash = ? AND expires > ?", s.Replaces, now.UnixNano()).Scan(&live); err != nil {
+			return err
+		}
+		if live != 1 {
+			return ErrBadLogin
+		}
+		if _, err := setWebAdmin(tx, now, username, passwordHash); err != nil {
+			return err
+		}
+		return insertSession(tx, now, s)
+	})
+}
+
+func setWebAdmin(tx *sql.Tx, now time.Time, username, passwordHash string) (ended int64, err error) {
+	var was string
+	err = tx.QueryRow("SELECT username FROM web_admin WHERE id = 1").Scan(&was)
+	action := "web_password_changed"
+	if errors.Is(err, sql.ErrNoRows) {
+		action = "web_password_set"
+	} else if err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(`INSERT INTO web_admin (id, username, password_hash, changed) VALUES (1, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash,
+		changed = excluded.changed`, username, passwordHash, now.UnixNano()); err != nil {
+		return 0, err
+	}
+	if ended, err = endAll(tx, now); err != nil {
+		return 0, err
+	}
+	// Without the name: agents can read the activity log, and the name is
+	// half of what the login page asks for.
+	return ended, logEntry(tx, now, Entry{Agent: Person, Action: action})
 }
 
 // WebSession returns a browser session that is known and has not expired, and
