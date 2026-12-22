@@ -22,7 +22,7 @@ import (
 func TestTheHealthPageAIHelper(t *testing.T) {
 	off := newSite(t)
 	body(t, off.get("GET", "/web/health", off.login()), http.StatusOK,
-		[]string{"AI helper", "Off: Fipni sends page text nowhere. Only you turn it on, by setting ai_url in config.json."},
+		[]string{"AI helper", "Off: Fipni sends page text nowhere. Only you turn it on, on the Settings page."},
 		"Partly counted", "Pages that look alike")
 
 	// A fake model: each length of a text's first word gets its own

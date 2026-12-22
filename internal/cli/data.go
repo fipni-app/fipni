@@ -267,7 +267,11 @@ func (e env) serve(ctx context.Context, args []string) int {
 	// One handler for both addresses: the network gets the same checks.
 	service := core.New(s, settings)
 	service.UseUnlockKey(loadUnlock(dir))
-	handler := server.New(service, e.text, logger, Version())
+	scheduler := &backup.Scheduler{Store: s, Every: every, Log: logger, Options: backup.Options{
+		DataDir: dir, Dir: backupDir, Keep: settings.BackupKeep, Version: Version(), Now: time.Now},
+		Handlers: map[string]func([]byte) ([]byte, error){"undo": answerUndo(service), "transfer-owner": answerTransfer(service)}}
+	helper := &aiHelper{ctx: ctx, service: service, pages: s, log: logger}
+	handler := server.New(service, e.text, logger, Version(), liveSettings(dir, service, scheduler, helper, logger))
 	newWeb := func() *http.Server {
 		return &http.Server{
 			Handler:           handler,
@@ -364,9 +368,6 @@ func (e env) serve(ctx context.Context, args []string) int {
 	// (deferred calls run last-first).
 	scheduling, stopScheduling := context.WithCancel(ctx)
 	scheduled := make(chan struct{})
-	scheduler := &backup.Scheduler{Store: s, Every: every, Log: logger, Options: backup.Options{
-		DataDir: dir, Dir: backupDir, Keep: settings.BackupKeep, Version: Version(), Now: time.Now},
-		Handlers: map[string]func([]byte) ([]byte, error){"undo": answerUndo(service), "transfer-owner": answerTransfer(service)}}
 	go func() {
 		defer close(scheduled)
 		scheduler.Run(scheduling)
@@ -378,7 +379,6 @@ func (e env) serve(ctx context.Context, args []string) int {
 
 	// The AI helper, only when the person turned it on. It stops, like the
 	// scheduler, before the store is closed.
-	helper := &aiHelper{ctx: ctx, service: service, pages: s, log: logger}
 	helper.follow(settings)
 	defer helper.close()
 

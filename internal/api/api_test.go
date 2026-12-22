@@ -58,7 +58,7 @@ func newClient(t *testing.T, lang string) *client {
 	settings := config.Default()
 	settings.DepthWarning = 3
 	service := core.New(s, settings)
-	handler := server.New(service, i18n.New(lang), slog.New(slog.NewTextHandler(io.Discard, nil)), "test")
+	handler := server.New(service, i18n.New(lang), slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil)
 	c := &client{t: t, handler: handler, store: s, service: service, dir: dir}
 	c.token = c.newAgent("tester")
 	return c
@@ -488,7 +488,7 @@ func TestAgentsMayNotStopOverREST(t *testing.T) {
 	settings := config.Default()
 	settings.AgentsMayStop = false
 	c := &client{t: t, store: s, service: core.New(s, settings)}
-	c.handler = server.New(c.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test")
+	c.handler = server.New(c.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil)
 	c.token = c.newAgent("tester")
 	if got := c.do("POST", "/api/v1/stop", "", 403); code(got) != "forbidden" {
 		t.Errorf("%v", got)
@@ -506,7 +506,7 @@ func TestPausedOverREST(t *testing.T) {
 	settings := config.Default()
 	settings.BrakeChanges = 1
 	c := &client{t: t, store: s, service: core.New(s, settings)}
-	c.handler = server.New(c.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test")
+	c.handler = server.New(c.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil)
 	c.token = c.newAgent("tester")
 	c.do("POST", "/api/v1/pages", `{"path":"p","title":"T","content":""}`, 201)
 	if got := c.do("POST", "/api/v1/pages", `{"path":"q","title":"T","content":""}`, 503); code(got) != "paused" {
@@ -609,7 +609,7 @@ func TestSecretsOverREST(t *testing.T) {
 	}
 	service.UseUnlockKey(func() (string, error) { return unlock, nil })
 	var logged bytes.Buffer
-	handler := server.New(service, i18n.New("en"), slog.New(slog.NewTextHandler(&logged, nil)), "test")
+	handler := server.New(service, i18n.New("en"), slog.New(slog.NewTextHandler(&logged, nil)), "test", nil)
 	c := &client{t: t, handler: handler, store: s, service: service}
 	alice, bob := c.newAgent("alice"), c.newAgent("bob")
 	value := "fake-rest-value-77"
@@ -930,7 +930,7 @@ func TestTodoBrakeOverREST(t *testing.T) {
 	settings := config.Default()
 	settings.BrakeChanges = 2
 	c := &client{t: t, store: s, service: core.New(s, settings)}
-	c.handler = server.New(c.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test")
+	c.handler = server.New(c.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil)
 	c.token = c.newAgent("tester")
 	made := c.do("POST", "/api/v1/todos", `{"title":"a"}`, 201)
 	c.do("POST", "/api/v1/todos/"+fmt.Sprint(made["id"])+"/take", "", 200)

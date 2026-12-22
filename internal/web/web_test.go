@@ -15,6 +15,7 @@ import (
 	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/server"
+	"github.com/fipni-app/fipni/internal/settings"
 	"github.com/fipni-app/fipni/internal/store"
 	"github.com/fipni-app/fipni/internal/web"
 )
@@ -38,11 +39,11 @@ func newSiteWith(t *testing.T, lang string, change func(*config.Config)) *site {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	settings := config.Default()
+	start := config.Default()
 	if change != nil {
-		change(&settings)
+		change(&start)
 	}
-	service := core.New(s, settings)
+	service := core.New(s, start)
 	var key string
 	for _, name := range []string{"alice", "bob"} {
 		code, _, err := core.Invite(s.Access, store.Person, name, time.Hour, false, core.AllRights)
@@ -55,7 +56,9 @@ func newSiteWith(t *testing.T, lang string, change func(*config.Config)) *site {
 			key = k
 		}
 	}
-	return &site{t, dir, s, service, server.New(service, i18n.New(lang), slog.New(slog.NewTextHandler(io.Discard, nil)), "test"), key}
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	manager := &settings.Manager{Dir: dir, Service: service, Log: quiet}
+	return &site{t, dir, s, service, server.New(service, i18n.New(lang), quiet, "test", manager), key}
 }
 
 // login opens a fresh link and returns the session.

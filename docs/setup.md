@@ -16,11 +16,12 @@ warning, when a page's source counts as old, and when a to-do counts as stale.
 
 It **never changes the safety settings** (`approval_for`, `agents_may_stop`, `brake_window`,
 `brake_changes`): the wizard is run by an agent, and an agent must not be the one who loosens
-its own locks. You change those by editing `config.json` yourself ([safety.md](safety.md)).
+its own locks. You change those yourself, on the web page's [Settings](web.md#settings) or by editing
+`config.json` ([safety.md](safety.md)).
 The same goes for inviting agents (`fipni invite`), rule packs (`fipni rules`) and setting up
 secrets (`fipni secrets init`). It also never changes `listen`, the address for this computer.
 Nor does it ever turn on the AI helper (`ai_url`, `ai_model`): that sends page text to a
-model, and only you make that choice, by editing `config.json` ([ai.md](ai.md)).
+model, and only you make that choice, in the same two places ([ai.md](ai.md)).
 Nor `trusted_proxies`, the reverse proxies whose word Fipni takes for a browser's address: a
 wrong entry would let a browser get round the web page's login lockout ([web.md](web.md)).
 

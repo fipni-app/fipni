@@ -3,8 +3,8 @@
 Fipni has a simple web page for people: viewing **only shows, and never changes anything**.
 The exceptions are **Dismiss** on the health page, which hides a tidy-up warning you have
 checked, **Log out**, which ends that browser's session, the two buttons on **Signed-in
-devices**, which log out one browser or all of them, and the **theme** button, which remembers a
-light or dark look. It loads nothing from the internet, and it speaks the language Fipni was
+devices**, which log out one browser or all of them, the **theme** button, which remembers a
+light or dark look, and the [**Settings** page](#settings). It loads nothing from the internet, and it speaks the language Fipni was
 started in (`FIPNI_LANG`).
 Its footer links to Fipni's source code, as the license asks (see [LICENSE](../LICENSE)); the
 link only leads there when clicked.
@@ -198,11 +198,40 @@ out in the top bar. **Log out all devices** ends every session, yours too, and c
 one-time link not opened yet. Both are a POST with the same CSRF check as Log out. If you find a browser you do not know, log it out and change the
 password with `fipni web password`, which logs every browser out too.
 
+## Settings
+
+**Settings**, in the menu, shows every setting of `config.json` in plain words, with its name there
+beside it. A setting that is not at its default is marked **Changed from default**, with the default
+and a **Reset to default** button. A change is saved in `config.json` and **counts at once, without a
+restart**; whatever else is in that file stays as it is. If the file cannot be written, nothing
+changes.
+
+**Three settings are saved in one click:** the folder depth warning, and when a source is old and a
+to-do stale. **The others ask for the web password each time**, also to reset them: what waits for
+your OK, the kill switch, the runaway brake, backups, the AI helper and the trusted proxies. Another
+program on your computer might copy your browser's session; it does not know the password. Wrong
+passwords count together with those on the login page, with the same lockout, and are on the health
+page. While no password is set, a browser that a one-time link let in can save these for 10 minutes
+after you open the link; after that, set a password, or open a new link.
+
+**Four settings are only shown:** `listen`, `network_listen`, `network_names` and `backup_dir`. A
+mistake in one of them could cut off this page and every agent, or leave you without backups. Change
+them in `config.json`, then restart Fipni.
+
+If you edit `config.json` by hand, or `fipni setup apply` does, while Fipni runs, that counts from
+the next start; until then the page shows both values. If the file has a mistake, the page says so
+and saves nothing over it.
+
+Agents have no way to this page: a key never opens it, and no REST or MCP call changes a setting. The
+activity log gets the names of the settings that changed (`settings_changed`), never their values.
+Fipni keeps no key or password in its settings, so there is none to show.
+
 ## Behind a reverse proxy
 
 If you put a reverse proxy (such as Caddy or nginx) in front of Fipni, every browser seems to
 come from the proxy's address. To let Fipni see each browser's own address, for the login
-lockout and the list of signed-in devices, put the proxy's own address in `config.json`:
+lockout and the list of signed-in devices, put the proxy's own address in `trusted_proxies`, on the
+[Settings page](#settings) or in `config.json`:
 
 ```json
 { "trusted_proxies": ["127.0.0.1"] }
@@ -214,7 +243,7 @@ Only a request that comes straight from a listed proxy may say which browser it 
 address to get round the lockout. The list is empty unless you set it, and `fipni setup` never
 changes it. An entry can be a range, such as `10.0.0.8/30`, but list only proxies you run, **the
 proxy's own address and not your whole network**: any program or browser at a listed address
-could claim to be any other. Fipni reads the list when it starts.
+could claim to be any other.
 
 **When the proxy speaks HTTPS to your browser**, it also has to say so, in `X-Forwarded-Proto: https`.
 From a listed proxy, and only from one, Fipni then marks its cookies `Secure`, so the browser never

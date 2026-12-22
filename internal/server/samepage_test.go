@@ -51,7 +51,7 @@ func TestRequestsAtOnceThroughTheDoorAreEachForTheirOwnPage(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	door := httptest.NewServer(server.New(service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test"))
+	door := httptest.NewServer(server.New(service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil))
 	t.Cleanup(door.Close)
 	client := &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 8}, Timeout: 30 * time.Second}
 	t.Cleanup(client.CloseIdleConnections)

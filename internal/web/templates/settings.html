@@ -1,0 +1,68 @@
+{{define "confirm"}}
+{{- if .PasswordSet}}
+<label class="setting-password">{{t "web_confirm_password"}} <input type="password" name="password" autocomplete="current-password" maxlength="256"></label>
+{{- else if not .LinkUntil.IsZero}}
+<p class="note">{{t "web_confirm_link" (when .LinkUntil)}}</p>
+{{- else}}
+<p class="warning-box">{{t "web_confirm_none_set"}}</p>
+{{- end}}
+{{- end}}
+
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_settings_title"}}</h1>
+{{- if .Problem}}
+<p class="bad" role="alert">{{t "web_settings_problem" .Problem}}</p>
+{{- else if .Done}}
+<p class="good" role="status">{{t (print "web_settings_done_" .Done)}}</p>
+{{- end}}
+{{- if .FileBad}}
+<p class="bad">{{t "web_settings_file_bad" .FileBad}}</p>
+{{- end}}
+<p class="hint">{{t "web_settings_intro"}}</p>
+{{- range $section := .Sections}}
+
+<h2 id="{{.Name}}">{{t (print "web_settings_" .Name)}}</h2>
+{{- if and (eq .Name "ai") $.Data.AIElsewhere}}
+<p class="warning-box">{{t "web_settings_ai_elsewhere" $.Data.AIElsewhere}}</p>
+{{- end}}
+{{- if .Editable}}
+<form class="settings" method="post" action="/web/settings/save">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<button class="unseen" type="submit" tabindex="-1" aria-hidden="true">{{t "web_settings_save"}}</button>
+{{- else}}
+<div class="settings">
+{{- end}}
+{{- range .Settings}}
+<div class="setting">
+<p class="setting-name">{{if .ReadOnly}}<strong>{{t (print "setting_" .Name)}}</strong>{{else}}<label for="{{.Name}}">{{t (print "setting_" .Name)}}</label>{{end}} <span class="path">{{.Name}}</span>
+{{- if .Changed}} <span class="pill">{{t "web_settings_changed"}}</span>{{end}}</p>
+<p class="hint" id="{{.Name}}_help">{{t (print "setting_" .Name "_help")}}</p>
+{{- if .ReadOnly}}
+<p class="setting-value">{{settingvalue .Field .Value}}</p>
+{{- else}}
+<input type="hidden" name="was_{{.Name}}" value="{{.Value}}">
+<p>{{$row := .}}
+{{- if eq .Kind "choice"}}<select id="{{.Name}}" name="{{.Name}}" aria-describedby="{{.Name}}_help">{{range .Choices}}<option value="{{.}}"{{if eq . $row.Typed}} selected{{end}}>{{settingvalue $row.Field .}}</option>{{end}}</select>
+{{- else if eq .Kind "yesno"}}<select id="{{.Name}}" name="{{.Name}}" aria-describedby="{{.Name}}_help"><option value="yes"{{if eq .Typed "yes"}} selected{{end}}>{{t "web_yes"}}</option><option value="no"{{if eq .Typed "no"}} selected{{end}}>{{t "web_no"}}</option></select>
+{{- else if eq .Kind "number"}}<input type="number" min="1" id="{{.Name}}" name="{{.Name}}" value="{{.Typed}}" aria-describedby="{{.Name}}_help">
+{{- else}}<input type="text" id="{{.Name}}" name="{{.Name}}" value="{{.Typed}}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="{{.Name}}_help">
+{{- end}}
+{{- if or .Changed .Waiting}} <button type="submit" name="reset" value="{{.Name}}" formnovalidate>{{t "web_settings_reset"}}</button>{{end}}</p>
+{{- end}}
+{{- if .Changed}}
+<p class="meta">{{t "web_settings_default" (settingvalue .Field .Default)}}</p>
+{{- end}}
+{{- if .Waiting}}
+<p class="warning-box">{{t "web_settings_waiting" (settingvalue .Field .InFile)}}</p>
+{{- end}}
+</div>
+{{- end}}
+{{- if .Editable}}
+{{- if .Password}}{{template "confirm" $.Data.Confirm}}{{end}}
+<p><button class="main-button" type="submit">{{t "web_settings_save"}}</button></p>
+</form>
+{{- else}}
+</div>
+{{- end}}
+{{- end}}
+{{end}}{{end}}

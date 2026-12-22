@@ -69,7 +69,8 @@ que la copia cuente.
 | `backup_keep` | `14` | Copias programadas que se conservan (al menos 1) |
 | `backup_dir` | junto a la carpeta de datos | Una ruta completa, fuera de la carpeta de datos |
 
-Reinicia Fipni después de cambiar los ajustes. El asistente de configuración pregunta por los
+Los dos primeros los puedes cambiar en los [Ajustes](web.md#ajustes) de la página web, y cuentan al
+momento. Reinicia Fipni después de cambiarlos en el archivo. El asistente de configuración pregunta por los
 tres y los rellena ([setup.md](setup.md)): `fipni setup apply --backup-every 12h --backup-keep 30`.
 
 ## Cuándo se borran las copias antiguas

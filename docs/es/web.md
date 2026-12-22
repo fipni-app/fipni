@@ -4,7 +4,7 @@ Fipni tiene una página web sencilla para personas: verla **solo muestra, y nunc
 Las excepciones son **Descartar** en la página de estado, que oculta un aviso de limpieza
 que has mirado, **Cerrar sesión**, que termina la sesión de ese navegador, los dos botones de
 **Dispositivos con sesión**, que cierran la sesión de un navegador o de todos, y el botón de
-**tema**, que recuerda un aspecto claro u oscuro. No carga nada de internet, y habla el idioma con
+**tema**, que recuerda un aspecto claro u oscuro, y la [página de **Ajustes**](#ajustes). No carga nada de internet, y habla el idioma con
 el que se inició Fipni (`FIPNI_LANG`).
 Su pie de página enlaza al código fuente de Fipni, como pide la licencia (consulta
 [LICENSE](../../LICENSE)); el enlace solo lleva allí al pulsarlo.
@@ -219,12 +219,43 @@ se hayan abierto. Las dos son un POST con la misma comprobación CSRF
 que Cerrar sesión. Si encuentras un navegador que no conoces, cierra su sesión y cambia la
 contraseña con `fipni web password`, que también cierra la sesión en todos los navegadores.
 
+## Ajustes
+
+**Ajustes**, en el menú, muestra todos los ajustes de `config.json` con palabras sencillas, con su
+nombre en ese archivo al lado. Un ajuste que no tiene su valor inicial lleva la marca **Distinto del
+valor inicial**, con ese valor y un botón **Volver al valor inicial**. Un cambio se guarda en
+`config.json` y **cuenta al momento, sin reiniciar**; lo demás que haya en ese archivo queda como
+está. Si el archivo no se puede escribir, no cambia nada.
+
+**Tres ajustes se guardan con un clic:** el aviso de carpetas profundas, y cuándo una fuente es
+antigua y una tarea está parada. **Los demás piden la contraseña web cada vez**, también para volver a
+su valor inicial: qué espera tu aprobación, el interruptor de emergencia, el freno de cambios, las
+copias de seguridad, el ayudante de IA y los proxies de confianza. Otro programa de tu ordenador
+podría copiar la sesión de tu navegador; la contraseña no la sabe. Las contraseñas incorrectas se
+cuentan junto con las de la página de entrada, con el mismo bloqueo, y salen en la página de estado.
+Mientras no hay contraseña, un navegador que entró con un enlace de un solo uso puede guardar estos
+ajustes durante los 10 minutos después de abrir el enlace; más tarde, pon una contraseña o abre un
+enlace nuevo.
+
+**Cuatro ajustes solo se muestran:** `listen`, `network_listen`, `network_names` y `backup_dir`. Un
+error en uno de ellos podría dejar sin conexión esta página y a todos los agentes, o dejarte sin
+copias de seguridad. Cámbialos en `config.json` y reinicia Fipni.
+
+Si editas `config.json` a mano, o lo hace `fipni setup apply`, mientras Fipni está en marcha, eso
+cuenta desde el próximo arranque; hasta entonces la página muestra los dos valores. Si el archivo
+tiene un error, la página lo dice y no guarda nada encima.
+
+Los agentes no tienen forma de llegar a esta página: una clave nunca la abre, y ninguna llamada REST
+o MCP cambia un ajuste. El registro de actividad recibe los nombres de los ajustes que cambiaron
+(`settings_changed`), nunca sus valores. Fipni no guarda ninguna clave ni contraseña en sus ajustes,
+así que no hay ninguna que mostrar.
+
 ## Detrás de un proxy inverso
 
 Si pones un proxy inverso (como Caddy o nginx) delante de Fipni, todos los navegadores parecen
 venir de la dirección del proxy. Para que Fipni vea la dirección propia de cada navegador, para
 el bloqueo de entrada y la lista de dispositivos con sesión, pon la dirección del propio proxy en
-`config.json`:
+`trusted_proxies`, en la [página de Ajustes](#ajustes) o en `config.json`:
 
 ```json
 { "trusted_proxies": ["127.0.0.1"] }
@@ -236,8 +267,7 @@ lista) o `X-Real-IP`. Desde cualquier otro sitio esas cabeceras se ignoran, así
 no puede decir que tiene otra dirección para saltarse el bloqueo. La lista está vacía si no la
 pones tú, y `fipni setup` nunca la cambia. Una entrada puede ser un rango, como `10.0.0.8/30`,
 pero pon solo proxies que manejes tú, **la dirección del propio proxy y no toda tu red**: cualquier
-programa o navegador en una dirección de la lista podría decir que es cualquier otro. Fipni lee la
-lista al arrancar.
+programa o navegador en una dirección de la lista podría decir que es cualquier otro.
 
 **Cuando el proxy habla HTTPS con tu navegador**, también tiene que decirlo, en
 `X-Forwarded-Proto: https`. De un proxy de la lista, y solo de uno de la lista, Fipni marca

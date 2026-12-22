@@ -55,7 +55,7 @@ func TestLogAfterARefusedTodoAction(t *testing.T) {
 	}
 	before := in.logLines()
 
-	handler := server.New(in.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test")
+	handler := server.New(in.service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil)
 	sent := "take%1B%5B2J%0D%0A2026-12-10%2009:00%20%20person%20%20%20%20%20%20%20approve%20%22notes%2Fp%22%20r3"
 	request := httptest.NewRequest("POST", "/api/v1/todos/1/"+sent, strings.NewReader(""))
 	request.Header.Set("Authorization", "Bearer "+key)

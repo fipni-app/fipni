@@ -13,9 +13,10 @@ import (
 // login. A REST or MCP route that did would let an agent read around the
 // rights on its key. Dismissing a tidy-up warning, and bringing one back, is
 // the person's alone (M12), in core and in the store, and so is giving one agent's
-// pages to another, sharing a folder, and automatic access to new secrets.
+// pages to another, sharing a folder, automatic access to new secrets, changing
+// the settings, and what the web page asks about its password.
 func TestNoAgentDoorUsesThePersonsViews(t *testing.T) {
-	person := regexp.MustCompile(`\.(Person(Read|List|Shares|History|Revision|Meter|Health|Tidy|TidyOf)|DismissTidy|UndismissTidy|PlanTransfer|TransferOwner|ActionTransferOwner|ShareFolder|UnshareFolder|SharedFolders|AutoGrant|AutoUngrant|AutoReaders|AddAutoReader|RemoveAutoReader)\b`)
+	person := regexp.MustCompile(`\.(Person(Read|List|Shares|History|Revision|Meter|Health|Tidy|TidyOf|Log)|UseSettings|WebAdminName|WebConfirm|WebConfirmLocked|WebFreshLink|DismissTidy|UndismissTidy|PlanTransfer|TransferOwner|ActionTransferOwner|ShareFolder|UnshareFolder|SharedFolders|AutoGrant|AutoUngrant|AutoReaders|AddAutoReader|RemoveAutoReader)\b`)
 	for _, door := range []string{"../internal/api", "../internal/mcp"} {
 		files, err := filepath.Glob(filepath.Join(door, "*.go"))
 		if err != nil || len(files) == 0 {

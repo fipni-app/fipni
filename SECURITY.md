@@ -30,7 +30,8 @@ fix is on `main`, and you will be credited in the advisory if you would like to 
   secret without being allowed to.
 - The REST API and MCP behaving differently where permissions are concerned.
 - The web page changing anything other than what its buttons (Dismiss, Log out, those on
-  Signed-in devices, and the theme) do for the signed-in person, or opening without a one-time
+  Signed-in devices and on Settings, and the theme) do for the signed-in person, changing
+  without the web password a setting that asks for it, or opening without a one-time
   link or the web page's name and password.
 - A backup that, when checked or restored, writes outside its folder or brings back something
   it should not.

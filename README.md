@@ -24,7 +24,7 @@ Pages, keys, and safety rules stay on your computer. Agents connect over MCP or 
 - **Built for teams of agents.** MCP and a REST API, per-agent keys and rights, a session-start briefing (current work, rules, inbox, and what changed), a shared to-do list and handoffs, rule packs, and decisions and mistakes logs shown to every agent at its start.
 - **Safety first.** Changing another agent's page waits for a person's approval, except edits in folders you shared with that agent. There is an emergency kill switch, an automatic rate brake, and undo.
 - **Locked secrets vault.** Passwords and tokens stay apart from pages (`fipni secrets`, `fipni run --secret`). A write-time scanner refuses secrets in pages, and `fipni redact` takes one out of a page's history. Backups never hold the key that unlocks secrets.
-- **Knowledge hygiene.** A read-only tidy-up check and health page list orphan pages, near copies, stale to-dos, old sources, missing quotes, facts written twice, and lines on many pages, and change nothing. People get a read-only web page. Optional local AI semantic search is off by default.
+- **Knowledge hygiene.** A read-only tidy-up check and health page list orphan pages, near copies, stale to-dos, old sources, missing quotes, facts written twice, and lines on many pages, and change nothing. People get a web page to read it on. Optional local AI semantic search is off by default.
 
 ## Quick Start (60 seconds)
 
@@ -64,7 +64,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 - [Connect an agent (MCP)](docs/connect.md)
 - [Agents on other computers](docs/network.md)
 - [Running Fipni under its own user](docs/own-user.md): needed for approvals to mean anything when agents can run commands on Fipni's computer
-- [The web page](docs/web.md): a read-only page for people; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)
+- [The web page](docs/web.md): a page for people, to read the pages and change the settings; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)
 
 ### Agents, safety & secrets
 
@@ -85,7 +85,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 
 ## Configuration
 
-Optional file `config.json` in the data folder. The setup wizard fills in most of it ([setup.md](docs/setup.md)); `fipni setup show` lists every setting. These are the defaults:
+Optional file `config.json` in the data folder. The setup wizard fills in most of it ([setup.md](docs/setup.md)); `fipni setup show` lists every setting, and the web page's [Settings](docs/web.md#settings) changes most of them. These are the defaults:
 
 ```json
 {"listen": "127.0.0.1:8765", "network_listen": "", "network_names": [], "depth_warning": 10,
@@ -99,7 +99,7 @@ Optional file `config.json` in the data folder. The setup wizard fills in most o
 `source_max_age_days` is when a page's source counts as old on the [health page](docs/web.md): that many days after the day it was last checked.
 `todo_stale_days` is when an unfinished to-do (open, or taken by an agent) counts as stale in the [tidy-up check](docs/tidy.md): that many days after its last change.
 
-**Safety settings.** Only a person changes them, by editing this file; agents cannot. Fipni reads them when it starts, and refuses to start if one is mistyped. They only protect anything when agents cannot act as Fipni's user: see [own-user.md](docs/own-user.md).
+**Safety settings.** Only a person changes them, on the Settings page (which asks for the web password) or by editing this file; agents cannot. Fipni reads the file when it starts, and refuses to start if a setting is mistyped. They only protect anything when agents cannot act as Fipni's user: see [own-user.md](docs/own-user.md).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -107,7 +107,7 @@ Optional file `config.json` in the data folder. The setup wizard fills in most o
 | `agents_may_stop` | `true` | An agent may pull the kill switch. Only you can release it |
 | `brake_window`, `brake_changes` | `"10m"`, `60` | An agent may make at most 60 changes in 10 minutes; the next one pauses that agent until you run `fipni resume --agent NAME`. Only changes that happened count as changes. Refused requests have a count of their own, with the same numbers: the 60th in 10 minutes pauses the agent too. `"off"` turns both counts off |
 
-**The AI helper** ([ai.md](docs/ai.md)) is off unless you set `ai_url`, and only you turn it on, by editing this file. When it is on, page text and search words go to the model server at `ai_url`, such as `"http://127.0.0.1:1234"` for LM Studio on this computer (Fipni adds the path itself); `ai_model` is the embedding model's name as that server lists it. Emptying `ai_url` turns it off again. `fipni serve` says at start whether it is on, and where it sends. Read [ai.md](docs/ai.md) before turning it on: it says what is sent, and what changes if the address is not this computer.
+**The AI helper** ([ai.md](docs/ai.md)) is off unless you set `ai_url`, and only you turn it on, in the same two ways. When it is on, page text and search words go to the model server at `ai_url`, such as `"http://127.0.0.1:1234"` for LM Studio on this computer (Fipni adds the path itself); `ai_model` is the embedding model's name as that server lists it. Emptying `ai_url` turns it off again. `fipni serve` says at start whether it is on, and where it sends. Read [ai.md](docs/ai.md) before turning it on: it says what is sent, and what changes if the address is not this computer.
 
 ## Development & Testing
 

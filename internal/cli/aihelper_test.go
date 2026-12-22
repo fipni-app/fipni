@@ -42,6 +42,10 @@ func countingModel(t *testing.T) (settings config.Config, texts *atomic.Int64) {
 	return settings, texts
 }
 
+func newPage(path string) core.NewPage {
+	return core.NewPage{Path: path, Title: path, Content: "text"}
+}
+
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
 	for deadline := time.Now().Add(10 * time.Second); !ok(); time.Sleep(10 * time.Millisecond) {
@@ -62,7 +66,7 @@ func TestTheAIHelperFollowsTheSettings(t *testing.T) {
 	second.AIModel = "other"
 	page := func(path string) {
 		t.Helper()
-		if _, err := in.service.Create("alice", core.NewPage{Path: path, Title: path, Content: "text"}); err != nil {
+		if _, err := in.service.Create("alice", newPage(path)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -85,6 +89,12 @@ func TestTheAIHelperFollowsTheSettings(t *testing.T) {
 	eventually(t, "the page sent to the first server", func() bool { return firstTexts.Load() == 1 })
 	if !on() {
 		t.Error("the health page says the helper is off")
+	}
+	again := first
+	again.BackupKeep = 3
+	h.follow(again)
+	if report, err := in.service.PersonHealth(time.Now()); err != nil || report.AI.Status.Sent != 1 {
+		t.Errorf("another setting started the worker again: %+v %v", report.AI.Status, err)
 	}
 	h.follow(second)
 	eventually(t, "the page sent to the second server", func() bool { return secondTexts.Load() == 1 })

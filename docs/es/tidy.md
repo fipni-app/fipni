@@ -248,7 +248,8 @@ cancelarla: descártala.
 
 ## Ajustes
 
-Dos ajustes en `config.json`, que pregunta el [asistente de configuración](setup.md):
+Dos ajustes en `config.json`, que pregunta el [asistente de configuración](setup.md) y que están en
+los [Ajustes](web.md#ajustes) de la página web:
 
 - `todo_stale_days` (30): cuándo una tarea sin terminar cuenta como parada.
 - `source_max_age_days` (180): cuándo una fuente cuenta como antigua.

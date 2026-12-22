@@ -1,0 +1,250 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/settings"
+	"github.com/fipni-app/fipni/internal/store"
+)
+
+// The Settings page, and where its forms go: those take only a POST.
+const (
+	settingsPath     = Prefix + "settings"
+	settingsSavePath = settingsPath + "/save"
+)
+
+// maxSettingsBytes is the most a form of the Settings page may send: a long
+// list of proxies fits.
+const maxSettingsBytes = 16 << 10
+
+// settingsDone are the things the page can say it has just done; anything else
+// in the address says nothing.
+var settingsDone = []string{"saved", "reset", "same"}
+
+type settingsData struct {
+	Problem  string // what went wrong, or ""
+	Done     string // one of settingsDone, or ""
+	FileBad  string // the mistake in config.json, or ""
+	Sections []settingsSection
+	Confirm  confirmState
+	// AIElsewhere is the AI helper's address when that is not this computer.
+	AIElsewhere string
+}
+
+type settingsSection struct {
+	Name     string
+	Settings []settingRow
+	Password bool // a change here asks for the web password
+	Editable bool
+}
+
+type settingRow struct {
+	settings.Setting
+	Typed string // what the form holds: the value, or what the person had typed
+}
+
+// confirmState is how the person can confirm a change that asks for the web
+// password.
+type confirmState struct {
+	PasswordSet bool
+	LinkUntil   time.Time // with no password set: until when this browser's one-time link counts
+}
+
+func (h *handler) confirmState(session string) (confirmState, error) {
+	_, set, err := h.core.WebAdminName()
+	if err != nil || set {
+		return confirmState{PasswordSet: set}, err
+	}
+	until, fresh, err := h.core.WebFreshLink(session)
+	if err != nil || !fresh {
+		return confirmState{}, err
+	}
+	return confirmState{LinkUntil: until}, nil
+}
+
+// confirm checks the web password that came with a change, with the same limits
+// as the login page: both count wrong tries together, so this is no second
+// place to guess at. While no password is set, a browser that a one-time link
+// has just let in needs none. It returns "" if the person is confirmed,
+// otherwise the message to show, with its status.
+func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string) (status int, problem string, err error) {
+	name, set, err := h.core.WebAdminName()
+	if err != nil {
+		return 0, "", err
+	}
+	if !set {
+		_, fresh, err := h.core.WebFreshLink(session)
+		if err != nil || fresh {
+			return 0, "", err
+		}
+		return http.StatusForbidden, "web_confirm_none_set", nil
+	}
+	password := r.PostForm.Get("password")
+	if password == "" {
+		return http.StatusForbidden, "web_confirm_missing", nil
+	}
+	client := h.client(r)
+	from := limiterKey(clientAddress(r, h.core.TrustedProxies()))
+	if !h.logins.Try(from) {
+		w.Header().Set("Retry-After", "60")
+		return http.StatusTooManyRequests, "web_slow_down", nil
+	}
+	if !h.lockout.Try(from, name) {
+		if err := h.core.WebConfirmLocked(client); err != nil {
+			h.log.Error("could not record a refused password", "error", err)
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(int(lockFor/time.Second)))
+		return http.StatusTooManyRequests, "web_confirm_locked", nil
+	}
+	err = h.core.WebConfirm(password, client)
+	if errors.Is(err, store.ErrBadLogin) {
+		return http.StatusForbidden, "web_confirm_wrong", nil
+	}
+	if err != nil {
+		return 0, "", err
+	}
+	h.logins.Worked(from)
+	h.lockout.Clear(from, name)
+	return 0, "", nil
+}
+
+// showSettings shows the Settings page. typed holds what the person had typed
+// when a change was refused, so that nothing has to be typed again; never a
+// password.
+func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session string, status int, problem string, typed map[string]string) {
+	all, fileProblem := h.manager.List()
+	data := settingsData{Problem: problem}
+	if fileProblem != nil {
+		data.FileBad = h.plain(fileProblem)
+	}
+	if done := r.URL.Query().Get("done"); slices.Contains(settingsDone, done) {
+		data.Done = done
+	}
+	var err error
+	if data.Confirm, err = h.confirmState(session); err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	if c := h.core.Settings(); c.AIOn() && !c.AIHere() {
+		data.AIElsewhere = c.AIAddress()
+	}
+	for _, s := range all {
+		row := settingRow{Setting: s, Typed: s.Value}
+		if text, ok := typed[s.Name]; ok {
+			row.Typed = text
+		}
+		last := len(data.Sections) - 1
+		if last < 0 || data.Sections[last].Name != s.Section {
+			data.Sections = append(data.Sections, settingsSection{Name: s.Section})
+			last++
+		}
+		section := &data.Sections[last]
+		section.Settings = append(section.Settings, row)
+		section.Password = section.Password || s.Password
+		section.Editable = section.Editable || !s.ReadOnly
+	}
+	h.show(w, r, status, "settings", h.text.T("web_settings_title"), true, data)
+}
+
+// plain is an error in the person's language, without the name of the file the
+// settings are in: here the person fills in a form.
+func (h *handler) plain(err error) string {
+	return strings.TrimPrefix(h.text.Error(err), "config.json: ")
+}
+
+func (h *handler) settingsPage(w http.ResponseWriter, r *http.Request) {
+	session, _, err := h.session(r)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	h.showSettings(w, r, session, http.StatusOK, "", nil)
+}
+
+// saveSettings changes the settings of one part of the page, or puts one of
+// them back to its default. Only what the person changed on the page is
+// changed: the form also carries the values it was shown with, so a page left
+// open since yesterday does not undo what was changed since.
+func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowedUpTo(w, r, session, owner, "web_settings_refused", maxSettingsBytes) {
+		return
+	}
+	var changes []settings.Change
+	typed := map[string]string{}
+	done := "saved"
+	if name := r.PostForm.Get("reset"); name != "" {
+		changes = []settings.Change{{Name: name, Reset: true}}
+		done = "reset"
+	} else {
+		for _, f := range settings.Fields {
+			if !r.PostForm.Has(f.Name) {
+				continue
+			}
+			value := strings.TrimSpace(r.PostForm.Get(f.Name))
+			typed[f.Name] = value
+			if value != r.PostForm.Get("was_"+f.Name) {
+				changes = append(changes, settings.Change{Name: f.Name, Value: value})
+			}
+		}
+	}
+	if len(changes) == 0 {
+		http.Redirect(w, r, settingsPath+"?done=same", http.StatusSeeOther)
+		return
+	}
+	// Looked at before the password is: a mistake in a value costs no try.
+	if err := h.manager.Check(changes); err != nil {
+		h.showSettings(w, r, session, http.StatusBadRequest, h.plain(err), typed)
+		return
+	}
+	confirmed := false
+	if settings.NeedsPassword(changes) {
+		status, problem, err := h.confirm(w, r, session)
+		if err != nil {
+			h.failed(w, r, err)
+			return
+		}
+		if problem != "" {
+			h.showSettings(w, r, session, status, h.text.T(problem), typed)
+			return
+		}
+		confirmed = true
+	}
+	changed, err := h.manager.Change(changes, confirmed)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, settings.ErrNotSaved) {
+			h.log.Error("could not save the settings", "error", err)
+			status = http.StatusInternalServerError
+		}
+		h.showSettings(w, r, session, status, h.plain(err), typed)
+		return
+	}
+	if len(changed) == 0 && done == "saved" {
+		done = "same"
+	}
+	http.Redirect(w, r, settingsPath+"?done="+done, http.StatusSeeOther)
+}
+
+// settingValue shows a value as the page says it: a choice in words, and an
+// empty one as "empty".
+func settingValue(text i18n.Printer) func(f settings.Field, value string) string {
+	return func(f settings.Field, value string) string {
+		switch {
+		case value == "":
+			return text.T("web_settings_empty")
+		case f.Kind == settings.Choice:
+			return text.T("setting_" + f.Name + "_" + value)
+		case f.Kind == settings.YesNo && value == "yes":
+			return text.T("web_yes")
+		case f.Kind == settings.YesNo:
+			return text.T("web_no")
+		}
+		return value
+	}
+}

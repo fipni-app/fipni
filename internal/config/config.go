@@ -49,8 +49,9 @@ type Config struct {
 	// stale in the tidy-up check: this many days after its last change (M12).
 	TodoStaleDays int `json:"todo_stale_days"`
 
-	// The safety settings. Only a person sets them, by editing this file: no
-	// REST or MCP route changes settings. They are read when Fipni starts.
+	// The safety settings. Only a person sets them, by editing this file or on
+	// the web page's Settings, which asks for the web password: no REST or MCP
+	// route changes settings.
 
 	// ApprovalFor is which agent changes wait for a person's approval; see
 	// the Approval... values.

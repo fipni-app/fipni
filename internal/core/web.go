@@ -242,6 +242,60 @@ func (s *Service) WebLoginLocked(name string, c WebClient) error {
 	return s.store.RecordLogin(event)
 }
 
+// WebAdminName is the web page's name; found is false while no password is set.
+func (s *Service) WebAdminName() (name string, found bool, err error) {
+	name, _, found, err = s.store.WebAdmin()
+	return name, found, err
+}
+
+// WebConfirm checks the web password again, before a change on the web page that
+// asks for it: a browser's session alone, which another program on the person's
+// computer might copy, is then not enough. A wrong one fails with
+// store.ErrBadLogin and is recorded for the health page, as a wrong login is. The
+// lockout is the web page's here too: it asks, and counts the try, before
+// calling this.
+func (s *Service) WebConfirm(password string, c WebClient) error {
+	user, hash, found, err := s.store.WebAdmin()
+	if err != nil {
+		return err
+	}
+	if found && len(password) <= maxWebPasswordLen {
+		ok, err := auth.CheckPassword(hash, password)
+		if err != nil || ok {
+			return err
+		}
+	}
+	if err := s.store.RecordLogin(store.LoginEvent{At: s.store.Now(), Username: user, Address: c.Address,
+		How: store.HowConfirm, Outcome: store.LoginFailed}); err != nil {
+		return err
+	}
+	return store.ErrBadLogin
+}
+
+// WebConfirmLocked records a password that the lockout refused unchecked.
+func (s *Service) WebConfirmLocked(c WebClient) error {
+	user, _, _, err := s.store.WebAdmin()
+	if err != nil {
+		return err
+	}
+	return s.store.RecordLogin(store.LoginEvent{At: s.store.Now(), Username: user, Address: c.Address,
+		How: store.HowConfirm, Outcome: store.LoginLocked})
+}
+
+// WebFreshLink says until when a session stands in for the web password while
+// none is set: one that a one-time link from "fipni web" started, for as long as
+// such a link lasts. Only the user Fipni runs as can make a link, so a new one is
+// as good a proof that this is the person as the password would be. fresh is
+// false for any other session.
+func (s *Service) WebFreshLink(session string) (until time.Time, fresh bool, err error) {
+	w, found, err := s.WebSession(session)
+	if err != nil || !found || w.How != store.HowLink {
+		return time.Time{}, false, err
+	}
+	until, now := w.Created.Add(WebLinkLife), s.store.Now()
+	return until, !now.Before(w.Created) && now.Before(until), nil
+}
+
 // WebLoginEvents are the recent tries to log in to the web page, newest
 // first, for the health page.
 func (s *Service) WebLoginEvents() ([]store.LoginEvent, error) { return s.store.LoginEvents() }
@@ -272,6 +326,12 @@ func (s *Service) WebLogout(session string) error {
 		return nil
 	}
 	return s.store.EndSession(auth.Fingerprint(session))
+}
+
+// PersonLog writes in the activity log what the person did on the web page. No
+// agent door leads here.
+func (s *Service) PersonLog(action, detail string) error {
+	return s.store.Log(store.Entry{Agent: store.Person, Action: action, Detail: detail})
 }
 
 // TrustedProxies are the reverse proxies whose word the web page takes for a

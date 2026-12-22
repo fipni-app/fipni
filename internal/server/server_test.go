@@ -40,7 +40,7 @@ func newDoor(t *testing.T) *door {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &door{t, s, server.New(service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test"), key}
+	return &door{t, s, server.New(service, i18n.New("en"), slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil), key}
 }
 
 func invite(t *testing.T, s *store.Store, name string) string {

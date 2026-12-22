@@ -8,7 +8,8 @@ freno que solo una persona puede soltar. Esta página es la parte de la persona.
 > usuario: [own-user.md](own-user.md). Ahí, cada comando de abajo se escribe como
 > `sudo -u fipni /usr/local/bin/fipni ...`.
 
-Los ajustes de todo esto están en `config.json` (consulta el README). Solo los cambias tú.
+Los ajustes de todo esto están en `config.json` (consulta el README). Solo los cambias tú, ahí o en
+los [Ajustes](web.md#ajustes) de la página web, que piden la contraseña web.
 `fipni serve` dice al arrancar cómo está cada uno.
 
 ## Cuando un agente pide aprobación

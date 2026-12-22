@@ -19,17 +19,19 @@ type aiHelper struct {
 	pages   ai.Pages
 	log     *slog.Logger
 
-	mu     sync.Mutex
-	stop   func() // stops the worker and waits until it has; nil when none runs
-	closed bool
+	mu         sync.Mutex
+	url, model string // what the worker running now uses
+	stop       func() // stops the worker and waits until it has; nil when none runs
+	closed     bool
 }
 
 // follow does what these settings say about the helper. The worker of the
-// settings before stops first, so that two never write at once.
+// settings before stops first, so that two never write at once; if nothing
+// about the helper changed, it goes on undisturbed.
 func (h *aiHelper) follow(settings config.Config) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.closed {
+	if h.closed || (h.stop != nil && h.url == settings.AIURL && h.model == settings.AIModel) {
 		return
 	}
 	h.end()
@@ -38,6 +40,7 @@ func (h *aiHelper) follow(settings config.Config) {
 	if client == nil {
 		return
 	}
+	h.url, h.model = settings.AIURL, settings.AIModel
 	worker := &ai.Worker{Client: client, Pages: h.pages, Log: h.log}
 	h.service.UseAIStatus(worker.Status)
 	working, stop := context.WithCancel(h.ctx)

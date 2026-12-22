@@ -21,6 +21,7 @@ const (
 	HowLink     = "link"     // a one-time link from "fipni web"
 	HowPassword = "password" // the login page
 	HowSetup    = "setup"    // the first-run setup page
+	HowConfirm  = "confirm"  // the password asked again for a change on the web page; only when wrong
 
 	LoginSuccess = "success"
 	LoginFailed  = "failed"

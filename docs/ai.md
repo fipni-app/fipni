@@ -57,12 +57,13 @@ another address.
 
 ## Turning it on
 
-Only you turn it on, by editing `config.json` in the data folder. `fipni setup` never does it,
+Only you turn it on, on the web page's [Settings](web.md#settings), which asks for the web password,
+or by editing `config.json` in the data folder. `fipni setup` never does it,
 even when asked to (`fipni setup apply --ai-url ...` is refused), because the setup is run by an
 agent, and sending your pages somewhere is your choice.
 
 1. Start the model server and load an embedding model (the planned setup is below).
-2. Add two settings to `config.json`:
+2. Fill in the two settings on the Settings page and save them, or add them to `config.json`:
 
    ```json
    "ai_url": "http://127.0.0.1:1234",
@@ -72,10 +73,10 @@ agent, and sending your pages somewhere is your choice.
    `ai_url` is the server's address only: Fipni adds the path itself. It must start
    with `http://` or `https://`, with no name, password or path in it. `ai_model` is the
    model's name exactly as the server lists it.
-3. Restart Fipni, which reads its settings when it starts.
+3. If you edited `config.json`, restart Fipni. What you save on the Settings page counts at once.
 
 On an install that runs as its own user ([own-user.md](own-user.md)), the file belongs to the
-`fipni` user. Edit it as that user, then restart:
+`fipni` user. To edit it, do it as that user, then restart:
 
 ```bash
 sudoedit -u fipni /var/lib/fipni/.fipni/config.json
@@ -90,7 +91,8 @@ shows pages being counted.
 
 ## Turning it off
 
-Empty `ai_url` (`"ai_url": ""`) and restart Fipni. The startup lines then say "AI helper: off.
+Reset `ai_url` on the Settings page, or empty it in `config.json` (`"ai_url": ""`) and restart Fipni.
+The startup lines then say "AI helper: off.
 Fipni sends page text nowhere". `ai_model` can stay as it is, ready for next time.
 
 The numbers already made stay in the database, unused and sent nowhere. If you turn it on again

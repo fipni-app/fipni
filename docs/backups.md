@@ -65,7 +65,8 @@ is read back and checked before the backup counts.
 | `backup_keep` | `14` | Scheduled backups to keep (at least 1) |
 | `backup_dir` | next to the data folder | A full path, outside the data folder |
 
-Restart Fipni after changing settings. The setup wizard asks for all three and fills them in
+You can change the first two on the web page's [Settings](web.md#settings), which counts at once.
+Restart Fipni after changing them in the file. The setup wizard asks for all three and fills them in
 ([setup.md](setup.md)): `fipni setup apply --backup-every 12h --backup-keep 30`.
 
 ## When old backups are removed

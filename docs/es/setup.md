@@ -19,11 +19,12 @@ antigua, y cuándo una tarea se considera parada.
 
 **Nunca cambia los ajustes de seguridad** (`approval_for`, `agents_may_stop`, `brake_window`,
 `brake_changes`): el asistente lo ejecuta un agente, y un agente no debe ser quien afloje sus
-propios cerrojos. Esos los cambias tú editando `config.json` ([safety.md](safety.md)). Lo
+propios cerrojos. Esos los cambias tú, en los [Ajustes](web.md#ajustes) de la página web o editando
+`config.json` ([safety.md](safety.md)). Lo
 mismo vale para invitar agentes (`fipni invite`), los paquetes de reglas (`fipni rules`) y
 configurar los secretos (`fipni secrets init`). Tampoco cambia nunca `listen`, la dirección
 para este ordenador. Ni activa nunca el ayudante de IA (`ai_url`, `ai_model`): eso envía el
-texto de las páginas a un modelo, y esa decisión solo la tomas tú, editando `config.json`
+texto de las páginas a un modelo, y esa decisión solo la tomas tú, en esos mismos dos sitios
 ([ai.md](ai.md)).
 Ni `trusted_proxies`, los proxies inversos a los que Fipni cree sobre la dirección de un
 navegador: una entrada equivocada dejaría a un navegador saltarse el bloqueo de entrada de la

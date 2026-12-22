@@ -17,7 +17,6 @@ import (
 	"github.com/fipni-app/fipni/internal/backup"
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/i18n"
-	"github.com/fipni-app/fipni/internal/store"
 )
 
 // setupCommand is "fipni setup", the setup wizard (M10). An agent runs it on
@@ -290,7 +289,7 @@ func (e env) setupApply(dir string, args []string) int {
 		e.say("setup_unchanged", file)
 		return exitOK
 	}
-	if err := writeSettings(dir, file, data); err != nil {
+	if err := config.Save(dir, data); err != nil {
 		return e.failed(err)
 	}
 	e.say("setup_applied", file)
@@ -390,36 +389,6 @@ func backupsOutside(c config.Config, dir string) error {
 		err = i18n.Err("err_backup_dir_inside", folder)
 	}
 	return err
-}
-
-// writeSettings replaces config.json all at once: the new settings go to a
-// file of their own first, which then takes the old one's place. A crash or a
-// full disk leaves the old file whole, never half of each.
-func writeSettings(dir, file string, data []byte) error {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	temp, err := os.CreateTemp(dir, ".config.json-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(temp.Name()) // nothing to remove once it has been renamed
-	if _, err := temp.Write(data); err != nil {
-		temp.Close()
-		return err
-	}
-	if err := temp.Sync(); err != nil {
-		temp.Close()
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(temp.Name(), file); err != nil {
-		return err
-	}
-	// Without this, a power cut just after could bring back the old file.
-	return store.SyncFolder(dir)
 }
 
 // setupShowAll is "fipni setup show": every setting with its value now, those

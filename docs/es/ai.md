@@ -63,13 +63,14 @@ otra dirección.
 
 ## Activarlo
 
-Solo tú lo activas, editando `config.json` en la carpeta de datos. `fipni setup` nunca lo hace,
+Solo tú lo activas, en los [Ajustes](web.md#ajustes) de la página web, que piden la contraseña web, o
+editando `config.json` en la carpeta de datos. `fipni setup` nunca lo hace,
 aunque se le pida (`fipni setup apply --ai-url ...` se rechaza), porque la configuración la
 ejecuta un agente, y enviar tus páginas a algún sitio es decisión tuya.
 
 1. Arranca el servidor del modelo y carga un modelo de embeddings (la configuración prevista
    está más abajo).
-2. Añade dos ajustes a `config.json`:
+2. Rellena los dos ajustes en la página de Ajustes y guárdalos, o añádelos a `config.json`:
 
    ```json
    "ai_url": "http://127.0.0.1:1234",
@@ -79,10 +80,11 @@ ejecuta un agente, y enviar tus páginas a algún sitio es decisión tuya.
    `ai_url` es solo la dirección del servidor: Fipni añade la ruta por su cuenta. Tiene
    que empezar por `http://` o `https://`, sin nombre, contraseña ni ruta. `ai_model` es el
    nombre del modelo exactamente como lo muestra el servidor.
-3. Reinicia Fipni, que lee sus ajustes al arrancar.
+3. Si has editado `config.json`, reinicia Fipni. Lo que guardas en la página de Ajustes cuenta al
+   momento.
 
 En una instalación que se ejecuta con su propio usuario ([own-user.md](own-user.md)), el archivo
-es del usuario `fipni`. Edítalo como ese usuario y después reinicia:
+es del usuario `fipni`. Para editarlo, hazlo como ese usuario y después reinicia:
 
 ```bash
 sudoedit -u fipni /var/lib/fipni/.fipni/config.json
@@ -97,7 +99,8 @@ dice cuál. En unos segundos la página de estado muestra páginas que van conta
 
 ## Desactivarlo
 
-Vacía `ai_url` (`"ai_url": ""`) y reinicia Fipni. Las líneas de arranque dicen entonces
+Vuelve `ai_url` a su valor inicial en la página de Ajustes, o vacíala en `config.json`
+(`"ai_url": ""`) y reinicia Fipni. Las líneas de arranque dicen entonces
 "Ayudante de IA: desactivado. Fipni no envía el texto de las páginas a ninguna parte". `ai_model`
 puede quedarse como está, listo para la próxima vez.
 

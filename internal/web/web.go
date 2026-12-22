@@ -5,8 +5,10 @@
 // "fipni web password"; an agent's key never opens it. The changes it can
 // make, all by POST and only for that person's session, are hiding a tidy-up
 // warning the person has checked, logging that browser, another one or all of
-// them out, and choosing a light or dark look. Before there is a session, the
-// first-run setup page can set the name and password, once.
+// them out, choosing a light or dark look, and what is on the Settings page
+// (settings.go), where the ones that matter ask for the web password again.
+// Before there is a session, the first-run setup page can set the name and
+// password, once.
 package web
 
 import (
@@ -32,6 +34,7 @@ import (
 	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/links"
+	"github.com/fipni-app/fipni/internal/settings"
 	"github.com/fipni-app/fipni/internal/store"
 )
 
@@ -102,6 +105,7 @@ var files embed.FS
 
 type handler struct {
 	core    *core.Service
+	manager *settings.Manager // what Settings works with; nil leaves the page out
 	text    i18n.Printer
 	log     *slog.Logger
 	links   *auth.Limiter // wrong one-time links and setup codes
@@ -112,9 +116,10 @@ type handler struct {
 	style   []byte
 }
 
-// New returns the web page's handler, for every address under Prefix.
-func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handler {
-	h := &handler{core: service, text: text, log: log,
+// New returns the web page's handler, for every address under Prefix. manager
+// is what the Settings page works with; nil leaves that page out.
+func New(service *core.Service, text i18n.Printer, log *slog.Logger, manager *settings.Manager) http.Handler {
+	h := &handler{core: service, manager: manager, text: text, log: log,
 		links:   &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow},
 		logins:  &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow},
 		lockout: &auth.Lockout{Max: maxPasswordFailures, Window: lockWindow, Lock: lockFor},
@@ -148,8 +153,9 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 		"highlight":      highlight,
 		"device":         deviceName(text),
 		"keptlogins":     func() int { return store.KeepLoginEvents },
+		"settingvalue":   settingValue(text),
 	}
-	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search", "devices"} {
+	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search", "devices", "settings"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
@@ -164,6 +170,9 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handle
 	h.routes.HandleFunc("GET "+searchPath, h.search)
 	h.routes.HandleFunc("GET "+Prefix+"meter", h.meter)
 	h.routes.HandleFunc("GET "+devicesPath, h.devices)
+	if manager != nil {
+		h.routes.HandleFunc("GET "+settingsPath, h.settingsPage)
+	}
 	h.routes.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		h.message(w, r, http.StatusNotFound, "web_not_found", true)
 	})
@@ -246,6 +255,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == logoutAll {
 		h.logoutAll(w, r, session, owner)
+		return
+	}
+	if r.URL.Path == settingsSavePath && h.manager != nil {
+		h.saveSettings(w, r, session, owner)
 		return
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -564,6 +577,11 @@ func (h *handler) devices(w http.ResponseWriter, r *http.Request) {
 // session: by POST, from a logged-in browser, from this site, with the
 // session's CSRF token. It answers, with the refused message, if not.
 func (h *handler) changeAllowed(w http.ResponseWriter, r *http.Request, session string, owner bool, refused string) bool {
+	return h.changeAllowedUpTo(w, r, session, owner, refused, maxFormBytes)
+}
+
+// changeAllowedUpTo is changeAllowed for a form of up to max bytes.
+func (h *handler) changeAllowedUpTo(w http.ResponseWriter, r *http.Request, session string, owner bool, refused string, max int64) bool {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")
 		h.message(w, r, http.StatusMethodNotAllowed, "web_read_only", owner)
@@ -577,7 +595,7 @@ func (h *handler) changeAllowed(w http.ResponseWriter, r *http.Request, session 
 		h.message(w, r, http.StatusForbidden, refused, true)
 		return false
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, max)
 	if err := r.ParseForm(); err != nil {
 		h.message(w, r, http.StatusBadRequest, refused, true)
 		return false
@@ -665,6 +683,7 @@ type view struct {
 	CSRF        string
 	Query       string
 	Theme       string // "light", "dark", or "" to follow the browser
+	HasSettings bool   // there is a Settings page
 	Next        string
 	Crumbs      []crumb
 	Tree        navFolder
@@ -713,6 +732,7 @@ func (h *handler) showAt(w http.ResponseWriter, r *http.Request, name, title str
 
 func (h *handler) showView(w http.ResponseWriter, r *http.Request, status int, name string, v view) {
 	v.Theme = chosenTheme(r)
+	v.HasSettings = h.manager != nil
 	// The breadcrumbs, the sidebar and the theme buttons' way back are only
 	// on a signed-in person's page, so they are worked out only for a live
 	// session: a request from anyone else, however long its address, costs
@@ -1200,7 +1220,7 @@ func chosenTheme(r *http.Request) string {
 // a path on this site, such as //elsewhere or a full URL, becomes the web
 // page's home. So does an address that only takes a POST, such as the page
 // that says a Log out was refused: going back there would be "not allowed".
-// Dismiss goes back to the health page.
+// Dismiss goes back to the health page, and Settings' forms to Settings.
 func safeNext(next string) string {
 	if next == "" || strings.ContainsAny(next, "\\\x00\r\n") {
 		return Prefix
@@ -1218,6 +1238,8 @@ func safeNext(next string) string {
 	switch path.Clean(u.Path) {
 	case dismissPath:
 		return healthPath
+	case settingsSavePath:
+		return settingsPath
 	case themePath, logoutPath, revokePath, logoutAll:
 		return Prefix
 	}

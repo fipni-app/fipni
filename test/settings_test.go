@@ -16,7 +16,8 @@ import (
 // fails, and the change must be looked at on purpose.
 func TestAgentDoorsCannotWriteSettings(t *testing.T) {
 	forbidden := []string{`"config.json"`, "os.WriteFile", "os.Create", "os.OpenFile", "os.Rename", "os.Remove",
-		"os.Mkdir", "os.Chmod", "os.Truncate", "os.Symlink", "os.Link", "ioutil.", ".WriteFile(", "config.Save"}
+		"os.Mkdir", "os.Chmod", "os.Truncate", "os.Symlink", "os.Link", "ioutil.", ".WriteFile(", "config.Save",
+		".UseSettings("}
 	for _, dir := range []string{"api", "mcp", "server", "core"} {
 		files, err := filepath.Glob(filepath.Join("..", "internal", dir, "*.go"))
 		if err != nil || len(files) == 0 {
@@ -33,6 +34,40 @@ func TestAgentDoorsCannotWriteSettings(t *testing.T) {
 			for _, word := range forbidden {
 				if strings.Contains(string(code), word) {
 					t.Errorf("%s uses %s: code that agents reach must not write files or touch settings", file, word)
+				}
+			}
+		}
+	}
+}
+
+// The Settings page's own package changes config.json, so only the web page and
+// the command that starts Fipni use it. The front door names it once, to hand
+// it to the web page, and calls nothing in it; REST, MCP and core do not know it.
+func TestAgentDoorsDoNotUseTheSettingsPage(t *testing.T) {
+	handed := []string{"manager *settings.Manager", "web.New(service, text, log, manager)"}
+	for _, dir := range []string{"api", "mcp", "server", "core"} {
+		files, err := filepath.Glob(filepath.Join("..", "internal", dir, "*.go"))
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: %v (found %d files)", dir, err, len(files))
+		}
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			data, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			code := string(data)
+			if dir == "server" {
+				for _, line := range handed {
+					code = strings.Replace(code, line, "", 1)
+				}
+				code = strings.Replace(code, `"github.com/fipni-app/fipni/internal/settings"`, "", 1)
+			}
+			for _, word := range []string{`fipni/internal/settings"`, "settings.Manager", "manager."} {
+				if strings.Contains(code, word) {
+					t.Errorf("%s uses %s: only the person's web page changes settings", file, word)
 				}
 			}
 		}

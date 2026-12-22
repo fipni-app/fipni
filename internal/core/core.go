@@ -69,7 +69,7 @@ func given(optional []string) string {
 // New returns a Service that follows the given settings.
 func New(s *store.Store, settings config.Config) *Service {
 	service := &Service{store: s}
-	service.UseSettings(settings)
+	service.live.Store(&liveSettings{settings, settings.Proxies()})
 	return service
 }
 

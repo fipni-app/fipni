@@ -17,6 +17,7 @@ import (
 	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/mcp"
+	"github.com/fipni-app/fipni/internal/settings"
 	"github.com/fipni-app/fipni/internal/store"
 	"github.com/fipni-app/fipni/internal/web"
 )
@@ -37,13 +38,16 @@ const (
 // the network alike. Every request needs an agent's key, including to
 // addresses that do not exist. The exceptions are joining, and the person's
 // web page under /web/, which needs a browser session instead.
-func New(service *core.Service, text i18n.Printer, log *slog.Logger, version string) http.Handler {
+//
+// manager is what the web page's Settings works with. It is only handed on to
+// the web page; nil leaves Settings out.
+func New(service *core.Service, text i18n.Printer, log *slog.Logger, version string, manager *settings.Manager) http.Handler {
 	joins := &auth.Limiter{Max: maxJoinFailures, MaxAll: maxAllJoinFailures, Window: joinWindow}
 	join := api.NewJoin(service, text, log, joins.Record)
 	mux := http.NewServeMux()
 	mux.Handle("/mcp", mcp.New(service, text, log, version, MaxBodyBytes))
 	mux.Handle("/", api.New(service, text, log))
-	pages := web.New(service, text, log)
+	pages := web.New(service, text, log, manager)
 
 	// body reads the request and checks its size and text encoding. It also
 	// gives its length in characters, for the token meter.

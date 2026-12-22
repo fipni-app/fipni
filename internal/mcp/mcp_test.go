@@ -69,7 +69,7 @@ func startIn(t *testing.T, lang string) fixture {
 	t.Cleanup(func() { s.Close() })
 	service := core.New(s, config.Default())
 	web := httptest.NewServer(server.New(service, i18n.New(lang),
-		slog.New(slog.NewTextHandler(io.Discard, nil)), "test"))
+		slog.New(slog.NewTextHandler(io.Discard, nil)), "test", nil))
 	t.Cleanup(web.Close)
 	f := fixture{url: web.URL, store: s, service: service, dir: dir}
 	f.token = f.newAgent(t, "tester")

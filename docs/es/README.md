@@ -24,7 +24,7 @@ Las páginas, las claves y las reglas de seguridad se quedan en tu ordenador. Lo
 - **Hecho para equipos de agentes.** MCP y una API REST, clave y permisos para cada agente, un resumen al empezar cada sesión (el trabajo actual, las reglas, la bandeja de entrada y lo que ha cambiado), una lista de tareas compartida y traspasos, paquetes de reglas, y un registro de decisiones y una lista de errores que se muestran a cada agente al empezar.
 - **La seguridad primero.** Cambiar la página de otro agente espera la aprobación de una persona, salvo las ediciones en carpetas que hayas compartido con ese agente. Hay un interruptor de emergencia, un freno de cambios automático y deshacer.
 - **Secretos cifrados.** Las contraseñas y los tokens se guardan aparte de las páginas (`fipni secrets`, `fipni run --secret`). Un escáner al escribir rechaza secretos en las páginas, y `fipni redact` tacha uno del historial de una página. Las copias de seguridad nunca contienen la clave que desbloquea los secretos.
-- **Higiene del conocimiento.** Una comprobación de limpieza de solo lectura y la página de estado listan las páginas huérfanas, las casi copias, las tareas paradas, las fuentes antiguas, las citas que no están, los datos escritos dos veces y las líneas en muchas páginas, y no cambian nada. Las personas tienen una página web de solo lectura. La búsqueda semántica con IA local es opcional y está desactivada por defecto.
+- **Higiene del conocimiento.** Una comprobación de limpieza de solo lectura y la página de estado listan las páginas huérfanas, las casi copias, las tareas paradas, las fuentes antiguas, las citas que no están, los datos escritos dos veces y las líneas en muchas páginas, y no cambian nada. Las personas tienen una página web para leerlo. La búsqueda semántica con IA local es opcional y está desactivada por defecto.
 
 ## Inicio rápido (60 segundos)
 
@@ -68,7 +68,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 - [Conectar un agente (MCP)](connect.md)
 - [Agentes en otros ordenadores](network.md)
 - [Ejecutar Fipni con su propio usuario](own-user.md): hace falta para que las aprobaciones sirvan de algo cuando los agentes pueden ejecutar comandos en el ordenador de Fipni
-- [La página web](web.md): una página de solo lectura para personas; se entra con un nombre y una contraseña (`fipni web password`) o con un enlace de un solo uso (`fipni web`)
+- [La página web](web.md): una página para personas, para leer las páginas y cambiar los ajustes; se entra con un nombre y una contraseña (`fipni web password`) o con un enlace de un solo uso (`fipni web`)
 
 ### Agentes, seguridad y secretos
 
@@ -89,7 +89,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 
 ## Ajustes
 
-Archivo opcional `config.json` en la carpeta de datos. El asistente de configuración rellena casi todo ([setup.md](setup.md)); `fipni setup show` muestra todos los ajustes. Estos son los valores por defecto:
+Archivo opcional `config.json` en la carpeta de datos. El asistente de configuración rellena casi todo ([setup.md](setup.md)); `fipni setup show` muestra todos los ajustes, y los [Ajustes](web.md#ajustes) de la página web cambian casi todos. Estos son los valores por defecto:
 
 ```json
 {"listen": "127.0.0.1:8765", "network_listen": "", "network_names": [], "depth_warning": 10,
@@ -103,7 +103,7 @@ Archivo opcional `config.json` en la carpeta de datos. El asistente de configura
 `source_max_age_days` es cuándo una fuente de una página se considera antigua en la [página de estado](web.md): ese número de días después del día en que se comprobó por última vez.
 `todo_stale_days` es cuándo una tarea sin terminar (abierta, o tomada por un agente) se considera parada en la [comprobación de limpieza](tidy.md): ese número de días después de su último cambio.
 
-**Ajustes de seguridad.** Solo una persona los cambia, editando este archivo; los agentes no pueden. Fipni los lee al arrancar, y no arranca si uno está mal escrito. Solo protegen algo cuando los agentes no pueden actuar como el usuario de Fipni: consulta [own-user.md](own-user.md).
+**Ajustes de seguridad.** Solo una persona los cambia, en la página de Ajustes (que pide la contraseña web) o editando este archivo; los agentes no pueden. Fipni lee el archivo al arrancar, y no arranca si un ajuste está mal escrito. Solo protegen algo cuando los agentes no pueden actuar como el usuario de Fipni: consulta [own-user.md](own-user.md).
 
 | Ajuste | Por defecto | Qué hace |
 |---|---|---|
@@ -111,7 +111,7 @@ Archivo opcional `config.json` en la carpeta de datos. El asistente de configura
 | `agents_may_stop` | `true` | Un agente puede activar el interruptor de emergencia. Solo tú puedes desactivarlo |
 | `brake_window`, `brake_changes` | `"10m"`, `60` | Un agente puede hacer como mucho 60 cambios en 10 minutos; el siguiente pone en pausa a ese agente hasta que ejecutes `fipni resume --agent NOMBRE`. Como cambios solo cuentan los que llegaron a hacerse. Las peticiones rechazadas tienen su propia cuenta, con los mismos números: la número 60 en 10 minutos también pone en pausa al agente. `"off"` desactiva las dos cuentas |
 
-**El ayudante de IA** ([ai.md](ai.md)) está desactivado mientras no pongas `ai_url`, y solo tú lo activas, editando este archivo. Cuando está activado, el texto de las páginas y las palabras de las búsquedas van al servidor del modelo en `ai_url`, como `"http://127.0.0.1:1234"` para LM Studio en este ordenador (Fipni añade la ruta); `ai_model` es el nombre del modelo de embeddings tal como ese servidor lo muestra. Si vacías `ai_url`, se desactiva. `fipni serve` dice al arrancar si está activado y adónde envía. Lee [ai.md](ai.md) antes de activarlo: dice qué se envía, y qué cambia si la dirección no es este ordenador.
+**El ayudante de IA** ([ai.md](ai.md)) está desactivado mientras no pongas `ai_url`, y solo tú lo activas, de las mismas dos formas. Cuando está activado, el texto de las páginas y las palabras de las búsquedas van al servidor del modelo en `ai_url`, como `"http://127.0.0.1:1234"` para LM Studio en este ordenador (Fipni añade la ruta); `ai_model` es el nombre del modelo de embeddings tal como ese servidor lo muestra. Si vacías `ai_url`, se desactiva. `fipni serve` dice al arrancar si está activado y adónde envía. Lee [ai.md](ai.md) antes de activarlo: dice qué se envía, y qué cambia si la dirección no es este ordenador.
 
 ## Desarrollo y pruebas
 

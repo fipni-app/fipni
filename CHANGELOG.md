@@ -75,6 +75,13 @@ first; within a day, in the order they were made.
   every browser logged in, with Log out for each and "Log out all devices".
 - Health page: the recent tries to log in to the web page, and how each ended: the last 50
   that worked and the last 50 that did not.
+- Web page: behind a reverse proxy in `trusted_proxies` that says `X-Forwarded-Proto: https`,
+  the cookies are marked `Secure`, and a form must come from the `https` page. From any other
+  address that header is ignored.
+- Web page: a Settings page, with every setting in plain words, a "Changed from default" mark
+  and Reset to default. Changes are saved in `config.json` and count at once, without a restart.
+  Those about safety, backups, the AI helper and trusted proxies ask for the web password; the
+  addresses and the backup folder are only shown.
 
 ### 2026-12-20
 
