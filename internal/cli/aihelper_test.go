@@ -164,6 +164,10 @@ func TestAIHelperWaitsForItsWorker(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 	close(pages.letGo)
-	<-off
+	select {
+	case <-off:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the helper does not turn off")
+	}
 	h.close()
 }

@@ -364,8 +364,13 @@ func TestASecondBackupNowIsRefused(t *testing.T) {
 		t.Error("both clicks wait for a backup")
 	}
 	start()
-	if w := <-answers; w.Code != http.StatusSeeOther {
-		t.Errorf("the first click: %d", w.Code)
+	select {
+	case w := <-answers:
+		if w.Code != http.StatusSeeOther {
+			t.Errorf("the first click: %d", w.Code)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the first click got no answer")
 	}
 	if n := len(zips(t, dir)); n != 1 {
 		t.Errorf("%d backups, want 1", n)

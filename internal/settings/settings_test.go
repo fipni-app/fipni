@@ -394,8 +394,13 @@ func TestChangesAreMadeOneAtATime(t *testing.T) {
 		}
 	}
 	in.change(false, set("depth_warning", "3"))
-	if err := <-second; err != nil {
-		t.Fatal(err)
+	select {
+	case err := <-second:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the second change was never made")
 	}
 	if now := in.Service.Settings(); now.DepthWarning != 3 || now.SourceMaxAgeDays != 90 ||
 		!strings.Contains(in.file(), `"depth_warning": 3`) || !strings.Contains(in.file(), `"source_max_age_days": 90`) {
