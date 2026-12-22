@@ -3,3 +3,12 @@ internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if at
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if !thisComputer(r.Host) \x26\x26 len(r.Header.Values("Origin")) > 0 {/|a web page reaches MCP under this computer's own name, as before
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if !web.FromTrustedProxy(r, service.TrustedProxies()) \x26\x26 len(r.Header.Values("Origin")) > 0 {/|a web page reaches MCP through a listed proxy
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if r.Method == "POST" \x26\x26 len(r.Header.Values("Origin")) > 0 {/|a web page is refused only what it posts
+internal/cli/addresses.go|s/if i\.Flags\x26net\.FlagUp == 0 \{/if false {/|the addresses of a connection that is turned off are given and put in the certificate
+internal/cli/addresses.go|s/return ip != nil \x26\x26 ip\.To4\(\) == nil/return ip != nil \x26\x26 ip.IsUnspecified()/|with any IP, an IPv6 address where nothing listens is given as a place to connect to
+internal/cli/addresses.go|s/if onlyHere\(host\) \{/if false {/|another computer is sent to its own localhost, with the code of a one-time link
+internal/cli/addresses.go|s/\t\t\tat\.here = append\(at\.here, place\)\n//|localhost is left out, the one address that works for a container
+internal/cli/addresses.go|s/ \x7c\x7c strings\.HasSuffix\(host, "\.localhost"\)//|a name that ends in .localhost is given to other computers
+internal/cli/addresses.go|s/ip\.IsLoopback\(\)\)\n\}/ip.IsUnspecified())\n}/|127.0.0.1 is given to other computers
+internal/cli/addresses.go|s/\tif len\(at\.here\) > 0 \{/\tif false {/|fipni serve does not say that localhost works on this computer
+internal/cli/addresses.go|s/\} else if anyIP \{/} else {/|one address that is this computer itself is called a missing network
+internal/cli/web.go|s/\tencrypted\("web_link_here", at\.here\)\n//|fipni web gives no link that works for a container

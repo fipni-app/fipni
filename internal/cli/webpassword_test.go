@@ -190,7 +190,7 @@ func TestServeOffersTheSetupPage(t *testing.T) {
 		terminal = func(any) (int, bool) { return 1, isTerminal }
 		var out bytes.Buffer
 		e := env{getenv: func(string) string { return "" }, text: i18n.New(lang), stdin: strings.NewReader(""), stdout: &out, stderr: &out}
-		if err := e.sayWebSetup(in.store.Access, "127.0.0.1:8765", []string{"10.0.0.5:8766"}); err != nil {
+		if err := e.sayWebSetup(in.store.Access, "127.0.0.1:8765", places{others: []string{"10.0.0.5:8766"}}); err != nil {
 			t.Fatal(err)
 		}
 		return out.String()

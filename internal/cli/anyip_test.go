@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -167,9 +170,10 @@ func TestAnAddressThatFipniCannotSee(t *testing.T) {
 	if leaf.VerifyHostname("192.168.1.21") == nil {
 		t.Error("it covers an address that nobody gave")
 	}
-	want := []string{"localhost:8766", "192.168.1.20:8766", "172.18.0.2:8766", "[fd00::5]:8766"}
-	if got := networkPlaces(settings, "8766"); !slices.Equal(got, want) {
-		t.Errorf("places: %q, want %q", got, want)
+	// Nothing listens on IPv6 with any IP, so that address is no place to go to.
+	got := networkPlaces(settings, "8766")
+	if here, others := []string{"localhost:8766"}, []string{"192.168.1.20:8766", "172.18.0.2:8766"}; !slices.Equal(got.here, here) || !slices.Equal(got.others, others) {
+		t.Errorf("places: %q, want %q and %q", got, here, others)
 	}
 	// The container is made again and gets another address: the one that was
 	// given goes on, and the new one is only told of.
@@ -213,12 +217,82 @@ func TestWebLinksWithAnyIP(t *testing.T) {
 		t.Errorf("links, with %d codes: %q\n%s", len(codes), got, out)
 	}
 	contains(t, "web", out, "From another computer", "all the same one-time link")
+	if strings.Contains(out, "On this computer, encrypted") {
+		t.Errorf("words about localhost without a link:\n%s", out)
+	}
 
 	// Nowhere to go yet: no words about another computer without a link.
 	fakeAddresses(t, "127.0.0.1/8")
 	writeFile(t, in.dir, `{"network_listen":"0.0.0.0:8766"}`)
 	if code, out, errs = in.fipni("en", "web"); code != exitOK || strings.Contains(out, "https://") || strings.Contains(out, "another computer") {
 		t.Errorf("offline: exit %d: %s%s", code, out, errs)
+	}
+}
+
+// localhost is another computer's own there, and whatever listens on it would get
+// the code of a one-time link. So a link with it is never among those for other
+// computers. It is not left out: in a container it is the one that works.
+func TestNoLinkSendsAnotherComputerToItself(t *testing.T) {
+	const page = `(?m)^    https?://(\S+)/web/%s\?code=`
+	for _, c := range []struct {
+		what, config, lang string
+		here, others       []string
+	}{
+		{"a container", `{"network_listen":"0.0.0.0:8766","network_names":["localhost","127.0.0.1","fipni.localhost","::1","mypc","fd00::5"]}`, "en",
+			[]string{"127.0.0.1:8765", "localhost:8766", "127.0.0.1:8766", "fipni.localhost:8766"}, []string{"mypc:8766", "172.18.0.2:8766"}},
+		{"a container, only localhost", `{"network_listen":"0.0.0.0:8766","network_names":["localhost"]}`, "es",
+			[]string{"127.0.0.1:8765", "localhost:8766"}, []string{"172.18.0.2:8766"}},
+		{"one address, this computer's own", `{"network_listen":"127.0.0.1:8766"}`, "en", []string{"127.0.0.1:8765", "127.0.0.1:8766"}, nil},
+		{"one address, IPv6", `{"network_listen":"[fd00::5]:8766"}`, "en", []string{"127.0.0.1:8765"}, []string{"[fd00::5]:8766"}},
+	} {
+		fakeAddresses(t, "127.0.0.1/8", "172.18.0.2/16")
+		in := newInstall(t)
+		writeFile(t, in.dir, c.config)
+		code, out, errs := in.fipni(c.lang, "web")
+		if code != exitOK {
+			t.Fatalf("%s: exit %d: %s", c.what, code, errs)
+		}
+		another := map[string]string{"en": "From another computer, use", "es": "Desde otro ordenador, usa"}[c.lang]
+		login, setup, both := strings.Cut(out, i18n.New(c.lang).T("web_link_setup"))
+		if !both {
+			t.Fatalf("%s: no setup link:\n%s", c.what, out)
+		}
+		for path, part := range map[string]string{"login": login, "setup": setup} {
+			here, others, _ := strings.Cut(part, another)
+			for _, side := range []struct {
+				what, text string
+				want       []string
+			}{{"here", here, c.here}, {"others", others, c.others}} {
+				var got []string
+				for _, m := range regexp.MustCompile(fmt.Sprintf(page, path)).FindAllStringSubmatch(side.text, -1) {
+					got = append(got, m[1])
+				}
+				if !slices.Equal(got, side.want) {
+					t.Errorf("%s, %s, %s: %q, want %q\n%s", c.what, path, side.what, got, side.want, out)
+				}
+			}
+		}
+	}
+}
+
+// A network connection that is turned off can keep its address, and
+// no other computer finds Fipni there. One that cannot be read is passed over.
+func TestAddressesOfWhatIsTurnedOn(t *testing.T) {
+	on := map[string]string{"lo": "127.0.0.1", "home": "192.168.1.5", "off": "192.168.60.6", "gone": ""}
+	got := addressesOn([]net.Interface{{Name: "lo", Flags: net.FlagUp | net.FlagLoopback}, {Name: "off", Flags: net.FlagBroadcast},
+		{Name: "gone", Flags: net.FlagUp}, {Name: "home", Flags: net.FlagUp | net.FlagBroadcast}},
+		func(i *net.Interface) ([]net.Addr, error) {
+			if on[i.Name] == "" {
+				return nil, errors.New("no such connection")
+			}
+			return []net.Addr{&net.IPNet{IP: net.ParseIP(on[i.Name]), Mask: net.CIDRMask(24, 32)}}, nil
+		})
+	var said []string
+	for _, a := range got {
+		said = append(said, a.on+" "+a.ip.String())
+	}
+	if want := []string{"lo 127.0.0.1", "home 192.168.1.5"}; !slices.Equal(said, want) {
+		t.Errorf("%q, want %q", said, want)
 	}
 }
 
@@ -249,6 +323,13 @@ func TestServeSaysWhereAnyIPIs(t *testing.T) {
 	if out := said("en", "192.168.1.5:8766", home, "100.64.1.2/10"); out !=
 		"Other computers connect, encrypted, at https://192.168.1.5:8766. Give them the certificate file CERT (see docs/network.md).\n" {
 		t.Errorf("with one address nothing changes: %s", out)
+	}
+	// This computer's own address is no place for others, nor a missing network.
+	for lang, want := range map[string]string{"en": "On this computer, encrypted connections also work at https://127.0.0.1:8766, with the certificate file CERT.\n",
+		"es": "En este ordenador, las conexiones cifradas también funcionan en https://127.0.0.1:8766, con el archivo de certificado CERT.\n"} {
+		if out := said(lang, "127.0.0.1:8766", home); out != want {
+			t.Errorf("%s, this computer's own address: %s", lang, out)
+		}
 	}
 }
 

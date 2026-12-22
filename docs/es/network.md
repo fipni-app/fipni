@@ -74,8 +74,8 @@ ver:
   del mismo rango que usa Tailscale (de `100.64.0.0` a `100.127.255.255`). Esas cuentan como privadas.
 
 **El certificado** cubre `network_names`, este mismo ordenador (`127.0.0.1` y `localhost`) y las
-direcciones IPv4 privadas que tenga **cuando se crea el certificado**. Quien pueda conectarse puede leerlas
-en él. Así que únete antes a las redes que vayas a usar, y da un nombre si puedes: un nombre sigue
+direcciones IPv4 privadas que tenga **cuando se crea el certificado** (no las de una conexión de red
+apagada). Quien pueda conectarse puede leerlas en él. Así que únete antes a las redes que vayas a usar, y da un nombre si puedes: un nombre sigue
 funcionando cuando cambia una dirección. Si una dirección cambia después, Fipni arranca igualmente y dice
 cuál no cubre el certificado; `fipni cert` también lo dice. Los programas que se conecten ahí reciben un
 error de certificado, mientras que los nombres y las demás direcciones siguen funcionando. Para cubrirla,

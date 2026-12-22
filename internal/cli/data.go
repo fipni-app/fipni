@@ -292,11 +292,11 @@ func (e env) serve(ctx context.Context, args []string) int {
 
 	e.say("serving", "http://"+listener.Addr().String(), dir)
 	e.say("mcp_address", "http://"+listener.Addr().String()+"/mcp")
-	var places []string // where other computers find Fipni
+	var at places // where the encrypted address is found
 	if network != nil {
 		_, port, _ := net.SplitHostPort(network.Addr().String())
-		places = networkPlaces(settings, port)
-		e.sayNetwork(settings, places, tlscert.File(certDir))
+		at = networkPlaces(settings, port)
+		e.sayNetwork(settings, at, tlscert.File(certDir))
 		e.sayUncovered(settings, certificate)
 		if certificate.EndsSoon(time.Now()) {
 			e.say("cert_ends_soon", e.when(certificate.Expires()))
@@ -309,7 +309,7 @@ func (e env) serve(ctx context.Context, args []string) int {
 	} else if len(agents) == 0 {
 		e.say("no_agents")
 	}
-	if err := e.sayWebSetup(s.Access, listener.Addr().String(), places); err != nil {
+	if err := e.sayWebSetup(s.Access, listener.Addr().String(), at); err != nil {
 		return e.failed(err)
 	}
 

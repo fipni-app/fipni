@@ -21,9 +21,18 @@ var localAddresses = func() ([]localAddress, error) {
 	if err != nil {
 		return nil, err
 	}
+	return addressesOn(interfaces, (*net.Interface).Addrs), nil
+}
+
+// addressesOn is the addresses that these network connections have. One that is
+// turned off can keep its address, but no other computer finds Fipni there.
+func addressesOn(interfaces []net.Interface, addressesOf func(*net.Interface) ([]net.Addr, error)) []localAddress {
 	var found []localAddress
 	for _, i := range interfaces {
-		addresses, err := i.Addrs()
+		if i.Flags&net.FlagUp == 0 {
+			continue
+		}
+		addresses, err := addressesOf(&i)
 		if err != nil {
 			continue // it went away while we looked
 		}
@@ -33,7 +42,7 @@ var localAddresses = func() ([]localAddress, error) {
 			}
 		}
 	}
-	return found, nil
+	return found
 }
 
 // privateAddresses are the addresses of this computer that network_listen would
@@ -77,16 +86,19 @@ func publicAddresses() []string {
 	return found
 }
 
-// sayNetwork is what "serve" says about the address for other computers.
-func (e env) sayNetwork(settings config.Config, places []string, certificate string) {
+// sayNetwork is what "serve" says about the encrypted address.
+func (e env) sayNetwork(settings config.Config, at places, certificate string) {
 	anyIP := config.AnyIP(settings.NetworkListen)
 	if anyIP {
 		e.say("network_any")
 	}
-	if len(places) > 0 {
-		e.say("network_on", "https://"+strings.Join(places, ", https://"), certificate)
-	} else {
+	if len(at.others) > 0 {
+		e.say("network_on", "https://"+strings.Join(at.others, ", https://"), certificate)
+	} else if anyIP {
 		e.say("network_nowhere", certificate)
+	}
+	if len(at.here) > 0 {
+		e.say("network_here", "https://"+strings.Join(at.here, ", https://"), certificate)
 	}
 	if anyIP {
 		e.sayPublic()
@@ -102,29 +114,57 @@ func (e env) sayPublic() {
 	}
 }
 
-// networkPlaces are where other computers find Fipni, each with its port: the
-// one address in network_listen or, with any IP, every name in network_names and
-// every private IPv4 address this computer has now. port is the one it listens
-// on. "serve", "web" and the setup page's link all use it, so they name the same
-// places.
-func networkPlaces(settings config.Config, port string) []string {
+// places are where Fipni's encrypted address is found, each with its port.
+type places struct {
+	here   []string // by a program on this computer only: localhost and the like
+	others []string // by other computers
+}
+
+// networkPlaces are those places: the one address in network_listen or, with any
+// IP, every name in network_names and every private IPv4 address this computer has
+// now. port is the one it listens on. "serve", "web" and the setup page's link all
+// use it, so they name the same places.
+//
+// localhost is kept apart, because on another computer it is that computer: a
+// one-time link opened there would give its code to whatever listens there. It is
+// not left out: for a container it is in network_names, and there it is how the
+// person's own computer reaches Fipni.
+func networkPlaces(settings config.Config, port string) places {
 	host, _, err := net.SplitHostPort(settings.NetworkListen)
 	if err != nil {
-		return nil // there is no network address
+		return places{} // there is no network address
 	}
 	hosts := []string{host}
 	if config.AnyIP(settings.NetworkListen) {
+		// Any IP does not listen on IPv6 (see config.AnyIP), so an IPv6 address in
+		// network_names is not one that Fipni answers at. The certificate still
+		// covers it, for a container whose computer passes one on.
+		hosts = slices.DeleteFunc(slices.Clone(settings.NetworkNames), func(name string) bool {
+			ip := net.ParseIP(name)
+			return ip != nil && ip.To4() == nil
+		})
 		// An address can be in both: it is named once.
-		hosts = slices.Clone(settings.NetworkNames)
 		for _, ip := range anyIPAddresses() {
 			if !slices.Contains(hosts, ip) {
 				hosts = append(hosts, ip)
 			}
 		}
 	}
-	var places []string
+	var at places
 	for _, host := range hosts {
-		places = append(places, net.JoinHostPort(host, port))
+		place := net.JoinHostPort(host, port)
+		if onlyHere(host) {
+			at.here = append(at.here, place)
+		} else {
+			at.others = append(at.others, place)
+		}
 	}
-	return places
+	return at
+}
+
+// onlyHere says whether a name or address always means the computer it is used
+// on: localhost, a name that ends in .localhost, 127.0.0.1 and the like, or ::1.
+func onlyHere(host string) bool {
+	ip := net.ParseIP(host)
+	return host == "localhost" || strings.HasSuffix(host, ".localhost") || (ip != nil && ip.IsLoopback())
 }

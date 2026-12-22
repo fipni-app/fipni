@@ -71,7 +71,8 @@ still looks open from the internet; a firewall can close it. Two things Fipni ca
   from the range that Tailscale uses too (`100.64.0.0` to `100.127.255.255`). Those count as private.
 
 **The certificate** covers `network_names`, this computer itself (`127.0.0.1` and `localhost`) and the
-private IPv4 addresses it has **when the certificate is made**. Whoever can connect can read them in it.
+private IPv4 addresses it has **when the certificate is made** (not those of a network connection that is
+turned off). Whoever can connect can read them in it.
 So first join the networks you will use, and give a name if you can: a name goes on working when an
 address changes. If an address changes later, Fipni still starts and says which one the certificate does
 not cover; `fipni cert` says so too. Programs that connect there get a certificate error, while names and

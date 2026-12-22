@@ -84,38 +84,42 @@ func (e env) webLink(dir string) int {
 	// Like an invite code, the link is a secret Fipni shows once: the person
 	// has to open it. It works once and expires.
 	e.say("web_link_made", e.when(expires))
-	fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", settings.Listen, web.LoginPath, login)
 	_, port, _ := net.SplitHostPort(settings.NetworkListen)
-	places := networkPlaces(settings, port)
-	if len(places) > 0 {
-		e.networkLinks("web_link_network", places, web.LoginPath, login)
-	}
+	at := networkPlaces(settings, port)
+	e.oneTimeLinks("web_link_network", settings.Listen, at, web.LoginPath, login)
 	e.say("web_link_next")
 	// While no password is set, the same code opens the setup page too.
 	if _, _, set, err := a.WebAdmin(); err != nil {
 		return e.failed(err)
 	} else if !set {
 		e.say("web_link_setup")
-		fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", settings.Listen, web.SetupPath, login)
-		for _, place := range places {
-			fmt.Fprintf(e.stdout, "    https://%s%s?code=%s\n\n", place, web.SetupPath, login)
-		}
+		e.oneTimeLinks("serve_web_setup_network", settings.Listen, at, web.SetupPath, login)
 	}
 	return exitOK
 }
 
-// networkLinks shows a one-time link for each place where other computers find
-// Fipni, after the message called one, or another when there are several. It is
-// the same code each time, so only the first one used works.
-func (e env) networkLinks(one string, places []string, path, code string) {
-	if len(places) > 1 {
-		one = "web_link_several"
+// oneTimeLinks shows a one-time link for each place where Fipni is found: listen,
+// its address for this computer; the encrypted places that are this computer too;
+// and those for other computers, after the message called network, or another
+// when there are several. It is the same code each time, so only the first one
+// used works.
+func (e env) oneTimeLinks(network, listen string, at places, path, code string) {
+	fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", listen, path, code)
+	encrypted := func(message string, places []string) {
+		if len(places) == 0 {
+			return
+		}
+		e.say(message)
+		fmt.Fprintln(e.stdout)
+		for _, place := range places {
+			fmt.Fprintf(e.stdout, "    https://%s%s?code=%s\n\n", place, path, code)
+		}
 	}
-	e.say(one)
-	fmt.Fprintln(e.stdout)
-	for _, place := range places {
-		fmt.Fprintf(e.stdout, "    https://%s%s?code=%s\n\n", place, path, code)
+	encrypted("web_link_here", at.here)
+	if len(at.others) > 1 {
+		network = "web_link_several"
 	}
+	encrypted(network, at.others)
 }
 
 // sayWebSetup is what "fipni serve" says while the web page has no password.
@@ -123,9 +127,9 @@ func (e env) networkLinks(one string, places []string, path, code string) {
 // there to read it. Run as a service, its output goes to the system log,
 // which an agent running as the person may be able to read, and could then
 // set the password first: so it only says how to set one (the maintainer's
-// choice, 2026-12-21). listen is the address for this computer, places those for
-// others (networkPlaces).
-func (e env) sayWebSetup(a *store.Access, listen string, places []string) error {
+// choice, 2026-12-21). listen is the address for this computer, at the encrypted
+// ones (networkPlaces).
+func (e env) sayWebSetup(a *store.Access, listen string, at places) error {
 	_, _, set, err := a.WebAdmin()
 	if err != nil || set {
 		return err
@@ -139,10 +143,7 @@ func (e env) sayWebSetup(a *store.Access, listen string, places []string) error 
 		return err
 	}
 	e.say("serve_web_setup", e.when(expires))
-	fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", listen, web.SetupPath, code)
-	if len(places) > 0 {
-		e.networkLinks("serve_web_setup_network", places, web.SetupPath, code)
-	}
+	e.oneTimeLinks("serve_web_setup_network", listen, at, web.SetupPath, code)
 	return nil
 }
 

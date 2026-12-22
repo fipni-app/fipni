@@ -45,6 +45,9 @@ first; within a day, in the order they were made.
 - MCP refuses every request from a web page (one with an `Origin` header), at every address. Before, only
   those that came to this computer's own address under a reverse proxy's name were refused. Agents do not send
   that header; a program that does now gets `403` with the reason.
+- `fipni serve` and `fipni web` no longer give `localhost` as an address for other computers, where it would lead
+  to that computer itself, but apart, for this computer. With any IP, they leave out IPv6 addresses, where
+  Fipni does not listen, and nothing counts the addresses of a network connection that is turned off.
 
 ### 2026-12-21
 
