@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -76,27 +79,32 @@ func TestAnyIPWithTheRealProgram(t *testing.T) {
 	}
 
 	// Every private IPv4 address of this computer answers, with a certificate
-	// that is right for it. A public one, if it has any, must not.
-	addresses, err := net.InterfaceAddrs()
+	// that is right for it. At a public one, if it has any, Fipni hangs up.
+	interfaces, err := net.Interfaces()
 	if err != nil {
 		t.Fatal(err)
 	}
 	tried := 0
-	for _, a := range addresses {
-		ip := a.(*net.IPNet).IP
-		if ip.To4() == nil {
-			continue
+	for _, i := range interfaces {
+		addresses, err := i.Addrs()
+		if i.Flags&net.FlagUp == 0 || err != nil {
+			continue // turned off, or gone while we looked: Fipni leaves it out too
 		}
-		tailnet := ip.To4()[0] == 100 && ip.To4()[1]&0xC0 == 64
-		private := ip.IsPrivate() || ip.IsLoopback() || tailnet
-		status, err := ask(ip.String(), ip.String(), "GET", "/api/v1/pages", "", "", true)
-		if private && (err != nil || status != 401) {
-			t.Errorf("a private address: %d %v", status, err)
+		for _, a := range addresses {
+			ip := a.(*net.IPNet).IP
+			if ip.To4() == nil || ip.IsLinkLocalUnicast() {
+				continue // 169.254 is let in, but the certificate does not cover it
+			}
+			tailnet := ip.To4()[0] == 100 && ip.To4()[1]&0xC0 == 64
+			if ip.IsPrivate() || ip.IsLoopback() || tailnet {
+				if status, err := ask(ip.String(), ip.String(), "GET", "/api/v1/pages", "", "", true); err != nil || status != 401 {
+					t.Errorf("a private address: %d %v", status, err)
+				}
+			} else if err := hangsUp(net.JoinHostPort(ip.String(), port), 5*time.Second); err != nil {
+				t.Errorf("an address that is not private: %v", err)
+			}
+			tried++
 		}
-		if !private && err == nil {
-			t.Errorf("an address that is not private got the answer %d", status)
-		}
-		tried++
 	}
 	if tried == 0 {
 		t.Fatal("tried no address")
@@ -134,5 +142,82 @@ func TestAnyIPWithTheRealProgram(t *testing.T) {
 	}
 	if _, err := ask("127.0.0.1", "evil.example.test", "GET", "/api/v1/pages", key, "", true); err == nil {
 		t.Error("the certificate is accepted under a name that is not Fipni's")
+	}
+}
+
+// hangsUp checks that whoever listens at an address ends the connection before a
+// word is said; wait is how long that may take. It must be seen on the bare
+// connection: a program that speaks TLS gets an error at a public address anyway,
+// because the certificate does not cover it, and that would hide a Fipni that lets
+// the internet in.
+func hangsUp(address string, wait time.Duration) error {
+	c, err := net.DialTimeout("tcp", address, 5*time.Second)
+	if err == nil {
+		defer c.Close()
+		c.SetDeadline(time.Now().Add(wait))
+		var n int
+		if n, err = c.Read(make([]byte, 1)); n > 0 {
+			return errors.New("it says something")
+		}
+	}
+	// The reset can come so soon that connecting already fails with it. "Refused"
+	// is something else: nobody listens there, and nothing was tried.
+	switch {
+	case errors.Is(err, io.EOF), errors.Is(err, syscall.ECONNRESET), errors.Is(err, connectionReset):
+		return nil
+	case errors.Is(err, os.ErrDeadlineExceeded):
+		return errors.New("it lets the connection in, and waits for the first word")
+	}
+	return fmt.Errorf("the connection was not ended by Fipni: %w", err)
+}
+
+// connectionReset is Windows' own number for a reset, WSAECONNRESET: there Go's
+// syscall.ECONNRESET is a made-up one that no error has.
+const connectionReset = syscall.Errno(10054)
+
+// The check itself, with listeners whose answer is known: most computers that
+// run these tests have no public address, so nothing else would show that it can
+// fail.
+func TestHangsUp(t *testing.T) {
+	at := func(serve func(net.Conn)) string {
+		l, err := net.Listen("tcp4", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { l.Close() })
+		go func() {
+			for {
+				c, err := l.Accept()
+				if err != nil {
+					return
+				}
+				go serve(c)
+			}
+		}()
+		return l.Addr().String()
+	}
+	for what, serve := range map[string]func(net.Conn){
+		"a reset":   func(c net.Conn) { c.(*net.TCPConn).SetLinger(0); c.Close() },
+		"a goodbye": func(c net.Conn) { c.Close() },
+	} {
+		if err := hangsUp(at(serve), 5*time.Second); err != nil {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	for what, serve := range map[string]func(net.Conn){
+		"an encrypted server that waits": func(c net.Conn) { tls.Server(c, &tls.Config{}).Handshake() },
+		"a server that speaks first":     func(c net.Conn) { c.Write([]byte("hello")); c.Close() },
+	} {
+		if hangsUp(at(serve), 200*time.Millisecond) == nil {
+			t.Errorf("%s: passes for one that hangs up", what)
+		}
+	}
+	l, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Close()
+	if hangsUp(l.Addr().String(), 5*time.Second) == nil {
+		t.Error("a port where nobody listens passes for one that hangs up")
 	}
 }

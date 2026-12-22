@@ -13,3 +13,5 @@ internal/cli/addresses.go|s/\tif len\(at\.here\) > 0 \{/\tif false {/|fipni serv
 internal/cli/addresses.go|s/\} else if anyIP \{/} else {/|one address that is this computer itself is called a missing network
 internal/cli/web.go|s/\tencrypted\("web_link_here", at\.here\)\n//|fipni web gives no link that works for a container
 internal/cli/cert.go|s/if uncovered = slices\.DeleteFunc\(thisComputersOwn\(\), certificate\.Covers\); len\(uncovered\) > 0 \{/if false {/|from one address to any IP, nobody is told that localhost is not covered
+test/anyip_test.go|s/\t\treturn errors\.New\("it lets the connection in, and waits for the first word"\)/\t\treturn nil/|a Fipni that lets the internet in passes the test with the real program
+test/anyip_test.go|s/errors\.Is\(err, io\.EOF\), /err != nil, errors.Is(err, io.EOF), /|a port where nobody listens passes for one that hangs up
