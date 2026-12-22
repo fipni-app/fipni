@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/fipni-app/fipni/internal/i18n"
@@ -66,6 +67,25 @@ type Scheduler struct {
 	Handlers map[string]func(data []byte) ([]byte, error)
 
 	lastCheck, notBefore time.Time
+
+	// mu guards Every and Options.Keep, which SetSchedule changes while Run
+	// works.
+	mu sync.Mutex
+}
+
+// SetSchedule changes, while it runs, the time between scheduled backups (0
+// turns them off) and how many of them are kept. It counts from the next look
+// whether a backup is due, half a minute later at most.
+func (s *Scheduler) SetSchedule(every time.Duration, keep int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Every, s.Options.Keep = every, keep
+}
+
+func (s *Scheduler) schedule() (every time.Duration, keep int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.Every, s.Options.Keep
 }
 
 // Run works until ctx is cancelled. A backup that has started is finished first.
@@ -98,7 +118,8 @@ func (s *Scheduler) Run(ctx context.Context) {
 
 // due reports whether it is time for a scheduled backup.
 func (s *Scheduler) due() (bool, error) {
-	if s.Every <= 0 {
+	every, _ := s.schedule()
+	if every <= 0 {
 		return false, nil
 	}
 	// A new install where nothing has happened yet has nothing to save.
@@ -112,7 +133,7 @@ func (s *Scheduler) due() (bool, error) {
 	now := s.Options.Now()
 	for _, b := range all {
 		// A backup dated in the future (the clock was wrong) does not count.
-		if age := now.Sub(b.Created); b.Kind == Auto && age >= 0 && age < s.Every {
+		if age := now.Sub(b.Created); b.Kind == Auto && age >= 0 && age < every {
 			return false, nil
 		}
 	}
@@ -147,8 +168,8 @@ func (s *Scheduler) RunDue() {
 }
 
 func (s *Scheduler) make(kind string) (Result, error) {
-	o := s.Options
-	o.Kind = kind
+	_, keep := s.schedule()
+	o := Options{DataDir: s.Options.DataDir, Dir: s.Options.Dir, Kind: kind, Keep: keep, Version: s.Options.Version, Now: s.Options.Now}
 	result, err := Create(s.Store, o)
 	if result.File != "" {
 		s.Log.Info("backup made", "file", result.File, "old_removed", len(result.Removed))

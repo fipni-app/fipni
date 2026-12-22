@@ -102,7 +102,8 @@ type HealthReport struct {
 // asked, so it is never out of date. A page whose file Fipni can no longer read
 // is left out of the tidy-up check: the check at startup reports it.
 func (s *Service) PersonHealth(now time.Time) (HealthReport, error) {
-	r := HealthReport{BackupEvery: s.settings.BackupEvery, BackupKeep: s.settings.BackupKeep, BrokenLinks: []BrokenLink{}}
+	settings := s.Settings()
+	r := HealthReport{BackupEvery: settings.BackupEvery, BackupKeep: settings.BackupKeep, BrokenLinks: []BrokenLink{}}
 	var err error
 	if r.Health, err = s.store.Health(); err != nil {
 		return r, err

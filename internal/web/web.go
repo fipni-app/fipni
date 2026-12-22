@@ -21,7 +21,6 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"path"
 	"slices"
@@ -103,7 +102,6 @@ var files embed.FS
 
 type handler struct {
 	core    *core.Service
-	proxies []netip.Prefix // trusted_proxies
 	text    i18n.Printer
 	log     *slog.Logger
 	links   *auth.Limiter // wrong one-time links and setup codes
@@ -116,7 +114,7 @@ type handler struct {
 
 // New returns the web page's handler, for every address under Prefix.
 func New(service *core.Service, text i18n.Printer, log *slog.Logger) http.Handler {
-	h := &handler{core: service, proxies: service.TrustedProxies(), text: text, log: log,
+	h := &handler{core: service, text: text, log: log,
 		links:   &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow},
 		logins:  &auth.Limiter{Max: maxLoginFailures, MaxAll: maxAllLoginFailures, Window: loginWindow},
 		lockout: &auth.Lockout{Max: maxPasswordFailures, Window: lockWindow, Lock: lockFor},
@@ -286,7 +284,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		h.loginForm(w, r, http.StatusOK, "")
 		return
 	}
-	from := limiterKey(clientAddress(r, h.proxies))
+	from := limiterKey(clientAddress(r, h.core.TrustedProxies()))
 	if !h.links.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
@@ -393,7 +391,7 @@ func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	client := h.client(r)
-	from := limiterKey(clientAddress(r, h.proxies))
+	from := limiterKey(clientAddress(r, h.core.TrustedProxies()))
 	if !h.logins.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.loginForm(w, r, http.StatusTooManyRequests, "web_slow_down")
@@ -429,7 +427,7 @@ func (h *handler) passwordLogin(w http.ResponseWriter, r *http.Request) {
 func (h *handler) client(r *http.Request) core.WebClient {
 	c := core.WebClient{}
 	c.Browser, c.System = device(r.UserAgent())
-	if addr := clientAddress(r, h.proxies); addr.IsValid() {
+	if addr := clientAddress(r, h.core.TrustedProxies()); addr.IsValid() {
 		c.Address = addr.String()
 	}
 	if cookie, err := r.Cookie(CookieName); err == nil {
@@ -472,7 +470,7 @@ func (h *handler) setupGone(w http.ResponseWriter, r *http.Request, err error) {
 // setupCodeOK checks a setup code, counting wrong ones with the wrong login
 // links, and answers if it is not good.
 func (h *handler) setupCodeOK(w http.ResponseWriter, r *http.Request, code string) bool {
-	from := limiterKey(clientAddress(r, h.proxies))
+	from := limiterKey(clientAddress(r, h.core.TrustedProxies()))
 	if !h.links.Try(from) {
 		w.Header().Set("Retry-After", "60")
 		h.message(w, r, http.StatusTooManyRequests, "web_slow_down", false)
@@ -1116,7 +1114,7 @@ func withoutUsualPort(host, scheme string) string {
 }
 
 // https says whether the browser's own connection is encrypted (overHTTPS).
-func (h *handler) https(r *http.Request) bool { return overHTTPS(r, h.proxies) }
+func (h *handler) https(r *http.Request) bool { return overHTTPS(r, h.core.TrustedProxies()) }
 
 type meterData struct {
 	Days   int

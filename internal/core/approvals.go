@@ -67,7 +67,7 @@ type Requested struct {
 // "" if it needs none. page is nil for a new page. A setting it does not know
 // gets the strictest rule.
 func (s *Service) approvalReason(who, action string, page *store.Record) (string, error) {
-	switch s.settings.ApprovalFor {
+	switch s.Settings().ApprovalFor {
 	case config.ApprovalNothing:
 		return "", nil
 	case config.ApprovalOthersPages:

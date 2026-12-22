@@ -557,7 +557,7 @@ func TestTidyByMeaning(t *testing.T) {
 		t.Helper()
 		r := s.mustCreate(t, "bot", path, content)
 		if numbers != nil {
-			if err := s.store.SaveAIVector(store.AIVector{PageID: r.ID, Hash: r.Hash, Model: s.ai.Model(), Numbers: numbers, Characters: 1, Chunks: []store.AIChunk{{HeadingAt: -1, Numbers: numbers}}}); err != nil {
+			if err := s.store.SaveAIVector(store.AIVector{PageID: r.ID, Hash: r.Hash, Model: s.ai.Load().Model(), Numbers: numbers, Characters: 1, Chunks: []store.AIChunk{{HeadingAt: -1, Numbers: numbers}}}); err != nil {
 				t.Fatal(err)
 			}
 		}

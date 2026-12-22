@@ -159,7 +159,7 @@ func TestUndoLeavesAlonePagesItCannotPutBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	s := New(st, newService(t, approvalsOff).settings)
+	s := New(st, newService(t, approvalsOff).Settings())
 	s.joinAll(t, "alice", "bob")
 
 	// bob trashes a page, and alice makes a new page at its path.

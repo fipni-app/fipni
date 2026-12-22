@@ -27,7 +27,7 @@ func TestUndoLeavesAlonePagesThePersonChangedInBetween(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { st.Close() })
-			s := New(st, newService(t, approvalsOff).settings)
+			s := New(st, newService(t, approvalsOff).Settings())
 			s.joinAll(t, "alice")
 			if _, err := st.Create("notes/router", "Router", "first text\nsecond line", nil, store.Author{Name: "alice"}); err != nil {
 				t.Fatal(err)

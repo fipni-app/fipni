@@ -483,7 +483,7 @@ func TestPersonTidyIsTheServersCheck(t *testing.T) {
 			r := s.mustCreate(t, "alice", p.path, p.content)
 			if helper && i < 4 {
 				numbers := []float32{1, float32(i % 2)}
-				if err := s.store.SaveAIVector(store.AIVector{PageID: r.ID, Hash: r.Hash, Model: s.ai.Model(),
+				if err := s.store.SaveAIVector(store.AIVector{PageID: r.ID, Hash: r.Hash, Model: s.ai.Load().Model(),
 					Numbers: numbers, Characters: 1, Chunks: []store.AIChunk{{HeadingAt: -1, Numbers: numbers}}}); err != nil {
 					t.Fatal(err)
 				}

@@ -24,7 +24,7 @@ func (s *Service) saveChunks(t *testing.T, path string, whole []float32, chunks 
 	if err != nil {
 		t.Fatal(err)
 	}
-	v := store.AIVector{PageID: r.ID, Hash: r.Hash, Model: s.ai.Model(), Numbers: whole, Characters: 1}
+	v := store.AIVector{PageID: r.ID, Hash: r.Hash, Model: s.ai.Load().Model(), Numbers: whole, Characters: 1}
 	for _, numbers := range chunks {
 		v.Chunks = append(v.Chunks, store.AIChunk{HeadingAt: -1, Numbers: numbers})
 	}

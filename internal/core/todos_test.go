@@ -380,7 +380,9 @@ func TestBrakeCountsTodoChanges(t *testing.T) {
 			// Now set the limit to what alice has done so far: her next change
 			// is refused.
 			n, _ := s.store.RecentChanges("alice", 10*60e9)
-			s.settings.BrakeChanges = n
+			settings := s.Settings()
+			settings.BrakeChanges = n
+			s.UseSettings(settings)
 			if action == "add" {
 				_, err = s.AddTodo("alice", NewTodo{Title: "y"})
 			} else {

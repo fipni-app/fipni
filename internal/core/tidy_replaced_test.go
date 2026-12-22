@@ -51,7 +51,7 @@ func (o oldPage) says(t *testing.T, content string) {
 func (o oldPage) want(t *testing.T, when string, hidden int, kinds ...string) {
 	t.Helper()
 	now := time.Now()
-	person, err := PersonTidyOf(o.store.Access, o.dir, o.settings, now)
+	person, err := PersonTidyOf(o.store.Access, o.dir, o.Settings(), now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,14 +124,14 @@ func TestReplacedPageAndItsDismissedWarnings(t *testing.T) {
 		t.Fatal(err)
 	}
 	codes := []string{OrphanCode(page.Record), r.OldSources[0].Code(), r.MissingQuotes[0].Code()}
-	if _, err := DismissTidy(o.store.Access, o.dir, o.settings, codes, time.Now()); err != nil {
+	if _, err := DismissTidy(o.store.Access, o.dir, o.Settings(), codes, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	o.want(t, "dismissed", 3)
 	o.says(t, mark("2026-01-05", "/times")+"\n\n"+plain)
 	o.want(t, "replaced", 0)
 	for _, code := range codes {
-		if _, err := dismissOne(o.store.Access, o.dir, o.settings, code, time.Now()); err == nil || !strings.Contains(err.Error(), ErrNoTidyCode.Error()) {
+		if _, err := dismissOne(o.store.Access, o.dir, o.Settings(), code, time.Now()); err == nil || !strings.Contains(err.Error(), ErrNoTidyCode.Error()) {
 			t.Errorf("%s: dismissed though it is in no list: %v", code, err)
 		}
 	}

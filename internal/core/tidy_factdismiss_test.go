@@ -47,7 +47,7 @@ func ownText(path string) string {
 func (f factPages) facts(t *testing.T) ([]FactTwice, int) {
 	t.Helper()
 	now := time.Now()
-	r, err := PersonTidyOf(f.store.Access, f.dir, f.settings, now)
+	r, err := PersonTidyOf(f.store.Access, f.dir, f.Settings(), now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func (f factPages) one(t *testing.T) FactTwice {
 
 func (f factPages) dismiss(t *testing.T) {
 	t.Helper()
-	got, err := dismissOne(f.store.Access, f.dir, f.settings, f.one(t).Code(), time.Now())
+	got, err := dismissOne(f.store.Access, f.dir, f.Settings(), f.one(t).Code(), time.Now())
 	if err != nil || got.Already || got.Lasting {
 		t.Fatalf("dismiss: %+v %v", got, err)
 	}

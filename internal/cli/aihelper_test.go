@@ -1,0 +1,109 @@
+package cli
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/fipni-app/fipni/internal/config"
+	"github.com/fipni-app/fipni/internal/core"
+)
+
+// countingModel is a model server that counts the texts it is sent.
+func countingModel(t *testing.T) (settings config.Config, texts *atomic.Int64) {
+	t.Helper()
+	texts = &atomic.Int64{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/embeddings" {
+			http.NotFound(w, r)
+			return
+		}
+		var in struct {
+			Model string   `json:"model"`
+			Input []string `json:"input"`
+		}
+		json.NewDecoder(r.Body).Decode(&in)
+		texts.Add(int64(len(in.Input)))
+		data := []map[string]any{}
+		for i := range in.Input {
+			data = append(data, map[string]any{"index": i, "embedding": []float64{1, 2}})
+		}
+		json.NewEncoder(w).Encode(map[string]any{"model": in.Model, "data": data})
+	}))
+	t.Cleanup(server.Close)
+	settings = config.Default()
+	settings.AIURL, settings.AIModel = server.URL, "fake"
+	return settings, texts
+}
+
+func eventually(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); !ok(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("still waiting for: %s", what)
+		}
+	}
+}
+
+// The AI helper follows the person's settings while Fipni runs: off, it sends
+// nothing; turned on, it sends the pages; moved to another server, it sends them
+// there and nothing more to the first; turned off, nothing to either. Once
+// closed, it never starts again.
+func TestTheAIHelperFollowsTheSettings(t *testing.T) {
+	in := newInstall(t)
+	first, firstTexts := countingModel(t)
+	second, secondTexts := countingModel(t)
+	second.AIModel = "other"
+	page := func(path string) {
+		t.Helper()
+		if _, err := in.service.Create("alice", core.NewPage{Path: path, Title: path, Content: "text"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	on := func() bool {
+		report, err := in.service.PersonHealth(time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return report.AI.On
+	}
+	page("one")
+	h := &aiHelper{ctx: context.Background(), service: in.service, pages: in.store, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	defer h.close()
+
+	h.follow(config.Default())
+	if on() || h.stop != nil {
+		t.Error("the helper runs while it is off")
+	}
+	h.follow(first)
+	eventually(t, "the page sent to the first server", func() bool { return firstTexts.Load() == 1 })
+	if !on() {
+		t.Error("the health page says the helper is off")
+	}
+	h.follow(second)
+	eventually(t, "the page sent to the second server", func() bool { return secondTexts.Load() == 1 })
+	eventually(t, "the health page's count", func() bool {
+		report, err := in.service.PersonHealth(time.Now())
+		return err == nil && report.AI.Model == "other" && report.AI.Status.Sent == 1
+	})
+
+	h.follow(config.Default())
+	page("two")
+	if on() || h.stop != nil {
+		t.Error("the helper still runs after it was turned off")
+	}
+	if a, b := firstTexts.Load(), secondTexts.Load(); a != 1 || b != 1 {
+		t.Errorf("texts sent: %d and %d, want 1 and 1", a, b)
+	}
+	h.close()
+	h.follow(first)
+	if h.stop != nil {
+		t.Error("the helper started again after Fipni closed it")
+	}
+}

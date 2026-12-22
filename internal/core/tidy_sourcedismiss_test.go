@@ -56,7 +56,7 @@ func (p *sourcePage) set(t *testing.T, list ...store.Source) {
 // check must say the same as the person's.
 func (p *sourcePage) old(t *testing.T) ([]OldSource, int) {
 	t.Helper()
-	r, err := PersonTidyOf(p.store.Access, p.dir, p.settings, p.now)
+	r, err := PersonTidyOf(p.store.Access, p.dir, p.Settings(), p.now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func (p *sourcePage) code(t *testing.T) string {
 
 func (p *sourcePage) dismiss(t *testing.T, code string) {
 	t.Helper()
-	got, err := dismissOne(p.store.Access, p.dir, p.settings, code, p.now)
+	got, err := dismissOne(p.store.Access, p.dir, p.Settings(), code, p.now)
 	if err != nil || got.Kind != TidyOldSource || got.About != "p" || got.Already || got.Lasting {
 		t.Fatalf("dismiss: %+v %v", got, err)
 	}
@@ -178,7 +178,7 @@ func TestDismissedSourceCheckedAgain(t *testing.T) {
 	today := p.now.Format(sourceDateShape)
 	p.set(t, manual(today, ""))
 	p.want(t, "checked today", 0)
-	p.now = p.now.AddDate(0, 0, p.settings.SourceMaxAgeDays+2)
+	p.now = p.now.AddDate(0, 0, p.Settings().SourceMaxAgeDays+2)
 	p.want(t, "the new day is too old", 0, today)
 }
 
@@ -193,7 +193,7 @@ func TestDismissedSourcesFromOnePlace(t *testing.T) {
 			code := p.code(t)
 			p.dismiss(t, code)
 			p.want(t, "dismissed", 2)
-			if got, err := dismissOne(p.store.Access, p.dir, p.settings, code, p.now); err != nil || !got.Already {
+			if got, err := dismissOne(p.store.Access, p.dir, p.Settings(), code, p.now); err != nil || !got.Already {
 				t.Errorf("dismissed twice: %+v %v", got, err)
 			}
 			p.edit(t, "p")
@@ -203,7 +203,7 @@ func TestDismissedSourcesFromOnePlace(t *testing.T) {
 
 			p.set(t, one)
 			p.want(t, "only the first is left", 1)
-			if got, err := dismissOne(p.store.Access, p.dir, p.settings, code, p.now); err != nil || !got.Already {
+			if got, err := dismissOne(p.store.Access, p.dir, p.Settings(), code, p.now); err != nil || !got.Already {
 				t.Errorf("the one left, dismissed again: %+v %v", got, err)
 			}
 			p.set(t, manual("2020-01-01", "one, reworded"), two)
@@ -229,7 +229,7 @@ func TestDismissedSourceDoesNotHideALaterOne(t *testing.T) {
 	p := newSourcePage(t, manual("2020-01-01", ""), manual(today, ""))
 	p.dismiss(t, p.code(t))
 	p.want(t, "dismissed", 1)
-	p.now = p.now.AddDate(0, 0, p.settings.SourceMaxAgeDays+2)
+	p.now = p.now.AddDate(0, 0, p.Settings().SourceMaxAgeDays+2)
 	p.want(t, "the other is old too", 1, today)
 	p.dismiss(t, p.code(t))
 	p.want(t, "dismissed too", 2)

@@ -57,7 +57,7 @@ func missing(t *testing.T, s *Service, dir string) []string {
 		return out
 	}
 	agent := list(s.Tidy("alice", time.Now()))
-	if person := list(PersonTidyOf(s.store.Access, dir, s.settings, time.Now())); !slices.Equal(agent, person) {
+	if person := list(PersonTidyOf(s.store.Access, dir, s.Settings(), time.Now())); !slices.Equal(agent, person) {
 		t.Errorf("an agent is shown %q, the person %q", agent, person)
 	}
 	return agent

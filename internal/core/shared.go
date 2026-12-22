@@ -107,7 +107,7 @@ func (s *Service) sharedWith(who, pagePath string) (string, error) {
 // approves every change, or none, it does not: then nobody is told of shared
 // folders, because "you may edit here without asking" would be wrong, or say
 // nothing.
-func (s *Service) sharingCounts() bool { return s.settings.ApprovalFor == config.ApprovalOthersPages }
+func (s *Service) sharingCounts() bool { return s.Settings().ApprovalFor == config.ApprovalOthersPages }
 
 // foldersSharedWith lists the folders a person shared with an agent, in order,
 // for its session start. It gives none when sharing makes no difference.

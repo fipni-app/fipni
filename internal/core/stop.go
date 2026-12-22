@@ -48,9 +48,10 @@ func (s *Service) brake(who string) error {
 // pauseAtLimit pauses an agent whose count has reached the person's limit, and
 // returns the error that says so. what names the count in the log.
 func (s *Service) pauseAtLimit(who, what string, count func(agent string, window time.Duration) (int, error)) error {
-	window, limit, err := s.settings.Brake()
+	settings := s.Settings()
+	window, limit, err := settings.Brake()
 	if err != nil {
-		return err // config.json is checked at start, so this means a bug
+		return err // the settings are checked before they are used, so this means a bug
 	}
 	if window == 0 {
 		return nil
@@ -62,7 +63,7 @@ func (s *Service) pauseAtLimit(who, what string, count func(agent string, window
 	if n < limit {
 		return nil
 	}
-	stop, err := s.store.Pause(who, fmt.Sprintf("%d %s in %s", n, what, s.settings.BrakeWindow))
+	stop, err := s.store.Pause(who, fmt.Sprintf("%d %s in %s", n, what, settings.BrakeWindow))
 	if err != nil {
 		return err
 	}
@@ -76,7 +77,7 @@ func (s *Service) Stop(who string) (store.Stop, error) {
 	if err := known(who); err != nil {
 		return store.Stop{}, err
 	}
-	if !s.settings.AgentsMayStop {
+	if !s.Settings().AgentsMayStop {
 		return store.Stop{}, s.refused(who, "stop", "",
 			i18n.Err("err_agents_may_not_stop", ErrForbidden))
 	}

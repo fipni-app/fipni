@@ -359,7 +359,8 @@ func dismissMarks(a *store.Access, dismissed map[string]string, marks []tidyMark
 // warning it checked, not one looked up again by its code, which might have
 // changed in between. A wrong code, kind or target changes nothing.
 func (s *Service) PersonDismissTidy(code, kind, about string, now time.Time) error {
-	in, err := readTidyInput(s.store.Access, s.store.Dir(), s.settings, now)
+	settings := s.Settings()
+	in, err := readTidyInput(s.store.Access, s.store.Dir(), settings, now)
 	if err != nil {
 		return err
 	}
@@ -367,7 +368,7 @@ func (s *Service) PersonDismissTidy(code, kind, about string, now time.Time) err
 	if len(codes) != 1 || codes[0] == "" {
 		return store.BadTidyCodes(ErrNoTidyCode, []string{strings.TrimSpace(code)})
 	}
-	m, found := marksByCode(tidyAll(in, s.settings.SourceMaxAgeDays, now))[codes[0]]
+	m, found := marksByCode(tidyAll(in, settings.SourceMaxAgeDays, now))[codes[0]]
 	if !found {
 		return store.BadTidyCodes(ErrNoTidyCode, codes)
 	}

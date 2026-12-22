@@ -19,8 +19,9 @@ import (
 var meaningTimeout = 10 * time.Second
 
 // UseAI turns on search by meaning (M11): only when the person set ai_url,
-// so client is nil otherwise and nothing changes.
-func (s *Service) UseAI(client *ai.Client) { s.ai = client }
+// so client is nil otherwise and nothing changes. It can be called again while
+// Fipni runs: nil turns it off.
+func (s *Service) UseAI(client *ai.Client) { s.ai.Store(client) }
 
 // SearchResult is what a search found: by words, exactly as without the
 // helper, and, when the helper is on and words were given, by meaning.
@@ -68,11 +69,11 @@ type closestChunk struct {
 // byMeaning ranks the pages in use that have numbers by how close they are
 // to the words, inside the folder and tag asked for. It never fails the
 // search: anything that goes wrong becomes the note.
-func (s *Service) byMeaning(q store.SearchQuery) (hits []MeaningHit, failed bool, note error) {
+func (s *Service) byMeaning(client *ai.Client, q store.SearchQuery) (hits []MeaningHit, failed bool, note error) {
 	hits = []MeaningHit{}
 	ctx, cancel := context.WithTimeout(context.Background(), meaningTimeout)
 	defer cancel()
-	query, err := s.ai.Query(ctx, q.Text)
+	query, err := client.Query(ctx, q.Text)
 	if err != nil {
 		return hits, true, i18n.Err("note_meaning_failed", err)
 	}
@@ -84,7 +85,7 @@ func (s *Service) byMeaning(q store.SearchQuery) (hits []MeaningHit, failed bool
 		return hits, true, i18n.Err("note_meaning_failed", err)
 	}
 	closest := map[string]closestChunk{}
-	err = s.store.AIChunks(s.ai.Model(), func(id string, c store.AIChunk) {
+	err = s.store.AIChunks(client.Model(), func(id string, c store.AIChunk) {
 		similarity := ai.Similarity(query, c.Numbers)
 		if best, found := closest[id]; !found || similarity > best.similarity {
 			c.Numbers = nil // no longer needed
@@ -171,20 +172,21 @@ type AIHealth struct {
 }
 
 // UseAIStatus lets the health page show what the background worker did.
-func (s *Service) UseAIStatus(status func() ai.Status) { s.aiStatus = status }
+func (s *Service) UseAIStatus(status func() ai.Status) { s.aiStatus.Store(&status) }
 
 // aiHealth gathers the helper's part of the health page. Its pairs of pages
 // that look alike are in the tidy-up check's near copies (tidy.go).
 func (s *Service) aiHealth() (AIHealth, error) {
-	h := AIHealth{On: s.ai != nil, MaxText: ai.MaxText, EnoughTokens: ai.EnoughTokens, AlikeAt: AlikeAt}
-	if s.ai == nil {
+	client := s.ai.Load()
+	h := AIHealth{On: client != nil, MaxText: ai.MaxText, EnoughTokens: ai.EnoughTokens, AlikeAt: AlikeAt}
+	if client == nil {
 		return h, nil
 	}
-	h.Address, h.Model, h.Prefixed = s.ai.Address(), s.ai.Name(), s.ai.Prefixed()
-	if s.aiStatus != nil {
-		h.Status = s.aiStatus()
+	h.Address, h.Model, h.Prefixed = client.Address(), client.Name(), client.Prefixed()
+	if status := s.aiStatus.Load(); status != nil {
+		h.Status = (*status)()
 	}
 	var err error
-	h.State, err = s.store.AIState(s.ai.Model())
+	h.State, err = s.store.AIState(client.Model())
 	return h, err
 }

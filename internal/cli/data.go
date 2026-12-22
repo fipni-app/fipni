@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fipni-app/fipni/internal/ai"
 	"github.com/fipni-app/fipni/internal/backup"
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
@@ -377,24 +376,11 @@ func (e env) serve(ctx context.Context, args []string) int {
 		<-scheduled
 	}()
 
-	// The AI helper, only when the person turned it on: it sends pages to
-	// the model in the background and stops, like the scheduler, before the
-	// store is closed.
-	if client := ai.New(settings); client != nil {
-		working, stopWorking := context.WithCancel(ctx)
-		worked := make(chan struct{})
-		worker := &ai.Worker{Client: client, Pages: s, Log: logger}
-		service.UseAI(client)
-		service.UseAIStatus(worker.Status)
-		go func() {
-			defer close(worked)
-			worker.Run(working)
-		}()
-		defer func() {
-			stopWorking()
-			<-worked
-		}()
-	}
+	// The AI helper, only when the person turned it on. It stops, like the
+	// scheduler, before the store is closed.
+	helper := &aiHelper{ctx: ctx, service: service, pages: s, log: logger}
+	helper.follow(settings)
+	defer helper.close()
 
 	done := make(chan error, 2)
 	local := web[0]

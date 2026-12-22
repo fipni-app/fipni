@@ -229,9 +229,10 @@ func (s *Service) Tidy(who string, now time.Time) (TidyReport, error) {
 func (s *Service) PersonTidy(now time.Time) (TidyReport, error) { return s.tidyOnce(now) }
 
 func emptyTidy(s *Service) TidyReport {
+	settings := s.Settings()
 	return TidyReport{Orphans: []store.Record{}, OrphanFolders: []OrphanFolder{}, NearCopies: []NearCopy{}, StaleTodos: []StaleTodo{},
 		OldSources: []OldSource{}, MissingQuotes: []MissingQuote{}, FactsTwice: []FactTwice{}, Boilerplate: []Boilerplate{},
-		TodoStaleDays: s.settings.TodoStaleDays, SourceMaxAgeDays: s.settings.SourceMaxAgeDays}
+		TodoStaleDays: settings.TodoStaleDays, SourceMaxAgeDays: settings.SourceMaxAgeDays}
 }
 
 // tidyRun is one check under way, which later askers wait for.
@@ -274,6 +275,7 @@ func (s *Service) tidyOnce(now time.Time) (TidyReport, error) {
 // tidy reads what the check needs from the store, then works on it without
 // holding the store, so pages can be saved meanwhile.
 func (s *Service) tidy(now time.Time) (TidyReport, error) {
+	settings := s.Settings()
 	in := tidyInput{movedTo: func(p string) string { return livePageFrom(s.store.Access, p) },
 		trashed: func(p string) bool { return trashedAt(s.store.Access, p) }}
 	texts, err := s.store.Texts()
@@ -284,18 +286,18 @@ func (s *Service) tidy(now time.Time) (TidyReport, error) {
 	if in.pages, err = s.livePages(texts); err != nil {
 		return emptyTidy(s), err
 	}
-	if in.todos, _, err = s.store.Todos(staleQuery(now, s.settings.TodoStaleDays)); err != nil {
+	if in.todos, _, err = s.store.Todos(staleQuery(now, settings.TodoStaleDays)); err != nil {
 		return emptyTidy(s), err
 	}
 	if in.dismissed, err = s.store.TidyDismissals(); err != nil {
 		return emptyTidy(s), err
 	}
-	if s.ai != nil {
-		if err := in.readAlike(s.store.Access, s.ai.Model()); err != nil {
+	if client := s.ai.Load(); client != nil {
+		if err := in.readAlike(s.store.Access, client.Model()); err != nil {
 			return emptyTidy(s), err
 		}
 	}
-	return tidyOf(in, s.settings.TodoStaleDays, s.settings.SourceMaxAgeDays, now), nil
+	return tidyOf(in, settings.TodoStaleDays, settings.SourceMaxAgeDays, now), nil
 }
 
 // staleQuery asks for the unfinished to-dos not changed for more than days.

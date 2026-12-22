@@ -4,9 +4,11 @@ package core
 
 import (
 	"errors"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
 
@@ -27,15 +29,17 @@ var ErrInvalid = i18n.Err("err_invalid")
 // Service is the one door to the pages.
 type Service struct {
 	store *store.Store
-	// settings are the person's choices from config.json, already checked.
-	// Nothing here changes them.
-	settings config.Config
+	// live are the person's choices from config.json, already checked. They
+	// are replaced whole, by UseSettings, never changed in place: a rule that
+	// looks twice asks settings once and keeps what it got.
+	live atomic.Pointer[liveSettings]
 	// unlock is how to read the key that unlocks secrets.
 	unlock unlockKey
-	// ai is the optional AI helper's client (M11); nil when it is off.
-	ai *ai.Client
+	// ai is the optional AI helper's client (M11); it holds nil when the
+	// helper is off. The person can turn it on and off while Fipni runs.
+	ai atomic.Pointer[ai.Client]
 	// aiStatus reports what the helper's background worker did.
-	aiStatus func() ai.Status
+	aiStatus atomic.Pointer[func() ai.Status]
 	// tidyRunning is the tidy-up check under way, if any (M12): one runs at
 	// a time. tidyMu guards it.
 	tidyMu      sync.Mutex
@@ -64,8 +68,27 @@ func given(optional []string) string {
 
 // New returns a Service that follows the given settings.
 func New(s *store.Store, settings config.Config) *Service {
-	return &Service{store: s, settings: settings}
+	service := &Service{store: s}
+	service.UseSettings(settings)
+	return service
 }
+
+// liveSettings are the settings in use, with the reverse proxies read from
+// them once: the web page asks for those at every request.
+type liveSettings struct {
+	config.Config
+	proxies []netip.Prefix
+}
+
+// UseSettings makes Fipni follow these settings from now on. They must have been
+// checked (config.Parse). Only what starts Fipni and the person's Settings page
+// call it (internal/settings): no agent's request leads here.
+func (s *Service) UseSettings(settings config.Config) {
+	s.live.Store(&liveSettings{settings, settings.Proxies()})
+}
+
+// Settings are the settings in use now.
+func (s *Service) Settings() config.Config { return s.live.Load().Config }
 
 // Warning tells the caller about something that is allowed but worth knowing.
 type Warning struct {
@@ -117,7 +140,7 @@ func Depth(pagePath string) int { return strings.Count(pagePath, "/") }
 
 func (s *Service) result(p store.Page) Result {
 	r := Result{Page: p}
-	if d := Depth(p.Path); d >= s.settings.DepthWarning {
+	if d := Depth(p.Path); d >= s.Settings().DepthWarning {
 		r.Warnings = append(r.Warnings, Warning{Code: WarningDepth, Value: d})
 	}
 	if p.ChangedOutside {
