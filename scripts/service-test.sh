@@ -27,6 +27,7 @@ if id fipni >/dev/null 2>&1 || sudo test -e $home || [ -e $program ] || [ -e $fi
 fi
 export FIPNI_LANG=en
 unset FIPNI_DATA
+me=$(id -un) # not $USER, which a shell without a login may not have
 fails=0
 ok() { echo "   ok: $1"; }
 bad() {
@@ -146,7 +147,7 @@ pid=$(prop MainPID)
 sudo install -o root -g root -m 0755 "$old" $program
 run sudo "$old" service install
 if [ "$(prop MainPID)" = "$pid" ]; then bad "a program put there by hand: the one from before still runs"; else ok "a program put there by hand: started again"; fi
-sudo chown "$USER" $program
+sudo chown "$me" $program
 run sudo "$old" service install
 is "a program that belongs to the person is replaced" "$(stat -c '%U:%G %a' $program)" "root:root 755"
 sudo ln -sf "$new" $program
@@ -164,7 +165,28 @@ sudo sed -i 's/backup_every/backup_evry/' $home/.fipni/config.json
 run sudo $program service restart
 has "a mistake in the settings: refused" "$out" "backup_evry"
 is "and Fipni goes on running" "$(prop MainPID)" "$pid"
-sudo cp /tmp/fipni-config-kept $home/.fipni/config.json
+echo "{\"backup_dir\": \"$home/.fipni/backups\"}" | sudo tee $home/.fipni/config.json >/dev/null
+run sudo $program service restart
+# "Would not start" is said before a stop; after one, Fipni's own messages name the mistake too.
+has "backups inside the data folder: refused" "$out" "is inside the data folder; losing one would lose both. Fipni would not start with these settings"
+# Fipni's own user can put anything there, and the administrator reads it.
+sudo rm $home/.fipni/config.json
+sudo -u fipni ln -s /etc/shadow $home/.fipni/config.json
+run sudo $program service restart
+has "a link in place of the settings: refused" "$out" "is not an ordinary file"
+sudo -u fipni rm $home/.fipni/config.json
+sudo -u fipni mkfifo $home/.fipni/config.json
+run sudo timeout -k 2 10 $program service restart # in this order, or nothing could end it
+has "a pipe in place of the settings: refused at once" "$out" "is not an ordinary file"
+sudo -u fipni rm $home/.fipni/config.json
+sudo mv $home/.fipni $home/.fipni-moved
+sudo -u fipni ln -s /etc $home/.fipni
+run sudo $program service restart
+has "a link in place of the data folder: refused" "$out" "follows no link that leads out of $home"
+sudo -u fipni rm $home/.fipni
+sudo mv $home/.fipni-moved $home/.fipni
+is "and Fipni goes on running after all these" "$(prop MainPID)" "$pid"
+sudo install -o fipni -g fipni -m 0600 /tmp/fipni-config-kept $home/.fipni/config.json
 
 for _ in 1 2 3 4 5 6; do run sudo $program service restart; done
 is "the sixth restart in a row" "$code" 0
@@ -188,6 +210,12 @@ run sudo "$old" service install
 is "install keeps them" "$code" 0
 has "and says so" "$out" "It was left as it is"
 has "they are there" "$(cat $file)" "-/media/usb/fipni-backups"
+run $program service status
+has "the data folder is still known" "$out" "Its data folder: $home/.fipni"
+sudo sed -i 's/backup_every/backup_evry/' $home/.fipni/config.json
+run sudo $program service restart
+has "a mistake in the settings is still refused" "$out" "Fipni would not start with these settings"
+sudo sed -i 's/backup_evry/backup_every/' $home/.fipni/config.json
 
 echo "== uninstall keeps the data"
 run sudo $program service uninstall
@@ -224,17 +252,26 @@ else
 	run env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS "$old" service install --just-me
 	has "without a session" "$out" "logged in as yourself"
 	# A session of one's own, which a computer that nobody sits at does not have.
-	sudo loginctl enable-linger "$USER"
+	sudo loginctl enable-linger "$me"
 	export XDG_RUNTIME_DIR=/run/user/$(id -u)
 	for _ in $(seq 50); do
 		systemctl --user show -p Version >/dev/null 2>&1 && break
 		sleep 0.2
 	done
+	run "$old" service install --just-me --data ""
+	has "an empty --data: refused" "$out" "--data needs the name of a folder"
+	mkdir -m 500 "$HOME/.fipni" # Fipni starts, and cannot write there
+	run "$old" service install --just-me
+	is "a first start that fails" "$code" 1
+	has "a first start that fails: says so" "$out" "and stopped again"
+	chmod 700 "$HOME/.fipni"
 	run "$old" service install --just-me
 	is "install" "$code" 0
+	has "the second try still shows the first steps" "$out" "Next, for the person"
+	if [ -e "$unit.unfinished" ]; then bad "the mark of the first install is left"; else ok "nothing is left of the first try"; fi
 	has "it warns" "$out" "WARNING: approvals are not protected."
 	is "it asks for a key" "$(asked)" 401
-	is "it runs as me" "$(ps -o user= -p "$(systemctl --user show fipni -p MainPID --value)" | cut -c1-7)" "$(cut -c1-7 <<<"$USER")"
+	is "it runs as me" "$(ps -o user= -p "$(systemctl --user show fipni -p MainPID --value)" | cut -c1-7)" "$(cut -c1-7 <<<"$me")"
 	is "its folder is closed" "$(stat -c %a "$HOME/.fipni")" 700
 	run "$mine" service status
 	is "status" "$code" 0
@@ -242,6 +279,9 @@ else
 	run "$new" service install
 	is "a newer program, without the option" "$code" 0
 	is "it is in place" "$("$mine" version)" "$("$new" version)"
+	if [[ $out == *"Next, for the person"* ]]; then bad "an upgrade shows the first steps" "$out"; else ok "an upgrade does not show the first steps"; fi
+	run env FIPNI_DATA=/tmp/another "$new" service install --just-me
+	has "with another folder in FIPNI_DATA: only an upgrade" "$out" "Nothing was changed."
 	run "$mine" service restart
 	is "restart" "$code" 0
 	run sudo "$old" service install
