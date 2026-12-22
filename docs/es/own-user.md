@@ -92,7 +92,8 @@ cambio en una lista, y después del último, `Fipni está en marcha`. Para verlo
 (en inglés, `Nothing to write`), con los pasos siguientes. No pasa nada: Fipni usa esos valores.
 
 `service restart` lee los ajustes antes de detener nada. Si tienen un error, lo dice, y el Fipni que
-está en marcha sigue.
+está en marcha sigue. Como administrador solo los lee de un archivo normal: rechaza un `config.json` que
+sea un enlace, y un enlace en el lugar de la carpeta de datos que lleve fuera de `/var/lib/fipni`.
 
 O, si ya tienes un `config.json` (por ejemplo, con `network_listen`), cópialo y reinicia:
 

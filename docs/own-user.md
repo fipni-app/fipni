@@ -87,7 +87,8 @@ there is no `config.json` yet, the second says `Nothing to write` instead, with 
 is fine: Fipni uses the defaults.
 
 `service restart` reads the settings before it stops anything. With a mistake in them it says so, and
-the Fipni that runs goes on.
+the Fipni that runs goes on. As the administrator it reads them only from an ordinary file: it refuses a
+`config.json` that is a link, and a link in place of the data folder that leads out of `/var/lib/fipni`.
 
 Or, if you already have a `config.json` (for example with `network_listen`), copy it in and restart:
 

@@ -308,9 +308,9 @@ func (s *systemd) Install(ctx context.Context, lang, data string, say Say) (Done
 		}
 	}
 	if fresh && state.pid == 0 {
-		settings, err := config.Load(s.Data)
+		settings, err := s.load(s.Data)
 		if err != nil {
-			return Done{}, i18n.Err("err_service_settings", err)
+			return Done{}, err
 		}
 		if err := s.free(settings.Listen); err != nil {
 			return Done{}, i18n.Err("err_service_address", settings.Listen, err)
@@ -464,10 +464,63 @@ func (s *systemd) settings() error {
 	if data == "" {
 		return nil
 	}
-	if _, err := config.Load(data); err != nil {
-		return i18n.Err("err_service_settings", err)
+	_, err := s.load(data)
+	return err
+}
+
+// load reads the settings in a data folder.
+func (s *systemd) load(data string) (settings config.Config, err error) {
+	if !s.Own {
+		settings, err = config.Load(data)
+	} else {
+		text, readErr := s.settingsText(data)
+		if errors.Is(readErr, fs.ErrNotExist) {
+			return config.Default(), nil
+		}
+		if readErr != nil {
+			return settings, i18n.Err("err_service_settings_read", readErr, s.Home)
+		}
+		settings, err = config.Parse(text)
 	}
-	return nil
+	if err != nil {
+		return settings, i18n.Err("err_service_settings", err)
+	}
+	return settings, nil
+}
+
+// settingsText is what config.json holds, read by the administrator from a folder
+// where Fipni's own user can put anything. So only an ordinary file is read, and
+// nothing outside that user's folder: no link leads there.
+func (s *systemd) settingsText(data string) ([]byte, error) {
+	top, name := s.Home, config.FileName
+	if inside, err := filepath.Rel(s.Home, data); err == nil && filepath.IsLocal(inside) {
+		name = filepath.Join(inside, name)
+	} else {
+		top = data // the administrator named a folder elsewhere in the service file
+	}
+	root, err := os.OpenRoot(top)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	path := filepath.Join(top, name)
+	// Two looks: opening it would follow a link, and what is opened could be another
+	// file by then. The second is in little.
+	info, err := root.Lstat(name)
+	if err == nil && !info.Mode().IsRegular() {
+		return nil, i18n.Err("err_not_ordinary_file", path)
+	}
+	var f *os.File
+	if err == nil {
+		f, err = root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	}
+	if step := (*fs.PathError)(nil); errors.As(err, &step) && !errors.Is(err, fs.ErrNotExist) {
+		return nil, i18n.Err("err_pair", path, step.Err)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return little(f)
 }
 
 func (s *systemd) Restart(ctx context.Context) ([]string, error) {

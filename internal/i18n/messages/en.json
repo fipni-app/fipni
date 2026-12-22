@@ -1166,6 +1166,7 @@
   "err_service_other_data": "the service uses another data folder: %s. To change it, run fipni service uninstall first. It keeps the data. Nothing was changed",
   "err_service_folder_name": "this folder name cannot go in a service file: %s",
   "err_service_settings": "%v. Fipni would not start with these settings, so nothing was changed",
+  "err_service_settings_read": "%v. As the administrator, Fipni reads its settings only from an ordinary file, and follows no link that leads out of %s. Nothing was changed",
   "err_service_still_running": "Fipni still runs (process %d), so its service file was left in place",
   "err_service_just_me_root": "--just-me is for you, not for the administrator: run it without sudo. Nothing was changed",
   "err_service_data": "--data goes only with --just-me. Under its own user, Fipni keeps its data in %s. Nothing was changed"

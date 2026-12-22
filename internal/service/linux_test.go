@@ -560,6 +560,137 @@ func TestRestart(t *testing.T) {
 	}
 }
 
+// The administrator reads the settings in a folder where Fipni's own user can put
+// anything. What is no ordinary file of that user's folder is refused, at once.
+func TestSettingsAreAnOrdinaryFile(t *testing.T) {
+	secret := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(secret, []byte(`{"top_secret":"hunter2"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := func(to, name string) {
+		if err := os.Symlink(to, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const refused, mistake, fine = "err_service_settings_read", "err_service_settings", ""
+	for _, c := range []struct {
+		what string
+		put  func(m *machine, file string)
+		want string
+	}{
+		{"none", func(m *machine, file string) {}, fine},
+		{"an ordinary file", func(m *machine, file string) { m.write(file, `{"backup_every":"12h"}`, 0o600) }, fine},
+		{"a mistake in it", func(m *machine, file string) { m.write(file, `{"listenn":""}`, 0o600) }, mistake},
+		{"a data folder that is a link to another one there", func(m *machine, file string) {
+			os.Remove(m.s.Data)
+			m.write(filepath.Join(m.s.Home, "real", "config.json"), `{"listenn":""}`, 0o600)
+			link("real", m.s.Data)
+		}, mistake},
+		{"a link out of the folder", func(m *machine, file string) { link(secret, file) }, refused},
+		{"a link to nothing", func(m *machine, file string) { link(secret+".no", file) }, refused},
+		{"a link to a file next to it", func(m *machine, file string) {
+			m.write(file+".real", "{}", 0o600)
+			link("config.json.real", file)
+		}, refused},
+		{"a data folder that is a link out of there", func(m *machine, file string) {
+			os.Remove(m.s.Data)
+			m.write(filepath.Join(filepath.Dir(m.s.Home), "else", "config.json"), `{"top_secret":"hunter2"}`, 0o600)
+			link("../else", m.s.Data)
+		}, refused},
+		{"a pipe that nobody writes to", func(m *machine, file string) {
+			if err := syscall.Mkfifo(file, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}, refused},
+		{"a link to a file without an end", func(m *machine, file string) { link("/dev/zero", file) }, refused},
+		{"a folder", func(m *machine, file string) { os.Mkdir(file, 0o700) }, refused},
+		{"a file far too large", func(m *machine, file string) {
+			m.write(file, "{}", 0o600)
+			if err := os.Truncate(file, 64*mostText); err != nil {
+				t.Skip(err)
+			}
+		}, refused},
+		{"a file a little too large", func(m *machine, file string) { m.write(file, "{}"+strings.Repeat(" ", mostText-1), 0o600) }, refused},
+		{"a file just small enough", func(m *machine, file string) { m.write(file, "{}"+strings.Repeat(" ", mostText-2), 0o600) }, fine},
+	} {
+		m := installed(t, true)
+		if err := os.MkdirAll(m.s.Data, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		c.put(m, filepath.Join(m.s.Data, "config.json"))
+		for what, do := range map[string]func() error{
+			"restart": func() error { _, err := m.s.Restart(t.Context()); return err },
+			"a first install": func() error {
+				os.Remove(m.s.File)
+				m.pid = 0
+				_, err := m.install("")
+				return err
+			},
+		} {
+			m.write(m.s.File, ownText, 0o644)
+			ended := make(chan error, 1)
+			go func() { ended <- do() }()
+			select {
+			case err := <-ended:
+				if c.want == fine && err != nil || c.want != fine && !isErr(err, c.want) {
+					t.Errorf("%s, %s: %v, want %q", c.what, what, err, c.want)
+				}
+				if err != nil && strings.Contains(err.Error(), "secret") {
+					t.Errorf("%s, %s: it tells what is in the file: %v", c.what, what, err)
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatalf("%s, %s: still reading after 10 seconds", c.what, what)
+			}
+		}
+	}
+
+	// The service file, which only the administrator can change, may name another
+	// folder. Its settings are read there, by the same rules.
+	m := installed(t, true)
+	elsewhere := filepath.Join(t.TempDir(), "wiki")
+	m.write(m.s.File, strings.Replace(ownText, "[Install]", `Environment="FIPNI_DATA=`+elsewhere+"\"\n[Install]", 1), 0o644)
+	if _, err := m.s.Restart(t.Context()); err != nil {
+		t.Errorf("a folder elsewhere, without settings: %v", err)
+	}
+	m.write(filepath.Join(elsewhere, "config.json"), `{"listenn":""}`, 0o600)
+	if _, err := m.s.Restart(t.Context()); !isErr(err, mistake) {
+		t.Errorf("a folder elsewhere, with a mistake: %v", err)
+	}
+	os.Remove(filepath.Join(elsewhere, "config.json"))
+	link(secret, filepath.Join(elsewhere, "config.json"))
+	if _, err := m.s.Restart(t.Context()); !isErr(err, refused) {
+		t.Errorf("a folder elsewhere, with a link: %v", err)
+	}
+
+	// Of a file that is too large, no more is read than it takes to know that.
+	large, err := os.Create(filepath.Join(t.TempDir(), "large"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := large.Truncate(64 * mostText); err != nil {
+		t.Skip(err)
+	}
+	again, err := syscall.Dup(int(large.Fd())) // how far it was read is the same for both
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer syscall.Close(again)
+	if _, err := little(large); !errors.Is(err, syscall.EFBIG) && !isErr(err, "err_pair") {
+		t.Errorf("a large file: %v", err)
+	}
+	if read, err := syscall.Seek(again, 0, io.SeekCurrent); err != nil || read == 0 || read > mostText+1 {
+		t.Errorf("a large file was read up to %d, %v", read, err)
+	}
+
+	// What a person keeps for themselves is theirs to link.
+	m = installed(t, false)
+	m.write(filepath.Join(m.s.Data, "real"), "{}", 0o600)
+	link("real", filepath.Join(m.s.Data, "config.json"))
+	if _, err := m.s.Restart(t.Context()); err != nil {
+		t.Errorf("as one person, a link: %v", err)
+	}
+}
+
 // A person's own lines in the service file, or a file from an older Fipni, do not
 // move the data. Only where they may do so is the folder not known.
 func TestWhereTheDataIs(t *testing.T) {
