@@ -3,7 +3,6 @@ package core
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"math"
 	"slices"
 	"strconv"
@@ -256,10 +255,7 @@ func personTidy(a *store.Access, dir string, settings config.Config, now time.Ti
 // place, to see what a dismissal reads and when.
 var readTidyInput = personTidyInput
 
-// personTidyInput reads what the check works on without the store. A page
-// whose saved copy is missing, unreadable or not the version in the database
-// is left out, as the server leaves out a page it cannot read: "fipni check"
-// reports it.
+// personTidyInput reads what the check works on without the store.
 func personTidyInput(a *store.Access, dir string, settings config.Config, now time.Time) (tidyInput, error) {
 	in := tidyInput{movedTo: func(p string) string { return livePageFrom(a, p) },
 		trashed: func(p string) bool { return trashedAt(a, p) }}
@@ -268,15 +264,8 @@ func personTidyInput(a *store.Access, dir string, settings config.Config, now ti
 		return in, err
 	}
 	in.texts = texts
-	for _, t := range texts {
-		saved, err := store.ReadSavedRevision(dir, t.ID, t.Revision)
-		if errors.Is(err, store.ErrOutsideChange) || errors.Is(err, store.ErrNotFound) || (err == nil && saved.Hash != t.Hash) {
-			continue
-		}
-		if err != nil {
-			return in, err
-		}
-		in.pages = append(in.pages, store.Page{Record: t.Record, Content: saved.Content, Sources: saved.Sources})
+	if in.pages, err = savedPages(dir, texts); err != nil {
+		return in, err
 	}
 	if in.todos, _, err = a.Todos(staleQuery(now, settings.TodoStaleDays)); err != nil {
 		return in, err

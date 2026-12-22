@@ -70,6 +70,8 @@ first; within a day, in the order they were made.
   A try that is too long, or not text, counts too.
 - The warning `approvals are not protected` at the start also comes when the program file belongs to another ordinary
   user than the one Fipni runs as, or when a folder further up can be changed. It names the file or folder.
+- The tidy-up check for agents and on the health page reads Fipni's saved copy of each page, as `fipni tidy` does. Text
+  that was put into a page file outside Fipni counts once you accept it. Before, Dismiss could fail on such a page.
 
 ### 2026-12-21
 

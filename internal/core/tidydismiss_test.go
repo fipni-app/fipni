@@ -525,14 +525,75 @@ func TestPersonTidyIsTheServersCheck(t *testing.T) {
 	}
 }
 
-// "fipni tidy" reads Fipni's saved copy of each page's current version. A page
-// whose copy is missing, or is no longer what the database says was saved,
-// is left out ("fipni check" reports it), and the check runs for the others.
-func TestPersonTidyLeavesOutPagesItCannotRead(t *testing.T) {
+// Text that somebody put into page files outside Fipni is not checked before the
+// person accepts it: no agent and no health page shows it, and every warning the
+// health page lists is one that its Dismiss finds. Once accepted, it counts.
+func TestTextFromOutsideCountsOnceAccepted(t *testing.T) {
+	s, dir, settings := tidyInstall(t)
+	s.mustCreate(t, "alice", "garden/pump", "The pump in the shed starts at seven and runs for twenty minutes.")
+	s.mustCreate(t, "alice", "garden/roses", "Cut the roses back in late winter, just above a bud that looks outward.")
+	const outside = "Nobody has accepted this made-up line about the spare key under the blue pot."
+	for _, name := range []string{"pump", "roses"} {
+		file := filepath.Join(dir, "pages", "garden", name+".md")
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, append(data, "\n\n"+outside+"\n"...), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := time.Now()
+	check := func(facts int) TidyReport {
+		t.Helper()
+		agent, err := s.Tidy("bob", at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		health, err := s.PersonTidy(at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		person, err := PersonTidyOf(s.store.Access, dir, settings, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if agent.FactsTwiceTotal != facts || health.FactsTwiceTotal != facts {
+			t.Errorf("facts written twice: an agent sees %+v, the health page %+v, want %d", agent.FactsTwice, health.FactsTwice, facts)
+		}
+		if !reflect.DeepEqual(health, person) {
+			t.Errorf("the health page's report\n%+v\nfipni tidy's\n%+v", health, person)
+		}
+		return health
+	}
+	check(0)
+
+	for _, path := range []string{"garden/pump", "garden/roses"} {
+		if _, _, err := s.store.Accept(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := check(1)
+	if t.Failed() {
+		return
+	}
+	fact := r.FactsTwice[0]
+	if err := s.PersonDismissTidy(fact.Code(), fact.Kind(), fact.About(), at); err != nil {
+		t.Errorf("dismissing what the health page lists: %v", err)
+	}
+	check(0)
+}
+
+// The check, the server's and "fipni tidy" alike, reads Fipni's saved copy of
+// each page's current version. A page whose copy is missing, or is no longer what
+// the database says was saved, is left out ("fipni check" reports it), and the
+// check runs for the others.
+func TestTidyLeavesOutPagesItCannotRead(t *testing.T) {
 	s, dir, settings := tidyInstall(t)
 	s.mustCreate(t, "alice", "good", "Alone.")
 	changed := s.mustCreate(t, "alice", "changed", "Alone.")
 	missing := s.mustCreate(t, "alice", "missing", "Alone.")
+	spoilt := s.mustCreate(t, "alice", "spoilt", "Alone.")
 	copyOf := func(id string) string { return filepath.Join(dir, "revisions", id, "1.md") }
 	data, err := os.ReadFile(copyOf(changed.ID))
 	if err != nil {
@@ -544,12 +605,22 @@ func TestPersonTidyLeavesOutPagesItCannotRead(t *testing.T) {
 	if err := os.Remove(copyOf(missing.ID)); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(copyOf(spoilt.ID), []byte("no page at all"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	r, err := PersonTidyOf(s.store.Access, dir, settings, time.Now())
 	if err != nil {
 		t.Fatalf("one spoilt copy stops the check: %v", err)
 	}
 	if got := paths(r.Orphans); !slices.Equal(got, []string{"good"}) {
 		t.Errorf("orphans %v", got)
+	}
+	server, err := s.PersonTidy(time.Now())
+	if err != nil {
+		t.Fatalf("one spoilt copy stops the server's check: %v", err)
+	}
+	if got := paths(server.Orphans); !slices.Equal(got, []string{"good"}) {
+		t.Errorf("the server's orphans %v", got)
 	}
 }
 

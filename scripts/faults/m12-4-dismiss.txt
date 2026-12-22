@@ -18,7 +18,7 @@ internal/core/tidydismiss.go|s/\t\tif !ok \{\n\t\t\tbad = append/\t\tif false \&
 internal/core/tidydismiss.go|s/code = strings.ToLower\(strings.TrimSpace\(code\)\)/code = strings.TrimSpace(strings.ToLower(code)[:0] + code)/|a code typed in capitals is refused
 internal/core/tidydismiss.go|s/\t\t\tgot.Already = true\n\t\t\} else \{\n\t\t\tsave/\t\t\tgot.Already = true\n\t\t}\n\t\t{\n\t\t\tsave/|dismissing twice saves and logs twice
 internal/core/tidydismiss.go|s/About: m.About, Fingerprints: m.Fingerprints\}\)/About: m.About, Fingerprints: ""})/|a dismissal never hides anything
-internal/core/tidydismiss.go|s/ \x7c\x7c \(err == nil && saved.Hash != t.Hash\)//|fipni tidy uses a saved copy that is not the version in the database
+internal/core/tidy.go|s/ \x7c\x7c \(err == nil && saved.Hash != t.Hash\)//|the check uses a saved copy that is not the version in the database
 internal/core/tidydismiss.go|s/\tif in.dismissed, err = a.TidyDismissals\(\); err != nil \{\n\t\treturn in, err\n\t\}\n//|fipni tidy shows dismissed warnings
 internal/core/tidydismiss.go|s/\tif client := ai.New\(settings\); client != nil \{/\tif client := ai.New(settings); false \&\& client != nil {/|fipni tidy leaves out the AI helper's pairs
 internal/core/tidydismiss.go|s/in := tidyInput\{movedTo: func\(p string\) string \{ return livePageFrom\(a, p\) \},/in := tidyInput{movedTo: func(p string) string { return "" },/|fipni tidy calls a page linked by an old path an orphan

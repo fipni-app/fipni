@@ -122,10 +122,9 @@ páginas o más) y 8 caracteres más. Un aviso conserva su código de una vez a 
 cuando se mueve una página. El texto que escribieron los agentes (títulos, fuentes, frases) se muestra entre comillas, para que no pueda
 hacer trucos con tu terminal.
 
-`fipni tidy` lee la copia que Fipni guardó de cada página. Un archivo de página que se cambió a
-mano, fuera de Fipni, es lo que informan la comprobación al arrancar y `fipni check`
-([problems.md](problems.md)); hasta que lo resuelvas, la página de estado y `fipni tidy` pueden
-no coincidir sobre esa página.
+La comprobación lee la copia que Fipni guardó de cada página, igual para los agentes, en la página de estado y con
+`fipni tidy`. De un archivo de página que se cambió a mano, fuera de Fipni, avisan Fipni al arrancar y `fipni check`
+([problems.md](problems.md)); lo que se cambió cuenta aquí cuando lo hayas aceptado.
 
 ## Descartar un aviso
 

@@ -283,7 +283,7 @@ func (s *Service) tidy(now time.Time) (TidyReport, error) {
 		return emptyTidy(s), err
 	}
 	in.texts = texts
-	if in.pages, err = s.livePages(texts); err != nil {
+	if in.pages, err = savedPages(s.store.Dir(), texts); err != nil {
 		return emptyTidy(s), err
 	}
 	if in.todos, _, err = s.store.Todos(staleQuery(now, settings.TodoStaleDays)); err != nil {
@@ -309,19 +309,23 @@ func staleQuery(now time.Time, days int) store.TodoQuery {
 		OldestChangeFirst: true, Limit: math.MaxInt32}
 }
 
-// livePages reads each page in use with its sources. A page whose file Fipni
-// can no longer read is left out: the check at startup reports it.
-func (s *Service) livePages(texts []store.PageText) ([]store.Page, error) {
+// savedPages reads each page in use as Fipni last saved it, with its sources,
+// from its saved copy and not from the page's file: a change made to the file
+// outside Fipni counts once the person has accepted it, not before. A page whose
+// saved copy is missing, unreadable or not the version in the database is left
+// out: "fipni check" reports it. The server's check, the person's and Dismiss all
+// read pages here, so that a warning one of them shows is there for the others.
+func savedPages(dir string, texts []store.PageText) ([]store.Page, error) {
 	var out []store.Page
-	for _, p := range texts {
-		page, err := s.store.Get(p.Path)
-		if errors.Is(err, store.ErrOutsideChange) || errors.Is(err, store.ErrNotFound) {
+	for _, t := range texts {
+		saved, err := store.ReadSavedRevision(dir, t.ID, t.Revision)
+		if errors.Is(err, store.ErrOutsideChange) || errors.Is(err, store.ErrNotFound) || (err == nil && saved.Hash != t.Hash) {
 			continue
 		}
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, page)
+		out = append(out, store.Page{Record: t.Record, Content: saved.Content, Sources: saved.Sources})
 	}
 	return out, nil
 }

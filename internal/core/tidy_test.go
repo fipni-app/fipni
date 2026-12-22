@@ -736,9 +736,9 @@ func TestTidyNeedsTheRightToReadPages(t *testing.T) {
 	}
 }
 
-// A page whose file was spoilt or removed outside Fipni is left out (the
-// check at startup reports it); the check still runs for the others.
-func TestTidyLeavesOutPagesItCannotRead(t *testing.T) {
+// A page whose file was spoilt or removed outside Fipni is checked by the copy
+// that Fipni saved of it (the check at startup reports the file).
+func TestTidyReadsAPageWhoseFileIsSpoilt(t *testing.T) {
 	dir := t.TempDir()
 	st, err := store.Open(dir)
 	if err != nil {
@@ -763,8 +763,14 @@ func TestTidyLeavesOutPagesItCannotRead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("one spoilt page stops the check: %v", err)
 	}
-	if got := paths(r.Orphans); !slices.Equal(got, []string{"good"}) || r.OldSourcesTotal != 1 || r.OldSources[0].Page.Path != "good" {
-		t.Errorf("orphans %v, old sources %+v", got, r.OldSources)
+	var sources []string
+	for _, old := range r.OldSources {
+		sources = append(sources, old.Page.Path)
+	}
+	all := []string{"good", "removed", "spoilt"}
+	slices.Sort(sources)
+	if got := paths(r.Orphans); len(got) != 3 || !slices.Equal(sources, all) {
+		t.Errorf("orphans %v, old sources %v, want %v in both", got, sources, all)
 	}
 }
 

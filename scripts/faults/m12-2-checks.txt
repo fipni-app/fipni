@@ -48,7 +48,7 @@ internal/core/tidy.go|s/\tif err := s.allow\(who, RightPagesRead\); err != nil \
 internal/core/tidy.go|s/\tif err := s.allow\(who, RightPagesRead\); err != nil \{\n\t\treturn emptyTidy/\tif err := s.allow(who, RightSecretNames); err != nil {\n\t\treturn emptyTidy/|the check needs the wrong right
 internal/core/tidy.go|s/if run := s.tidyRunning; run != nil \{/if run := s.tidyRunning; false \&\& run != nil {/|several checks run at once
 internal/core/tidy.go|s/\t\ts.tidyRunning = nil\n//|a finished check is kept and given out again
-internal/core/tidy.go|s/if errors.Is\(err, store.ErrOutsideChange\) \x7c\x7c errors.Is\(err, store.ErrNotFound\) \{/if errors.Is(err, store.ErrNotFound) {/|a page changed outside Fipni stops the check
+internal/core/tidy.go|s/if errors.Is\(err, store.ErrOutsideChange\) \x7c\x7c errors.Is\(err, store.ErrNotFound\) \x7c\x7c \(err/if errors.Is(err, store.ErrNotFound) \x7c\x7c (err/|a page whose saved copy cannot be read stops the check
 internal/core/person.go|s/\tif r.Tidy, err = s.tidyOnce\(now\); err != nil \{/\tif _, err = s.tidyOnce(now); err != nil {/|the health page lists no old sources, nor any other tidy-up warning
 internal/store/todos.go|s/\t\twhere = append\(where, "updated < \?"\)/\t\twhere = append(where, "updated <= ?")/|a to-do changed at the very moment counts as before it
 internal/store/todos.go|s/\t\torder = " ORDER BY updated, id"/\t\torder = " ORDER BY id"/|stale to-dos come in the order they were made, not changed

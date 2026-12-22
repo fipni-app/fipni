@@ -116,9 +116,9 @@ Each warning has a **code**: a letter for the kind (`o` orphan page or folder, `
 more characters. A warning keeps its code from one run to the next, and when a page moves. Text that agents wrote (titles, sources,
 sentences) is shown in quotes, so it cannot play tricks with your terminal.
 
-`fipni tidy` reads Fipni's saved copy of each page. A page file changed by hand, outside Fipni,
-is what the start-up check and `fipni check` report ([problems.md](problems.md)); until you
-settle it, the health page and `fipni tidy` may differ about that page.
+The tidy-up check reads Fipni's saved copy of each page: for agents, on the health page and with `fipni tidy`
+alike. A page file changed by hand, outside Fipni, is what the start-up check and `fipni check` report
+([problems.md](problems.md)); what was changed counts here once you have accepted it.
 
 ## Dismissing a warning
 
