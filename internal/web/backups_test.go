@@ -54,18 +54,18 @@ func zips(t *testing.T, dir string) []string {
 }
 
 // Backup now makes a backup, with the token meter's counts that were not saved
-// yet, and Download ZIP sends that very file, as a file to save, to a person
-// who gives the web password. The download is in the activity log.
+// yet, and Download ZIP sends that very file, as a file to save. Both ask for the
+// web password. The download is in the activity log.
 func TestBackupNowAndDownload(t *testing.T) {
 	s := newSite(t)
 	dir := s.withBackups()
 	s.setPassword("me", goodPassword)
 	session := s.passwordSession("192.0.2.30:1000")
-	body(t, s.get("GET", "/web/settings", session), http.StatusOK, []string{"There is no backup in the folder yet.", `action="/web/settings/backup"`}, "Download ZIP")
+	body(t, s.get("GET", "/web/settings", session), http.StatusOK, []string{"There is no backup in the folder yet.", `action="/web/settings/backup"`, "Web password, to make a backup"}, "Download ZIP")
 	if err := s.store.AddToMeter("alice", 1234, 5678); err != nil {
 		t.Fatal(err)
 	}
-	s.saved(s.button("/web/settings/backup", session, ""), session, "A backup was made and checked.")
+	s.saved(s.button("/web/settings/backup", session, goodPassword), session, "A backup was made and checked.")
 	files := zips(t, dir)
 	if len(files) != 1 || !strings.HasSuffix(files[0], "-manual.zip") {
 		t.Fatalf("backups: %v", files)
@@ -127,7 +127,7 @@ func TestOnlyFipnisOwnLatestBackupIsSent(t *testing.T) {
 	session := s.passwordSession("192.0.2.30:1000")
 	want(t, s.button("/web/settings/download", session, goodPassword), http.StatusInternalServerError, "Nothing was downloaded")
 	for range 2 {
-		s.saved(s.button("/web/settings/backup", session, ""), session, "A backup was made")
+		s.saved(s.button("/web/settings/backup", session, goodPassword), session, "A backup was made")
 	}
 	files := zips(t, dir)
 	if len(files) != 2 {
@@ -157,14 +157,14 @@ func TestOnlyFipnisOwnLatestBackupIsSent(t *testing.T) {
 	}
 }
 
-// Nobody else gets a backup: not without the password, not with a wrong one, not
+// Nobody else makes a backup or gets one: not without the password, not with a wrong one, not
 // logged out, not with an agent's key, not from another site, and never by GET.
 func TestBackupButtonsAreProtected(t *testing.T) {
 	s := newSite(t)
 	dir := s.withBackups()
 	s.setPassword("me", goodPassword)
 	session := s.passwordSession("192.0.2.30:1000")
-	s.saved(s.button("/web/settings/backup", session, ""), session, "A backup was made")
+	s.saved(s.button("/web/settings/backup", session, goodPassword), session, "A backup was made")
 	file := filepath.Base(zips(t, dir)[0])
 	evil := func(r *http.Request) { r.Header.Set("Origin", "http://evil.example") }
 	key := func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+s.key) }
@@ -174,9 +174,9 @@ func TestBackupButtonsAreProtected(t *testing.T) {
 			t.Errorf("%s: %d, want %d", name, w.Code, status)
 		}
 	}
-	refuse("no password", s.button("/web/settings/download", session, ""), http.StatusForbidden)
-	refuse("a wrong password", s.button("/web/settings/download", session, "wrong"), http.StatusForbidden)
-	for _, path := range []string{"/web/settings/download", "/web/settings/backup"} {
+	for path, refused := range map[string]string{"/web/settings/download": "Nothing was downloaded: ", "/web/settings/backup": "No backup was made: "} {
+		body(t, s.button(path, session, ""), http.StatusForbidden, []string{refused + "this change asks for the web password"})
+		body(t, s.button(path, session, "wrong"), http.StatusForbidden, []string{refused + "wrong web password"})
 		form := url.Values{"csrf": {s.csrf(session)}, "password": {goodPassword}}
 		refuse("logged out", s.postDevices(path, "", form), http.StatusUnauthorized)
 		refuse("an agent's key", s.postDevices(path, "", form, key), http.StatusUnauthorized)
@@ -189,6 +189,20 @@ func TestBackupButtonsAreProtected(t *testing.T) {
 			t.Errorf("%s: %d", path, w.Code)
 		}
 	}
+	if n := len(zips(t, dir)); n != 1 {
+		t.Errorf("%d backups, want 1", n)
+	}
+}
+
+// While no web password is set, a one-time link opened a moment ago counts
+// instead, and one opened long ago does not.
+func TestBackupNowWithNoPasswordSet(t *testing.T) {
+	s := newSite(t)
+	dir := s.withBackups()
+	session := s.login()
+	s.saved(s.button("/web/settings/backup", session, ""), session, "A backup was made")
+	s.agedBy(11 * time.Minute)
+	want(t, s.button("/web/settings/backup", session, ""), http.StatusForbidden, "No backup was made: A change here asks for the web password, and none is set.")
 	if n := len(zips(t, dir)); n != 1 {
 		t.Errorf("%d backups, want 1", n)
 	}

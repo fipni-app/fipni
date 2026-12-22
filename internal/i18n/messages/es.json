@@ -489,6 +489,8 @@
   "web_backup_latest_none": "Todavía no hay ninguna copia de seguridad en la carpeta.",
   "web_backup_folder_error": "No se ha podido mirar la carpeta de las copias de seguridad: %s",
   "web_backup_now_help": "Hace una copia de seguridad en el momento, en la carpeta de las copias del ordenador de Fipni. Fipni sigue funcionando mientras tanto, y nunca borra por sí solo una copia así.",
+  "web_backup_now_password": "Contraseña web, para hacer una copia",
+  "web_backup_now_refused": "No se ha hecho ninguna copia: %s",
   "web_backup_now": "Hacer una copia ahora",
   "web_backup_now_failed": "La copia de seguridad ha fallado: %s",
   "web_backup_now_slow": "La copia de seguridad tarda más de 10 minutos. Sigue en marcha; la página de estado muestra cómo ha terminado.",

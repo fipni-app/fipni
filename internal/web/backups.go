@@ -27,14 +27,34 @@ func (h *handler) allowTime(w http.ResponseWriter, limit time.Duration) {
 	}
 }
 
-// backupNow makes a backup while the person waits. It asks for no password: a
-// backup adds a file on Fipni's own computer, and gives nothing away.
-func (h *handler) backupNow(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+// backupAllowed says whether a button about backups may do its work: it was
+// pressed on this site by the person, who gave the web password with it. If not,
+// it has answered already, with the message named by refused.
+func (h *handler) backupAllowed(w http.ResponseWriter, r *http.Request, session string, owner bool, refused string) bool {
 	if !h.changeAllowed(w, r, session, owner, "web_settings_refused") {
-		return
+		return false
 	}
 	if h.manager.Backups == nil {
 		h.message(w, r, http.StatusNotFound, "web_not_found", true)
+		return false
+	}
+	status, problem, err := h.confirm(w, r, session)
+	if err != nil {
+		h.failed(w, r, err)
+		return false
+	}
+	if problem != "" {
+		h.showSettings(w, r, session, said{status: status, problem: h.text.T(refused, h.text.T(problem))})
+		return false
+	}
+	return true
+}
+
+// backupNow makes a backup while the person waits. Fipni never removes such a
+// backup by itself, so a program that only copied the browser's session could
+// fill the disk with them: that is why it asks for the web password.
+func (h *handler) backupNow(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.backupAllowed(w, r, session, owner, "web_backup_now_refused") {
 		return
 	}
 	// Not the request's own context: that one ends if the browser goes, or after
@@ -62,20 +82,7 @@ func (h *handler) backupNow(w http.ResponseWriter, r *http.Request, session stri
 // and all versions, so it asks for the web password; which file is sent is never
 // up to the request.
 func (h *handler) download(w http.ResponseWriter, r *http.Request, session string, owner bool) {
-	if !h.changeAllowed(w, r, session, owner, "web_settings_refused") {
-		return
-	}
-	if h.manager.Backups == nil {
-		h.message(w, r, http.StatusNotFound, "web_not_found", true)
-		return
-	}
-	status, problem, err := h.confirm(w, r, session)
-	if err != nil {
-		h.failed(w, r, err)
-		return
-	}
-	if problem != "" {
-		h.showSettings(w, r, session, said{status: status, problem: h.text.T("web_backup_download_refused", h.text.T(problem))})
+	if !h.backupAllowed(w, r, session, owner, "web_backup_download_refused") {
 		return
 	}
 	file, latest, err := h.manager.OpenLatestBackup()

@@ -88,7 +88,7 @@ first; within a day, in the order they were made.
   since when and by whom, with an Unpause button that asks for the web password.
 - Settings page: "Test AI connection" asks the AI helper's model one question and says how long
   it took, or what went wrong.
-- Settings page: "Backup now", and "Download ZIP" for the latest backup, which asks for the web
+- Settings page: "Backup now", and "Download ZIP" for the latest backup. Both ask for the web
   password.
 
 ### 2026-12-20

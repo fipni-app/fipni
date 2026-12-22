@@ -233,8 +233,10 @@ first one here.
 
 **Backup now** and **Download ZIP** are under Backups. The first makes a backup right away, like
 `fipni backup` ([backups.md](backups.md)). The second sends the latest backup in the backup folder to
-your browser. That file holds every page with all its versions, and the trash, so it asks for the web
-password, and each download is in the activity log (`backup_downloaded`).
+your browser, and each download is in the activity log (`backup_downloaded`). **Both ask for the web
+password.** The file that is sent holds every page with all its versions, and the trash. And Fipni never
+removes a backup made this way by itself, so a program that had copied your browser's session could
+otherwise fill the disk.
 
 **Test AI connection**, under AI helper, asks the saved model at the saved address one question, as a
 search does, and says how long the answer took or what went wrong. It sends one fixed sentence, no

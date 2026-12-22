@@ -489,6 +489,8 @@
   "web_backup_latest_none": "There is no backup in the folder yet.",
   "web_backup_folder_error": "The backup folder could not be looked at: %s",
   "web_backup_now_help": "Makes a backup right away, in the backup folder on Fipni's computer. Fipni goes on working meanwhile, and never removes such a backup by itself.",
+  "web_backup_now_password": "Web password, to make a backup",
+  "web_backup_now_refused": "No backup was made: %s",
   "web_backup_now": "Backup now",
   "web_backup_now_failed": "The backup failed: %s",
   "web_backup_now_slow": "The backup takes longer than 10 minutes. It goes on; the health page shows how it ended.",

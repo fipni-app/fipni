@@ -260,9 +260,10 @@ recién entrado con un enlace de un solo uso puede elegir aquí la primera.
 
 **Hacer una copia ahora** y **Descargar el ZIP** están en Copias de seguridad. El primero hace una
 copia en el momento, como `fipni backup` ([backups.md](backups.md)). El segundo envía a tu navegador la
-última copia de la carpeta de copias. Ese archivo contiene todas las páginas con todas sus versiones, y
-la papelera, así que pide la contraseña web, y cada descarga queda en el registro de actividad
-(`backup_downloaded`).
+última copia de la carpeta de copias, y cada descarga queda en el registro de actividad
+(`backup_downloaded`). **Los dos piden la contraseña web.** El archivo que se envía contiene todas las
+páginas con todas sus versiones, y la papelera. Y Fipni nunca borra por sí solo una copia hecha así, de
+modo que un programa que hubiera copiado la sesión de tu navegador podría, si no, llenar el disco.
 
 **Probar la conexión con la IA**, en Ayudante de IA, hace una pregunta al modelo guardado en la
 dirección guardada, igual que una búsqueda, y dice cuánto ha tardado la respuesta o qué ha fallado.

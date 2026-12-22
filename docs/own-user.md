@@ -15,7 +15,7 @@ This guide is for **Linux with systemd** (Fedora, Debian, Ubuntu and most others
 |---|---|
 | Read or change Fipni's data, keys and settings | only the `fipni` user (its folder is closed to everyone else) |
 | Approve, deny, stop, resume, undo, give one agent's pages to another (`fipni transfer-owner`), share a folder (`fipni share on`, `off`), invite, revoke, redact, every `fipni secrets` command, `fipni run`, and changing rule packs (`fipni rules on`, `off`, `set`, `remove`) | only someone who can become `fipni`: with `sudo` and the password |
-| Unpause agents, change settings, download a backup and change the web password on the [web page](web.md) | someone logged in there who types the web password again. A few everyday settings, Dismiss and Backup now need only the login |
+| Unpause agents, change settings, make or download a backup and change the web password on the [web page](web.md) | someone logged in there who types the web password again. A few everyday settings, Dismiss and Test AI connection need only the login |
 | Unlock secrets | Fipni, with `secrets.key`, which only the `fipni` user can read; or you, with the recovery key you keep elsewhere |
 | Replace the Fipni program | only the administrator (it lives in `/usr/local/bin`) |
 | Read pages and propose changes | agents, through their keys, under the rules |

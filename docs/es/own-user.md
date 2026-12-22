@@ -17,7 +17,7 @@ funcionado.
 |---|---|
 | Leer o cambiar los datos, las claves y los ajustes de Fipni | solo el usuario `fipni` (su carpeta está cerrada para todos los demás) |
 | Aprobar, rechazar, detener, reanudar, deshacer, cambiar de dueño las páginas de un agente (`fipni transfer-owner`), compartir una carpeta (`fipni share on`, `off`), invitar, revocar, tachar, todos los comandos `fipni secrets`, `fipni run`, y cambiar los paquetes de reglas (`fipni rules on`, `off`, `set`, `remove`) | solo quien puede convertirse en `fipni`: con `sudo` y la contraseña |
-| Reanudar agentes, cambiar ajustes, descargar una copia de seguridad y cambiar la contraseña web en la [página web](web.md) | quien tiene allí la sesión abierta y vuelve a escribir la contraseña web. Unos pocos ajustes de cada día, Descartar y hacer una copia ahora solo necesitan la sesión |
+| Reanudar agentes, cambiar ajustes, hacer o descargar una copia de seguridad y cambiar la contraseña web en la [página web](web.md) | quien tiene allí la sesión abierta y vuelve a escribir la contraseña web. Unos pocos ajustes de cada día, Descartar y Probar la conexión con la IA solo necesitan la sesión |
 | Desbloquear los secretos | Fipni, con `secrets.key`, que solo puede leer el usuario `fipni`; o tú, con la clave de recuperación que guardas en otro sitio |
 | Sustituir el programa Fipni | solo el administrador (está en `/usr/local/bin`) |
 | Leer páginas y proponer cambios | los agentes, con sus claves, según las reglas |
