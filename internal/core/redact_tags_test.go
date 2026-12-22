@@ -54,7 +54,8 @@ func TestRedactTakesOffATagWithASecret(t *testing.T) {
 	}
 	folder := os.DirFS(s.store.Dir())
 	err = fs.WalkDir(folder, ".", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
+		// The lock is an empty file, which Windows lets nobody read while Fipni has it.
+		if err != nil || !d.Type().IsRegular() || name == "lock" {
 			return err
 		}
 		data, err := fs.ReadFile(folder, name)
