@@ -1,0 +1,83 @@
+internal/service/launchd.go|s/u != nil \&\& u.Uid == noNumber/false/|a user that was made halfway counts as made
+internal/service/launchd.go|s/\tat.aside = filepath.Dir\(at.Log\)\n//|a changed service file is kept where launchd reads its services
+internal/service/launchd.go|s/return "gui\/" \+/return "user\/" +/|a person's own service is not in the part of their login
+internal/service/launchd.go|s/_ = xml.EscapeText\(&b, \[\]byte\(text\)\)/b.WriteString(text)/|a folder's name can write into the service file
+internal/service/launchd.go|s/_, more := t.\(xml.StartElement\); more \{/_, more := t.(xml.StartElement); false \&\& more {/|a service file with something after its end is taken
+internal/service/launchd.go|s/; twice \{/; false \&\& twice {/|of two lines with one name in the service file, one is chosen without a word
+internal/service/launchd.go|s/\t\treturn dict, nil\n\t\}\n\treturn nil, errNotPlist/\t\treturn dict, nil\n\t}\n\treturn e.Text, nil/|a kind of value that launchd does not know is taken
+internal/service/launchd.go|s/err != nil \&\& kind == "integer"/false \&\& err != nil/|a number with a mistake is taken
+internal/service/launchd.go|s/if kind != "array" \&\& kind != "dict" \&\& len\(e.In\) != 0 \{/if false {/|a value with other pieces in it is taken
+internal/service/launchd.go|s/if !info.Mode\(\).IsRegular\(\) \{\n\t\treturn i18n.Err\("err_not_ordinary_file", l.File\)/if false {\n\t\treturn i18n.Err("err_not_ordinary_file", l.File)/|a link in the service file's place is followed
+internal/service/launchd.go|s/if !mineAlone\(info\) \{/if false {/|Fipni is stopped for a service file that launchd refuses, as others may change it
+internal/service/launchd.go|s/if err != nil \{\n\t\treturn i18n.Err\("err_service_file_wrong"/if false {\n\t\treturn i18n.Err("err_service_file_wrong"/|a mistake in the service file is called something else
+internal/service/launchd.go|s/if file\["Label"\] != Label \{/if false \&\& file["Label"] != Label {/|Fipni is stopped for a service file that is for another service
+internal/service/launchd.go|s/if other \&\& program != l.Program \x7c\x7c /if false \&\& other \&\& program != l.Program \x7c\x7c /|a service file that runs another program is said to have Fipni's data folder
+internal/service/launchd.go|s/ \x7c\x7c !reflect.DeepEqual\(file\["ProgramArguments"\], \[\]any\{l.Program, "serve"\}\) \{/ {/|an option in the service file that moves the data is not seen
+internal/service/launchd.go|s/(theirs, err := plist\(text\)\n\tif err != nil \{\n\t\treturn) true/$1 false/|uninstalling deletes a service file that it cannot read
+internal/service/launchd.go|s/\t\tdelete\(variables\(file\), "FIPNI_LANG"\)\n//|another language counts as a change of the person's
+internal/service/launchd.go|s/if !l.Own \{\n\t\t\tdelete/if true {\n\t\t\tdelete/|under its own user, another data folder does not count as a change
+internal/service/launchd.go|s/if !l.Own \{\n\t\t\tdelete/if false {\n\t\t\tdelete/|the folder that --data chose counts as a change of the person's
+internal/service/launchd.go|s/return is == "disabled" \x7c\x7c is == "true", nil/return is == "true", nil/|nobody sees that the service was turned off
+internal/service/launchd.go|s/return is == "disabled" \x7c\x7c is == "true", nil/return is == "disabled", nil/|nobody sees on an older Mac that the service was turned off
+internal/service/launchd.go|s/return file\["Disabled"\] == true, nil/return false \&\& file["Disabled"] == true, nil/|nobody sees that the service file itself turns the service off
+internal/service/launchd.go|s/\tif ctx.Err\(\) != nil \{\n\t\treturn false, 0, "", ctx.Err\(\)[^\n]*\n\t\}\n//|Ctrl+C while Fipni stops counts as stopped
+internal/service/launchd.go|s/case ok \&\& depth == 1:/case ok:/|another thing's process or state counts as Fipni's
+internal/service/launchd.go|s/\} else if err != nil \{\n\t\t\treturn State\{\}, i18n.Err\("err_service_no_login"/} else if false {\n\t\t\treturn State{}, i18n.Err("err_service_no_login"/|without a login, everything goes on as if nothing were installed
+internal/service/launchd.go|s/Installed: loaded \x7c\x7c err == nil/Installed: false \&\& loaded \x7c\x7c err == nil/|a Fipni that runs without its service file is said not to be installed
+internal/service/launchd.go|s/strings.HasPrefix\(is, "spawn"\)/strings.HasPrefix(is, "-")/|a Fipni that waits for its next try is said to be stopped for good
+internal/service/launchd.go|s/if err == nil \&\& !off \{/if err == nil \&\& (true \x7c\x7c !off) {/|status says that a service which was turned off starts by itself
+internal/service/launchd.go|s/if err == nil \&\& !off \{/if !off {/|status says that a service without its file starts by itself
+internal/service/launchd.go|s/\[\]int\{24, 60, 60\}/[]int{60, 60, 60}/|the time since when Fipni runs is wrong after a day
+internal/service/launchd.go|s/ \&\& !slices.Contains\(mapped\(groups\), n\) \{/ {/|Fipni's user gets the number of somebody else's group
+internal/service/launchd.go|s/if !slices.Contains\(mapped\(users\), n\) \&\& /if (true \x7c\x7c !slices.Contains(mapped(users), n)) \&\& /|Fipni's user gets the number of somebody else
+internal/service/launchd.go|s/if id == 0 \{/if false {/|without a free number, Fipni's user is made with the administrator's
+internal/service/launchd.go|s/if !there \{\n\t\tgroup = id/if true \x7c\x7c !there {\n\t\tgroup = id/|a group that is there gets another number
+internal/service/launchd.go|s/"Password", "\*"/"Password", ""/|Fipni's user can log in with an empty password
+internal/service/launchd.go|s/\/usr\/bin\/false/\/bin\/zsh/|Fipni's user can log in
+internal/service/launchd.go|s/"IsHidden", "1"/"IsHidden", "0"/|Fipni's user is shown where people log in
+internal/service/launchd.go|s/(\tsteps = append\(steps, \[\]string\{person\},)(.*?),\n(\t\t\[\]string\{person, "UniqueID", strconv.Itoa\(id\)\})\)/$1\n$3,$2)/s|a user that was made halfway has a number already
+internal/service/launchd.go|s/for range 3 \{/for range 1 {/|an install fails when the list of users does once for no reason
+internal/service/launchd.go|s/\} else if u != nil \{\n\t\t\treturn nil/} else if true \x7c\x7c u != nil {\n\t\t\treturn nil/|Fipni is started before the system knows its user
+internal/service/launchd.go|s/if err != nil \x7c\x7c !off \{\n\t\treturn err/if err != nil \x7c\x7c true \x7c\x7c !off {\n\t\treturn err/|install does not turn on a service that was turned off
+internal/service/launchd.go|s/\} else if off \{\n\t\treturn i18n.Err\("err_service_turned_off"/} else if false \&\& off {\n\t\treturn i18n.Err("err_service_turned_off"/|Fipni is stopped and then not started, as the service was turned off
+internal/service/launchd.go|s/\tif err := ctx.Err\(\); err != nil \{\n\t\treturn err\n\t\}\n\t\/\/ Between/\t\/\/ Between/|Ctrl+C before a restart does not hold it back
+internal/service/launchd.go|s/context.WithoutCancel\(ctx\)/ctx/|Ctrl+C during a restart leaves no Fipni
+internal/service/launchd.go|s/if ctx.Err\(\) != nil \x7c\x7c time.Now\(\).After\(end\) \{\n\t\t\treturn err/if true \x7c\x7c time.Now().After(end) {\n\t\t\treturn err/|Fipni is not started when launchd refuses for a moment
+internal/service/launchd.go|s/ there; wait\(ctx, l.look\) \{/ false; wait(ctx, l.look) {/|the next Fipni is started before the one that runs has stopped
+internal/service/launchd.go|s/\tif err := l.stop\(ctx\); err != nil \{\n\t\treturn err\n\t\}\n\tfor/\tfor/|a restart does not stop the Fipni that runs
+internal/service/launchd.go|s/os.O_WRONLY\x7cos.O_CREATE\x7csyscall.O_NOFOLLOW/os.O_WRONLY\x7cos.O_CREATE/|a link in the place of the messages' file is followed
+internal/service/launchd.go|s/syscall.O_NOFOLLOW\x7csyscall.O_NONBLOCK, 0o600/syscall.O_NOFOLLOW, 0o600/|a pipe in the place of the messages' file stops a restart for ever
+internal/service/launchd.go|s/(if !info.Mode\(\).IsRegular\(\) \{\n\t\treturn i18n.Err\("err_not_ordinary_file", l.Log\))/if false {\n\t\treturn i18n.Err("err_not_ordinary_file", l.Log)/|a pipe that somebody reads gets Fipni's messages
+internal/service/launchd.go|s/return f.Chmod\(0o600\)/return nil/|others can read the messages
+internal/service/launchd.go|s/l.from = info.Size\(\)/l.from = 0/|a start that failed shows messages of long ago
+internal/service/launchd.go|s/if from > info.Size\(\) \{/if false {/|a start that failed shows nothing after Fipni emptied the file
+internal/service/launchd.go|s/os.O_RDONLY\x7csyscall.O_NOFOLLOW\x7c/os.O_RDONLY\x7c/|a link in the place of the messages is read
+internal/service/launchd.go|s/every \&\& kind == "IPv6"/every \&\& kind == "-"/|every IPv6 address is said to be every IPv4 address
+internal/service/unix.go|s/if err == nil \&\& \(!info.IsDir\(\) \x7c\x7c !mineAlone\(info\)\) \{/if false \&\& mineAlone(info) {/|the program is put in a folder that others can change
+internal/service/unix.go|s/\(!info.IsDir\(\) \x7c\x7c !mineAlone\(info\)\)/(!mineAlone(info))/|something else in the place of Fipni's folder is taken for it
+internal/service/unix.go|s/\t\tif err := os.Chmod\(s.Top, 0o755\); err != nil \{\n\t\t\treturn err\n\t\t\}\n//|a folder that was closed by mistake keeps Fipni's user out
+internal/service/unix.go|s/info.Mode\(\).Perm\(\)\&0o022 == 0/info.Mode().Perm()\&0o002 == 0/|what a group can change counts as the administrator's alone
+internal/service/unix.go|s/if s.named\(s.text\(lang\)\) != s.Data \{/if false {/|a folder's name that the service file cannot hold becomes another one
+internal/service/unix.go|s/if !fresh \{\n\t\tif err := s.check\(\); err != nil \{/if !fresh {\n\t\tif err := s.check(); false {/|install changes things before it finds that the service file has a mistake
+internal/service/unix.go|s/(return nil, ErrNotInstalled\n\t\}\n)\tif err := s.check\(\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/|a restart stops Fipni for a service file with a mistake
+internal/service/unix.go|s/if !s.runs\(os.Getpid\(\), s.self\) \{/if false {/|a program that was put in the place of the one that is running is installed
+internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(first != 0 \x7c\x7c false \&\& time.Since(begun) >= s.grace)/|a Fipni that is never started is waited for to the end
+internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(true \x7c\x7c first != 0 \x7c\x7c time.Since(begun) >= s.grace)/|a start that takes launchd a moment counts as failed
+internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(time.Since(begun) >= s.grace)/|a Fipni that stopped may take launchd's time to start
+internal/service/unix.go|s/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr\{Setpgid: true\}\n/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr{}\n/|Ctrl+C stops the system's program in the middle
+internal/service/service.go|s/"sudo -H -u "/"sudo -u "/|on a Mac, the commands for the person look for the data in their own home folder
+internal/service/service.go|s/macTop     = "\/Library\/Fipni"/macTop     = "\/usr\/local\/bin"/|on a Mac, the program is where Homebrew lets the person change it
+internal/service/fipni.plist|s/<key>KeepAlive<\/key>\n\t<true\/>/<key>KeepAlive<\/key>\n\t<false\/>/|Fipni does not come back after a crash
+internal/service/fipni.plist|s/<integer>63</<integer>77</|files that Fipni makes are open to others
+internal/service/fipni.plist|s/<key>UserName<\/key>\n\t<string>fipni</<key>UserName<\/key>\n\t<string>root</|Fipni runs as the administrator
+internal/service/just-me.plist|s/<integer>75</<integer>20</|a request that is running is cut off when Fipni stops
+internal/cli/service.go|s/service.Never:\n\t\treturn e.text.T\("service_never", where.TurnOn\)/service.Never:\n\t\treturn e.text.T("service_never", "sudo systemctl enable fipni")/|a Mac is told to use systemctl
+internal/cli/service.go|s/ \&\& where.Always != "":/:/|a Mac is told of a command that it does not have
+internal/cli/service.go|s/service.Name, where.Home, where.Delete\)/service.Name, where.Home, "  sudo userdel --remove fipni")/|a Mac is told to delete the user with a command that it does not have
+internal/cli/servicelog.go|s/if e.getenv\("XPC_SERVICE_NAME"\) != service.Label \{/if false \&\& service.Label != "" {/|Fipni empties a file of the person's
+internal/cli/servicelog.go|s/err == nil \&\& info.Size\(\) > mostLog \&\& /false \&\& err == nil \&\& info.Size() > 0 \&\& /|the file with the messages grows for ever
+internal/cli/servicelog.go|s/info.Size\(\) > mostLog/info.Size() > 0/|every message deletes the one before
+internal/cli/servicelog.go|s/\t\t_, _ = l.file.Seek\(0, io.SeekStart\)[^\n]*\n/\t\t_ = io.SeekStart\n/|an emptied file begins with a megabyte of nothing
+internal/cli/data.go|s/\te = e.keepSmall\(\)\n/\t_ = e.keepSmall()\n/|"fipni serve" does not look after the file with its messages
+internal/i18n/messages/es.json|s/sudo %s service restart, o sin sudo/sudo systemctl restart fipni%.0s, o sin sudo/|the Spanish next steps restart Fipni with a command that a Mac does not have
+docs/es/own-user.md|s/\(#en-un-mac\)/(#en-mac)/|the Spanish guide leads to a part that is not there
