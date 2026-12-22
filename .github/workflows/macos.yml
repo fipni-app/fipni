@@ -36,29 +36,26 @@ jobs:
           check-latest: true
       - run: ./scripts/check.sh
 
-  # The Mac's own python3 and openssl refused the certificates that Fipni made
-  # before 2026-12-22. No other system has those programs, so only a Mac can show
-  # that they take the ones made now. A job of its own, so that a failure in the
-  # checks above does not hide the answer, nor the other way round.
-  certificate:
-    runs-on: macos-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      # The last Fipni that made the old certificate. It must still be refused
-      # here: if it were not, that the new one is trusted would show nothing.
-      - uses: actions/checkout@v7
+      # The Mac's own python3 and openssl refused the certificates that Fipni made
+      # before 2026-12-22. No other system has those programs, so only a Mac can show
+      # that they take the ones made now. In the same job as the checks, because
+      # GitHub has few Macs: a job of its own waited for a second one, and was
+      # dropped twice after 15 minutes. "if: !cancelled()" runs these steps also
+      # when the checks failed, so that one failure does not hide the other answer.
+      #
+      # First the last Fipni that made the old certificate. It must still be refused
+      # here: if it were not, that the new one is trusted would show nothing. It is
+      # fetched after the checks, so that they do not look at its files.
+      - name: the last Fipni with the old certificate
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@v7
         with:
           ref: 54e7eb2d86e257d2f047c65e715f580ba7b4945e
           path: before
           persist-credentials: false
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26.x'
-          check-latest: true
-      - run: go build -o "$RUNNER_TEMP/fipni-new" ./cmd/fipni
-      - run: go build -o "$RUNNER_TEMP/fipni-old" ./cmd/fipni
-        working-directory: before
-      - run: ./scripts/mac-cert.sh "$RUNNER_TEMP/fipni-new" "$RUNNER_TEMP/fipni-old"
+      - name: the Mac's own programs and the certificate
+        if: ${{ !cancelled() }}
+        run: |
+          go build -o "$RUNNER_TEMP/fipni-new" ./cmd/fipni
+          (cd before && go build -o "$RUNNER_TEMP/fipni-old" ./cmd/fipni)
+          ./scripts/mac-cert.sh "$RUNNER_TEMP/fipni-new" "$RUNNER_TEMP/fipni-old"

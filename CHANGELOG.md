@@ -14,8 +14,8 @@ first; within a day, in the order they were made.
   the Mac's own `python3` and `openssl` refused it. It still says that it cannot sign other
   certificates. **An install that has a certificate keeps it**: only if you need those two programs,
   make a new one ([docs/network.md](docs/network.md#on-a-mac)).
-- GitHub Actions: on macOS, a second job asks the Mac's own programs whether they trust the
-  certificate, and checks that they still refuse an old one.
+- GitHub Actions: on macOS, the checks also ask the Mac's own programs whether they trust the
+  certificate, and that they still refuse an old one.
 - Database: on a slow disk, a command such as `fipni invite`, or the server saving a page, could
   fail with "database is locked" when the other was writing without a pause. Each now tries for
   30 seconds instead of 5.

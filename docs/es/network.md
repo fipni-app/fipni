@@ -188,8 +188,8 @@ vuelven a preguntar a estos cuatro en cada cambio.
 **Los programas del propio Mac** se prueban en el Mac de GitHub con cada envío (push) a `main`: su
 `python3` y su `openssl` tienen que aceptar el certificado de ahora y rechazar uno antiguo, y su
 `curl` tiene que aceptar los dos.
-[Los resultados están aquí](https://github.com/fipni-app/fipni/actions/workflows/macos.yml), en
-"certificate".
+[Los resultados están aquí](https://github.com/fipni-app/fipni/actions/workflows/macos.yml): abre una
+ejecución, luego "check" y luego el paso "the Mac's own programs and the certificate".
 
 **Todavía sin probar:** MCP desde otro ordenador; otras aplicaciones de agentes; Safari; clientes de
 Windows.

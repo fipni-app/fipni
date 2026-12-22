@@ -175,7 +175,7 @@ and Node 22.22.2 did the same; on Linux, Fipni's tests ask these four again at e
 
 **The Mac's own programs** are asked on GitHub's Mac at every push to `main`: its `python3` and
 `openssl` must take the certificate made now and refuse an old one, and its `curl` must take both.
-[The results are here](https://github.com/fipni-app/fipni/actions/workflows/macos.yml), under
-"certificate".
+[The results are here](https://github.com/fipni-app/fipni/actions/workflows/macos.yml): open a
+run, then "check", then the step "the Mac's own programs and the certificate".
 
 **Not tested yet:** MCP from another computer; other agent apps; Safari; Windows clients.
