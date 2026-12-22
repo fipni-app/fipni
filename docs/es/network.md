@@ -32,7 +32,7 @@ Añade a `config.json`, en la carpeta de datos, con tus propios valores (o usa e
   dirección cambia, o que está en varias redes: [cualquier IP](#cualquier-ip), más abajo.
 - `HOST-NAME` (opcional): el nombre que usan otros ordenadores para este, en minúsculas.
   Añade ya todos los nombres que vayas a usar: **cambiar los nombres supone un certificado
-  nuevo.** Aquí también puede ir una dirección privada. Es para un contenedor, donde Fipni no puede ver
+  nuevo.** Aquí también puede ir una dirección privada. Es para [un contenedor](docker.md), donde Fipni no puede ver
   la dirección de este ordenador; en los demás casos, Fipni pone él mismo las
   direcciones en el certificado.
 
@@ -68,7 +68,8 @@ internet, el puerto sigue pareciendo abierto; un cortafuegos puede cerrarlo. Dos
 ver:
 
 - **Algo intermedio que oculta quién llama.** Algunos routers, VPN y programas de contenedores pasan las
-  conexiones con una dirección privada propia. Así que nunca abras este puerto a internet en el router.
+  conexiones con una dirección privada propia ([docker.md](docker.md)). Así que nunca abras este puerto a
+  internet en el router.
 - **Vecinos de tu proveedor de internet.** Algunos, sobre todo los móviles, dan a sus clientes direcciones
   del mismo rango que usa Tailscale (de `100.64.0.0` a `100.127.255.255`). Esas cuentan como privadas.
 

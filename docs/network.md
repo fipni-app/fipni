@@ -31,7 +31,7 @@ computer's addresses: `fipni setup apply --network-listen ... --network-names ..
   that is on several networks: [any IP](#any-ip), below.
 - `HOST-NAME` (optional): the name other computers use for this one, in small letters. Add
   every name you will use now: **changing names means a new certificate.** A private address may stand
-  here too. That is for a container, where Fipni cannot see this computer's own address; elsewhere Fipni puts
+  here too. That is for [a container](docker.md), where Fipni cannot see this computer's own address; elsewhere Fipni puts
   the addresses in the certificate by itself.
 
 A computer that can only reach this one **by name** needs that name in `network_names`.
@@ -65,7 +65,8 @@ certificate. If this computer has a public IPv4 address, Fipni warns you when it
 still looks open from the internet; a firewall can close it. Two things Fipni cannot see:
 
 - **Something in between that hides who is calling.** Some routers, VPNs and container programs pass
-  connections on under a private address of their own. So never forward this port from the internet.
+  connections on under a private address of their own ([docker.md](docker.md)). So never forward this port
+  from the internet.
 - **Neighbours with your internet provider.** Some, mostly mobile ones, give their customers addresses
   from the range that Tailscale uses too (`100.64.0.0` to `100.127.255.255`). Those count as private.
 

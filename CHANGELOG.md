@@ -37,6 +37,11 @@ first; within a day, in the order they were made.
 - `network_names` also takes private addresses, for a Fipni in a container, which cannot see its computer's
   own address. Public addresses are refused, and so is an address with a mistake in it, such as
   `192.168.1.300`, which passed for a host name before.
+- Docker and Podman: a `Dockerfile`, a `docker-compose.yml` and [a guide](docs/docker.md). The image holds
+  Fipni and its licenses and nothing else, for Intel/AMD and ARM. Fipni runs in it as a user of its own
+  without the administrator's powers, is reached only encrypted, at first only from the same computer, and keeps
+  its data and backups on a volume. GitHub builds and tries it with Docker at every push. There is no ready-made
+  image yet.
 
 ### 2026-12-21
 

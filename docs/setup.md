@@ -44,7 +44,7 @@ The options of `apply`, one per question:
 | `--backup-keep` | `14` | `backup_keep` |
 | `--backup-dir` | `/media/usb/fipni-backups`, or `default` | `backup_dir` |
 | `--network-listen` | `192.168.1.20:8766`, `0.0.0.0:8766` for [any IP](network.md#any-ip), or `off` | `network_listen` |
-| `--network-names` | `mypc.example,mypc`, or `none`; in a container also `192.168.1.20` | `network_names` |
+| `--network-names` | `mypc.example,mypc`, or `none`; in [a container](docker.md) also `192.168.1.20` | `network_names` |
 | `--depth-warning` | `10` | `depth_warning` |
 | `--source-max-age-days` | `180` | `source_max_age_days` |
 | `--todo-stale-days` | `30` | `todo_stale_days` |

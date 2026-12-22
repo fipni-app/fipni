@@ -63,6 +63,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 - [Backups, restore and export](docs/backups.md)
 - [Connect an agent (MCP)](docs/connect.md)
 - [Agents on other computers](docs/network.md)
+- [In Docker or Podman](docs/docker.md): Fipni in a container, reached only encrypted; and when approvals mean anything there
 - [Behind a reverse proxy](docs/reverse-proxy.md): Nginx, Caddy or Tailscale Serve in front of Fipni
 - [Running Fipni under its own user](docs/own-user.md): needed for approvals to mean anything when agents can run commands on Fipni's computer
 - [The web page](docs/web.md): a page for people, to read the pages and change the settings; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)
@@ -124,6 +125,8 @@ It checks the formatting, runs `go vet` and `staticcheck` (more common mistakes,
 **It needs the internet on every run, not only the first:** Go fetches `staticcheck` and `govulncheck` by version and asks its module server about them each time, even once it has them, and `govulncheck` reads Go's vulnerability database. Their versions are at the top of `check.sh`; nothing needs installing.
 
 The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files are in `.github/workflows/`), on Linux and on a Mac, at every push to `main` and when started by hand from the Actions tab ("Run workflow"). On Windows, at the same times, only `go vet` and the tests run.
+
+`./scripts/docker-test.sh docker` (or `podman`) builds the [container image](docs/docker.md) and uses it for real. It is not part of `check.sh`, because it needs Docker or Podman; GitHub runs it at the same times.
 
 <details>
 <summary>More testing & contributor commands</summary>

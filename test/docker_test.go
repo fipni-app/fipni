@@ -2,6 +2,7 @@ package test
 
 import (
 	"bytes"
+	"net"
 	"path"
 	"regexp"
 	"slices"
@@ -10,6 +11,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/fipni-app/fipni/internal/config"
 )
 
 // The files for Docker and Podman keep what makes a container safe and what
@@ -149,5 +152,36 @@ func TestTheBuildSeesOnlyTheSource(t *testing.T) {
 	want := []string{"*", "!cmd", "!internal", "!presets", "!go.mod", "!go.sum", "!LICENSE", "!NOTICES"}
 	if !slices.Equal(rules, want) {
 		t.Errorf(".dockerignore: %q, want %q", rules, want)
+	}
+}
+
+// Every example of an open port, in the guide and in docker-compose.yml, says at
+// which address: without one, Docker opens it on every network and to the
+// internet. The unencrypted port is never opened. And the two warnings that
+// Fipni cannot give by itself in a container are in the guide.
+func TestDockerGuideOpensNothingToEveryone(t *testing.T) {
+	published := regexp.MustCompile(`(?m)(?:^\s*(?:# )?- "|-p )(\S*?)(\d+):(\d+)(?:"|\s|$)`)
+	for file, warnings := range map[string][]string{
+		"../docs/docker.md":     {"Never forward Fipni's port from the internet.", "Whoever can run `docker` commands on this computer can approve changes and read every secret:"},
+		"../docs/es/docker.md":  {"Nunca abras el puerto de Fipni a internet en el router.", "Quien pueda ejecutar comandos `docker` en este ordenador puede aprobar cambios y leer todos los secretos:"},
+		"../docker-compose.yml": {"never forward this port from the internet"},
+	} {
+		text := read(t, file)
+		found := published.FindAllStringSubmatch(text, -1)
+		if len(found) == 0 {
+			t.Errorf("%s: no open port found: the pattern no longer matches", file)
+		}
+		for _, m := range found {
+			address := net.ParseIP(strings.TrimSuffix(m[1], ":"))
+			if address == nil || !config.Private(address) || m[3] != "8766" {
+				t.Errorf("%s: %q opens port %s at %q", file, m[0], m[3], m[1])
+			}
+		}
+		flat := strings.Join(strings.Fields(strings.NewReplacer("\n> ", " ", "\n      # ", " ").Replace(text)), " ")
+		for _, warning := range warnings {
+			if !strings.Contains(flat, warning) {
+				t.Errorf("%s does not say: %s", file, warning)
+			}
+		}
 	}
 }

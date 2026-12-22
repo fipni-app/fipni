@@ -67,6 +67,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 - [Copias de seguridad, restauración y exportación](backups.md)
 - [Conectar un agente (MCP)](connect.md)
 - [Agentes en otros ordenadores](network.md)
+- [En Docker o Podman](docker.md): Fipni en un contenedor, al que se llega solo por conexión cifrada; y cuándo sirven de algo ahí las aprobaciones
 - [Detrás de un proxy inverso](reverse-proxy.md): Nginx, Caddy o Tailscale Serve delante de Fipni
 - [Ejecutar Fipni con su propio usuario](own-user.md): hace falta para que las aprobaciones sirvan de algo cuando los agentes pueden ejecutar comandos en el ordenador de Fipni
 - [La página web](web.md): una página para personas, para leer las páginas y cambiar los ajustes; se entra con un nombre y una contraseña (`fipni web password`) o con un enlace de un solo uso (`fipni web`)
@@ -128,6 +129,8 @@ Comprueba el formato, ejecuta `go vet` y `staticcheck` (más errores comunes, y 
 **Necesita internet cada vez que se ejecuta, no solo la primera:** Go descarga `staticcheck` y `govulncheck` por versión y pregunta por ellos a su servidor de módulos cada vez, aunque ya los tenga, y `govulncheck` lee la base de datos de vulnerabilidades de Go. Sus versiones están al principio de `check.sh`; no hace falta instalar nada.
 
 El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux y en un Mac, con cada envío (push) a `main` y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En Windows, en los mismos momentos, solo se ejecutan `go vet` y las pruebas.
+
+`./scripts/docker-test.sh docker` (o `podman`) construye la [imagen para contenedores](docker.md) y la usa de verdad. No es parte de `check.sh`, porque necesita Docker o Podman; GitHub lo ejecuta en los mismos momentos.
 
 <details>
 <summary>Más pruebas y comandos para quien contribuye</summary>

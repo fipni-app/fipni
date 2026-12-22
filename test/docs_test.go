@@ -210,7 +210,7 @@ type shape struct {
 	commands []string // command lines in code blocks, without # comments
 }
 
-var commandLine = regexp.MustCompile(`^\s*(fipni|sudo|curl|\./|CGO_ENABLED|systemctl|journalctl)\b`)
+var commandLine = regexp.MustCompile(`^\s*(fipni|sudo|curl|docker|\./|CGO_ENABLED|systemctl|journalctl)\b`)
 
 func docShape(text string) shape {
 	var s shape

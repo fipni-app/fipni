@@ -1,0 +1,24 @@
+docker-compose.yml|s/"127\.0\.0\.1:8766:8766"/"8766:8766"/|the container is open to every network
+docker-compose.yml|s/      - "127\.0\.0\.1:8766:8766"\n/      - "127.0.0.1:8766:8766"\n      - "127.0.0.1:8765:8765"\n/|the unencrypted port is opened too
+docker-compose.yml|s/    read_only: true\n//|Fipni can write in the container, outside its volume
+docker-compose.yml|s/    cap_drop: \[ALL\]\n//|the container keeps some of the administrator's powers
+docker-compose.yml|s/    security_opt: [^\n]*\n//|a program in the container could get more powers
+docker-compose.yml|s/    restart: unless-stopped\n/    restart: unless-stopped\n    privileged: true\n/|the container may do anything on the computer
+docker-compose.yml|s/    stop_grace_period: 75s\n//|a stop cuts off the requests that are running
+docker-compose.yml|s/      - data:\/data\n/      - \/data\n/|the data is on a volume without a name, lost with the container
+docker-compose.yml|s/      # never forward this port from the internet: /      # /|the file no longer says not to forward the port
+Dockerfile|s/\nUSER 65532:65532\n/\n/|the container runs as the administrator
+Dockerfile|s/USER 65532:65532/USER 1000:1000/|the container runs as the number of the person's own account
+Dockerfile|s/FROM scratch\n/FROM docker.io\/library\/alpine\n/|the image has more in it than Fipni
+Dockerfile|s/COPY LICENSE NOTICES \/\n//|the image goes without its licenses
+Dockerfile|s/COPY --from=build \/fipni /COPY --from=build --chown=65532:65532 \/fipni /|Fipni could change its own program
+Dockerfile|s/--chown=65532:65532 \/empty/\/empty/|a new volume does not belong to Fipni's user (Docker)
+Dockerfile|s/FIPNI_DATA=\/data\/fipni/FIPNI_DATA=\/data/|the backups are not on the volume
+Dockerfile|s/WORKDIR \/data\n/WORKDIR \/\n/|SQLite has nowhere to put its temporary files
+Dockerfile|s/EXPOSE 8766/EXPOSE 8765 8766/|the image offers its unencrypted port
+.dockerignore|s/\n\*\n/\n/|the whole folder, with its data and keys, is sent to the build
+.dockerignore|s/!cmd\n/!cmd\n!data\n/|the data folder is sent to the build
+docs/docker.md|s/"192\.168\.1\.20:8766:8766"/"0.0.0.0:8766:8766"/|the guide's example opens the port to everyone
+docs/es/docker.md|s/"192\.168\.1\.20:8766:8766"/"8766:8766"/|the Spanish guide's example opens the port to everyone
+docs/docker.md|s/> ⚠️ \*\*Never forward Fipni's port from the internet\.\*\* /> /|the guide no longer says not to forward the port
+docs/es/docker.md|s/> ⚠️ \*\*Quien pueda ejecutar comandos `docker`[^>]*> /> /|the Spanish guide no longer says who can approve

@@ -54,6 +54,12 @@ advice.
 over a network must offer them its source. The web page's footer links to the source
 repository, which makes this easy for the plain program.
 
+## The container image (2026-12-22)
+The image ([docker.md](docker.md)) starts from nothing (`FROM scratch`) and holds Fipni, `LICENSE` and
+`NOTICES`, so it passes on no other program and no other license. `scripts/docker-test.sh` checks that nothing else
+is in it. Fipni is built there with Go's own time zone data in it (`-tags timetzdata`): it is part of Go's
+standard library, whose license `NOTICES` has, and the data itself is in the public domain.
+
 ## In the program since the web password (2026-12-21)
 Two more packages of `golang.org/x/crypto` v0.55.0, already in the program since M6, are now
 compiled in, to store the web password as an Argon2id hash: `argon2` and `blake2b`, which it

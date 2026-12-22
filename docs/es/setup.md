@@ -49,7 +49,7 @@ Las opciones de `apply`, una por pregunta:
 | `--backup-keep` | `14` | `backup_keep` |
 | `--backup-dir` | `/media/usb/fipni-backups`, o `default` | `backup_dir` |
 | `--network-listen` | `192.168.1.20:8766`, `0.0.0.0:8766` para [cualquier IP](network.md#cualquier-ip), o `off` | `network_listen` |
-| `--network-names` | `mypc.example,mypc`, o `none`; en un contenedor, también `192.168.1.20` | `network_names` |
+| `--network-names` | `mypc.example,mypc`, o `none`; en [un contenedor](docker.md), también `192.168.1.20` | `network_names` |
 | `--depth-warning` | `10` | `depth_warning` |
 | `--source-max-age-days` | `180` | `source_max_age_days` |
 | `--todo-stale-days` | `30` | `todo_stale_days` |
