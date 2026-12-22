@@ -1,5 +1,6 @@
-# Runs ./scripts/check.sh on a Mac (Apple silicon), the same checks as on Linux, and
-# asks the Mac's own programs whether they trust Fipni's certificate.
+# Runs ./scripts/check.sh on a Mac (Apple silicon), the same checks as on Linux, asks
+# the Mac's own programs whether they trust Fipni's certificate, and installs Fipni as
+# a service for real with scripts/service-test-mac.sh.
 # It starts on every push to main, and by hand from the Actions tab
 # ("Run workflow"). The standard runners cost nothing for a public repository.
 name: macOS
@@ -19,7 +20,7 @@ jobs:
     runs-on: macos-latest
     # A test that hangs is stopped after this long, not after GitHub's default
     # of 6 hours.
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,3 +60,18 @@ jobs:
           go build -o "$RUNNER_TEMP/fipni-new" ./cmd/fipni
           (cd before && go build -o "$RUNNER_TEMP/fipni-old" ./cmd/fipni)
           ./scripts/mac-cert.sh "$RUNNER_TEMP/fipni-new" "$RUNNER_TEMP/fipni-old"
+
+      # "fipni service" needs the administrator and a real launchd, and leaves a mark on
+      # the Mac it runs on. GitHub throws this one away afterwards. Last, so that nothing
+      # else in this job runs on a Mac that it has changed; and in this job for the same
+      # reason as above.
+      - name: Fipni as a service
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          for v in 1 2; do
+            CGO_ENABLED=0 go build -ldflags "-X github.com/fipni-app/fipni/internal/cli.version=v0.0.$v-test" -o "$RUNNER_TEMP/fipni-$v" ./cmd/fipni
+          done
+          ./scripts/service-test-mac.sh "$RUNNER_TEMP/fipni-1" "$RUNNER_TEMP/fipni-2"
+        env:
+          FIPNI_THROWAWAY: 'yes'
