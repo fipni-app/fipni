@@ -168,7 +168,8 @@ var setupOptions = []struct{ option, setting string }{
 }
 
 // safetyOptions are the settings the wizard never changes, however they are
-// written: only a person changes them, by editing config.json.
+// written: only a person changes them, on the web page's Settings page or by editing
+// config.json.
 var safetyOptions = []string{"approval-for", "agents-may-stop", "brake-window", "brake-changes"}
 
 // aiOptions are the AI helper's settings (M11), which the wizard never

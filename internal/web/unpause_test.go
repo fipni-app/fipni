@@ -90,7 +90,7 @@ func TestUnpauseOneAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	want(t, s.get("GET", "/web/health", session), http.StatusOK, "alice is paused since")
-	want(t, s.get("GET", "/web/health", session), http.StatusOK, "(by the runaway brake, for too many changes in a short time)")
+	want(t, s.get("GET", "/web/health", session), http.StatusOK, "(by the runaway brake, for too many changes or refused requests in a short time)")
 	// With no password set, each button says what counts instead.
 	if page := s.get("GET", "/web/health", session).Body.String(); strings.Count(page, "No web password is set. You came in with a one-time link") != 2 {
 		t.Errorf("the page does not say how to unpause:\n%s", page)

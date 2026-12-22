@@ -16,6 +16,7 @@ import (
 
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
+	"github.com/fipni-app/fipni/internal/i18n"
 )
 
 // setup runs "fipni setup ARGS" on the data folder dir, in a language.
@@ -75,7 +76,7 @@ func TestSetupQuestionsBeforeTheFirstStart(t *testing.T) {
 		"Not asked either: the AI helper (ai_url and ai_model), now off.",
 		"the text of every page in use and the words of every search are sent to the model server at ai_url",
 		"a free online service may keep what it is sent, train on it, and change its terms",
-		"Only the person turns it on, by editing config.json and restarting Fipni (docs/ai.md).")
+		"Only the person turns it on, on the web page's Settings page, or by editing config.json and restarting Fipni (docs/ai.md).")
 	if strings.Contains(out, "Careful:") {
 		t.Errorf("warned that text leaves this computer with the helper off:\n%s", out)
 	}
@@ -504,6 +505,36 @@ func TestSetupApplySavedButNotConfirmedByTheDisk(t *testing.T) {
 	}
 }
 
+// What only the person changes, they can change on the web page's Settings page
+// too, and every text of the setup that sends them to config.json says so. The
+// help does not call that page read-only.
+func TestSetupNamesTheSettingsPage(t *testing.T) {
+	fakeAddresses(t)
+	for lang, page := range map[string]string{"en": "the web page's Settings page", "es": "la página de Ajustes de la página web"} {
+		dir := t.TempDir()
+		_, asked, _ := setup(t, lang, dir, "questions")
+		_, applied, _ := setup(t, lang, dir, "apply", "--backup-every", "6h")
+		_, shown, _ := setup(t, lang, dir, "show")
+		_, _, safety := setup(t, lang, dir, "apply", "--approval-for", "nothing")
+		_, _, ai := setup(t, lang, dir, "apply", "--ai-url", "http://127.0.0.1:1")
+		for name, c := range map[string]struct {
+			text  string
+			times int
+		}{"questions": {asked, 2}, "apply": {applied, 1}, "show": {shown, 1}, "a safety setting": {safety, 1}, "the AI helper": {ai, 1}} {
+			if got := strings.Count(c.text, page); got != c.times {
+				t.Errorf("%s, %s: names the page %d times, want %d:\n%s", lang, name, got, c.times, c.text)
+			}
+		}
+		if elsewhere := i18n.New(lang).T("ai_elsewhere", "http://ai.example"); !strings.Contains(elsewhere, page) {
+			t.Errorf("%s: %s", lang, elsewhere)
+		}
+		help := i18n.New(lang).T("usage")
+		if strings.Contains(help, "read-only web") || strings.Contains(help, "web de solo lectura") {
+			t.Errorf("%s: the help calls the web page read-only", lang)
+		}
+	}
+}
+
 // The wizard refuses to touch a safety setting, however it is written, in
 // either language, and changes nothing else in the same call.
 func TestSetupApplyRefusesSafetySettings(t *testing.T) {
@@ -628,9 +659,9 @@ func TestSetupKeepingEveryDefault(t *testing.T) {
 	fakeAddresses(t)
 	for lang, words := range map[string]struct{ keep, step4 string }{
 		"en": {"If none differs and there is no config.json yet, still give one answer as it is, such as ",
-			"\n  4. See the safety settings with fipni setup show, and change them by hand in config.json if you want to (docs/safety.md).\n"},
+			"\n  4. See the safety settings with fipni setup show, and change them, if you want to, on the web page's Settings page or by hand in config.json (docs/safety.md).\n"},
 		"es": {"Si ninguna es distinta y aún no hay config.json, da igualmente una respuesta tal como está, como ",
-			"\n  4. Mira los ajustes de seguridad con fipni setup show, y cámbialos a mano en config.json si quieres (docs/safety.md).\n"},
+			"\n  4. Mira los ajustes de seguridad con fipni setup show, y cámbialos, si quieres, en la página de Ajustes de la página web o a mano en config.json (docs/safety.md).\n"},
 	} {
 		dir := filepath.Join(t.TempDir(), "data")
 		_, out, _ := setup(t, lang, dir, "questions")
