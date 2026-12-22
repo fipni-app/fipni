@@ -233,6 +233,23 @@ func TestTextsCheckedBeforeSending(t *testing.T) {
 	}
 }
 
+// A model's name from the server goes into the message only up to a point: it
+// could be of any length.
+func TestALongModelNameIsCut(t *testing.T) {
+	f := newFake(t)
+	for name, want := range map[string]string{
+		strings.Repeat("é", 200):                strings.Repeat("é", 200),
+		strings.Repeat("é", 201):                strings.Repeat("é", 200) + "…",
+		strings.Repeat("a very long name", 1e5): strings.Repeat("a very long name", 13)[:200] + "…",
+	} {
+		f.answer = func(w http.ResponseWriter, _ string, input []string) { writeAnswer(w, name, input, nil) }
+		_, err := client(t, f.server.URL, "the model").Documents(context.Background(), []string{"a page"})
+		if err == nil || !strings.Contains(err.Error(), `answered with the model "`+want+`", not "the model"`) {
+			t.Errorf("a name of %d bytes: a message of %d", len(name), len(fmt.Sprint(err)))
+		}
+	}
+}
+
 // LM Studio answers a wrong model name with the model it has loaded: those
 // numbers are refused.
 func TestWrongModelRefused(t *testing.T) {

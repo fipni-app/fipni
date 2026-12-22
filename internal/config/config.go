@@ -246,6 +246,10 @@ func Load(dir string) (Config, error) {
 	return Parse(data)
 }
 
+// MaxTodoStaleDays is about a hundred years. Far more than that does not fit in
+// the time Go counts back with, and then every to-do would count as stale.
+const MaxTodoStaleDays = 36500
+
 // Parse reads the settings in data, the contents of a config.json, with the
 // same checks as Load. The setup wizard checks what it would write with it.
 func Parse(data []byte) (Config, error) {
@@ -272,8 +276,8 @@ func Parse(data []byte) (Config, error) {
 	if c.SourceMaxAgeDays < 1 {
 		return c, i18n.Err("err_config_source_age")
 	}
-	if c.TodoStaleDays < 1 {
-		return c, i18n.Err("err_config_todo_stale")
+	if c.TodoStaleDays < 1 || c.TodoStaleDays > MaxTodoStaleDays {
+		return c, i18n.Err("err_config_todo_stale", MaxTodoStaleDays)
 	}
 	if c.BackupDir != "" && !filepath.IsAbs(c.BackupDir) {
 		return c, i18n.Err("err_config_backup_dir")
@@ -294,8 +298,12 @@ func Parse(data []byte) (Config, error) {
 		return c, err
 	}
 	for _, p := range c.TrustedProxies {
-		if _, err := parseProxy(p); err != nil {
+		prefix, err := parseProxy(p)
+		if err != nil {
 			return c, i18n.Err("err_config_trusted_proxy", p)
+		}
+		if prefix.Bits() == 0 { // every address there is, however it was written
+			return c, i18n.Err("err_config_proxy_everyone", p)
 		}
 	}
 	if c.NetworkListen == "" {

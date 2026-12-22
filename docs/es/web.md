@@ -293,7 +293,8 @@ lista) o `X-Real-IP`. Desde cualquier otro sitio esas cabeceras se ignoran, así
 no puede decir que tiene otra dirección para saltarse el bloqueo. La lista está vacía si no la
 pones tú, y `fipni setup` nunca la cambia. Una entrada puede ser un rango, como `10.0.0.8/30`,
 pero pon solo proxies que manejes tú, **la dirección del propio proxy y no toda tu red**: cualquier
-programa o navegador en una dirección de la lista podría decir que es cualquier otro.
+programa o navegador en una dirección de la lista podría decir que es cualquier otro. Un rango con
+todas las direcciones que existen, `0.0.0.0/0` o `::/0`, se rechaza.
 
 **Cuando el proxy habla HTTPS con tu navegador**, también tiene que decirlo, en
 `X-Forwarded-Proto: https`. De un proxy de la lista, y solo de uno de la lista, Fipni marca

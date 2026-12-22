@@ -217,7 +217,7 @@ func (c *Client) request(ctx context.Context, input []string) ([][]float32, erro
 	// LM Studio answers a request for a model it does not have with the
 	// model it has loaded, and says which in "model" (seen when testing it).
 	if got.Model != c.model {
-		return nil, i18n.Err("err_ai_wrong_model", got.Model, c.model)
+		return nil, i18n.Err("err_ai_wrong_model", short(got.Model), c.model)
 	}
 	if len(got.Data) != len(input) {
 		return nil, i18n.Err("err_ai_count", len(got.Data), len(input))
@@ -361,4 +361,20 @@ func unwrapURL(err error) error {
 		return u.Err
 	}
 	return err
+}
+
+// maxName is how much of a name that the model's server sent goes in a message:
+// it could be of any length, and messages are shown on the web page and logged.
+const maxName = 200
+
+// short cuts a name to maxName characters.
+func short(name string) string {
+	n := 0
+	for i := range name {
+		if n == maxName {
+			return name[:i] + "…"
+		}
+		n++
+	}
+	return name
 }

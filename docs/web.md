@@ -266,7 +266,7 @@ Only a request that comes straight from a listed proxy may say which browser it 
 address to get round the lockout. The list is empty unless you set it, and `fipni setup` never
 changes it. An entry can be a range, such as `10.0.0.8/30`, but list only proxies you run, **the
 proxy's own address and not your whole network**: any program or browser at a listed address
-could claim to be any other.
+could claim to be any other. A range of every address there is, `0.0.0.0/0` or `::/0`, is refused.
 
 **When the proxy speaks HTTPS to your browser**, it also has to say so, in `X-Forwarded-Proto: https`.
 From a listed proxy, and only from one, Fipni then marks its cookies `Secure`, so the browser never

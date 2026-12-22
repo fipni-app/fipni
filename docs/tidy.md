@@ -239,7 +239,7 @@ is gone, there is no command for you to cancel it in this version: dismiss it.
 Two settings in `config.json`, both asked by the [setup wizard](setup.md) and on the web
 page's [Settings](web.md#settings):
 
-- `todo_stale_days` (30): when an unfinished to-do counts as stale.
+- `todo_stale_days` (30, at most 36500): when an unfinished to-do counts as stale.
 - `source_max_age_days` (180): when a source counts as old.
 
 The cut-offs for near copies and facts are not settings.

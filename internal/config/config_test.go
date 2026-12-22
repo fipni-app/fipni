@@ -46,11 +46,14 @@ func TestLoad(t *testing.T) {
 	if c, err := load(`{"source_max_age_days":30}`); err != nil || c.SourceMaxAgeDays != 30 || Default().SourceMaxAgeDays != 180 {
 		t.Errorf("source_max_age_days: %+v, %v", c, err)
 	}
-	// An unfinished to-do counts as stale after todo_stale_days, 1 or more (M12).
+	// An unfinished to-do counts as stale after todo_stale_days, 1 to 36500 (M12).
+	if c, err := load(`{"todo_stale_days":36500}`); err != nil || c.TodoStaleDays != 36500 {
+		t.Errorf("the most todo_stale_days: %+v, %v", c, err)
+	}
 	if c, err := load(`{"todo_stale_days":7}`); err != nil || c.TodoStaleDays != 7 || Default().TodoStaleDays != 30 {
 		t.Errorf("todo_stale_days: %+v, %v", c, err)
 	}
-	if _, err := load(`{"todo_stale_days":0}`); err == nil || !strings.Contains(err.Error(), "todo_stale_days must be 1 or more") {
+	if _, err := load(`{"todo_stale_days":0}`); err == nil || !strings.Contains(err.Error(), "todo_stale_days must be from 1 to 36500") {
 		t.Errorf("todo_stale_days 0: the refusal does not name the setting: %v", err)
 	}
 	if c, err := load(`{"backup_every":"off"}`); err != nil {
@@ -62,7 +65,7 @@ func TestLoad(t *testing.T) {
 		t.Errorf("default backup folder: %q, %v", got, err)
 	}
 	for _, bad := range []string{`{"backup_keep":0}`, `{"backup_every":"daily"}`, `{"backup_every":"1s"}`, `{"backup_every":""}`,
-		`{"backup_every":"-24h"}`, `{"backup_dir":"relative/place"}`, `{"source_max_age_days":0}`, `{"todo_stale_days":0}`, `{"todo_stale_days":-5}`} {
+		`{"backup_every":"-24h"}`, `{"backup_dir":"relative/place"}`, `{"source_max_age_days":0}`, `{"todo_stale_days":0}`, `{"todo_stale_days":-5}`, `{"todo_stale_days":36501}`, `{"todo_stale_days":200000}`} {
 		if _, err := load(bad); err == nil {
 			t.Errorf("%s should be refused", bad)
 		}
@@ -264,6 +267,13 @@ func TestTrustedProxies(t *testing.T) {
 		_, err := Parse([]byte(`{"trusted_proxies":["` + bad + `"]}`))
 		if err == nil || !strings.Contains(err.Error(), "trusted_proxies") || !strings.Contains(err.Error(), "not your whole network") {
 			t.Errorf("%q: %v", bad, err)
+		}
+	}
+	// Every address there is, however it is written, is nobody's proxy.
+	for _, everyone := range []string{"0.0.0.0/0", "::/0", "10.0.0.1/0", "fd00::1/0", "::ffff:0.0.0.0/96", "::ffff:10.0.0.1/0"} {
+		_, err := Parse([]byte(`{"trusted_proxies":["127.0.0.1","` + everyone + `"]}`))
+		if err == nil || !strings.Contains(err.Error(), "every address there is") || !strings.Contains(err.Error(), everyone) {
+			t.Errorf("%q: %v", everyone, err)
 		}
 	}
 }

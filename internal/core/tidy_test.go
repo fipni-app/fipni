@@ -280,6 +280,19 @@ func TestTidyOrphans(t *testing.T) {
 	}
 }
 
+// With the most days the settings take, a to-do made just now is not stale: the
+// sum still fits in the time Go counts with.
+func TestTidyMostStaleDays(t *testing.T) {
+	s := newService(t, approvalsOff, func(c *config.Config) { c.TodoStaleDays = config.MaxTodoStaleDays })
+	s.joinAll(t, "alice", "bob")
+	if _, err := s.AddTodo("alice", NewTodo{Title: "new"}); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := s.Tidy("bob", time.Now()); err != nil || len(r.StaleTodos) != 0 {
+		t.Errorf("%+v %v", r.StaleTodos, err)
+	}
+}
+
 // Stale to-dos: unfinished (open or taken) and not changed for more than
 // todo_stale_days days, the oldest change first.
 func TestTidyStaleTodos(t *testing.T) {
