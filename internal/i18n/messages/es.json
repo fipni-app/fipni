@@ -517,6 +517,7 @@
   "web_settings_default": "Valor inicial: %s",
   "web_settings_empty": "(vacío)",
   "web_settings_waiting": "config.json tiene ahora otro valor, escrito allí desde que Fipni arrancó: %s. Cuenta cuando Fipni se reinicie.",
+  "web_settings_elsewhere": "Esto ha cambiado en otro sitio desde que abriste la página: ahora es %s. El campo conserva lo que escribiste, y Guardar lo pondría en su lugar.",
   "web_settings_pages": "Páginas y limpieza",
   "web_settings_safety": "Seguridad",
   "web_settings_backups": "Copias de seguridad",

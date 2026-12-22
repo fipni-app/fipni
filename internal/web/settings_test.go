@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"database/sql"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -282,6 +283,88 @@ func TestAnOldSettingsPageUndoesNothing(t *testing.T) {
 	if c := s.service.Settings(); c.DepthWarning != 4 || c.TodoStaleDays != 9 {
 		t.Errorf("%+v", c)
 	}
+}
+
+// formOf is the form of the Settings page that holds a field, with every value as
+// a browser would send it back.
+func formOf(t *testing.T, page, field string) url.Values {
+	t.Helper()
+	attribute := func(tag, name string) string {
+		if m := regexp.MustCompile(` ` + name + `="([^"]*)"`).FindStringSubmatch(tag); m != nil {
+			return html.UnescapeString(m[1])
+		}
+		return ""
+	}
+	for _, form := range regexp.MustCompile(`(?s)<form class="settings"[^>]*>.*?</form>`).FindAllString(page, -1) {
+		if !strings.Contains(form, ` name="`+field+`"`) {
+			continue
+		}
+		out := url.Values{}
+		for _, input := range regexp.MustCompile(`<input [^>]*>`).FindAllString(form, -1) {
+			out.Set(attribute(input, "name"), attribute(input, "value"))
+		}
+		for _, choice := range regexp.MustCompile(`(?s)(<select [^>]*>)(.*?)</select>`).FindAllStringSubmatch(form, -1) {
+			selected := regexp.MustCompile(`<option value="[^"]*" selected>`).FindString(choice[2])
+			out.Set(attribute(choice[1], "name"), attribute(selected, "value"))
+		}
+		return out
+	}
+	t.Fatalf("no form with %s:\n%s", field, page)
+	return nil
+}
+
+// After a refusal, the page keeps what the person changed and shows the rest as it
+// is now. Sent again, with the password this time, it changes what they changed
+// and leaves alone what was changed elsewhere since the page was opened.
+func TestTryingAgainUndoesNothing(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	const path = "/web/settings/save"
+	for _, c := range []struct {
+		name     string
+		first    map[string]string // what the first try gets wrong
+		status   int
+		approval string // set elsewhere, while the page is open
+	}{
+		{"no password", map[string]string{"brake_changes": "90"}, http.StatusForbidden, config.ApprovalAllChanges},
+		{"a wrong value", map[string]string{"brake_changes": "none", "password": goodPassword}, http.StatusBadRequest, config.ApprovalNothing},
+		{"a Reset with no password", map[string]string{"brake_changes": "70", "reset": "brake_window"}, http.StatusForbidden, config.ApprovalAllChanges},
+	} {
+		old := formOf(t, s.get("GET", "/web/settings", session).Body.String(), "brake_changes")
+		s.saved(s.saveSettings(session, goodPassword, "approval_for", c.approval), session, "Saved.")
+		for name, value := range c.first {
+			old.Set(name, value)
+		}
+		w := s.postDevices(path, session, old)
+		body(t, w, c.status, []string{"Nothing was changed"}, "changed elsewhere")
+		again := formOf(t, w.Body.String(), "brake_changes")
+		if got := again["approval_for"][0]; got != c.approval || again.Get("was_approval_for") != c.approval || again.Get("brake_changes") != c.first["brake_changes"] {
+			t.Errorf("%s: the page shows approval_for %q and brake_changes %q", c.name, got, again.Get("brake_changes"))
+		}
+		again.Set("brake_changes", "9")
+		again.Set("password", goodPassword)
+		s.saved(s.postDevices(path, session, again), session, "Saved.")
+		if now := s.service.Settings(); now.ApprovalFor != c.approval || now.BrakeChanges != 9 || !strings.Contains(s.configFile(), `"approval_for": "`+c.approval+`"`) {
+			t.Errorf("%s: after trying again: %+v\n%s", c.name, now, s.configFile())
+		}
+		if log, err := s.store.Activity("", 1); err != nil || log[0].Detail != "brake_changes" {
+			t.Errorf("%s: the activity log: %+v %v", c.name, log, err)
+		}
+		s.saved(s.saveSettings(session, goodPassword, "brake_changes", "60", "approval_for", config.ApprovalOthersPages), session, "Saved.")
+	}
+}
+
+// If the setting they changed is itself another one by now, the page says so.
+func TestTryingAgainSaysWhatChangedElsewhere(t *testing.T) {
+	s := newSite(t)
+	s.setPassword("me", goodPassword)
+	session := s.passwordSession("192.0.2.30:1000")
+	old := formOf(t, s.get("GET", "/web/settings", session).Body.String(), "approval_for")
+	s.saved(s.saveSettings(session, goodPassword, "approval_for", config.ApprovalAllChanges), session, "Saved.")
+	old.Set("approval_for", config.ApprovalNothing)
+	w := s.postDevices("/web/settings/save", session, old)
+	body(t, w, http.StatusForbidden, []string{"This was changed elsewhere since you opened the page: it is now Every change.", `<option value="nothing" selected>`})
 }
 
 // A mistake in a value says which one, keeps what was typed and costs no try of

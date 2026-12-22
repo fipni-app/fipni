@@ -42,6 +42,9 @@
 {{- if .Changed}}
 <p class="meta">{{t "web_settings_default" (settingvalue .Field .Default)}}</p>
 {{- end}}
+{{- if .Elsewhere}}
+<p class="warning-box">{{t "web_settings_elsewhere" (settingvalue .Field .Value)}}</p>
+{{- end}}
 {{- if .Waiting}}
 <p class="warning-box">{{t "web_settings_waiting" (settingvalue .Field .InFile)}}</p>
 {{- end}}

@@ -62,6 +62,9 @@ type settingsSection struct {
 type settingRow struct {
 	settings.Setting
 	Typed string // what the form holds: the value, or what the person had typed
+	// Elsewhere: the person changed this on a page that showed an older value,
+	// so saving what they typed would put it in place of a newer one.
+	Elsewhere bool
 }
 
 // confirmState is how the person can confirm a change that asks for the web
@@ -140,9 +143,11 @@ const webNameField = "web_name"
 type said struct {
 	status        int // 0 is 200 OK
 	problem, good string
-	// typed holds what the person had typed when a change was refused, so that
-	// nothing has to be typed again; never a password.
-	typed map[string]string
+	// typed holds what the person had changed when a change was refused, so that
+	// nothing has to be typed again; never a password. What they had not changed
+	// is not in it: the page then shows that as it is now, or saving again would
+	// put back an older value. was holds what the page had shown them for it.
+	typed, was map[string]string
 }
 
 // showSettings shows the Settings page.
@@ -180,6 +185,7 @@ func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session s
 		row := settingRow{Setting: s, Typed: s.Value}
 		if text, ok := say.typed[s.Name]; ok {
 			row.Typed = text
+			row.Elsewhere = say.was[s.Name] != s.Value && text != s.Value
 		}
 		last := len(data.Sections) - 1
 		if last < 0 || data.Sections[last].Name != s.Section {
@@ -221,22 +227,26 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 		return
 	}
 	var changes []settings.Change
-	typed := map[string]string{}
-	done := "saved"
-	if name := r.PostForm.Get("reset"); name != "" {
-		changes = []settings.Change{{Name: name, Reset: true}}
-		done = "reset"
-	} else {
-		for _, f := range settings.Fields {
-			if !r.PostForm.Has(f.Name) {
-				continue
-			}
-			value := strings.TrimSpace(r.PostForm.Get(f.Name))
-			typed[f.Name] = value
-			if value != r.PostForm.Get("was_"+f.Name) {
-				changes = append(changes, settings.Change{Name: f.Name, Value: value})
-			}
+	reset := r.PostForm.Get("reset")
+	typed, was := map[string]string{}, map[string]string{}
+	for _, f := range settings.Fields {
+		if !r.PostForm.Has(f.Name) || f.Name == reset {
+			continue
 		}
+		value, shown := strings.TrimSpace(r.PostForm.Get(f.Name)), r.PostForm.Get("was_"+f.Name)
+		if value != shown {
+			typed[f.Name], was[f.Name] = value, shown
+			changes = append(changes, settings.Change{Name: f.Name, Value: value})
+		}
+	}
+	done := "saved"
+	if reset != "" {
+		// The Reset button changes that one setting, nothing else in its form.
+		changes = []settings.Change{{Name: reset, Reset: true}}
+		done = "reset"
+	}
+	again := func(status int, why string) {
+		h.showSettings(w, r, session, said{status: status, problem: h.unchanged(why), typed: typed, was: was})
 	}
 	if len(changes) == 0 {
 		http.Redirect(w, r, settingsPath+"?done=same", http.StatusSeeOther)
@@ -244,7 +254,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 	}
 	// Looked at before the password is: a mistake in a value costs no try.
 	if err := h.manager.Check(changes); err != nil {
-		h.showSettings(w, r, session, said{status: http.StatusBadRequest, problem: h.unchanged(h.plain(err)), typed: typed})
+		again(http.StatusBadRequest, h.plain(err))
 		return
 	}
 	var confirmed func() error
@@ -255,7 +265,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 			return
 		}
 		if problem != "" {
-			h.showSettings(w, r, session, said{status: status, problem: h.unchanged(h.text.T(problem)), typed: typed})
+			again(status, h.text.T(problem))
 			return
 		}
 		confirmed = h.stillHolds(proof)
@@ -271,7 +281,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 			h.log.Error("could not save the settings", "error", err)
 			status = http.StatusInternalServerError
 		}
-		h.showSettings(w, r, session, said{status: status, problem: h.unchanged(h.plain(err)), typed: typed})
+		again(status, h.plain(err))
 		return
 	}
 	if len(changed) == 0 && done == "saved" {
