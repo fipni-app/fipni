@@ -63,7 +63,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 - [Backups, restore and export](docs/backups.md)
 - [Connect an agent (MCP)](docs/connect.md)
 - [Agents on other computers](docs/network.md)
-- [In Docker or Podman](docs/docker.md): Fipni in a container, reached only encrypted; and when approvals mean anything there
+- [In Docker or Podman](docs/docker.md): Fipni in a container, reached only encrypted, and who can approve there
 - [Behind a reverse proxy](docs/reverse-proxy.md): Nginx, Caddy or Tailscale Serve in front of Fipni
 - [Running Fipni under its own user](docs/own-user.md): needed for approvals to mean anything when agents can run commands on Fipni's computer
 - [The web page](docs/web.md): a page for people, to read the pages and change the settings; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)

@@ -67,7 +67,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 - [Copias de seguridad, restauración y exportación](backups.md)
 - [Conectar un agente (MCP)](connect.md)
 - [Agentes en otros ordenadores](network.md)
-- [En Docker o Podman](docker.md): Fipni en un contenedor, al que se llega solo por conexión cifrada; y cuándo sirven de algo ahí las aprobaciones
+- [En Docker o Podman](docker.md): Fipni en un contenedor, al que se llega solo por conexión cifrada, y quién puede aprobar ahí
 - [Detrás de un proxy inverso](reverse-proxy.md): Nginx, Caddy o Tailscale Serve delante de Fipni
 - [Ejecutar Fipni con su propio usuario](own-user.md): hace falta para que las aprobaciones sirvan de algo cuando los agentes pueden ejecutar comandos en el ordenador de Fipni
 - [La página web](web.md): una página para personas, para leer las páginas y cambiar los ajustes; se entra con un nombre y una contraseña (`fipni web password`) o con un enlace de un solo uso (`fipni web`)

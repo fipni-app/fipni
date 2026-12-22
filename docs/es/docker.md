@@ -57,12 +57,17 @@ otro sitio, las copias se perderían con el contenedor.
 
 ```bash
 docker compose up -d
+```
+
+Dale unos segundos: Fipni crea su certificado al arrancar. Después sácalo y prueba la conexión:
+
+```bash
 docker cp fipni:/data/fipni/tls/cert.pem - | tar -xO > fipni-cert.pem
 curl -sS --cacert fipni-cert.pem -w '  [%{http_code}]\n' https://localhost:8766/api/v1/pages
 ```
 
-**El éxito es `[401]`**, con un mensaje de que falta la clave. La segunda línea saca el certificado; termina así para
-que el archivo sea tuyo aunque necesites `sudo docker`.
+**El éxito es `[401]`**, con un mensaje de que falta la clave. La primera línea termina así para que el
+archivo sea tuyo aunque necesites `sudo docker`.
 
 Después elige el nombre y la contraseña de la página web, e invita a cada agente:
 
@@ -170,7 +175,8 @@ docker compose run --rm fipni restore /data/fipni-backups/FILE.zip
 docker compose up -d
 ```
 
-Si después nada puede conectarse, la copia es de un Fipni configurado de otra manera: repite el paso 2.
+Una copia no tiene ni el certificado ni las claves: saca otra vez el `cert.pem` nuevo (paso 3), y vuelve a invitar a cada
+agente. Si después nada puede conectarse, la copia es de un Fipni configurado de otra manera: repite el paso 2.
 
 **Un ajuste que solo cambia una persona** y que la página web no tiene, como `trusted_proxies`:
 
@@ -192,10 +198,12 @@ docker exec -it fipni fipni backup
 docker tag ghcr.io/fipni-app/fipni fipni-before-upgrade
 git pull
 docker build -t ghcr.io/fipni-app/fipni .
+docker compose down
 docker compose up -d
 ```
 
-[backups.md](backups.md#volver-a-una-versión-anterior-de-fipni) dice cómo volver atrás.
+No quites `down`: sin él, `podman-compose` sigue con la versión anterior y no lo dice. Para ver cuál está en marcha:
+`docker exec fipni fipni version`. [backups.md](backups.md#volver-a-una-versión-anterior-de-fipni) dice cómo volver atrás.
 
 ## Qué más cambia en un contenedor
 
