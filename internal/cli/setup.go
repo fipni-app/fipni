@@ -236,8 +236,8 @@ func (e env) setupApply(dir string, args []string) int {
 			fmt.Fprintln(e.stderr, e.text.T("setup_file_broken", e.text.Error(err)))
 			return exitFailed
 		}
-		if err := json.Unmarshal(old, &settings); err != nil {
-			return e.failed(err)
+		if settings, err = config.Raw(old); err != nil {
+			return e.failed(i18n.Err("err_settings_file", err)) // Fipni does start with it
 		}
 	}
 	for _, o := range setupOptions {
@@ -249,11 +249,7 @@ func (e env) setupApply(dir string, args []string) int {
 			fmt.Fprintln(e.stderr, e.text.T("setup_bad_number", o.option, *answers[o.option]))
 			return exitFailed
 		}
-		if value == nil {
-			delete(settings, o.setting)
-		} else {
-			settings[o.setting] = value
-		}
+		config.Put(settings, o.setting, value)
 	}
 	data, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {

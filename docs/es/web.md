@@ -232,7 +232,8 @@ sesión en todos los demás navegadores.
 nombre en ese archivo al lado. Un ajuste que no tiene su valor inicial lleva la marca **Distinto del
 valor inicial**, con ese valor y un botón **Volver al valor inicial**. Un cambio se guarda en
 `config.json` y **cuenta al momento, sin reiniciar**; lo demás que haya en ese archivo queda como
-está. Si el archivo no se puede escribir, no cambia nada.
+está. Si un ajuste está dos veces, por ejemplo una con mayúsculas, no se guarda nada hasta que quites
+una. Si el archivo no se puede escribir, no cambia nada.
 
 **Tres ajustes se guardan con un clic:** el aviso de carpetas profundas, y cuándo una fuente es
 antigua y una tarea está parada. **Los demás piden la contraseña web cada vez**, también para volver a

@@ -816,6 +816,7 @@
   "err_config_backup_every": "config.json: backup_every debe ser \"off\" o al menos %v, como \"24h\"; se recibió %q",
   "err_config_file": "config.json: %v",
   "err_config_extra": "config.json: hay texto de más después de los ajustes",
+  "err_config_twice": "config.json: %q está más de una vez (las mayúsculas no cuentan); deja solo una",
   "err_config_unsynced": "config.json tiene los ajustes nuevos, pero el disco no lo ha confirmado, así que un corte de luz en breve podría devolver los de antes",
   "err_config_depth": "config.json: depth_warning debe ser 1 o más",
   "err_config_keep": "config.json: backup_keep debe ser 1 o más",

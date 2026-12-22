@@ -452,6 +452,36 @@ func TestSetupApplyKeepsEverythingElse(t *testing.T) {
 	}
 }
 
+// A file that holds only null has no settings; a name written with capitals is the
+// same setting; written twice, it is left for the person to correct.
+func TestSetupApplyOnAnUnusualFile(t *testing.T) {
+	fakeAddresses(t)
+	for file, want := range map[string]string{
+		"null":                                 "{\n  \"backup_keep\": 3\n}\n",
+		`{"Backup_Keep": 7}`:                   "{\n  \"backup_keep\": 3\n}\n",
+		`{"Depth_Warning": 7}`:                 "{\n  \"Depth_Warning\": 7,\n  \"backup_keep\": 3\n}\n",
+		`{"backup_keep": 7, "Backup_Keep": 5}`: "",
+	} {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "config.json")
+		if err := os.WriteFile(path, []byte(file), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		code, _, errs := setup(t, "en", dir, "apply", "--backup-keep", "3")
+		got, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want == "" {
+			if code != exitFailed || string(got) != file || !strings.Contains(errs, "more than once") || strings.Contains(errs, "would not start") {
+				t.Errorf("%s: exit %d, %s\n%s", file, code, errs, got)
+			}
+		} else if code != exitOK || string(got) != want {
+			t.Errorf("%s: exit %d, %s\n%s", file, code, errs, got)
+		}
+	}
+}
+
 // New settings that are in place, but not confirmed by the disk, are a warning and
 // not a failure: the command goes on to say what changed and what comes next.
 func TestSetupApplySavedButNotConfirmedByTheDisk(t *testing.T) {

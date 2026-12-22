@@ -207,7 +207,8 @@ password on the [Settings page](#settings) or with `fipni web password`: both lo
 **Settings**, in the menu, shows every setting of `config.json` in plain words, with its name there
 beside it. A setting that is not at its default is marked **Changed from default**, with the default
 and a **Reset to default** button. A change is saved in `config.json` and **counts at once, without a
-restart**; whatever else is in that file stays as it is. If the file cannot be written, nothing
+restart**; whatever else is in that file stays as it is. If a setting is in it twice, such as once with
+capitals, nothing is saved until you take one of them out. If the file cannot be written, nothing
 changes.
 
 **Three settings are saved in one click:** the folder depth warning, and when a source is old and a

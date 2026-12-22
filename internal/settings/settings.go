@@ -90,7 +90,7 @@ func NeedsPassword(changes []Change) bool {
 func (m *Manager) List() (all []Setting, fileProblem error) {
 	inUse := raw(m.Service.Settings())
 	defaults := raw(config.Default())
-	file, fileProblem := config.Load(m.Dir)
+	file, _, fileProblem := m.file()
 	inFile := raw(file)
 	for _, f := range Fields {
 		s := Setting{Field: f, Value: m.shown(f, inUse), Default: m.shown(f, defaults),
@@ -116,7 +116,8 @@ func (m *Manager) Check(changes []Change) error {
 // the person gave the web password (or what stands in for it while none is set):
 // without it, a change that asks for one is refused. It is asked, once it is this
 // change's turn, whether that still holds; its error refuses the change. Change
-// returns the names of the settings that are different now. With
+// returns the names of the settings that are different now, in use or, for one
+// that waited there for the next start, in config.json only. With
 // config.ErrUnsynced the change was made all the same, in both places.
 func (m *Manager) Change(changes []Change, confirmed func() error) (changed []string, err error) {
 	if NeedsPassword(changes) && confirmed == nil {
@@ -144,9 +145,11 @@ func (m *Manager) Change(changes []Change, confirmed func() error) (changed []st
 	if len(p.changed) == 0 {
 		return nil, unsynced
 	}
-	m.Service.UseSettings(p.inUse)
-	if m.Follow != nil {
-		m.Follow(p.inUse)
+	if p.live {
+		m.Service.UseSettings(p.inUse)
+		if m.Follow != nil {
+			m.Follow(p.inUse)
+		}
 	}
 	// The names only: agents can read the activity log, and a value can be an
 	// address on the person's network.
@@ -160,7 +163,26 @@ func (m *Manager) Change(changes []Change, confirmed func() error) (changed []st
 type plan struct {
 	file    []byte        // config.json afterwards; nil if it stays as it is
 	inUse   config.Config // the settings in use afterwards
-	changed []string      // the settings whose value in use changes
+	live    bool          // whether any of those changes
+	changed []string      // the settings whose value changes, in use or in the file
+}
+
+// file are the settings in config.json: as Fipni would use them, and as they are
+// written. It fails if Fipni would refuse the file, or has to leave it alone.
+func (m *Manager) file() (config.Config, map[string]json.RawMessage, error) {
+	data, err := os.ReadFile(filepath.Join(m.Dir, config.FileName))
+	if errors.Is(err, fs.ErrNotExist) {
+		return config.Default(), map[string]json.RawMessage{}, nil
+	}
+	if err != nil {
+		return config.Default(), nil, err
+	}
+	written, err := config.Raw(data)
+	if err != nil {
+		return config.Default(), nil, err
+	}
+	parsed, err := config.Parse(data)
+	return parsed, written, err
 }
 
 // plan works out a change without making it. Both config.json and the
@@ -188,27 +210,18 @@ func (m *Manager) plan(changes []Change) (plan, error) {
 		values[f.Name] = value
 	}
 
-	old, err := os.ReadFile(filepath.Join(m.Dir, config.FileName))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	// A file with a mistake is the person's to correct: what was meant is not
+	// guessed at, nor written over.
+	old, inFile, err := m.file()
+	if err != nil {
 		return none, i18n.Err("err_settings_file", err)
-	}
-	inFile := map[string]json.RawMessage{}
-	if err == nil {
-		// A file with a mistake is the person's to correct: what was meant is
-		// not guessed at, nor written over.
-		if _, err := config.Parse(old); err != nil {
-			return none, i18n.Err("err_settings_file", err)
-		}
-		if err := json.Unmarshal(old, &inFile); err != nil {
-			return none, i18n.Err("err_settings_file", err)
-		}
 	}
 	before := raw(m.Service.Settings())
 	inUse := raw(m.Service.Settings())
 	fileChanges := false
 	for name, value := range values {
-		fileChanges = put(inFile, name, value) || fileChanges
-		put(inUse, name, value)
+		fileChanges = config.Put(inFile, name, value) || fileChanges
+		config.Put(inUse, name, value)
 	}
 
 	var p plan
@@ -217,7 +230,8 @@ func (m *Manager) plan(changes []Change) (plan, error) {
 		return none, err
 	}
 	file = append(file, '\n')
-	if _, err := config.Parse(file); err != nil {
+	saved, err := config.Parse(file)
+	if err != nil {
 		return none, err
 	}
 	if fileChanges {
@@ -230,32 +244,15 @@ func (m *Manager) plan(changes []Change) (plan, error) {
 	if p.inUse, err = config.Parse(all); err != nil {
 		return none, err
 	}
-	after := raw(p.inUse)
+	after, fileBefore, fileAfter := raw(p.inUse), raw(old), raw(saved)
 	for _, f := range Fields {
-		if !bytes.Equal(before[f.Name], after[f.Name]) {
+		live := !bytes.Equal(before[f.Name], after[f.Name])
+		p.live = p.live || live
+		if live || !bytes.Equal(fileBefore[f.Name], fileAfter[f.Name]) {
 			p.changed = append(p.changed, f.Name)
 		}
 	}
 	return p, nil
-}
-
-// put sets a setting in the settings of a file, or takes it out when value is
-// nil, and says whether that changed anything. A file may spell a name with
-// capitals (Go reads "Backup_Keep" as backup_keep), so every spelling goes.
-func put(settings map[string]json.RawMessage, name string, value json.RawMessage) (changed bool) {
-	for key, old := range settings {
-		if strings.EqualFold(key, name) && (key != name || !bytes.Equal(old, value)) {
-			delete(settings, key)
-			changed = true
-		}
-	}
-	if value != nil {
-		if _, there := settings[name]; !there {
-			settings[name] = value
-			changed = true
-		}
-	}
-	return changed
 }
 
 // raw are a configuration's settings by name, each as it is in JSON.

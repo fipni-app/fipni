@@ -39,3 +39,32 @@ func TestSave(t *testing.T) {
 		t.Errorf("left behind: %v %v", all, err)
 	}
 }
+
+// Raw gives every setting as it is written, and refuses a name written twice,
+// however it is spelled, and whatever Parse refuses.
+func TestRaw(t *testing.T) {
+	for data, want := range map[string]map[string]string{
+		"null":                {},
+		"{}":                  {},
+		`{"Backup_Keep": 07}`: nil,
+		`{"Backup_Keep" : 7, "network_names": [ ], "backup_dir": null}`: {"Backup_Keep": "7", "network_names": "[ ]", "backup_dir": "null"},
+		`{"backup_keep": 7, "Backup_Keep": 5}`:                          nil,
+		`{"backup_keep": 7, "listen": "127.0.0.1:1", "backup_keep": 7}`: nil,
+		// Go takes this letter, a long s, for an s: so it is the same name.
+		"{\"listen\": \"127.0.0.1:1\", \"li\u017ften\": \"127.0.0.1:2\"}": nil,
+		`{"backup_kep": 7}`: nil,
+		`[]`:                nil,
+		``:                  nil,
+	} {
+		got, err := Raw([]byte(data))
+		if (err == nil) != (want != nil) || len(got) != len(want) {
+			t.Errorf("%s: %s %v", data, got, err)
+			continue
+		}
+		for name, value := range want {
+			if string(got[name]) != value {
+				t.Errorf("%s: %s is %s", data, name, got[name])
+			}
+		}
+	}
+}

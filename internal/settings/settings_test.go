@@ -258,9 +258,51 @@ func TestTheRestOfTheFileStays(t *testing.T) {
 	if now.BackupKeep != 8 || now.Listen != "127.0.0.1:8765" || now.TodoStaleDays != 30 {
 		t.Errorf("in use: %+v", now)
 	}
-	// Resetting what only waits in the file takes it out; nothing in use changes.
-	if got := in.change(false, reset("todo_stale_days")); len(got) != 0 || strings.Contains(in.file(), "todo_stale_days") {
+	// Resetting what only waits in the file takes it out. Nothing in use changes, so
+	// nothing has to follow, but the change is in the activity log.
+	followed := len(in.followed)
+	if got := in.change(false, reset("todo_stale_days")); !slices.Equal(got, []string{"todo_stale_days"}) || strings.Contains(in.file(), "todo_stale_days") {
 		t.Errorf("changed %v: %s", got, in.file())
+	}
+	if in.Service.Settings().TodoStaleDays != 30 || len(in.followed) != followed {
+		t.Errorf("in use: %+v, followed %d times", in.Service.Settings(), len(in.followed)-followed)
+	}
+	if log, err := in.store.Activity("", 1); err != nil || log[0].Action != "settings_changed" || log[0].Detail != "todo_stale_days" {
+		t.Errorf("the activity log: %+v %v", log, err)
+	}
+	// Doing it again changes nothing, and says nothing.
+	if got := in.change(false, reset("todo_stale_days")); len(got) != 0 {
+		t.Errorf("changed %v", got)
+	}
+}
+
+// A file that holds only null is a file with no settings.
+func TestAFileOfOnlyNull(t *testing.T) {
+	in := open(t, "null\n")
+	in.change(false, set("depth_warning", "3"))
+	if in.file() != "{\n  \"depth_warning\": 3\n}\n" || in.Service.Settings().DepthWarning != 3 {
+		t.Errorf("%s %+v", in.file(), in.Service.Settings())
+	}
+}
+
+// A setting written twice, once with capitals, is left for the person to correct,
+// whichever setting is being changed: written again, the other one could count.
+func TestASettingWrittenTwiceIsLeftAlone(t *testing.T) {
+	const twice = `{"backup_keep": 7, "Backup_Keep": 5}`
+	in := open(t, twice)
+	if in.Service.Settings().BackupKeep != 5 {
+		t.Fatalf("in use: %+v", in.Service.Settings())
+	}
+	if _, err := in.List(); err == nil || !strings.Contains(err.Error(), `"Backup_Keep" is there more than once`) {
+		t.Errorf("the page does not say so: %v", err)
+	}
+	for _, c := range []Change{set("depth_warning", "3"), set("backup_keep", "9"), reset("backup_keep")} {
+		if got, err := in.Change([]Change{c}, yes); err == nil || !strings.Contains(err.Error(), "more than once") {
+			t.Errorf("%+v: %v %v", c, got, err)
+		}
+	}
+	if in.file() != twice || in.Service.Settings().BackupKeep != 5 || in.Service.Settings().DepthWarning != 10 {
+		t.Errorf("changed: %s %+v", in.file(), in.Service.Settings())
 	}
 }
 
