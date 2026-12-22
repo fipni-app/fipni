@@ -138,7 +138,7 @@ func TestRESTAnswersUnderAnyName(t *testing.T) {
 // over HTTPS only; every other name is refused as before.
 func TestMCPUnderFipnisOwnNames(t *testing.T) {
 	d := newDoorWith(t, func(c *config.Config) {
-		c.NetworkListen, c.NetworkNames = "0.0.0.0:8766", []string{"nas", "nas.home.example"}
+		c.NetworkListen, c.NetworkNames = "0.0.0.0:8766", []string{"nas", "nas.home.example", "192.168.1.20"}
 	})
 	const plain, https = "/mcp", "https://fipni/mcp"
 	for _, c := range []struct {
@@ -150,6 +150,10 @@ func TestMCPUnderFipnisOwnNames(t *testing.T) {
 		{"a listed name in capitals", https, "NAS:8766", 200},
 		{"this computer's own address", https, "127.0.0.1:8766", 200},
 
+		{"a listed address, as a container's own computer is reached", https, "192.168.1.20:8766", 200},
+
+		{"a listed address without encryption", plain, "192.168.1.20:8766", 403},
+		{"an address not listed", https, "192.168.1.21:8766", 403},
 		{"a listed name without encryption", plain, "nas:8766", 403},
 		{"a name not listed", https, name, 403},
 		{"a name that only begins like a listed one", https, "nas.example.test:8766", 403},

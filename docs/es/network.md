@@ -32,7 +32,9 @@ Añade a `config.json`, en la carpeta de datos, con tus propios valores (o usa e
   dirección cambia, o que está en varias redes: [cualquier IP](#cualquier-ip), más abajo.
 - `HOST-NAME` (opcional): el nombre que usan otros ordenadores para este, en minúsculas.
   Añade ya todos los nombres que vayas a usar: **cambiar los nombres supone un certificado
-  nuevo.**
+  nuevo.** Aquí también puede ir una dirección privada. Es para un contenedor, donde Fipni no puede ver
+  la dirección de este ordenador; en los demás casos, Fipni pone él mismo las
+  direcciones en el certificado.
 
 Un ordenador que solo puede llegar a este **por su nombre** necesita ese nombre en
 `network_names`.

@@ -1,0 +1,8 @@
+internal/config/config.go|s/return Private\(ip\) \x26\x26 ip\.String\(\) == name/return ip.String() == name/|a public address goes into the certificate
+internal/config/config.go|s/return Private\(ip\) \x26\x26 ip\.String\(\) == name/return Private(ip)/|an address in another spelling than clients use is taken
+internal/config/config.go|s/return Private\(ip\) \x26\x26 ip\.String\(\) == name/return false/|a container cannot be given its computer's own address
+internal/config/config.go|s/ \x26\x26 !numbers\.MatchString\(name\)//|an address with a mistake in it passes for a host name
+internal/config/config.go|s/`\^\[0-9\]\+\(\\\.\[0-9\]\+\)\+\$`/`^[0-9.a-z]+\$`/|a host name of small letters is taken for a wrong address
+internal/config/config.go|s/return hostName\.MatchString\(name\) \x26\x26 /return /|anything at all passes for a host name
+internal/cli/addresses.go|s/\t\t\tif !slices\.Contains\(hosts, ip\) \{/\t\t\tif true {/|an address that is given and also seen is named twice
+internal/i18n/messages/en.json|s/neither a host name in small letters nor a private address/not a host name in small letters/|the refusal does not say that an address must be private

@@ -1,10 +1,12 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -157,7 +159,7 @@ func TestNetworkAddresses(t *testing.T) {
 		t.Error(err)
 	}
 	for _, bad := range []string{`{"network_names":["nas"]}`, `{"network_listen":"[::]:8766"}`, `{"listen":"0.0.0.0:8765"}`, `{"listen":"192.168.1.5:8765"}`,
-		`{"network_listen":"192.168.1.5:8766","network_names":["*.example"]}`, `{"network_listen":"192.168.1.5:8766","network_names":["10.0.0.1"]}`,
+		`{"network_listen":"192.168.1.5:8766","network_names":["*.example"]}`,
 		`{"network_listen":"192.168.1.5:8766","network_names":["UPPER"]}`, `{"network_listen":"192.168.1.5:8766","network_names":[""]}`} {
 		if load(bad) == nil {
 			t.Errorf("%s should be refused", bad)
@@ -299,6 +301,32 @@ func TestAnyIP(t *testing.T) {
 	for _, all := range []string{"[::]:8766", "[0:0::0]:8766"} {
 		if err := CheckNetwork(all); err == nil || !strings.Contains(err.Error(), "IPv6") || !strings.Contains(err.Error(), "Use 0.0.0.0 ") {
 			t.Errorf("%s: the refusal does not say what to use instead: %v", all, err)
+		}
+	}
+}
+
+// network_names also takes this computer's own private address, for a Fipni in a
+// container, which cannot see it (the maintainer, 2026-12-22). A public address
+// never goes in, and one with a mistake in it does not pass for a host name.
+func TestAddressesInNetworkNames(t *testing.T) {
+	with := func(listen, name string) error {
+		_, err := Parse(fmt.Appendf(nil, `{"network_listen":%q,"network_names":["localhost",%q]}`, listen, name))
+		return err
+	}
+	for _, listen := range []string{"0.0.0.0:8766", "192.168.1.5:8766"} {
+		for _, ok := range []string{"192.168.1.20", "10.0.0.1", "172.16.0.9", "100.64.1.2", "127.0.0.1", "fd00::5", "nas", "10-0-0-1.example", "3com", "1.2.example"} {
+			if err := with(listen, ok); err != nil {
+				t.Errorf("%s with %s: %v", ok, listen, err)
+			}
+		}
+		for _, no := range []string{"203.0.113.7", "8.8.8.8", "2001:db8::9", "0.0.0.0", "::", "169.254.3.4", "fe80::1", // not private
+			"192.168.1.300", "192.168.1", "192.168.1.20.4", "192.168.001.020", // mistakes
+			"::ffff:192.168.1.20", "FD00::5", "fd00:0::5", // another spelling than clients use
+			"192.168.1.20:8766", "192.168.1.0/24", "[fd00::5]", "fd00::5%eth0", "https://192.168.1.20"} {
+			err := with(listen, no)
+			if err == nil || !strings.Contains(err.Error(), strconv.Quote(no)) || !strings.Contains(err.Error(), "nor a private address") {
+				t.Errorf("%s with %s: %v", no, listen, err)
+			}
 		}
 	}
 }

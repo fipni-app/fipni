@@ -30,7 +30,9 @@ computer's addresses: `fipni setup apply --network-listen ... --network-names ..
   `tailscale ip -4` shows it. Public addresses are refused. For a computer whose address changes, or
   that is on several networks: [any IP](#any-ip), below.
 - `HOST-NAME` (optional): the name other computers use for this one, in small letters. Add
-  every name you will use now: **changing names means a new certificate.**
+  every name you will use now: **changing names means a new certificate.** A private address may stand
+  here too. That is for a container, where Fipni cannot see this computer's own address; elsewhere Fipni puts
+  the addresses in the certificate by itself.
 
 A computer that can only reach this one **by name** needs that name in `network_names`.
 

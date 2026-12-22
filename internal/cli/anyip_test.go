@@ -141,6 +141,57 @@ func TestAnyIPWaitsForANetwork(t *testing.T) {
 	}
 }
 
+// In a container Fipni sees only the container's address, so the person gives
+// this computer's own in network_names. The certificate covers it, and it is a
+// place to connect to; one that Fipni does see is named once.
+func TestAnAddressThatFipniCannotSee(t *testing.T) {
+	fakeAddresses(t, "127.0.0.1/8", "172.18.0.2/16")
+	dir := t.TempDir()
+	code, _, errs := setup(t, "en", dir, "apply", "--network-listen", "0.0.0.0:8766", "--network-names", "localhost, 192.168.1.20,172.18.0.2,fd00::5")
+	if code != exitOK {
+		t.Fatalf("setup apply: exit %d: %s", code, errs)
+	}
+	settings, err := config.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := networkCertificate(dir, settings); err != nil {
+		t.Fatal(err)
+	}
+	leaf, _ := certificate(t, dir)
+	for _, name := range []string{"localhost", "127.0.0.1", "192.168.1.20", "172.18.0.2", "fd00::5"} {
+		if err := leaf.VerifyHostname(name); err != nil {
+			t.Error(err)
+		}
+	}
+	if leaf.VerifyHostname("192.168.1.21") == nil {
+		t.Error("it covers an address that nobody gave")
+	}
+	want := []string{"localhost:8766", "192.168.1.20:8766", "172.18.0.2:8766", "[fd00::5]:8766"}
+	if got := networkPlaces(settings, "8766"); !slices.Equal(got, want) {
+		t.Errorf("places: %q, want %q", got, want)
+	}
+	// The container is made again and gets another address: the one that was
+	// given goes on, and the new one is only told of.
+	fakeAddresses(t, "127.0.0.1/8", "172.18.0.3/16")
+	if _, err := networkCertificate(dir, settings); err != nil {
+		t.Errorf("after the container's address changed: %v", err)
+	}
+	// An address that is added later is asked for, so it must be covered.
+	settings.NetworkNames = append(settings.NetworkNames, "192.168.1.21")
+	if _, err := networkCertificate(dir, settings); err == nil || !strings.Contains(err.Error(), `"192.168.1.21"`) {
+		t.Errorf("an address that the certificate lacks: %v", err)
+	}
+	// A public address is refused, and nothing is saved.
+	other := t.TempDir()
+	for lang, want := range map[string]string{"en": "nor a private address", "es": "ni una dirección privada"} {
+		code, _, errs := setup(t, lang, other, "apply", "--network-listen", "0.0.0.0:8766", "--network-names", "203.0.113.7")
+		if _, err := os.Stat(filepath.Join(other, "config.json")); code == exitOK || !strings.Contains(errs, want) || !os.IsNotExist(err) {
+			t.Errorf("%s, a public address: exit %d: %s (%v)", lang, code, errs, err)
+		}
+	}
+}
+
 // "fipni web" gives a link for each place where another computer finds Fipni:
 // 0.0.0.0 is no address to open.
 func TestWebLinksWithAnyIP(t *testing.T) {

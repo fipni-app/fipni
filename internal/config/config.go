@@ -31,7 +31,8 @@ type Config struct {
 	// It is one private address of this computer, or 0.0.0.0 for any IP: every
 	// IPv4 address it has, also those it gets later (see AnyIP).
 	NetworkListen string `json:"network_listen"`
-	// NetworkNames are host names that other computers use to reach this one.
+	// NetworkNames are host names that other computers use to reach this one,
+	// or private addresses of it that Fipni cannot see itself, as in a container.
 	// The certificate covers them and the address in NetworkListen. With any
 	// IP, it covers the private addresses this computer had when it was made.
 	NetworkNames []string `json:"network_names"`
@@ -319,14 +320,30 @@ func Parse(data []byte) (Config, error) {
 		return c, err
 	}
 	for _, name := range c.NetworkNames {
-		if !hostName.MatchString(name) || len(name) > 253 || net.ParseIP(name) != nil {
+		if !networkName(name) {
 			return c, i18n.Err("err_config_bad_name", name)
 		}
 	}
 	return c, CheckLocal(c.Listen)
 }
 
-var hostName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
+var (
+	hostName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
+	// numbers is what is meant as an IPv4 address, right or wrong.
+	numbers = regexp.MustCompile(`^[0-9]+(\.[0-9]+)+$`)
+)
+
+// networkName says whether network_names may hold this: a host name, or a private
+// address, written the usual way. Fipni puts the addresses it has in the
+// certificate by itself, but in a container it sees only the container's: there
+// the person gives the computer's own. An address with a mistake in it, such as
+// 192.168.1.300, would pass for a host name, so it is refused by its looks.
+func networkName(name string) bool {
+	if ip := net.ParseIP(name); ip != nil {
+		return Private(ip) && ip.String() == name
+	}
+	return hostName.MatchString(name) && len(name) <= 253 && !numbers.MatchString(name)
+}
 
 // sharedRange is the "carrier" address range, which Tailscale uses.
 var sharedRange = net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}

@@ -34,6 +34,9 @@ first; within a day, in the order they were made.
 - Setup wizard: question 5 lists this computer's private addresses ready to answer with, each with the
   network connection it is on.
 - `fipni cert` lists everything the certificate covers, not only what the settings ask for.
+- `network_names` also takes private addresses, for a Fipni in a container, which cannot see its computer's
+  own address. Public addresses are refused, and so is an address with a mistake in it, such as
+  `192.168.1.300`, which passed for a host name before.
 
 ### 2026-12-21
 

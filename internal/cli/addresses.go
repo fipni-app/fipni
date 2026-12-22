@@ -114,7 +114,13 @@ func networkPlaces(settings config.Config, port string) []string {
 	}
 	hosts := []string{host}
 	if config.AnyIP(settings.NetworkListen) {
-		hosts = slices.Concat(settings.NetworkNames, anyIPAddresses())
+		// An address can be in both: it is named once.
+		hosts = slices.Clone(settings.NetworkNames)
+		for _, ip := range anyIPAddresses() {
+			if !slices.Contains(hosts, ip) {
+				hosts = append(hosts, ip)
+			}
+		}
 	}
 	var places []string
 	for _, host := range hosts {
