@@ -508,6 +508,7 @@
   "web_ai_test_failed": "The AI connection does not work: %s",
   "err_ai_test_off": "the AI helper is off",
   "err_ai_test_slow": "no answer within 45 seconds. The server may still be loading the model: wait a moment and test again",
+  "err_ai_test_ending": "Fipni is being stopped, so the test was not finished",
   "web_settings_file_bad": "config.json has a mistake, so nothing can be saved here until it is corrected. Fipni goes on with the settings it has. The mistake: %s",
   "web_settings_refused": "Nothing was changed: the form was too old, or came from another page. Open Settings again.",
   "web_settings_save": "Save",

@@ -508,6 +508,7 @@
   "web_ai_test_failed": "La conexión con la IA no funciona: %s",
   "err_ai_test_off": "el ayudante de IA está desactivado",
   "err_ai_test_slow": "no hay respuesta en 45 segundos. Puede que el servidor aún esté cargando el modelo: espera un momento y vuelve a probar",
+  "err_ai_test_ending": "Fipni se está deteniendo, así que la prueba no ha terminado",
   "web_settings_file_bad": "config.json tiene un error, así que aquí no se puede guardar nada hasta que se corrija. Fipni sigue con los ajustes que tiene. El error: %s",
   "web_settings_refused": "No se ha cambiado nada: el formulario era demasiado antiguo o venía de otra página. Vuelve a abrir Ajustes.",
   "web_settings_save": "Guardar",

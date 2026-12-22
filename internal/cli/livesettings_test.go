@@ -23,7 +23,7 @@ func TestSavedSettingsReachTheRunningParts(t *testing.T) {
 	scheduler := &backup.Scheduler{Store: in.store, Every: 24 * time.Hour, Log: quiet, Options: backup.Options{Keep: 14}}
 	helper := &aiHelper{ctx: context.Background(), service: in.service, pages: in.store, log: quiet}
 	defer helper.close()
-	manager := liveSettings(in.dir, in.service, scheduler, helper, quiet)
+	manager := liveSettings(context.Background(), in.dir, in.service, scheduler, helper, quiet)
 	save := func(changes ...settings.Change) {
 		t.Helper()
 		if _, err := manager.Change(changes, true); err != nil {

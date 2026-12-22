@@ -27,6 +27,25 @@ func (h *handler) allowTime(w http.ResponseWriter, limit time.Duration) {
 	}
 }
 
+// cutAtStop ends this answer at once when Fipni is asked to stop, also while it
+// waits for a slow browser: a stop must not wait for a long download. Called
+// after allowTime, which would give the time back. The function it returns must
+// be called before the answer's handler ends.
+func (h *handler) cutAtStop(w http.ResponseWriter) (done func()) {
+	cut := make(chan struct{})
+	stop := context.AfterFunc(h.manager.Ending(), func() {
+		defer close(cut)
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Unix(1, 0)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+			h.log.Error("could not end a long answer", "error", err)
+		}
+	})
+	return func() {
+		if !stop() {
+			<-cut
+		}
+	}
+}
+
 // backupAllowed says whether a button about backups may do its work: it was
 // pressed on this site by the person, who gave the web password with it. If not,
 // it has answered already, with the message named by refused.
@@ -93,6 +112,7 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request, session strin
 	}
 	defer file.Close()
 	h.allowTime(w, downloadLimit)
+	defer h.cutAtStop(w)()
 	header := w.Header()
 	header.Set("Content-Type", "application/zip")
 	// The name is Fipni's own (backup.List takes no other), so it needs no escaping.

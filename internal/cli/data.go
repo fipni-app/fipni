@@ -198,6 +198,11 @@ func (e env) maintain(command string, args []string) int {
 	return exitOK
 }
 
+// stopWait is how long a stop waits for the requests that are running: a little
+// longer than the server allows for an answer. A variable so that a test can
+// shorten it.
+var stopWait = 70 * time.Second
+
 // serve runs the server until ctx is cancelled (Ctrl+C).
 func (e env) serve(ctx context.Context, args []string) int {
 	dir, _, ok := e.parse("serve", args, 0)
@@ -271,7 +276,7 @@ func (e env) serve(ctx context.Context, args []string) int {
 		DataDir: dir, Dir: backupDir, Keep: settings.BackupKeep, Version: Version(), Now: time.Now},
 		Handlers: map[string]func([]byte) ([]byte, error){"undo": answerUndo(service), "transfer-owner": answerTransfer(service)}}
 	helper := &aiHelper{ctx: ctx, service: service, pages: s, log: logger}
-	handler := server.New(service, e.text, logger, Version(), liveSettings(dir, service, scheduler, helper, logger))
+	handler := server.New(service, e.text, logger, Version(), liveSettings(ctx, dir, service, scheduler, helper, logger))
 	newWeb := func() *http.Server {
 		return &http.Server{
 			Handler:           handler,
@@ -403,10 +408,19 @@ func (e env) serve(ctx context.Context, args []string) int {
 	case <-ctx.Done():
 	}
 	// Let requests that are already running finish before closing the store.
-	wait, cancel := context.WithTimeout(context.Background(), 70*time.Second)
+	// What can last longer than others, a download or a test of the AI helper,
+	// ends by itself now (settings.Manager.Running).
+	wait, cancel := context.WithTimeout(context.Background(), stopWait)
 	defer cancel()
 	for _, w := range web {
-		if err := w.Shutdown(wait); err != nil {
+		err := w.Shutdown(wait)
+		if errors.Is(err, context.DeadlineExceeded) {
+			// Whoever sent it gets no answer, but Fipni stops as it was asked to.
+			logger.Warn("a request was still running and was cut off")
+			w.Close()
+			err = nil
+		}
+		if err != nil {
 			return e.failed(err)
 		}
 	}

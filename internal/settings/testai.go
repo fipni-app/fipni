@@ -21,6 +21,8 @@ const testText = "Is the connection working?"
 var (
 	ErrAIOff  = i18n.Err("err_ai_test_off")
 	ErrAISlow = i18n.Err("err_ai_test_slow")
+	// ErrAIEnding means Fipni was asked to stop before the answer came.
+	ErrAIEnding = i18n.Err("err_ai_test_ending")
 )
 
 // AITest is how the test went.
@@ -38,9 +40,13 @@ func (m *Manager) TestAI(ctx context.Context) (AITest, error) {
 	}
 	ctx, stop := context.WithTimeout(ctx, TestAILimit)
 	defer stop()
+	defer context.AfterFunc(m.Ending(), stop)()
 	start := time.Now()
 	_, err := client.Query(ctx, testText)
-	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	switch {
+	case err != nil && m.Ending().Err() != nil:
+		err = ErrAIEnding
+	case err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded):
 		err = ErrAISlow
 	}
 	return AITest{Model: client.Name(), Address: client.Address(), Took: time.Since(start)}, err

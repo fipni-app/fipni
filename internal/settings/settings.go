@@ -7,6 +7,7 @@ package settings
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -37,10 +38,21 @@ type Manager struct {
 	Follow func(config.Config)
 	// Backups makes "Backup now"'s backup; nil leaves backups out of the page.
 	Backups *backup.Scheduler
+	// Running ends when Fipni is asked to stop: what could go on for long, a
+	// download or a test of the AI helper, ends with it. Nil never ends.
+	Running context.Context
 	Log     *slog.Logger
 
 	mu        sync.Mutex // one change at a time
 	backingUp sync.Mutex // one "Backup now" at a time
+}
+
+// Ending is Running, or a context that never ends if there is none.
+func (m *Manager) Ending() context.Context {
+	if m.Running == nil {
+		return context.Background()
+	}
+	return m.Running
 }
 
 // Setting is a setting with what it is now.
