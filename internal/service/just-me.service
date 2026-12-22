@@ -1,0 +1,27 @@
+# Fipni as a service on Linux (systemd), run as you and not as a user of its own.
+# "fipni service install --just-me" writes this file, and leaves one that is there
+# as it is: lines of your own stay. After a change:
+#   systemctl --user daemon-reload
+#   fipni service restart
+#
+# Whatever runs as you, agents included, can do here what a person does: approve
+# its own changes, for example. See docs/own-user.md.
+
+[Unit]
+Description=Fipni, a shared memory for AI agents (run as one person)
+
+[Service]
+ExecStart="@PROGRAM@" serve
+Environment="FIPNI_DATA=@DATA@"
+Environment=FIPNI_LANG=en
+Restart=on-failure
+RestartSec=10s
+# A request that is running may take a minute, and Fipni lets it finish before it
+# stops. Some systems give a service only 45 seconds and then cut it off.
+TimeoutStopSec=75s
+# Files Fipni makes are for you only.
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

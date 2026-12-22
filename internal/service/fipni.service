@@ -1,5 +1,8 @@
 # Fipni as a service on Linux (systemd), under its own user "fipni".
-# Install: see docs/own-user.md. Copy to /etc/systemd/system/fipni.service.
+# "sudo fipni service install" writes this file to /etc/systemd/system/fipni.service,
+# and leaves one that is there as it is: lines of your own stay. After a change:
+#   sudo systemctl daemon-reload
+#   sudo /usr/local/bin/fipni service restart
 
 [Unit]
 Description=Fipni, a shared memory for AI agents
