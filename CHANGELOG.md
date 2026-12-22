@@ -14,6 +14,8 @@ first; within a day, in the order they were made.
   the Mac's own `python3` and `openssl` refused it. It still says that it cannot sign other
   certificates. **An install that has a certificate keeps it**: only if you need those two programs,
   make a new one.
+- GitHub Actions: on macOS, a second job asks the Mac's own programs whether they trust the
+  certificate, and checks that they still refuse an old one.
 
 ### 2026-12-21
 

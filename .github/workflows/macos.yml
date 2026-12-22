@@ -1,4 +1,5 @@
-# Runs ./scripts/check.sh on a Mac (Apple silicon), the same checks as on Linux.
+# Runs ./scripts/check.sh on a Mac (Apple silicon), the same checks as on Linux, and
+# asks the Mac's own programs whether they trust Fipni's certificate.
 # It starts on every push to main, and by hand from the Actions tab
 # ("Run workflow"). The standard runners cost nothing for a public repository.
 name: macOS
@@ -34,3 +35,30 @@ jobs:
           # can be an older one.
           check-latest: true
       - run: ./scripts/check.sh
+
+  # The Mac's own python3 and openssl refused the certificates that Fipni made
+  # before 2026-12-22. No other system has those programs, so only a Mac can show
+  # that they take the ones made now. A job of its own, so that a failure in the
+  # checks above does not hide the answer, nor the other way round.
+  certificate:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The last Fipni that made the old certificate. It must still be refused
+      # here: if it were not, that the new one is trusted would show nothing.
+      - uses: actions/checkout@v7
+        with:
+          ref: 54e7eb2d86e257d2f047c65e715f580ba7b4945e
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - run: go build -o "$RUNNER_TEMP/fipni-new" ./cmd/fipni
+      - run: go build -o "$RUNNER_TEMP/fipni-old" ./cmd/fipni
+        working-directory: before
+      - run: ./scripts/mac-cert.sh "$RUNNER_TEMP/fipni-new" "$RUNNER_TEMP/fipni-old"
