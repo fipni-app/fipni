@@ -334,7 +334,7 @@ func TestNoPageTextIsKept(t *testing.T) {
 			t.Errorf("%s: the page's word is in %d of %d rows (%v)", table, found, rows, err)
 		}
 	}
-	if _, err := s.Redact(page.ID, 1, "Title", strings.ReplaceAll(strings.ToLower(content), "xylophone", "[redacted]"), nil, 601); err != nil {
+	if _, err := s.Redact(page.ID, 1, "Title", strings.ReplaceAll(strings.ToLower(content), "xylophone", "[redacted]"), nil, nil, 601); err != nil {
 		t.Fatal(err)
 	}
 	if st := state(t, s); st.Done != 0 || st.Waiting != 1 {

@@ -63,3 +63,27 @@ func TestRedactNamesASource(t *testing.T) {
 		t.Errorf("--source 5: exit %d, %q", code, errs)
 	}
 }
+
+// A tag that looks like it holds a secret is named by its place, and goes whole.
+// Made-up values only.
+func TestRedactSaysWhichTagGoes(t *testing.T) {
+	in := newInstall(t)
+	token := "gh" + "p_" + strings.Repeat("a1", 18)
+	if _, err := in.store.Create("notes/tags", "Tags", "facts", []string{"garden", token}, store.Author{Name: "alice"}); err != nil {
+		t.Fatal(err)
+	}
+	in.store.Close()
+	code, out, _ := in.fipni("en", "redact", "notes/tags")
+	if code != exitOK {
+		t.Fatalf("dry run: exit %d", code)
+	}
+	contains(t, "dry run", out, "version 1: tag 2, a token (the whole tag goes)")
+	code, again, _ := in.fipni("es", suggested(t, out)...)
+	if code != exitOK {
+		t.Fatalf("the suggested command: exit %d", code)
+	}
+	contains(t, "hecho", again, "versión 1: etiqueta 2, un token (se quita entera)", "Hecho.")
+	if strings.Contains(out+again, token) {
+		t.Errorf("the tag was shown: %q %q", out, again)
+	}
+}

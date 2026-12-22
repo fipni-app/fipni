@@ -240,6 +240,7 @@
   "redact_finding": "line %d, %s in the %s",
   "redact_line": "line %d, as you asked",
   "redact_finding_source": "source %d, %s",
+  "redact_finding_tag": "tag %d, %s (the whole tag goes)",
   "redact_source": "source %d, as you asked",
   "err_redact_sources": "version %d has %d source(s)",
   "redact_current": "this is the current version: the scrubbed text is saved as a new version %d, by person",

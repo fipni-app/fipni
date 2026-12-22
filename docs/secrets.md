@@ -219,9 +219,9 @@ Fipni refuses a page (new, changed or restored from the trash) whose title, text
 their quotes) look like they hold a secret, and tells the agent what kind and on which line, or in
 which source, never the value. A page refused on its way out of the trash stays there: take the
 secret out with `fipni redact --yes ID`, and the agent can bring it back. The tags are
-checked too, every tag that a new page or a change sends, those the page already has included: a
-page that has such a tag is saved with tags again only without it. A change that sends no tags
-leaves them as they are. It looks for
+checked too, every tag that a new page or a change sends, those the page already has included, and
+every tag of a page on its way out of the trash: a page that has such a tag is saved with tags again
+only without it. A change that sends no tags leaves them as they are. It looks for
 private key blocks; tokens in well-known formats (Fipni's own keys, invite codes, web page
 links and sessions, GitHub, GitLab, AWS, DigitalOcean, Slack, Telegram bots, Hugging Face, xAI,
 Stripe, Google, JSON web tokens, `Bearer` headers, and OpenAI and Anthropic-style `sk-` and
@@ -284,8 +284,9 @@ fipni redact --revision 3 --line 7 PATH      # a whole line the scanner does not
 fipni redact --revision 3 --source 2 PATH    # a whole source (the 2nd), the same way
 ```
 
-The scanner looks at the title, the text and the sources (with their quotes) of each version. Tags are left alone:
-an agent takes a tag off by saving the page's tags without it. A private key goes whole, from its first line to its last, also when `--line` names its first
+The scanner looks at the title, the tags, the text and the sources (with their quotes) of each version. A tag goes
+whole. One that the scanner does not recognise stays in the versions that have it: no option names a tag, and an
+agent can only leave it out of the page's next version. A private key goes whole, from its first line to its last, also when `--line` names its first
 line. Options go before the page, as for every `fipni` command; the dry run prints the exact command
 to type. Stop the server first (as for `accept` and `revert`). A page in the trash is named by its ID.
 What it shows says where, never what. Each version keeps its number, author and time, and

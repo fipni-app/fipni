@@ -510,7 +510,7 @@ func (s *Service) restore(who, id, newPath string, approval int64) (Result, erro
 			return Result{}, err
 		}
 	}
-	if err := errors.Join(scan(&saved.Title, &saved.Content), scanSources(saved.Sources)); err != nil {
+	if err := errors.Join(scan(&saved.Title, &saved.Content), scanSources(saved.Sources), scanTags(saved.Tags)); err != nil {
 		return Result{}, err
 	}
 	if approval == 0 {

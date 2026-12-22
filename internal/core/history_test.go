@@ -74,7 +74,7 @@ func TestHistoryShowsWhoWhenAndWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A person scrubs bob's version: it keeps its number and its author.
-	if _, err := s.store.Redact(page.ID, 2, "T", "bob's [redacted]", nil, 1); err != nil {
+	if _, err := s.store.Redact(page.ID, 2, "T", "bob's [redacted]", nil, nil, 1); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Move("alice", "p", 3, "q"); err != nil {

@@ -72,6 +72,19 @@ func ScrubSources(list []store.Source, named []int) ([]store.Source, int) {
 	return out, parts
 }
 
+// ScrubTags takes the tags that look like they hold a secret off a list, whole: a
+// tag is one word, so nothing useful is left of it, and Redacted is not a tag
+// that Fipni takes. It returns the new list and how many it took off.
+func ScrubTags(tags []string) ([]string, int) {
+	out := make([]string, 0, len(tags))
+	for _, tag := range tags {
+		if len(FindSecrets("tags", tag)) == 0 {
+			out = append(out, tag)
+		}
+	}
+	return out, len(tags) - len(out)
+}
+
 // blockEnd returns the last line of a key block that starts at line i, or -1
 // if none starts there. A block with no end runs to the end of the text.
 func blockEnd(in []string, i int) int {
@@ -120,8 +133,9 @@ type RedactStep struct {
 // PlanRedact says what Redact would take out of a page, without changing
 // anything. target is a page path, or a page ID (needed for a page in the
 // trash). revision 0 means every saved version; lines and sources may only be
-// given with one version. A finding in the sources gives the source's number
-// as its Line. It is a person's command: no agent can reach it.
+// given with one version. A finding in the tags or the sources gives the tag's
+// or the source's number as its Line. It is a person's command: no agent can
+// reach it.
 func PlanRedact(st *store.Store, target string, revision int, lines, sources []int) (store.Record, []RedactStep, error) {
 	r, err := st.Find(target)
 	if err != nil {
@@ -156,6 +170,7 @@ func PlanRedact(st *store.Store, target string, revision int, lines, sources []i
 			}
 		}
 		step.Lines = lines
+		step.Findings = append(step.Findings, secretsInTags(p.Tags)...)
 		for i, src := range p.Sources {
 			step.Findings = append(step.Findings, secretsInSource(i+1, src)...)
 		}
@@ -208,8 +223,9 @@ func Redact(st *store.Store, target string, revision int, lines, sources []int) 
 		}
 		title, inTitle := Scrub(p.Title, nil)
 		content, inContent := Scrub(p.Content, step.Lines)
+		tags, inTags := ScrubTags(p.Tags)
 		srcs, inSources := ScrubSources(p.Sources, step.Sources)
-		if r, err = st.Redact(r.ID, step.Revision, title, content, srcs, inTitle+inContent+inSources); err != nil &&
+		if r, err = st.Redact(r.ID, step.Revision, title, content, tags, srcs, inTitle+inContent+inTags+inSources); err != nil &&
 			!errors.Is(err, store.ErrNothingToRedact) {
 			return r, steps, err
 		}

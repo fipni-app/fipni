@@ -24,7 +24,7 @@ func TestRedactOfTheCurrentVersionLogsAfterScrubbing(t *testing.T) {
 		}
 		return nil
 	}
-	if _, err := s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, 1); !errors.Is(err, stop) {
+	if _, err := s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, nil, 1); !errors.Is(err, stop) {
 		t.Fatalf("the stop: %v", err)
 	}
 	old, _, _ := readFile(s.root, revisionFile(r.ID, 1))
@@ -48,7 +48,7 @@ func TestRedactOfTheCurrentVersionLogsAfterScrubbing(t *testing.T) {
 	// Run again, as the person would: it finishes, and is logged.
 	s.crash = func(string) error { return nil }
 	now := must[Page](t)(s.Get("notes/a"))
-	if _, err := s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, 1); err != nil {
+	if _, err := s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, nil, 1); err != nil {
 		t.Fatal(err)
 	}
 	old, _, _ = readFile(s.root, revisionFile(r.ID, 1))

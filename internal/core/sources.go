@@ -132,10 +132,9 @@ func scanSources(list []store.Source) error {
 	return nil
 }
 
-// scanTags refuses a tag that looks like it holds a secret. Every tag a save
-// sends is checked, the ones the page already has too, each as it was sent:
-// tags show in every list and search. The line said is the tag's place.
-func scanTags(tags []string) error {
+// secretsInTags lists the tags of a page that look like they hold a secret. The
+// line said is the tag's place in the list.
+func secretsInTags(tags []string) []Finding {
 	var found []Finding
 	for i, tag := range tags {
 		for _, f := range FindSecrets("tags", tag) {
@@ -143,7 +142,15 @@ func scanTags(tags []string) error {
 			found = append(found, f)
 		}
 	}
-	if len(found) > 0 {
+	return found
+}
+
+// scanTags refuses a tag that looks like it holds a secret. Every tag a save
+// sends is checked, the ones the page already has too, each as it was sent, and
+// every tag of a page on its way out of the trash: tags show in every list and
+// search.
+func scanTags(tags []string) error {
+	if found := secretsInTags(tags); len(found) > 0 {
 		return &SecretFound{found}
 	}
 	return nil

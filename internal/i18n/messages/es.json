@@ -240,6 +240,7 @@
   "redact_finding": "línea %d, %s en el %s",
   "redact_line": "línea %d, como pediste",
   "redact_finding_source": "fuente %d, %s",
+  "redact_finding_tag": "etiqueta %d, %s (se quita entera)",
   "redact_source": "fuente %d, como pediste",
   "err_redact_sources": "la versión %d tiene %d fuente(s)",
   "redact_current": "es la versión actual: el texto limpio se guarda como una nueva versión %d, por person",

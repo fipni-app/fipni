@@ -58,6 +58,9 @@ first; within a day, in the order they were made.
   message always said. Before, an edit there went ahead, and the note about the move was lost.
 - Web page: a one-time login link is used up only when it is opened (`GET`). A `HEAD` request, as some chat programs
   and proxies send to look at a link, used it up, and the person's own click was refused.
+- `fipni redact` takes tags that look like they hold a secret off every saved version, and a page with such a tag
+  does not come back from the trash until it is redacted. Before, redaction left tags alone, so one stayed in the
+  page's old versions for good.
 
 ### 2026-12-21
 

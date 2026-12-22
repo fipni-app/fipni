@@ -4,10 +4,10 @@ internal/core/redact.go|s/\t\t\tsrc.From = Redacted\n/\t\t\t_ = Redacted\n/|a so
 internal/core/redact.go|s/if n < 1 \x7c\x7c n > len\(p.Sources\) \{/if n < 1 \&\& n > len(p.Sources) {/|a source number that does not exist is accepted
 internal/core/redact.go|s/if \(len\(lines\) > 0 \x7c\x7c len\(sources\) > 0\) && revision == 0 \{/if len(lines) > 0 \&\& revision == 0 {/|--source without --revision is accepted
 internal/core/redact.go|s/\t\tstep.Sources = sources\n//|the sources the person names are left out of the plan
-internal/core/redact.go|s/title, content, srcs, inTitle\+inContent\+inSources\)/title, content, append(srcs[:0:0], p.Sources...), inTitle+inContent+inSources)/|the scrubbed sources are not saved
+internal/core/redact.go|s/tags, srcs, inTitle\+inContent\+inTags\+inSources\)/tags, append(srcs[:0:0], p.Sources...), inTitle+inContent+inTags+inSources)/|the scrubbed sources are not saved
 internal/store/redact.go|s/(Note: fmt.Sprintf\("the scrubbed text of revision %d is saved as this new version", n\)\}, fresh\); err != nil \{\n\t\t\treturn r, err\n\t\t\}\n)/$1\t\t_ = logEntry(s.db, s.now(), Entry{Agent: Person, Action: "redact", PageID: r.ID, Path: r.Path, Revision: n, Detail: detail})\n/|the current version's redaction is logged before its old copy is scrubbed
 internal/store/redact.go|s/Note: fmt.Sprintf\("the scrubbed text of revision %d is saved as this new version", n\)/Note: detail + "; the scrubbed text is saved as this new version"/|the new version's line says the old copy was done before it is
-internal/store/redact.go|s/\th.Title, h.Sources = title, srcs/\th.Title = title/|the store keeps the old sources in a redaction
+internal/store/redact.go|s/\th.Title, h.Tags, h.Sources = title, tags, srcs/\th.Title, h.Tags = title, tags/|the store keeps the old sources in a redaction
 internal/store/redact.go|s/ && slices.Equal\(h.Sources, srcs\)/ \&\& (true \x7c\x7c slices.Equal(h.Sources, srcs))/|a redaction of the sources alone counts as nothing to redact
 internal/store/redact.go|s/\t\treturn r, logEntry\(s.db, s.now\(\), Entry\{Agent: Person, Action: "redact", PageID: r.ID, Path: r.Path, Revision: n, Detail: detail\}\)\n/\t\treturn r, nil\n/|the current version's redaction is not logged
 internal/cli/redact.go|s/\t\t\tif f.Field == "sources" \{/\t\t\tif false \&\& f.Field == "sources" {/|a finding in the sources is shown as a line of the text

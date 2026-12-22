@@ -233,8 +233,8 @@ Fipni rechaza una página (nueva, cambiada o recuperada de la papelera) cuyo tí
 (con sus citas) parecen contener un secreto, y le dice al agente de qué tipo y en qué línea, o en qué
 fuente, nunca el valor. Una página rechazada al salir de la papelera se queda en ella: quita el secreto
 con `fipni redact --yes ID` y el agente podrá recuperarla. También revisa las etiquetas, todas las que envía una página nueva o un cambio, incluidas las que
-la página ya tiene: una página con una etiqueta así solo vuelve a guardarse con etiquetas sin
-ella. Un cambio que no envía etiquetas las deja como están.
+la página ya tiene, y todas las de una página que sale de la papelera: una página con una etiqueta
+así solo vuelve a guardarse con etiquetas sin ella. Un cambio que no envía etiquetas las deja como están.
 Busca bloques de clave privada; tokens con formatos conocidos (las claves de Fipni, los códigos
 de invitación, los enlaces y sesiones de la página web, GitHub, GitLab, AWS, DigitalOcean, Slack,
 bots de Telegram, Hugging Face, xAI, Stripe, Google, JSON web tokens, cabeceras `Bearer`, y las
@@ -300,8 +300,9 @@ fipni redact --revision 3 --line 7 PATH      # una línea entera que el escáner
 fipni redact --revision 3 --source 2 PATH    # una fuente entera (la 2.ª), igual
 ```
 
-El escáner revisa el título, el texto y las fuentes (con sus citas) de cada versión. Las etiquetas no se tocan:
-un agente quita una etiqueta guardando las etiquetas de la página sin ella. Una clave privada se va entera, de su primera línea a la última, también cuando `--line` indica
+El escáner revisa el título, las etiquetas, el texto y las fuentes (con sus citas) de cada versión. Una etiqueta se
+quita entera. La que el escáner no reconoce se queda en las versiones que la tienen: ninguna opción indica una
+etiqueta, y un agente solo puede dejarla fuera de la próxima versión de la página. Una clave privada se va entera, de su primera línea a la última, también cuando `--line` indica
 su primera línea. Las opciones van antes de la página, como en todos los comandos `fipni`; la prueba sin `--yes`
 muestra el comando exacto que hay que escribir. Detén antes el servidor (como para `accept` y
 `revert`). Una página de la papelera se indica por su ID. Lo que muestra dice dónde, nunca qué.

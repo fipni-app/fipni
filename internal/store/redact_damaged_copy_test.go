@@ -24,7 +24,7 @@ func TestRedactRefusesADamagedCopyOfTheCurrentVersion(t *testing.T) {
 	pageBefore, _, _ := readFile(s.root, r.file())
 	copyBefore, _, _ := readFile(s.root, copyName)
 
-	_, err = s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, 1)
+	_, err = s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, nil, 1)
 	if !errors.Is(err, ErrCopyDamaged) {
 		t.Errorf("redact with a damaged copy: %v, want ErrCopyDamaged", err)
 	}
@@ -44,7 +44,7 @@ func TestRedactRefusesADamagedCopyOfTheCurrentVersion(t *testing.T) {
 	if err := s.root.Remove(copyName); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, 1); !errors.Is(err, ErrCopyDamaged) {
+	if _, err := s.Redact(r.ID, 1, "A", "line one\n[redacted]\nline three", nil, nil, 1); !errors.Is(err, ErrCopyDamaged) {
 		t.Errorf("redact with no copy: %v, want ErrCopyDamaged", err)
 	}
 }

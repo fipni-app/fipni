@@ -85,6 +85,10 @@ func (e env) redact(args []string) int {
 				where = append(where, e.text.T("redact_finding_source", f.Line, e.text.T("secret_kind_"+f.Kind)))
 				continue
 			}
+			if f.Field == "tags" {
+				where = append(where, e.text.T("redact_finding_tag", f.Line, e.text.T("secret_kind_"+f.Kind)))
+				continue
+			}
 			where = append(where, e.text.T("redact_finding", f.Line, e.text.T("secret_kind_"+f.Kind), e.text.T("field_"+f.Field)))
 		}
 		for _, line := range step.Lines {

@@ -96,7 +96,7 @@ func TestRedactAgainFinishesOneThatWasCutOff(t *testing.T) {
 	}
 	// What core.Redact does, but for its last step.
 	content, parts := core.Scrub(page.Content, nil)
-	if _, err := in.store.Redact(page.ID, 1, page.Title, content, nil, parts); err != nil {
+	if _, err := in.store.Redact(page.ID, 1, page.Title, content, nil, nil, parts); err != nil {
 		t.Fatal(err)
 	}
 	in.store.Close()

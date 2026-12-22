@@ -16,7 +16,7 @@ var ErrNothingToRedact = i18n.Err("err_nothing_to_redact")
 // (docs/problems.md).
 var ErrCopyDamaged = i18n.Err("err_copy_damaged")
 
-// Redact replaces the title and text of one saved version of a page, keeping
+// Redact replaces the title, tags and text of one saved version of a page, keeping
 // everything else about it: its number, author and time, and every line of
 // the activity log. It is a person's command; no agent can reach it.
 //
@@ -32,11 +32,12 @@ var ErrCopyDamaged = i18n.Err("err_copy_damaged")
 // finding 28: a stop between the two must not leave a line saying the old
 // copy was scrubbed when it was not).
 //
-// srcs are the version's sources after scrubbing; nil keeps them as they are.
+// tags and srcs are the version's tags and sources after scrubbing; nil keeps
+// them as they are.
 //
 // parts is how many pieces were scrubbed, for the log. It returns the newest
 // revision of the page afterwards.
-func (s *Store) Redact(id string, n int, title, content string, srcs []Source, parts int) (Record, error) {
+func (s *Store) Redact(id string, n int, title, content string, tags []string, srcs []Source, parts int) (Record, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r, err := s.byID(id)
@@ -66,13 +67,16 @@ func (s *Store) Redact(id string, n int, title, content string, srcs []Source, p
 	if err != nil {
 		return r, i18n.Err("err_revision_unreadable", ErrOutsideChange, n)
 	}
+	if tags == nil {
+		tags = h.Tags
+	}
 	if srcs == nil {
 		srcs = h.Sources
 	}
-	if h.Title == title && old == content && slices.Equal(h.Sources, srcs) {
+	if h.Title == title && old == content && slices.Equal(h.Tags, tags) && slices.Equal(h.Sources, srcs) {
 		return r, ErrNothingToRedact
 	}
-	h.Title, h.Sources = title, srcs
+	h.Title, h.Tags, h.Sources = title, tags, srcs
 	scrubbed, err := encodePage(h, content)
 	if err != nil {
 		return r, err
@@ -92,6 +96,7 @@ func (s *Store) Redact(id string, n int, title, content string, srcs []Source, p
 			return r, err
 		}
 		r.Title, r.Revision, r.Updated, r.UpdatedBy, r.Hash = title, h.Revision, h.Updated, Person, fingerprint(fresh)
+		r.Tags = append([]string{}, tags...)
 		if err := s.write(intent{Kind: kindWrite, After: r, Before: before, OwnsCopy: true, Actor: Person,
 			Action: "redact", Note: fmt.Sprintf("the scrubbed text of revision %d is saved as this new version", n)}, fresh); err != nil {
 			return r, err

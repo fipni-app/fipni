@@ -1,3 +1,10 @@
 internal/store/change.go|s/\tif err := s.unblocked\(r.ID, pagePath\); err != nil \{\n\t\treturn r, nil, err\n\t\}\n//|a page with an unfinished move can be changed at its old path
 internal/web/web.go|s/if r.Method == http.MethodHead \x7c\x7c !r.URL.Query/if !r.URL.Query/|a HEAD uses up a login link and gets a session
 internal/web/web.go|s/\tif err == nil && len\(versions\) == 0 \{\n\t\terr = store.ErrNotFound\n\t\}\n\treturn versions, err/\treturn versions, err/|a page with no saved version left breaks its history and version pages
+internal/core/core.go|s/, scanSources\(saved.Sources\), scanTags\(saved.Tags\)\)/, scanSources(saved.Sources))/|a page comes back from the trash with a secret in its tags
+internal/core/redact.go|s/\t\tstep.Findings = append\(step.Findings, secretsInTags\(p.Tags\)...\)\n//|a redaction does not look for secrets in a page's tags
+internal/core/redact.go|s/title, content, tags, srcs, inTitle/title, content, append(tags[:0:0], p.Tags...), srcs, inTitle/|the scrubbed tags are not saved
+internal/core/redact.go|s/\t\tif len\(FindSecrets\("tags", tag\)\) == 0 \{/\t\tif len(FindSecrets("tags", tag)) == 0 \&\& len(out) == 0 {/|a redaction takes off tags that hold no secret
+internal/store/redact.go|s/ && slices.Equal\(h.Tags, tags\) && / \&\& /|a redaction of the tags alone counts as nothing to redact
+internal/store/redact.go|s/\t\tr.Tags = append\(\[\]string\{\}, tags...\)\n//|the database and the search keep the tags of before the redaction
+internal/cli/redact.go|s/\t\t\tif f.Field == "tags" \{/\t\t\tif false \&\& f.Field == "tags" {/|a finding in the tags is shown as a line of the text
