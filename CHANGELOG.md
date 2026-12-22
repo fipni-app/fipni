@@ -42,6 +42,9 @@ first; within a day, in the order they were made.
   without the administrator's powers, is reached only encrypted, at first only from the same computer, and keeps
   its data and backups on a volume. GitHub builds and tries it with Docker at every push. There is no ready-made
   image yet.
+- MCP refuses every request from a web page (one with an `Origin` header), at every address. Before, only
+  those that came to this computer's own address under a reverse proxy's name were refused. Agents do not send
+  that header; a program that does now gets `403` with the reason.
 
 ### 2026-12-21
 

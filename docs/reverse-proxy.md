@@ -34,8 +34,8 @@ log in again: only a new cookie is marked `Secure`.
 **What you allow with it.** `127.0.0.1` is every program on that computer, not only the proxy, and
 Fipni takes the word of a listed address for where a browser is ([web.md](web.md#behind-a-reverse-proxy)).
 Nothing gets in without its key or your web login. And a web page that points a name of its own at
-your computer still cannot use MCP: Fipni refuses what a web page sends there, through a listed
-proxy too.
+your computer still cannot use MCP: Fipni refuses what a web page sends there, at every address and
+through every proxy.
 
 **Give Fipni a name of its own**, such as `wiki.example.com`. Under a folder, such as
 `example.com/fipni/`, the web page does not work: its links start at the top. Your other computers
@@ -207,7 +207,7 @@ that comes through one proxy counts as one address when joining fails too often
 | What you see | Likely cause |
 |---|---|
 | MCP says `403`, "MCP was asked for as ...". Claude Code says only that Fipni rejected its `Authorization` header with HTTP 403 | The proxy's address is not in `trusted_proxies`, or not the one it really comes from. The key is fine |
-| MCP says `403`, "a web page asked for MCP" | The request came from a page in a browser. Agents do not work that way through a proxy |
+| MCP says `403`, "a web page asked for MCP" | The request has an `Origin` header, which browsers add to what a page sends. Only agents may use MCP |
 | `413` when saving a long page | `client_max_body_size` is missing in Nginx |
 | `502` | Fipni is not running, or the proxy cannot reach it or does not trust its certificate: look in the proxy's log. On Fedora and Red Hat, SELinux may stop Nginx: `sudo setsebool -P httpd_can_network_connect 1` |
 | The login form is refused as coming from another page | The `Host` line is missing, or `$http_host` is needed for another port |

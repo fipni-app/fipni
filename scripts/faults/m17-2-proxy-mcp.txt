@@ -1,6 +1,6 @@
 internal/server/server.go|s/mcpHost\(service, text, (mcp\.New\(service, text, log, version, MaxBodyBytes\))\)\)/$1)/|MCP answers under any name at all
-internal/server/server.go|s/if !web\.FromTrustedProxy\(r, service\.TrustedProxies\(\)\) \{/if service == nil {/|a proxy that is not listed reaches MCP
-internal/server/server.go|s/if !web\.FromTrustedProxy\(r, service\.TrustedProxies\(\)\) \{/if service != nil {/|a listed proxy is refused too, as before
+internal/server/server.go|s/!web\.FromTrustedProxy\(r, service\.TrustedProxies\(\)\) \{/service == nil {/|a proxy that is not listed reaches MCP
+internal/server/server.go|s/!web\.FromTrustedProxy\(r, service\.TrustedProxies\(\)\) \{/service != nil {/|a listed proxy is refused too, as before
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if len(r.Header.Values("Origin")) > 99 {/|a web page reaches MCP under its own name when 127.0.0.1 is listed
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if r.Header.Get("Origin") != "" {/|an empty Origin counts as none
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if o := r.Header.Get("Origin"); o != "" \x26\x26 o != "null" {/|a web page that hides where it is from reaches MCP

@@ -1,1 +1,5 @@
 internal/server/server.go|s/\thost := withoutPort\(r\.Host\)\n/\thost, _, err := net.SplitHostPort(r.Host)\n\tif err != nil {\n\t\thost = r.Host\n\t}\n/|a listed IPv6 address without a port is refused
+internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if at, _ := r.Context().Value(http.LocalAddrContextKey).(net.Addr); at != nil \x26\x26 thisComputer(at.String()) \x26\x26 len(r.Header.Values("Origin")) > 0 {/|a web page reaches MCP at the network address, as before
+internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if !thisComputer(r.Host) \x26\x26 len(r.Header.Values("Origin")) > 0 {/|a web page reaches MCP under this computer's own name, as before
+internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if !web.FromTrustedProxy(r, service.TrustedProxies()) \x26\x26 len(r.Header.Values("Origin")) > 0 {/|a web page reaches MCP through a listed proxy
+internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if r.Method == "POST" \x26\x26 len(r.Header.Values("Origin")) > 0 {/|a web page is refused only what it posts

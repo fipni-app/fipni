@@ -141,17 +141,22 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 	})
 }
 
-// mcpHost refuses an MCP request that arrives at this computer's own address
-// (127.0.0.1 or ::1) but asks for another host name. A bad web page can point a
-// name of its own at this computer and so reach programs that only listen here
-// ("DNS rebinding"); the name it asks for gives it away.
+// mcpHost refuses two kinds of MCP request.
+//
+// First, whatever a web page sends, at every address and under every name.
+// Browsers add Origin to it, whatever the page wants, and agents do not. Fipni
+// has no page that uses MCP, so there is no Origin to let in, not even its own.
+//
+// Second, a request that arrives at this computer's own address (127.0.0.1 or
+// ::1) but asks for another host name. A bad web page can point a name of its own
+// at this computer and so reach programs that only listen here ("DNS rebinding");
+// the name it asks for gives it away, also where Origin is missing.
 //
 // A reverse proxy on this computer passes on a name of its own too. It gets
 // through when the connection comes straight from an address in trusted_proxies.
 // What a request says about itself in X-Forwarded-For and the like is not looked
-// at, as anyone can write that. But a listed 127.0.0.1 is also every browser on
-// this computer, so what a web page sends is refused all the same: browsers add
-// Origin to it, whatever the page wants, and agents do not.
+// at, as anyone can write that. A listed 127.0.0.1 is also every browser on this
+// computer: that is what the first refusal is for.
 //
 // Over HTTPS, a name in network_names is Fipni's own too. With any IP Fipni also
 // listens at 127.0.0.1, encrypted, and some systems (Debian) lead a computer's own
@@ -163,18 +168,17 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 // that keeps others out, and a web page does not know it.
 func mcpHost(service *core.Service, text i18n.Printer, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(r.Header.Values("Origin")) > 0 {
+			api.WriteError(w, text, http.StatusForbidden, "forbidden",
+				"a web page asked for MCP (the request has an Origin header, which browsers add): only agents may use it")
+			return
+		}
 		at, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
-		if ok && thisComputer(at.String()) && !thisComputer(r.Host) && !ownName(r, service.Settings().NetworkNames) {
-			if !web.FromTrustedProxy(r, service.TrustedProxies()) {
-				api.WriteError(w, text, http.StatusForbidden, "forbidden", fmt.Sprintf(
-					"MCP was asked for as %q, which is not a name of this computer itself. If that is your reverse proxy, put the proxy's own address in trusted_proxies: see docs/reverse-proxy.md", r.Host))
-				return
-			}
-			if len(r.Header.Values("Origin")) > 0 {
-				api.WriteError(w, text, http.StatusForbidden, "forbidden", fmt.Sprintf(
-					"a web page asked for MCP as %q: through a reverse proxy, only agents may use it: see docs/reverse-proxy.md", r.Host))
-				return
-			}
+		if ok && thisComputer(at.String()) && !thisComputer(r.Host) && !ownName(r, service.Settings().NetworkNames) &&
+			!web.FromTrustedProxy(r, service.TrustedProxies()) {
+			api.WriteError(w, text, http.StatusForbidden, "forbidden", fmt.Sprintf(
+				"MCP was asked for as %q, which is not a name of this computer itself. If that is your reverse proxy, put the proxy's own address in trusted_proxies: see docs/reverse-proxy.md", r.Host))
+			return
 		}
 		next.ServeHTTP(w, r)
 	})

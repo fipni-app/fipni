@@ -13,7 +13,7 @@ internal/server/listen.go|s/\tif !p\.said\.IsZero\(\) \x26\x26 now\.Sub\(p\.said
 internal/server/listen.go|s/\tp\.refused, p\.said = 0, now/\tp.said = now/|the log counts the refusals it already told again
 internal/server/server.go|s/return r\.TLS != nil \x26\x26 slices/return slices/|a listed name reaches MCP at 127.0.0.1 without encryption
 internal/server/server.go|s/strings\.EqualFold\(name, host\)/strings.HasPrefix(host, name)/|a name that only begins like a listed one reaches MCP
-internal/server/server.go|s/ \x26\x26 !ownName\(r, service\.Settings\(\)\.NetworkNames\) \{/ {/|MCP is refused under Fipni's own name on its own computer
+internal/server/server.go|s/ \x26\x26 !ownName\(r, service\.Settings\(\)\.NetworkNames\) \x26\x26/ \x26\x26/|MCP is refused under Fipni's own name on its own computer
 internal/tlscert/tlscert.go|s/create\(dir, slices\.Concat\(names, also\), now\)/create(dir, names, now)/|a new certificate lacks this computer's own addresses
 internal/tlscert/tlscert.go|s/\tfor _, name := range names \{\n\t\tif !certificate\.Covers/\tfor _, name := range slices.Concat(names, also) {\n\t\tif !certificate.Covers/|a laptop on another network cannot start Fipni
 internal/tlscert/tlscert.go|s/\tif len\(names\) == 0 \{\n\t\treturn i18n/\tif false {\n\t\treturn i18n/|a certificate for nothing is made, and then never replaced

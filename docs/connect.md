@@ -126,6 +126,9 @@ An app on another computer needs either:
 MCP tool schemas. Use MCP for a cloud app. In this Claude Code test, MCP cost less: a small job measured on 2026-12-20 cost about a quarter more
 over REST than over MCP. Other apps may differ. REST is also for agents that cannot use MCP.
 
+**An app that runs in a browser cannot use MCP here.** Fipni refuses every MCP request with an `Origin` header
+(`403`), which browsers add to what a web page sends.
+
 Only Claude Code has been tested over MCP. Apps that can only start a local MCP program
 ("stdio") cannot connect in this version.
 

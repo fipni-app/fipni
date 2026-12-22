@@ -94,21 +94,38 @@ func TestMCPUnderAProxysName(t *testing.T) {
 	}
 }
 
-// A listed 127.0.0.1 is also every browser on this computer. A web page whose
-// name points here is refused under that name, even with a key; browsers send
-// Origin with what it posts, and "null" when they hide where it is from.
-func TestMCPRefusesAWebPageThroughAProxy(t *testing.T) {
-	d := newDoorWith(t, func(c *config.Config) { c.TrustedProxies = []string{"127.0.0.1"} })
-	for _, origin := range []string{"https://" + name, "http://" + name + ":8765", "https://evil.example", "null", ""} {
-		status, code, text := d.ask("POST", "/mcp", askMCP, asked{here, proxy, name, map[string]string{"Origin": origin}})
-		if status != 403 || code != "forbidden" || !strings.Contains(text, "a web page asked for MCP") {
-			t.Errorf("Origin %q: %d %s", origin, status, text)
+// What a web page sends never reaches MCP, even with a key: at every address, under
+// every name, through a listed proxy or not. Browsers send Origin with what a page
+// posts, and "null" when they hide where it is from. The same request without it,
+// an agent's, is answered.
+func TestMCPRefusesAWebPage(t *testing.T) {
+	d := newDoorWith(t, func(c *config.Config) {
+		c.TrustedProxies = []string{"127.0.0.1", "10.0.0.9"}
+		c.NetworkListen, c.NetworkNames = "0.0.0.0:8766", []string{"nas"}
+	})
+	const plain, https = "/mcp", "https://fipni/mcp"
+	for _, c := range []struct{ what, target, at, from, host string }{
+		{"a listed proxy on this computer", plain, here, proxy, name},
+		{"this computer's own address", plain, here, proxy, here},
+		{"localhost", plain, here, proxy, "localhost:8765"},
+		{"this computer's own address, encrypted", https, "127.0.0.1:8766", proxy, "nas:8766"},
+		{"the network address", https, "10.0.0.5:8766", "10.0.0.7:50000", "10.0.0.5:8766"},
+		{"the network address, under a name that is not Fipni's", https, "10.0.0.5:8766", "10.0.0.7:50000", name},
+		{"the network address, through a listed proxy", https, "10.0.0.5:8766", "10.0.0.9:50000", name},
+	} {
+		a := asked{c.at, c.from, c.host, nil}
+		if status, _, text := d.ask("POST", c.target, askMCP, a); status != 200 {
+			t.Errorf("%s, an agent: %d %s", c.what, status, text)
 		}
-	}
-	// Under this computer's own name nothing changed: a page there is not one
-	// that pretends to be this computer.
-	if status, _, text := d.ask("POST", "/mcp", askMCP, asked{here, proxy, here, map[string]string{"Origin": "http://" + here}}); status != 200 {
-		t.Errorf("under this computer's own name: %d %s", status, text)
+		for _, origin := range []string{"https://" + c.host, "http://" + c.host, "https://evil.example", "null", ""} {
+			a.header = map[string]string{"Origin": origin}
+			for _, method := range []string{"POST", "GET", "DELETE"} {
+				status, code, text := d.ask(method, c.target, askMCP, a)
+				if status != 403 || code != "forbidden" || !strings.Contains(text, "a web page asked for MCP") {
+					t.Errorf("%s, %s with Origin %q: %d %s", c.what, method, origin, status, text)
+				}
+			}
+		}
 	}
 }
 

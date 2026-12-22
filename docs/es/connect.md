@@ -131,6 +131,9 @@ con los esquemas de las herramientas MCP. Usa MCP con una aplicación en la nube
 alrededor de una cuarta parte más por REST que por MCP. En otras aplicaciones puede ser distinto. REST
 también es para los agentes que no pueden usar MCP.
 
+**Una aplicación que funciona en un navegador no puede usar MCP aquí.** Fipni rechaza toda petición MCP con una cabecera
+`Origin` (`403`), que los navegadores añaden a lo que envía una página web.
+
 Solo se ha probado Claude Code por MCP. Las aplicaciones que solo pueden iniciar un programa
 MCP local ("stdio") no pueden conectarse en esta versión.
 
