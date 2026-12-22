@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -152,13 +153,18 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 // this computer, so what a web page sends is refused all the same: browsers add
 // Origin to it, whatever the page wants, and agents do not.
 //
+// Over HTTPS, a name in network_names is Fipni's own too. With any IP Fipni also
+// listens at 127.0.0.1, encrypted, and some systems (Debian) lead a computer's own
+// name there. A bad web page cannot use this: its name is not in the list, and
+// the browser would refuse the certificate under it.
+//
 // This stands in for the MCP library's own check, which knows no proxies
 // (mcp.New turns it off). REST has never had one: there, as here, it is the key
 // that keeps others out, and a web page does not know it.
 func mcpHost(service *core.Service, text i18n.Printer, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		at, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
-		if ok && thisComputer(at.String()) && !thisComputer(r.Host) {
+		if ok && thisComputer(at.String()) && !thisComputer(r.Host) && !ownName(r, service.Settings().NetworkNames) {
 			if !web.FromTrustedProxy(r, service.TrustedProxies()) {
 				api.WriteError(w, text, http.StatusForbidden, "forbidden", fmt.Sprintf(
 					"MCP was asked for as %q, which is not a name of this computer itself. If that is your reverse proxy, put the proxy's own address in trusted_proxies: see docs/reverse-proxy.md", r.Host))
@@ -187,6 +193,16 @@ func thisComputer(address string) bool {
 	}
 	ip, err := netip.ParseAddr(host)
 	return err == nil && ip.IsLoopback()
+}
+
+// ownName says whether an encrypted request asks for one of the names in
+// network_names, with or without a port.
+func ownName(r *http.Request, names []string) bool {
+	host, _, err := net.SplitHostPort(r.Host)
+	if err != nil { // no port
+		host = r.Host
+	}
+	return r.TLS != nil && slices.ContainsFunc(names, func(name string) bool { return strings.EqualFold(name, host) })
 }
 
 // counter passes a response on and counts its characters: the bytes that

@@ -132,3 +132,32 @@ func TestRESTAnswersUnderAnyName(t *testing.T) {
 		t.Errorf("REST under a proxy's name: %d %s", status, text)
 	}
 }
+
+// With any IP, Fipni listens at 127.0.0.1 with encryption too, and some systems
+// lead a computer's own name there. MCP answers under the names in network_names,
+// over HTTPS only; every other name is refused as before.
+func TestMCPUnderFipnisOwnNames(t *testing.T) {
+	d := newDoorWith(t, func(c *config.Config) {
+		c.NetworkListen, c.NetworkNames = "0.0.0.0:8766", []string{"nas", "nas.home.example"}
+	})
+	const plain, https = "/mcp", "https://fipni/mcp"
+	for _, c := range []struct {
+		what, target, host string
+		status             int
+	}{
+		{"a listed name", https, "nas:8766", 200},
+		{"a listed name, no port", https, "nas.home.example", 200},
+		{"a listed name in capitals", https, "NAS:8766", 200},
+		{"this computer's own address", https, "127.0.0.1:8766", 200},
+
+		{"a listed name without encryption", plain, "nas:8766", 403},
+		{"a name not listed", https, name, 403},
+		{"a name that only begins like a listed one", https, "nas.example.test:8766", 403},
+		{"a name that only ends like a listed one", https, "x.nas:8766", 403},
+		{"no name at all", https, "", 403},
+	} {
+		if status, _, text := d.ask("POST", c.target, askMCP, asked{"127.0.0.1:8766", proxy, c.host, nil}); status != c.status {
+			t.Errorf("%s: %d, want %d: %s", c.what, status, c.status, text)
+		}
+	}
+}

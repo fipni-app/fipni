@@ -1,8 +1,8 @@
 internal/cli/setup.go|s/\t\/\/ One fixed line[^\n]*\n\te\.say\("setup_next_own_user"\)\n//|after a change, no own-user line
 internal/cli/setup.go|s/\t\te\.say\("setup_next_own_user"\)\n//|after a first setup with only defaults, no own-user line
 internal/cli/setup.go|s/(\n\te\.say\("setup_next"\)\n)(.*?)\te\.say\("setup_next_own_user"\)\n/$1\te.say("setup_next_own_user")\n$2/s|the own-user line comes before the network step
-internal/cli/setup.go|s/\te\.say\("setup_next_own_user"\)\n\tif after/\tif after.NetworkListen == "" {\n\t\te.say("setup_next_own_user")\n\t}\n\tif after/|with the network on, no own-user line
+internal/cli/setup.go|s/\te\.say\("setup_next_own_user"\)\n\tif config/\tif after.NetworkListen == "" {\n\t\te.say("setup_next_own_user")\n\t}\n\tif config/|with the network on, no own-user line
 internal/cli/setup.go|s/(\t\te\.say\("setup_unchanged", file\)\n)/$1\t\te.say("setup_next_own_user")\n/|the own-user line when nothing changed
-internal/cli/setup.go|s/\te\.say\("setup_next_own_user"\)\n\tif after\.NetworkListen != "" \{\n(.*?)\n\t\}\n/\tif after.NetworkListen != "" {\n$1\n\t}\n\te.say("setup_next_own_user")\n/s|the own-user line comes after the address warning
+internal/cli/setup.go|s/\te\.say\("setup_next_own_user"\)\n(\tif config\.AnyIP\(after.*?\n\t\}\n)\treturn exitOK/$1\te.say("setup_next_own_user")\n\treturn exitOK/s|the own-user line comes after the address warning
 internal/i18n/messages/es.json|s/sudo -u fipni \/usr\/local\/bin\/fipni invite NOMBRE/sudo -u fipni fipni invite NOMBRE/|the Spanish line lacks the program's full path
 internal/i18n/messages/es.json|s/\(docs\/es\/own-user\.md\), ejecuta cada comando/(docs\/own-user.md), ejecuta cada comando/|the Spanish own-user line points to the English page

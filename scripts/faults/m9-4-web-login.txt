@@ -25,6 +25,6 @@ internal/store/web.go|s/\t\treturn logEntry\(tx, now, Entry\{Agent: Person, Acti
 internal/auth/auth.go|s/\tloginBytes    = 20/\tloginBytes    = 4/|login codes are short enough to guess
 internal/core/scan.go|s/\x7clogin_\[0-9a-f\]\{40\}//|a login code can be saved in a page
 internal/core/scan.go|s/\x7csession_\[0-9a-f\]\{64\}//|a session can be saved in a page
-internal/cli/web.go|s/\tif settings.NetworkListen != "" \{/\tif false {/|fipni web gives no link for the network address
+internal/cli/web.go|s/(places := networkPlaces\(settings, port\)\n)\tif len\(places\) > 0 \{/$1\tif false {/|fipni web gives no link for the network address
 internal/cli/web.go|s/https:\/\/%s%s\?code=%s/http:\/\/%s%s?code=%s/|the network link is not encrypted
 internal/auth/auth.go|s/\treturn count < l.Max/\treturn count < l.Max \x7c\x7c true/|the join limit is lost in the move to auth

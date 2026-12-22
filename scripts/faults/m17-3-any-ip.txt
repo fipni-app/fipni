@@ -1,0 +1,33 @@
+internal/config/config.go|s/\treturn ip\.IsPrivate\(\) \x7c\x7c/\treturn true \x7c\x7c ip.IsPrivate() \x7c\x7c/|a public address counts as a private one
+internal/config/config.go|s/return err == nil \x26\x26 host == anyIP/return err == nil \x26\x26 (host == anyIP \x7c\x7c host == "::")/|[::], every IPv6 address too, is taken for any IP
+internal/config/config.go|s/return err == nil \x26\x26 host == anyIP/ip := net.ParseIP(host)\n\treturn err == nil \x26\x26 ip != nil \x26\x26 ip.To4() != nil \x26\x26 ip.IsUnspecified()/|any IP has a second spelling, [::ffff:0.0.0.0]
+internal/config/config.go|s/\tif ip\.Equal\(net\.IPv6unspecified\) \{/\tif false \x26\x26 ip.Equal(net.IPv6unspecified) {/|the refusal of [::] does not say what to use instead
+internal/server/listen.go|s/net\.Listen\("tcp4", address\)/net.Listen("tcp", address)/|any IP opens every IPv6 address too
+internal/server/listen.go|s/\tif !config\.AnyIP\(address\) \{/\tif address != "" {/|with any IP nobody looks at where connections come from
+internal/server/listen.go|s/if private\(c\.LocalAddr\(\)\) \x26\x26 private/if private/|a connection at a public address is let in
+internal/server/listen.go|s/ \x26\x26 private\(c\.RemoteAddr\(\)\) \{/ {/|a connection from the internet, passed on by a router, is let in
+internal/server/listen.go|s/\tc\.Close\(\)\n\n/\n/|a refused connection is left open
+internal/server/listen.go|s/return ok \x26\x26 \(config/return !ok \x7c\x7c (config/|an unknown kind of address counts as private
+internal/server/listen.go|s/ \x7c\x7c tcp\.IP\.IsLinkLocalUnicast\(\)//|a container cannot be reached from its own computer (Podman)
+internal/server/listen.go|s/\tif !p\.said\.IsZero\(\) \x26\x26 now\.Sub\(p\.said\) < refusedEvery \{/\tif false {/|every refused connection is a line in the log
+internal/server/listen.go|s/\tp\.refused, p\.said = 0, now/\tp.said = now/|the log counts the refusals it already told again
+internal/server/server.go|s/return r\.TLS != nil \x26\x26 slices/return slices/|a listed name reaches MCP at 127.0.0.1 without encryption
+internal/server/server.go|s/strings\.EqualFold\(name, host\)/strings.HasPrefix(host, name)/|a name that only begins like a listed one reaches MCP
+internal/server/server.go|s/ \x26\x26 !ownName\(r, service\.Settings\(\)\.NetworkNames\) \{/ {/|MCP is refused under Fipni's own name on its own computer
+internal/tlscert/tlscert.go|s/create\(dir, slices\.Concat\(names, also\), now\)/create(dir, names, now)/|a new certificate lacks this computer's own addresses
+internal/tlscert/tlscert.go|s/\tfor _, name := range names \{\n\t\tif !certificate\.Covers/\tfor _, name := range slices.Concat(names, also) {\n\t\tif !certificate.Covers/|a laptop on another network cannot start Fipni
+internal/tlscert/tlscert.go|s/\tif len\(names\) == 0 \{\n\t\treturn i18n/\tif false {\n\t\treturn i18n/|a certificate for nothing is made, and then never replaced
+internal/tlscert/tlscert.go|s/return slices\.ContainsFunc\(c\.pair\.Leaf\.IPAddresses, ip\.Equal\)/return true/|every address counts as covered
+internal/cli/cert.go|s/\tif len\(also\) == 0 \x26\x26 len\(settings\.NetworkNames\) == 0 \{/\tif false {/|without a network, a certificate for this computer alone is made and never replaced
+internal/cli/cert.go|s/append\(also, "127\.0\.0\.1", "localhost"\)/also/|the certificate for any IP does not cover this computer itself
+internal/cli/cert.go|s/(certificate\.Expires\(\)\)\)\n)\te\.sayUncovered\(settings, certificate\)\n/$1/|fipni cert does not say which address is not covered
+internal/cli/data.go|s/\t\te\.sayUncovered\(settings, certificate\)\n//|fipni serve does not say which address is not covered
+internal/cli/data.go|s/server\.ListenNetwork\(settings\.NetworkListen, logger\)/net.Listen("tcp", settings.NetworkListen)/|fipni serve opens any IP without the check
+internal/cli/addresses.go|s/if a\.ip\.To4\(\) != nil \x26\x26 !slices/if !slices/|IPv6 addresses, where any IP does not listen, are given as places to connect to
+internal/cli/addresses.go|s/ \x26\x26 !config\.Private\(a\.ip\) \{/ {/|a private address is called a public one
+internal/cli/addresses.go|s/\tif config\.AnyIP\(settings\.NetworkListen\) \{\n\t\thosts/\tif false {\n\t\thosts/|people are sent to https://0.0.0.0
+internal/cli/addresses.go|s/slices\.Concat\(settings\.NetworkNames, anyIPAddresses\(\)\)/anyIPAddresses()/|the names are not given as places to connect to
+internal/cli/addresses.go|s/\tif anyIP \{\n\t\te\.sayPublic\(\)\n\t\}\n//|fipni serve does not warn of a public address
+internal/cli/setup.go|s/\t\te\.sayPublic\(\)\n//|the wizard does not warn of a public address
+internal/cli/setup.go|s/\tif config\.AnyIP\(after\.NetworkListen\) \{/\tif false {/|the wizard calls 0.0.0.0 a missing address, and does not say what any IP means
+internal/cli/setup.go|s/a\.on\)\)/""))/|the address picker does not say which network an address is on

@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 )
@@ -199,5 +200,60 @@ func TestAKeyWithNoCertificateIsMadeAgain(t *testing.T) {
 		if again := load(t, dir); again.Expires() != c.Expires() {
 			t.Errorf("%s: not the same certificate at the next start", name)
 		}
+	}
+}
+
+// With any IP, this computer's own addresses go into a new certificate too. They
+// change by themselves, so one that is already there need not cover them, and is
+// kept; a name the person asked for it must cover, as ever.
+func TestAlsoIsOnlyForANewCertificate(t *testing.T) {
+	dir := t.TempDir()
+	c, err := Load(dir, names, time.Now(), "192.0.2.20", "localhost", "192.0.2.20", names[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"fipni.example.test", "localhost", "192.0.2.10", "192.0.2.20"}
+	if got := c.Names(); !slices.Equal(got, want) {
+		t.Errorf("it covers %q, want %q", got, want)
+	}
+	for _, name := range want {
+		if err := verify(c.pair.Leaf, trusted(t, dir), nil, name); err != nil || !c.Covers(name) {
+			t.Errorf("%s: %v, Covers says %v", name, err, c.Covers(name))
+		}
+	}
+	for _, name := range []string{"192.0.2.21", "other.example.test", "fipni", ""} {
+		if c.Covers(name) {
+			t.Errorf("Covers says yes to %q", name)
+		}
+	}
+
+	before, _ := os.ReadFile(File(dir))
+	later, err := Load(dir, names, time.Now(), "192.0.2.99")
+	if err != nil {
+		t.Fatalf("a new address of this computer's own stops Fipni: %v", err)
+	}
+	if later.Covers("192.0.2.99") {
+		t.Error("it says that it covers an address it does not")
+	}
+	if _, err := Load(dir, nil, time.Now()); err != nil {
+		t.Errorf("no names to ask for: %v", err)
+	}
+	if _, err := Load(dir, append([]string{"new.example.test"}, names...), time.Now(), "new.example.test"); !errors.Is(err, ErrNames) {
+		t.Errorf("a new name: %v", err)
+	}
+	if after, _ := os.ReadFile(File(dir)); string(after) != string(before) {
+		t.Error("cert.pem changed")
+	}
+}
+
+// A certificate for nothing is of no use to anyone, and it is never replaced: so
+// none is made, and the next start can still make a good one.
+func TestNoCertificateForNothing(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "tls")
+	if _, err := Load(dir, nil, time.Now()); err == nil {
+		t.Fatal("made a certificate that covers nothing")
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Errorf("something was left behind: %v", err)
 	}
 }

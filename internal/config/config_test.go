@@ -128,13 +128,16 @@ func TestSafetySettings(t *testing.T) {
 // 192.0.2.x and 203.0.113.x are reserved for examples; the others are private
 // ranges.
 func TestNetworkAddresses(t *testing.T) {
-	for _, ok := range []string{"192.168.1.5:8766", "10.0.0.2:1", "172.16.3.4:8766", "100.64.0.1:8766", "100.127.255.254:8766", "[fd00::1]:8766", "127.0.0.1:0"} {
+	for _, ok := range []string{"192.168.1.5:8766", "10.0.0.2:1", "172.16.3.4:8766", "100.64.0.1:8766", "100.127.255.254:8766", "[fd00::1]:8766", "127.0.0.1:0", "0.0.0.0:8766"} {
 		if err := CheckNetwork(ok); err != nil {
 			t.Errorf("%s: %v", ok, err)
 		}
 	}
-	for _, no := range []string{":8766", "0.0.0.0:8766", "[::]:8766", "203.0.113.9:8766", "8.8.8.8:8766", "100.128.0.1:8766",
-		"100.63.255.255:8766", "172.32.0.1:8766", "[2001:db8::1]:8766", "myhost:8766", "192.168.1.5", "192.168.1.5:70000"} {
+	for _, no := range []string{":8766", "[::]:8766", "203.0.113.9:8766", "8.8.8.8:8766", "100.128.0.1:8766",
+		"100.63.255.255:8766", "172.32.0.1:8766", "[2001:db8::1]:8766", "myhost:8766", "192.168.1.5", "192.168.1.5:70000",
+		// Any IP has one spelling, with a port; and what is near it is not it.
+		"0.0.0.0", "0.0.0.0:70000", "0:8766", "[::ffff:0.0.0.0]:8766", "0.0.0.1:8766", "255.255.255.255:8766", "224.0.0.1:8766",
+		"169.254.3.4:8766", "[fe80::1]:8766"} {
 		if CheckNetwork(no) == nil {
 			t.Errorf("%q should be refused", no)
 		}
@@ -153,7 +156,7 @@ func TestNetworkAddresses(t *testing.T) {
 	if err := load(`{"network_listen":"192.168.1.5:8766","network_names":["nas.home.example","nas"]}`); err != nil {
 		t.Error(err)
 	}
-	for _, bad := range []string{`{"network_names":["nas"]}`, `{"network_listen":"0.0.0.0:8766"}`, `{"listen":"192.168.1.5:8765"}`,
+	for _, bad := range []string{`{"network_names":["nas"]}`, `{"network_listen":"[::]:8766"}`, `{"listen":"0.0.0.0:8765"}`, `{"listen":"192.168.1.5:8765"}`,
 		`{"network_listen":"192.168.1.5:8766","network_names":["*.example"]}`, `{"network_listen":"192.168.1.5:8766","network_names":["10.0.0.1"]}`,
 		`{"network_listen":"192.168.1.5:8766","network_names":["UPPER"]}`, `{"network_listen":"192.168.1.5:8766","network_names":[""]}`} {
 		if load(bad) == nil {
@@ -274,6 +277,28 @@ func TestTrustedProxies(t *testing.T) {
 		_, err := Parse([]byte(`{"trusted_proxies":["127.0.0.1","` + everyone + `"]}`))
 		if err == nil || !strings.Contains(err.Error(), "every address there is") || !strings.Contains(err.Error(), everyone) {
 			t.Errorf("%q: %v", everyone, err)
+		}
+	}
+}
+
+// Any IP is off unless it is asked for, takes names as one address does, and is
+// for IPv4: who asks for every IPv6 address is told what to use instead.
+func TestAnyIP(t *testing.T) {
+	if AnyIP(Default().NetworkListen) {
+		t.Error("any IP must be off by default")
+	}
+	c, err := Parse([]byte(`{"network_listen":"0.0.0.0:8766","network_names":["nas"]}`))
+	if err != nil || !AnyIP(c.NetworkListen) {
+		t.Errorf("any IP: %+v %v", c.NetworkListen, err)
+	}
+	for _, not := range []string{"", "0.0.0.0", "192.168.1.5:8766", "127.0.0.1:8766", "[::]:8766", ":8766"} {
+		if AnyIP(not) {
+			t.Errorf("%q is taken for any IP", not)
+		}
+	}
+	for _, all := range []string{"[::]:8766", "[0:0::0]:8766"} {
+		if err := CheckNetwork(all); err == nil || !strings.Contains(err.Error(), "IPv6") || !strings.Contains(err.Error(), "Use 0.0.0.0 ") {
+			t.Errorf("%s: the refusal does not say what to use instead: %v", all, err)
 		}
 	}
 }

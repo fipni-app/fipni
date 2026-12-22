@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net"
 	"os"
@@ -36,21 +37,21 @@ func setup(t *testing.T, lang, dir string, args ...string) (code int, stdout, st
 	return code, out.String(), errs.String()
 }
 
-// fakeAddresses makes this computer seem to have the given addresses.
+// fakeAddresses makes this computer seem to have the given addresses, on
+// connections called net0, net1 and so on.
 func fakeAddresses(t *testing.T, cidrs ...string) {
 	t.Helper()
-	var addresses []net.Addr
-	for _, c := range cidrs {
-		ip, network, err := net.ParseCIDR(c)
+	var addresses []localAddress
+	for i, c := range cidrs {
+		ip, _, err := net.ParseCIDR(c)
 		if err != nil {
 			t.Fatal(err)
 		}
-		network.IP = ip
-		addresses = append(addresses, network)
+		addresses = append(addresses, localAddress{ip, fmt.Sprintf("net%d", i)})
 	}
-	saved := interfaceAddrs
-	interfaceAddrs = func() ([]net.Addr, error) { return addresses, nil }
-	t.Cleanup(func() { interfaceAddrs = saved })
+	saved := localAddresses
+	localAddresses = func() ([]localAddress, error) { return slices.Clone(addresses), nil }
+	t.Cleanup(func() { localAddresses = saved })
 }
 
 // The questions for a data folder that does not exist yet: the defaults, in
@@ -68,7 +69,7 @@ func TestSetupQuestionsBeforeTheFirstStart(t *testing.T) {
 		"2. How often to make a backup (now: 24h)", "--backup-every 24h",
 		"3. How many backups to keep (now: 14)",
 		"4. Where to keep backups (now: "+dir+"-backups)", "--backup-dir default",
-		"5. Other computers (now: off)", "private addresses: 192.168.1.5.",
+		"5. Other computers (now: off)", "The private addresses it has now:\n     192.168.1.5:8766  (net0)\n   - Any IP, 0.0.0.0:8766: every IPv4 address",
 		"6. Names other computers use for this one (now: none)",
 		"7. Folder depth warning (now: 10)", "8. When a source counts as old (now: 180 days)",
 		"9. When a to-do counts as stale (now: 30 days)", "--todo-stale-days 30",
@@ -118,7 +119,7 @@ func TestSetupQuestionsShowTheSettingsNow(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
 	contains(t, "questions", out, "come from its config.json", "(now: 6h)", "(now: 3)", "(now: "+backups+")",
-		"(now: 10.0.0.5:8766)", "(now: fipni.example)", "(now: 7)", "(now: 30 days)", "(now: 12 days)", "private addresses: none found",
+		"(now: 10.0.0.5:8766)", "(now: fipni.example)", "(now: 7)", "(now: 30 days)", "(now: 12 days)", "The private addresses it has now:\n     none found",
 		"approval_for is all_changes (", "agents_may_stop is false (", "brake_window and brake_changes, is off",
 		"the AI helper (ai_url and ai_model), now http://192.168.1.30:1234.",
 		"Careful: http://192.168.1.30:1234 is not this computer, so page text and search words leave this computer.")
@@ -200,15 +201,37 @@ func TestSetupOnAFolderOfAnotherUser(t *testing.T) {
 	}
 }
 
-// Only the addresses network_listen accepts are suggested, IPv6 in brackets
-// so that ":8766" can follow.
+// Only the addresses network_listen accepts are suggested, each as the answer
+// takes it, IPv6 in brackets, with the connection it is on.
 func TestSetupSuggestsOnlyPrivateAddresses(t *testing.T) {
 	fakeAddresses(t, "127.0.0.1/8", "::1/128", "169.254.3.4/16", "fe80::1/64", "203.0.113.7/24",
 		"192.168.1.5/24", "fd00::5/64", "100.64.1.2/10", "2001:db8::9/64")
-	got := privateAddresses()
-	want := []string{"192.168.1.5", "[fd00::5]", "100.64.1.2"}
-	if !slices.Equal(got, want) {
-		t.Errorf("got %v, want %v", got, want)
+	got := env{}.addressChoices()
+	want := "     192.168.1.5:8766  (net5)\n     [fd00::5]:8766  (net6)\n     100.64.1.2:8766  (net7)"
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	for _, line := range strings.Split(got, "\n") {
+		if address := strings.Fields(line)[0]; config.CheckNetwork(address) != nil {
+			t.Errorf("%s is offered and would be refused", address)
+		}
+	}
+}
+
+// The real list, not the one the tests make up: this computer's own 127.0.0.1 is
+// in it, and each address has the name of its connection.
+func TestThisComputersAddresses(t *testing.T) {
+	addresses, err := localAddresses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(addresses, func(a localAddress) bool { return a.ip.String() == "127.0.0.1" }) {
+		t.Errorf("no 127.0.0.1 in %v", addresses)
+	}
+	for _, a := range addresses {
+		if a.on == "" {
+			t.Errorf("%v has no connection's name", a.ip)
+		}
 	}
 }
 
@@ -594,7 +617,7 @@ func TestSetupApplyRefusesWhatFipniWouldNotStartWith(t *testing.T) {
 		{"--depth-warning", "-1"}, {"--source-max-age-days", "1.5"},
 		{"--todo-stale-days", "0"}, {"--todo-stale-days", "a month"}, {"--backup-dir", "backups"},
 		{"--backup-dir", filepath.Join(dir, "backups")}, {"--backup-dir", dir},
-		{"--network-listen", "0.0.0.0:8766"}, {"--network-listen", "203.0.113.7:8766"}, {"--network-listen", "fipni.example:8766"},
+		{"--network-listen", "[::]:8766"}, {"--network-listen", ":8766"}, {"--network-listen", "0.0.0.0"}, {"--network-listen", "203.0.113.7:8766"}, {"--network-listen", "fipni.example:8766"},
 		{"--network-listen", "10.0.0.5"}, {"--network-names", "fipni.example"},
 		{"--network-listen", "10.0.0.5:8766", "--network-names", "Fipni.Example"},
 	} {

@@ -4,6 +4,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,25 +15,52 @@ import (
 
 func certificateDir(dataDir string) string { return filepath.Join(dataDir, "tls") }
 
-// certificateNames are what the certificate must cover: the address in
+// certificateNames are what the certificate must cover (names): the address in
 // network_listen and every host name in network_names.
-func certificateNames(settings config.Config) ([]string, error) {
+//
+// With any IP there is no one address, and a certificate cannot say "any". A new
+// one then also covers (also) every private address this computer has now, and
+// this computer's own 127.0.0.1 and localhost, where any IP listens too. They
+// can change by themselves, say when a laptop joins another network, so a
+// certificate without them is no reason not to start: sayUncovered tells the
+// person instead.
+func certificateNames(settings config.Config) (names, also []string, err error) {
 	host, _, err := net.SplitHostPort(settings.NetworkListen)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return append([]string{net.ParseIP(host).String()}, settings.NetworkNames...), nil
+	if !config.AnyIP(settings.NetworkListen) {
+		return append([]string{net.ParseIP(host).String()}, settings.NetworkNames...), nil, nil
+	}
+	also = anyIPAddresses()
+	if len(also) == 0 && len(settings.NetworkNames) == 0 {
+		// No network yet, and no name. A certificate made now would be of use to
+		// no other computer, and it is never replaced: Load refuses to make one.
+		return nil, nil, nil
+	}
+	return settings.NetworkNames, append(also, "127.0.0.1", "localhost"), nil
 }
 
 // networkCertificate loads the certificate, making it the first time. "serve"
 // and "cert" both use it, so they cannot disagree.
-func networkCertificate(dataDir string, settings config.Config) (*tlscert.Certificate, []string, error) {
-	names, err := certificateNames(settings)
+func networkCertificate(dataDir string, settings config.Config) (*tlscert.Certificate, error) {
+	names, also, err := certificateNames(settings)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	certificate, err := tlscert.Load(certificateDir(dataDir), names, time.Now())
-	return certificate, names, err
+	return tlscert.Load(certificateDir(dataDir), names, time.Now(), also...)
+}
+
+// sayUncovered names, with any IP, the addresses this computer has now that the
+// certificate does not cover: whoever connects there is told not to trust it.
+func (e env) sayUncovered(settings config.Config, certificate *tlscert.Certificate) {
+	if !config.AnyIP(settings.NetworkListen) {
+		return // the one address is always covered
+	}
+	uncovered := slices.DeleteFunc(anyIPAddresses(), certificate.Covers)
+	if len(uncovered) > 0 {
+		e.say("network_uncovered", strings.Join(uncovered, ", "))
+	}
 }
 
 // cert is "fipni cert": make or check the certificate from the settings, without
@@ -53,11 +81,12 @@ func (e env) cert(args []string) int {
 	if settings.NetworkListen == "" {
 		return e.failed(i18n.Err("err_cert_no_network"))
 	}
-	certificate, names, err := networkCertificate(dir, settings)
+	certificate, err := networkCertificate(dir, settings)
 	if err != nil {
 		return e.failed(err)
 	}
-	e.say("cert_ready", tlscert.File(certificateDir(dir)), strings.Join(names, ", "), e.when(certificate.Expires()))
+	e.say("cert_ready", tlscert.File(certificateDir(dir)), strings.Join(certificate.Names(), ", "), e.when(certificate.Expires()))
+	e.sayUncovered(settings, certificate)
 	if certificate.EndsSoon(time.Now()) {
 		e.say("cert_ends_soon", e.when(certificate.Expires()))
 	}

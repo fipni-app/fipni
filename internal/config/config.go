@@ -28,9 +28,12 @@ type Config struct {
 	Listen string `json:"listen"`
 	// NetworkListen is a second address, for agents on other computers. It is
 	// always encrypted. Empty (the default) means Fipni is not on the network.
+	// It is one private address of this computer, or 0.0.0.0 for any IP: every
+	// IPv4 address it has, also those it gets later (see AnyIP).
 	NetworkListen string `json:"network_listen"`
 	// NetworkNames are host names that other computers use to reach this one.
-	// The address in NetworkListen is always included in the certificate.
+	// The certificate covers them and the address in NetworkListen. With any
+	// IP, it covers the private addresses this computer had when it was made.
 	NetworkNames []string `json:"network_names"`
 	// DepthWarning is the folder depth at which Fipni starts warning.
 	DepthWarning int `json:"depth_warning"`
@@ -328,15 +331,45 @@ var hostName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-
 // sharedRange is the "carrier" address range, which Tailscale uses.
 var sharedRange = net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
 
-// CheckNetwork accepts one specific private address: a home or office network,
-// or a private overlay network such as Tailscale. "Every address" and public
-// internet addresses are refused: Fipni is private by default.
+// Private says whether an address belongs to a private network: at home or in
+// an office, an overlay network such as Tailscale, or this computer itself. All
+// that is asked about addresses goes by it: which one network_listen takes, which
+// ones the setup wizard offers and the certificate covers, and, with any IP,
+// which connections are let in.
+func Private(ip net.IP) bool {
+	return ip.IsPrivate() || ip.IsLoopback() || sharedRange.Contains(ip)
+}
+
+// anyIP is the one way to write "every IPv4 address" in network_listen.
+const anyIP = "0.0.0.0"
+
+// AnyIP says whether an address, with its port, is every IPv4 address of this
+// computer. A public one may be among them, so whoever listens there must turn
+// away what comes from the internet (server.ListenNetwork does).
+//
+// There is no such choice for IPv6. Most computers have a public IPv6 address
+// besides their private IPv4 one, and a client that finds both under one name
+// often tries IPv6 first. If Fipni took that connection and hung up, curl and
+// Python would give up; with nothing listening there, they go on to IPv4.
+func AnyIP(address string) bool {
+	host, _, err := net.SplitHostPort(address)
+	return err == nil && host == anyIP
+}
+
+// CheckNetwork accepts one specific private address (see Private), or 0.0.0.0
+// for any IP. Public internet addresses are refused: Fipni is private by default.
 func CheckNetwork(address string) error {
 	ip, err := splitAddress(address)
 	if err != nil {
 		return err
 	}
-	if ip == nil || ip.IsUnspecified() || !(ip.IsPrivate() || ip.IsLoopback() || sharedRange.Contains(ip)) {
+	if AnyIP(address) {
+		return nil
+	}
+	if ip.Equal(net.IPv6unspecified) {
+		return i18n.Err("err_config_network_ipv6", address)
+	}
+	if ip == nil || !Private(ip) {
 		return i18n.Err("err_config_network_listen", address)
 	}
 	return nil

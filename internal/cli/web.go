@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -84,9 +85,10 @@ func (e env) webLink(dir string) int {
 	// has to open it. It works once and expires.
 	e.say("web_link_made", e.when(expires))
 	fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", settings.Listen, web.LoginPath, login)
-	if settings.NetworkListen != "" {
-		e.say("web_link_network")
-		fmt.Fprintf(e.stdout, "\n    https://%s%s?code=%s\n\n", settings.NetworkListen, web.LoginPath, login)
+	_, port, _ := net.SplitHostPort(settings.NetworkListen)
+	places := networkPlaces(settings, port)
+	if len(places) > 0 {
+		e.networkLinks("web_link_network", places, web.LoginPath, login)
 	}
 	e.say("web_link_next")
 	// While no password is set, the same code opens the setup page too.
@@ -95,11 +97,25 @@ func (e env) webLink(dir string) int {
 	} else if !set {
 		e.say("web_link_setup")
 		fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", settings.Listen, web.SetupPath, login)
-		if settings.NetworkListen != "" {
-			fmt.Fprintf(e.stdout, "    https://%s%s?code=%s\n\n", settings.NetworkListen, web.SetupPath, login)
+		for _, place := range places {
+			fmt.Fprintf(e.stdout, "    https://%s%s?code=%s\n\n", place, web.SetupPath, login)
 		}
 	}
 	return exitOK
+}
+
+// networkLinks shows a one-time link for each place where other computers find
+// Fipni, after the message called one, or another when there are several. It is
+// the same code each time, so only the first one used works.
+func (e env) networkLinks(one string, places []string, path, code string) {
+	if len(places) > 1 {
+		one = "web_link_several"
+	}
+	e.say(one)
+	fmt.Fprintln(e.stdout)
+	for _, place := range places {
+		fmt.Fprintf(e.stdout, "    https://%s%s?code=%s\n\n", place, path, code)
+	}
 }
 
 // sayWebSetup is what "fipni serve" says while the web page has no password.
@@ -107,8 +123,9 @@ func (e env) webLink(dir string) int {
 // there to read it. Run as a service, its output goes to the system log,
 // which an agent running as the person may be able to read, and could then
 // set the password first: so it only says how to set one (the maintainer's
-// choice, 2026-12-21). listen and network are the addresses served.
-func (e env) sayWebSetup(a *store.Access, listen, network string) error {
+// choice, 2026-12-21). listen is the address for this computer, places those for
+// others (networkPlaces).
+func (e env) sayWebSetup(a *store.Access, listen string, places []string) error {
 	_, _, set, err := a.WebAdmin()
 	if err != nil || set {
 		return err
@@ -123,9 +140,8 @@ func (e env) sayWebSetup(a *store.Access, listen, network string) error {
 	}
 	e.say("serve_web_setup", e.when(expires))
 	fmt.Fprintf(e.stdout, "\n    http://%s%s?code=%s\n\n", listen, web.SetupPath, code)
-	if network != "" {
-		e.say("serve_web_setup_network")
-		fmt.Fprintf(e.stdout, "\n    https://%s%s?code=%s\n\n", network, web.SetupPath, code)
+	if len(places) > 0 {
+		e.networkLinks("serve_web_setup_network", places, web.SetupPath, code)
 	}
 	return nil
 }

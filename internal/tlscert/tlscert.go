@@ -54,6 +54,23 @@ type Certificate struct{ pair tls.Certificate }
 // Expires is when clients will stop accepting it.
 func (c *Certificate) Expires() time.Time { return c.pair.Leaf.NotAfter }
 
+// Names are the host names and addresses it covers.
+func (c *Certificate) Names() []string {
+	names := slices.Clone(c.pair.Leaf.DNSNames)
+	for _, ip := range c.pair.Leaf.IPAddresses {
+		names = append(names, ip.String())
+	}
+	return names
+}
+
+// Covers says whether clients that use this name or address accept it.
+func (c *Certificate) Covers(name string) bool {
+	if ip := net.ParseIP(name); ip != nil {
+		return slices.ContainsFunc(c.pair.Leaf.IPAddresses, ip.Equal)
+	}
+	return slices.Contains(c.pair.Leaf.DNSNames, name)
+}
+
 // EndsSoon reports whether a person should replace it.
 func (c *Certificate) EndsSoon(now time.Time) bool { return now.Add(warnBefore).After(c.Expires()) }
 
@@ -64,12 +81,12 @@ func (c *Certificate) TLSConfig() *tls.Config {
 
 // Load reads the certificate in dir, making it the first time, or again when
 // only its key is there. names are the host names and IP addresses that
-// clients will use. An existing certificate is never replaced, because that
-// would cut off every client; a person does that by moving the folder away.
-func Load(dir string, names []string, now time.Time) (*Certificate, error) {
-	if len(names) == 0 {
-		return nil, i18n.Err("err_cert_no_names")
-	}
+// clients will use; one it does not cover is an error. A new certificate also
+// covers those in also, but one that is already there need not: they are this
+// computer's own addresses, which can change by themselves. An existing
+// certificate is never replaced, because that would cut off every client; a
+// person does that by moving the folder away.
+func Load(dir string, names []string, now time.Time, also ...string) (*Certificate, error) {
 	_, certErr := os.Lstat(File(dir))
 	_, keyErr := os.Lstat(keyFile(dir))
 	if errors.Is(certErr, fs.ErrNotExist) && keyErr == nil {
@@ -82,7 +99,7 @@ func Load(dir string, names []string, now time.Time) (*Certificate, error) {
 		keyErr = fs.ErrNotExist
 	}
 	if errors.Is(certErr, fs.ErrNotExist) && errors.Is(keyErr, fs.ErrNotExist) {
-		if err := create(dir, names, now); err != nil {
+		if err := create(dir, slices.Concat(names, also), now); err != nil {
 			return nil, err
 		}
 	}
@@ -91,23 +108,22 @@ func Load(dir string, names []string, now time.Time) (*Certificate, error) {
 	if err != nil {
 		return nil, i18n.Err("err_cert_damaged", replace, err)
 	}
-	leaf := pair.Leaf
-	if now.After(leaf.NotAfter) {
+	if now.After(pair.Leaf.NotAfter) {
 		return nil, i18n.Err("err_cert_expired", replace)
 	}
+	certificate := &Certificate{pair}
 	for _, name := range names {
-		covered := slices.Contains(leaf.DNSNames, name)
-		if ip := net.ParseIP(name); ip != nil {
-			covered = slices.ContainsFunc(leaf.IPAddresses, ip.Equal)
-		}
-		if !covered {
+		if !certificate.Covers(name) {
 			return nil, i18n.Err("err_cert_not_covered", ErrNames, name, replace)
 		}
 	}
-	return &Certificate{pair}, nil
+	return certificate, nil
 }
 
 func create(dir string, names []string, now time.Time) error {
+	if len(names) == 0 {
+		return i18n.Err("err_cert_no_names")
+	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
@@ -137,7 +153,12 @@ func create(dir string, names []string, now time.Time) error {
 		BasicConstraintsValid: true,
 		IsCA:                  false,
 	}
+	seen := map[string]bool{}
 	for _, name := range names {
+		if seen[name] { // say, two network cards with the same address
+			continue
+		}
+		seen[name] = true
 		if ip := net.ParseIP(name); ip != nil {
 			template.IPAddresses = append(template.IPAddresses, ip)
 		} else {

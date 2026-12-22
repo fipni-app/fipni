@@ -4,7 +4,7 @@ internal/server/server.go|s/if !web\.FromTrustedProxy\(r, service\.TrustedProxie
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if len(r.Header.Values("Origin")) > 99 {/|a web page reaches MCP under its own name when 127.0.0.1 is listed
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if r.Header.Get("Origin") != "" {/|an empty Origin counts as none
 internal/server/server.go|s/if len\(r\.Header\.Values\("Origin"\)\) > 0 \{/if o := r.Header.Get("Origin"); o != "" \x26\x26 o != "null" {/|a web page that hides where it is from reaches MCP
-internal/server/server.go|s/ \x26\x26 !thisComputer\(r\.Host\) \{/ {/|MCP is refused under this computer's own name
+internal/server/server.go|s/ \x26\x26 !thisComputer\(r\.Host\) \x26\x26/ \x26\x26/|MCP is refused under this computer's own name
 internal/server/server.go|s/if ok \x26\x26 thisComputer\(at\.String\(\)\) \x26\x26/if ok \x26\x26 at != nil \x26\x26/|MCP at the network address is refused under its name
 internal/server/server.go|s/strings\.EqualFold\(host, "localhost"\)/strings.HasPrefix(strings.ToLower(host), "localhost")/|a name that only begins with localhost counts as this computer
 internal/server/server.go|s/strings\.EqualFold\(host, "localhost"\)/host == "localhost"/|localhost in capitals is refused

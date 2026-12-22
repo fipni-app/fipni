@@ -26,6 +26,14 @@ first; within a day, in the order they were made.
   name is refused through a listed proxy too.
 - Docs: a guide for [Nginx, Caddy and Tailscale Serve](docs/reverse-proxy.md) in front of Fipni. The
   Nginx lines moved there from the web page's guide, with one more: without it Nginx refuses a long page.
+- Any IP: `network_listen` can be `0.0.0.0:8766`, every IPv4 address the computer has, now or later. It
+  is off by default, always encrypted, and a choice in `fipni setup`. Fipni hangs up on every connection
+  from or to a public internet address before reading a byte. The certificate covers the private addresses
+  the computer has when it is made; if one changes later, Fipni starts and says which it does not cover.
+  `[::]`, every IPv6 address, is refused. An install that uses one address works as before.
+- Setup wizard: question 5 lists this computer's private addresses ready to answer with, each with the
+  network connection it is on.
+- `fipni cert` lists everything the certificate covers, not only what the settings ask for.
 
 ### 2026-12-21
 

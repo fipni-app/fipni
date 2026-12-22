@@ -4,13 +4,13 @@ internal/cli/setup.go|s/\tif err != nil \{\n\t\treturn e.failed\(err\)\n\t\}\n\t
 internal/cli/setup.go|s/config.json"\)\); err == nil \{/config.json")); err != nil {/|says there is no config.json when there is, and the other way round
 internal/cli/setup.go|s/\tfmt\.Fprintln\(e\.stderr, e\.text\.T\("setup_usage"\)\)\n\treturn exitUsage\n\}\n\n\/\/ setupQuestions prints/\treturn e.setupQuestions(dir)\n}\n\n\/\/ setupQuestions prints/|fipni setup takes any word as questions
 internal/cli/setup.go|s/e.say\("setup_q_backup_dir", backups\)/e.say("setup_q_backup_dir", settings.BackupDir+backups[:0])/|the backup folder shows empty when it is the default
-internal/cli/setup.go|s/\tnetwork := settings.NetworkListen\n/\tnetwork := ""\n/|the network address in use is shown as off
+internal/cli/setup.go|s/e.setupShow\(settings, dir, "network_listen"\)/e.text.T("setup_off")/|the network address in use is shown as off
 internal/cli/setup.go|s/e.list\(settings.NetworkNames, "setup_no_names"\)/e.list(nil, "setup_no_names")/|the network names in use are not shown
 internal/cli/setup.go|s/\tif brake != "off" \{/\tif true {/|a brake that is off is shown as on
 internal/cli/setup.go|s/strconv.FormatBool\(settings.AgentsMayStop\), brake\)/strconv.FormatBool(true), brake)/|the kill switch setting always shows true
-internal/cli/setup.go|s/if !ok \x7c\x7c network.IP.IsLoopback\(\) \{/if !ok {/|this computer's own loopback address is suggested for other computers
-internal/cli/setup.go|s/\t\tif config.CheckNetwork\(address\) == nil \{/\t\tif true {/|public addresses are suggested for network_listen
-internal/cli/setup.go|s/found = append\(found, strings.TrimSuffix\(address, ":8766"\)\)/found = append(found, network.IP.String())/|an IPv6 address is suggested without brackets, so ADDRESS:8766 is wrong
+internal/cli/addresses.go|s/return a.ip.IsLoopback\(\) \x7c\x7c /return /|this computer's own loopback address is suggested for other computers
+internal/cli/addresses.go|s/return a.ip.IsLoopback\(\) \x7c\x7c !config.Private\(a.ip\)/return a.ip.IsLoopback()/|public addresses are suggested for network_listen
+internal/cli/setup.go|s/net.JoinHostPort\(a.ip.String\(\), networkPort\)/a.ip.String()+":"+networkPort/|an IPv6 address is suggested without brackets, so ADDRESS:8766 is wrong
 internal/i18n/messages/en.json|s/the person changes these on the web page's Settings page, or by editing config.json/the person or the agent changes these with --approval-for or by editing config.json/|the wizard offers a safety setting in English
 internal/i18n/messages/es.json|s/la persona cambia estos ajustes en la página de Ajustes de la página web, o editando config.json/la persona o el agente cambian estos ajustes con --brake-window o editando config.json/|the wizard offers a safety setting in Spanish
 internal/i18n/messages/en.json|s/To go on in Spanish, run: FIPNI_LANG=es fipni setup questions/To go on in Spanish, set the language/|the questions no longer say how to continue in Spanish

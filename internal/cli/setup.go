@@ -85,11 +85,7 @@ func (e env) setupQuestions(dir string) int {
 	e.say("setup_q_backup_every", settings.BackupEvery)
 	e.say("setup_q_backup_keep", settings.BackupKeep)
 	e.say("setup_q_backup_dir", backups)
-	network := settings.NetworkListen
-	if network == "" {
-		network = e.text.T("setup_off")
-	}
-	e.say("setup_q_network", network, e.list(privateAddresses(), "setup_no_addresses"))
+	e.say("setup_q_network", e.setupShow(settings, dir, "network_listen"), e.addressChoices())
 	e.say("setup_q_names", e.list(settings.NetworkNames, "setup_no_names"))
 	e.say("setup_q_depth", settings.DepthWarning)
 	e.say("setup_q_source_age", settings.SourceMaxAgeDays)
@@ -129,29 +125,23 @@ func (e env) list(names []string, none string) string {
 	return strings.Join(names, ", ")
 }
 
-// interfaceAddrs is this computer's addresses; tests replace it.
-var interfaceAddrs = net.InterfaceAddrs
+// networkPort is the usual port of network_listen, the one the wizard suggests.
+const networkPort = "8766"
 
-// privateAddresses are the addresses of this computer that network_listen
-// would accept, so the person can pick one instead of looking it up.
-func privateAddresses() []string {
-	addresses, err := interfaceAddrs()
-	if err != nil {
-		return nil
+// addressChoices is the address picker of question 5: each private address of
+// this computer, written as the answer takes it (IPv6 in brackets), with the
+// network connection it is on, so the person can tell the home network from
+// Tailscale. Any IP and off are choices of the question itself.
+func (e env) addressChoices() string {
+	addresses := privateAddresses()
+	if len(addresses) == 0 {
+		return "     " + e.text.T("setup_no_addresses")
 	}
-	var found []string
+	var lines []string
 	for _, a := range addresses {
-		network, ok := a.(*net.IPNet)
-		if !ok || network.IP.IsLoopback() { // CheckNetwork allows loopback, which no other computer reaches
-			continue
-		}
-		// Shown as it goes before ":8766": an IPv6 address in brackets.
-		address := net.JoinHostPort(network.IP.String(), "8766")
-		if config.CheckNetwork(address) == nil {
-			found = append(found, strings.TrimSuffix(address, ":8766"))
-		}
+		lines = append(lines, fmt.Sprintf("     %s  (%s)", net.JoinHostPort(a.ip.String(), networkPort), a.on))
 	}
-	return found
+	return strings.Join(lines, "\n")
 }
 
 // The options of "fipni setup apply", in the order of the questions, each with
@@ -303,11 +293,14 @@ func (e env) setupApply(dir string, args []string) int {
 	}
 	// One fixed line, not a guess at how this install runs (the maintainer, M15).
 	e.say("setup_next_own_user")
-	if after.NetworkListen != "" {
+	if config.AnyIP(after.NetworkListen) {
+		e.say("setup_any_ip")
+		e.sayPublic()
+	} else if after.NetworkListen != "" {
 		// A warning, not a refusal: the address may only be missing for now,
 		// such as Tailscale's while Tailscale is off.
 		host, _, _ := net.SplitHostPort(after.NetworkListen)
-		if here := privateAddresses(); !slices.Contains(here, host) && !slices.Contains(here, "["+host+"]") {
+		if !slices.ContainsFunc(privateAddresses(), func(a localAddress) bool { return a.ip.Equal(net.ParseIP(host)) }) {
 			e.say("setup_address_not_here", host)
 		}
 	}
