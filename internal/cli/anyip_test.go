@@ -109,10 +109,20 @@ func TestFromOneAddressToAnyIP(t *testing.T) {
 	if code != exitOK || !strings.Contains(out, "does not cover 100.64.1.2,") {
 		t.Errorf("any IP: exit %d: %s%s", code, out, errs)
 	}
+	// This computer itself is missing in it too, and is told of apart: it is no
+	// address that came later. With one address there is nothing to tell.
+	contains(t, "any IP", out, "does not cover 127.0.0.1, localhost: it was made before any IP", "go on using http://127.0.0.1:8765:")
+	if _, out, _ = in.fipni("es", "cert"); !strings.Contains(out, "no cubre 127.0.0.1, localhost: se creó antes de activar cualquier IP") {
+		t.Errorf("any IP, es: %s", out)
+	}
 	if _, now := certificate(t, in.dir); now != first {
 		t.Error("the certificate was replaced")
 	}
-	// And back: the one address must be covered, or Fipni does not start.
+	writeFile(t, in.dir, `{"network_listen":"192.168.1.5:8766","network_names":["nas"]}`)
+	if code, out, errs := in.fipni("en", "cert"); code != exitOK || strings.Contains(out, "does not cover") {
+		t.Errorf("one address again: exit %d: %s%s", code, out, errs)
+	}
+	// And back to another one: it must be covered, or Fipni does not start.
 	writeFile(t, in.dir, `{"network_listen":"100.64.1.2:8766"}`)
 	if code, _, errs := in.fipni("en", "cert"); code == exitOK || !strings.Contains(errs, `"100.64.1.2"`) {
 		t.Errorf("one address that is not covered: exit %d: %s", code, errs)

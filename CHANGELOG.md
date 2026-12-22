@@ -48,6 +48,8 @@ first; within a day, in the order they were made.
 - `fipni serve` and `fipni web` no longer give `localhost` as an address for other computers, where it would lead
   to that computer itself, but apart, for this computer. With any IP, they leave out IPv6 addresses, where
   Fipni does not listen, and nothing counts the addresses of a network connection that is turned off.
+- From one address to any IP: Fipni now says that the certificate from before does not cover `127.0.0.1` and
+  `localhost`.
 
 ### 2026-12-21
 

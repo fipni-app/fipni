@@ -77,6 +77,7 @@
   "network_any": "Cualquier IP está activada: Fipni también escucha, siempre cifrado, en todas las direcciones IPv4 que tenga este ordenador, ahora o más adelante. Corta toda conexión que venga de una dirección pública de internet o llegue a una.",
   "network_nowhere": "Este ordenador no tiene ahora ninguna dirección IPv4 privada, así que ningún otro ordenador puede conectarse todavía. El archivo de certificado que hay que darles es %s (consulta docs/es/network.md).",
   "network_here": "En este ordenador, las conexiones cifradas también funcionan en %s, con el archivo de certificado %s.",
+  "network_uncovered_here": "Atención: el certificado de Fipni no cubre %s: se creó antes de activar cualquier IP. En este ordenador, sigue usando http://%s: con https, ahí hay un error de certificado hasta que crees un certificado nuevo (docs/es/network.md), que después necesitan también todos los demás ordenadores.",
   "network_uncovered": "Atención: el certificado de Fipni no cubre %s, una dirección que este ordenador no tenía cuando se creó el certificado. Un programa que se conecte ahí recibe un error de certificado. Usa un nombre o una dirección que el certificado cubra (fipni cert los muestra), o crea un certificado nuevo (docs/es/network.md).",
   "network_public": "Atención: este ordenador tiene una dirección pública de internet, %s. Visto desde internet, el puerto de Fipni está abierto ahí, pero Fipni corta a quien lo intente, antes de decir una palabra. Un cortafuegos puede cerrarlo.",
   "network_off": "Solo este ordenador puede conectarse.",

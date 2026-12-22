@@ -19,7 +19,7 @@ internal/tlscert/tlscert.go|s/\tfor _, name := range names \{\n\t\tif !certifica
 internal/tlscert/tlscert.go|s/\tif len\(names\) == 0 \{\n\t\treturn i18n/\tif false {\n\t\treturn i18n/|a certificate for nothing is made, and then never replaced
 internal/tlscert/tlscert.go|s/return slices\.ContainsFunc\(c\.pair\.Leaf\.IPAddresses, ip\.Equal\)/return true/|every address counts as covered
 internal/cli/cert.go|s/\tif len\(also\) == 0 \x26\x26 len\(settings\.NetworkNames\) == 0 \{/\tif false {/|without a network, a certificate for this computer alone is made and never replaced
-internal/cli/cert.go|s/append\(also, "127\.0\.0\.1", "localhost"\)/also/|the certificate for any IP does not cover this computer itself
+internal/cli/cert.go|s/append\(also, thisComputersOwn\(\)\.\.\.\)/also/|the certificate for any IP does not cover this computer itself
 internal/cli/cert.go|s/(certificate\.Expires\(\)\)\)\n)\te\.sayUncovered\(settings, certificate\)\n/$1/|fipni cert does not say which address is not covered
 internal/cli/data.go|s/\t\te\.sayUncovered\(settings, certificate\)\n//|fipni serve does not say which address is not covered
 internal/cli/data.go|s/server\.ListenNetwork\(settings\.NetworkListen, logger\)/net.Listen("tcp", settings.NetworkListen)/|fipni serve opens any IP without the check

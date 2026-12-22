@@ -77,6 +77,7 @@
   "network_any": "Any IP is on: Fipni also listens, always encrypted, on every IPv4 address this computer has, now or later. It hangs up on every connection from or to a public internet address.",
   "network_nowhere": "This computer has no private IPv4 address right now, so no other computer can connect yet. The certificate file to give them is %s (see docs/network.md).",
   "network_here": "On this computer, encrypted connections also work at %s, with the certificate file %s.",
+  "network_uncovered_here": "Careful: Fipni's certificate does not cover %s: it was made before any IP was turned on. On this computer, go on using http://%s: https at those gives a certificate error until you make a new certificate (docs/network.md), which every other computer then needs too.",
   "network_uncovered": "Careful: Fipni's certificate does not cover %s, an address this computer did not have when the certificate was made. A program that connects there gets a certificate error. Use a name or address that the certificate covers (fipni cert lists them), or make a new certificate (docs/network.md).",
   "network_public": "Careful: this computer has a public internet address, %s. Seen from the internet, Fipni's port is open there, but Fipni hangs up on whoever tries it, before a word is said. A firewall can close it.",
   "network_off": "Only this computer can connect.",

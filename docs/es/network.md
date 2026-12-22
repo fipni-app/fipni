@@ -82,7 +82,8 @@ error de certificado, mientras que los nombres y las demás direcciones siguen f
 [sustituye el certificado](#el-certificado).
 
 - **De una dirección a cualquier IP:** el certificado que tienes se queda, así que los otros ordenadores
-  no notan nada.
+  no notan nada. No cubre `127.0.0.1` ni `localhost`, y Fipni lo dice: en este ordenador, sigue usando
+  `http://127.0.0.1:8765`.
 - **Aún sin red y sin nombre:** no hay nada que poner en un certificado, así que Fipni no arranca hasta
   que lo haya.
 - **Solo IPv4.** `[::]`, todas las direcciones IPv6, se rechaza, porque la mayoría de los ordenadores

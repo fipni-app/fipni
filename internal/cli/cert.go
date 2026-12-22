@@ -38,8 +38,12 @@ func certificateNames(settings config.Config) (names, also []string, err error) 
 		// no other computer, and it is never replaced: Load refuses to make one.
 		return nil, nil, nil
 	}
-	return settings.NetworkNames, append(also, "127.0.0.1", "localhost"), nil
+	return settings.NetworkNames, append(also, thisComputersOwn()...), nil
 }
+
+// thisComputersOwn is where any IP is found on this computer itself, whatever
+// network it is on.
+func thisComputersOwn() []string { return []string{"127.0.0.1", "localhost"} }
 
 // networkCertificate loads the certificate, making it the first time. "serve"
 // and "cert" both use it, so they cannot disagree.
@@ -53,6 +57,8 @@ func networkCertificate(dataDir string, settings config.Config) (*tlscert.Certif
 
 // sayUncovered names, with any IP, the addresses this computer has now that the
 // certificate does not cover: whoever connects there is told not to trust it.
+// This computer's own two are told apart, as they do not change with the network:
+// they are missing when the certificate is from before any IP was turned on.
 func (e env) sayUncovered(settings config.Config, certificate *tlscert.Certificate) {
 	if !config.AnyIP(settings.NetworkListen) {
 		return // the one address is always covered
@@ -60,6 +66,9 @@ func (e env) sayUncovered(settings config.Config, certificate *tlscert.Certifica
 	uncovered := slices.DeleteFunc(anyIPAddresses(), certificate.Covers)
 	if len(uncovered) > 0 {
 		e.say("network_uncovered", strings.Join(uncovered, ", "))
+	}
+	if uncovered = slices.DeleteFunc(thisComputersOwn(), certificate.Covers); len(uncovered) > 0 {
+		e.say("network_uncovered_here", strings.Join(uncovered, ", "), settings.Listen)
 	}
 }
 

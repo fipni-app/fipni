@@ -78,7 +78,9 @@ address changes. If an address changes later, Fipni still starts and says which 
 not cover; `fipni cert` says so too. Programs that connect there get a certificate error, while names and
 the other addresses go on working. To cover it, [replace the certificate](#the-certificate).
 
-- **From one address to any IP:** the certificate you have stays, so the other computers notice nothing.
+- **From one address to any IP:** the certificate you have stays, so the other computers notice nothing. It
+  does not cover `127.0.0.1` and `localhost`, and Fipni says so: on this computer, go on using
+  `http://127.0.0.1:8765`.
 - **No network and no name yet:** there is nothing to put in a certificate, so Fipni does not start
   until there is.
 - **IPv4 only.** `[::]`, every IPv6 address, is refused, because most computers have a public one. A
