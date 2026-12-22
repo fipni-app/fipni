@@ -17,7 +17,8 @@ se copia en `~/.fipni-backups`.
 
 > ⚠️ **Eso está en el mismo disco.** Protege contra errores y contra borrar la carpeta de
 > datos, no contra un disco roto o perdido. Pon `backup_dir` en otra unidad, o copia las
-> copias a otro sitio.
+> copias a otro sitio: **Descargar el ZIP**, en los [Ajustes](web.md#ajustes) de la página web, envía
+> la última a tu navegador, y **Hacer una copia ahora**, allí mismo, hace una nueva.
 
 ### Otra unidad, con Fipni como servicio
 

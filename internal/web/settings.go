@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fipni-app/fipni/internal/backup"
 	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/settings"
@@ -19,6 +20,8 @@ const (
 	settingsPath         = Prefix + "settings"
 	settingsSavePath     = settingsPath + "/save"
 	settingsPasswordPath = settingsPath + "/password"
+	backupNowPath        = settingsPath + "/backup"
+	downloadPath         = settingsPath + "/download"
 )
 
 // maxSettingsBytes is the most a form of the Settings page may send: a long
@@ -27,17 +30,23 @@ const maxSettingsBytes = 16 << 10
 
 // settingsDone are the things the page can say it has just done; anything else
 // in the address says nothing.
-var settingsDone = []string{"saved", "reset", "same", "password"}
+var settingsDone = []string{"saved", "reset", "same", "password", "backup", "backup_problems"}
 
 type settingsData struct {
-	Problem  string // what went wrong, or ""
+	Problem  string // what went wrong, in a sentence, or ""
 	Done     string // one of settingsDone, or ""
 	FileBad  string // the mistake in config.json, or ""
 	Sections []settingsSection
 	Confirm  confirmState
-	WebName  string // the web page's name, or what the person had typed as the new one
+	WebName  string       // the web page's name, or what the person had typed as the new one
+	Backups  *backupsData // nil if this page does not do backups
 	// AIElsewhere is the AI helper's address when that is not this computer.
 	AIElsewhere string
+}
+
+type backupsData struct {
+	Latest *backup.Info // nil if there is none
+	Error  string       // why the backup folder could not be looked at, or ""
 }
 
 type settingsSection struct {
@@ -138,6 +147,14 @@ func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session s
 		h.failed(w, r, err)
 		return
 	}
+	if h.manager.Backups != nil {
+		data.Backups = &backupsData{}
+		if latest, found, err := h.manager.LatestBackup(); err != nil {
+			data.Backups.Error = h.text.Error(err)
+		} else if found {
+			data.Backups.Latest = &latest
+		}
+	}
 	data.WebName = data.Confirm.Name
 	if name, ok := typed[webNameField]; ok {
 		data.WebName = name
@@ -168,6 +185,9 @@ func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session s
 func (h *handler) plain(err error) string {
 	return strings.TrimPrefix(h.text.Error(err), "config.json: ")
 }
+
+// unchanged says why nothing was changed.
+func (h *handler) unchanged(why string) string { return h.text.T("web_settings_problem", why) }
 
 func (h *handler) settingsPage(w http.ResponseWriter, r *http.Request) {
 	session, _, err := h.session(r)
@@ -210,7 +230,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 	}
 	// Looked at before the password is: a mistake in a value costs no try.
 	if err := h.manager.Check(changes); err != nil {
-		h.showSettings(w, r, session, http.StatusBadRequest, h.plain(err), typed)
+		h.showSettings(w, r, session, http.StatusBadRequest, h.unchanged(h.plain(err)), typed)
 		return
 	}
 	confirmed := false
@@ -221,7 +241,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 			return
 		}
 		if problem != "" {
-			h.showSettings(w, r, session, status, h.text.T(problem), typed)
+			h.showSettings(w, r, session, status, h.unchanged(h.text.T(problem)), typed)
 			return
 		}
 		confirmed = true
@@ -233,7 +253,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 			h.log.Error("could not save the settings", "error", err)
 			status = http.StatusInternalServerError
 		}
-		h.showSettings(w, r, session, status, h.plain(err), typed)
+		h.showSettings(w, r, session, status, h.unchanged(h.plain(err)), typed)
 		return
 	}
 	if len(changed) == 0 && done == "saved" {
@@ -250,7 +270,7 @@ func (h *handler) changePassword(w http.ResponseWriter, r *http.Request, session
 	}
 	name, password := r.PostForm.Get(webNameField), r.PostForm.Get("new")
 	again := func(status int, problem string) {
-		h.showSettings(w, r, session, status, problem, map[string]string{webNameField: name})
+		h.showSettings(w, r, session, status, h.unchanged(problem), map[string]string{webNameField: name})
 	}
 	if password != r.PostForm.Get("again") {
 		again(http.StatusBadRequest, h.text.T("web_setup_mismatch"))

@@ -71,6 +71,47 @@ type Scheduler struct {
 	// mu guards Every and Options.Keep, which SetSchedule changes while Run
 	// works.
 	mu sync.Mutex
+
+	// BackupNow asks Run for a backup over asked; ended is closed when Run
+	// ends, so that nobody waits for an answer that cannot come.
+	setup sync.Once
+	asked chan chan<- made
+	ended chan struct{}
+}
+
+// made is Run's answer to BackupNow.
+type made struct {
+	result Result
+	err    error
+}
+
+func (s *Scheduler) init() {
+	s.setup.Do(func() { s.asked, s.ended = make(chan chan<- made), make(chan struct{}) })
+}
+
+// ErrEnding means Fipni is being stopped, so no backup was made.
+var ErrEnding = i18n.Err("err_backup_ending")
+
+// BackupNow has Run make a backup right away and waits for it, as "fipni backup"
+// does from outside. Run makes one backup at a time and finishes the one it is
+// at before it ends, so this can never cut one short or make two at once. If ctx
+// ends first, the wait ends, not the backup.
+func (s *Scheduler) BackupNow(ctx context.Context) (Result, error) {
+	s.init()
+	answer := make(chan made, 1)
+	select {
+	case s.asked <- answer:
+	case <-s.ended:
+		return Result{}, ErrEnding
+	case <-ctx.Done():
+		return Result{}, ctx.Err()
+	}
+	select {
+	case m := <-answer:
+		return m.result, m.err
+	case <-ctx.Done():
+		return Result{}, ctx.Err()
+	}
 }
 
 // SetSchedule changes, while it runs, the time between scheduled backups (0
@@ -90,6 +131,8 @@ func (s *Scheduler) schedule() (every time.Duration, keep int) {
 
 // Run works until ctx is cancelled. A backup that has started is finished first.
 func (s *Scheduler) Run(ctx context.Context) {
+	s.init()
+	defer close(s.ended)
 	// Answers left from an earlier run have nobody waiting for them. Requests
 	// are kept: one may have arrived while the server was starting.
 	for _, pattern := range []string{"*" + resultSuffix, "*" + partialSuffix} {
@@ -112,6 +155,12 @@ func (s *Scheduler) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+		case answer := <-s.asked:
+			result, err := s.backup(Manual)
+			if err != nil {
+				s.Log.Error("requested backup failed", "error", err)
+			}
+			answer <- made{result, err}
 		}
 	}
 }
@@ -151,7 +200,7 @@ func (s *Scheduler) RunDue() {
 		return
 	}
 	if err == nil {
-		_, err = s.make(Auto)
+		_, err = s.backup(Auto)
 	} else {
 		// A failed look before the backup, such as a folder that cannot be
 		// listed, is recorded like a failed backup, so the health page shows
@@ -167,7 +216,7 @@ func (s *Scheduler) RunDue() {
 	}
 }
 
-func (s *Scheduler) make(kind string) (Result, error) {
+func (s *Scheduler) backup(kind string) (Result, error) {
 	_, keep := s.schedule()
 	o := Options{DataDir: s.Options.DataDir, Dir: s.Options.Dir, Kind: kind, Keep: keep, Version: s.Options.Version, Now: s.Options.Now}
 	result, err := Create(s.Store, o)
@@ -205,7 +254,7 @@ func (s *Scheduler) answerRequests() {
 		case err != nil:
 			answer.Error = err.Error()
 		case len(content) == 0:
-			result, err := s.make(Manual)
+			result, err := s.backup(Manual)
 			answer.Result = result
 			if err != nil {
 				s.Log.Error("requested backup failed", "error", err)

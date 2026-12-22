@@ -18,6 +18,7 @@ import (
 	"sync"
 	"unicode"
 
+	"github.com/fipni-app/fipni/internal/backup"
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
@@ -34,9 +35,12 @@ type Manager struct {
 	// Follow has the parts of Fipni that keep settings of their own follow
 	// new ones: the backup scheduler and the AI helper.
 	Follow func(config.Config)
-	Log    *slog.Logger
+	// Backups makes "Backup now"'s backup; nil leaves backups out of the page.
+	Backups *backup.Scheduler
+	Log     *slog.Logger
 
-	mu sync.Mutex // one change at a time
+	mu        sync.Mutex // one change at a time
+	backingUp sync.Mutex // one "Backup now" at a time
 }
 
 // Setting is a setting with what it is now.

@@ -252,6 +252,12 @@ cierra, y los enlaces de un solo uso que no se hayan abierto dejan de servir, ig
 `fipni web password`. Si olvidaste la contraseña, usa ese comando. Si no hay contraseña, un navegador
 recién entrado con un enlace de un solo uso puede elegir aquí la primera.
 
+**Hacer una copia ahora** y **Descargar el ZIP** están en Copias de seguridad. El primero hace una
+copia en el momento, como `fipni backup` ([backups.md](backups.md)). El segundo envía a tu navegador la
+última copia de la carpeta de copias. Ese archivo contiene todas las páginas con todas sus versiones, y
+la papelera, así que pide la contraseña web, y cada descarga queda en el registro de actividad
+(`backup_downloaded`).
+
 Los agentes no tienen forma de llegar a esta página: una clave nunca la abre, y ninguna llamada REST
 o MCP cambia un ajuste. El registro de actividad recibe los nombres de los ajustes que cambiaron
 (`settings_changed`), nunca sus valores. Fipni no guarda ninguna clave ni contraseña en sus ajustes,

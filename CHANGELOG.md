@@ -84,6 +84,8 @@ first; within a day, in the order they were made.
   addresses and the backup folder are only shown.
 - Settings page: change the web page's name and password, with the password there is. Every
   other browser is logged out, as with `fipni web password`.
+- Settings page: "Backup now", and "Download ZIP" for the latest backup, which asks for the web
+  password.
 
 ### 2026-12-20
 

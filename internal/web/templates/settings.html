@@ -11,7 +11,7 @@
 {{define "content"}}{{with .Data}}
 <h1>{{t "web_settings_title"}}</h1>
 {{- if .Problem}}
-<p class="bad" role="alert">{{t "web_settings_problem" .Problem}}</p>
+<p class="bad" role="alert">{{.Problem}}</p>
 {{- else if .Done}}
 <p class="good" role="status">{{t (print "web_settings_done_" .Done)}}</p>
 {{- end}}
@@ -64,6 +64,33 @@
 {{- else}}
 </div>
 {{- end}}
+{{- if eq .Name "backups"}}{{with $.Data.Backups}}
+<div class="settings">
+<h3>{{t "web_backup_now_title"}}</h3>
+{{- if .Error}}
+<p class="bad">{{t "web_backup_folder_error" .Error}}</p>
+{{- else if .Latest}}
+<p>{{t "web_backup_latest" (when .Latest.Created) (filesize .Latest.Size)}} <span class="path">{{filename .Latest.File}}</span></p>
+{{- else}}
+<p>{{t "web_backup_latest_none"}}</p>
+{{- end}}
+<p class="hint">{{t "web_backup_now_help"}}</p>
+<form method="post" action="/web/settings/backup">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<p><button type="submit">{{t "web_backup_now"}}</button></p>
+</form>
+{{- if .Latest}}
+<p class="hint">{{t "web_backup_download_help"}}</p>
+<form method="post" action="/web/settings/download">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+{{- if $.Data.Confirm.PasswordSet}}
+<label class="setting-password">{{t "web_backup_download_password"}} <input type="password" name="password" autocomplete="current-password" maxlength="256" required></label>
+{{- else}}{{template "confirm" $.Data.Confirm}}{{end}}
+<p><button type="submit">{{t "web_backup_download"}}</button></p>
+</form>
+{{- end}}
+</div>
+{{- end}}{{end}}
 {{- end}}
 
 <h2 id="password">{{t "web_settings_password"}}</h2>

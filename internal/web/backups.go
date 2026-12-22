@@ -1,0 +1,110 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"path/filepath"
+	"strconv"
+	"time"
+
+	"github.com/fipni-app/fipni/internal/settings"
+)
+
+// The server ends an answer after a minute, which is too short for these two on a
+// large data folder or a slow line.
+const (
+	backupNowLimit = 10 * time.Minute
+	downloadLimit  = time.Hour
+)
+
+// allowTime gives this one answer more time than the server gives the others.
+func (h *handler) allowTime(w http.ResponseWriter, limit time.Duration) {
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(limit)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		h.log.Error("could not allow a long answer", "error", err)
+	}
+}
+
+// backupNow makes a backup while the person waits. It asks for no password: a
+// backup adds a file on Fipni's own computer, and gives nothing away.
+func (h *handler) backupNow(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowed(w, r, session, owner, "web_settings_refused") {
+		return
+	}
+	if h.manager.Backups == nil {
+		h.message(w, r, http.StatusNotFound, "web_not_found", true)
+		return
+	}
+	// Not the request's own context: that one ends if the browser goes, or after
+	// the minute the server allows for reading a request, and the backup would
+	// be made all the same with nobody told.
+	h.allowTime(w, backupNowLimit+time.Minute)
+	ctx, stop := context.WithTimeout(context.WithoutCancel(r.Context()), backupNowLimit)
+	defer stop()
+	result, err := h.manager.BackupNow(ctx)
+	switch {
+	case errors.Is(err, settings.ErrBackingUp):
+		h.showSettings(w, r, session, http.StatusConflict, h.text.Error(err), nil)
+	case errors.Is(err, context.DeadlineExceeded):
+		h.showSettings(w, r, session, http.StatusGatewayTimeout, h.text.T("web_backup_now_slow"), nil)
+	case err != nil:
+		h.showSettings(w, r, session, http.StatusInternalServerError, h.text.T("web_backup_now_failed", h.text.Error(err)), nil)
+	case result.Problems > 0:
+		http.Redirect(w, r, settingsPath+"?done=backup_problems", http.StatusSeeOther)
+	default:
+		http.Redirect(w, r, settingsPath+"?done=backup", http.StatusSeeOther)
+	}
+}
+
+// download sends the person the latest backup. It holds every page, the trash
+// and all versions, so it asks for the web password; which file is sent is never
+// up to the request.
+func (h *handler) download(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowed(w, r, session, owner, "web_settings_refused") {
+		return
+	}
+	if h.manager.Backups == nil {
+		h.message(w, r, http.StatusNotFound, "web_not_found", true)
+		return
+	}
+	status, problem, err := h.confirm(w, r, session)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	if problem != "" {
+		h.showSettings(w, r, session, status, h.text.T("web_backup_download_refused", h.text.T(problem)), nil)
+		return
+	}
+	file, latest, err := h.manager.OpenLatestBackup()
+	if err != nil {
+		h.log.Error("could not send the latest backup", "error", err)
+		h.showSettings(w, r, session, http.StatusInternalServerError, h.text.T("web_backup_download_refused", h.text.Error(err)), nil)
+		return
+	}
+	defer file.Close()
+	h.allowTime(w, downloadLimit)
+	header := w.Header()
+	header.Set("Content-Type", "application/zip")
+	// The name is Fipni's own (backup.List takes no other), so it needs no escaping.
+	header.Set("Content-Disposition", `attachment; filename="`+filepath.Base(latest.File)+`"`)
+	header.Set("Content-Length", strconv.FormatInt(latest.Size, 10))
+	header.Set("Cache-Control", "no-store")
+	header.Set("X-Content-Type-Options", "nosniff")
+	if _, err := io.CopyN(w, file, latest.Size); err != nil {
+		h.log.Warn("the latest backup was not sent whole", "error", err)
+	}
+}
+
+// fileSize shows a size as people read it, such as "3.4 MB".
+func fileSize(n int64) string {
+	switch {
+	case n >= 1e9:
+		return fmt.Sprintf("%.1f GB", float64(n)/1e9)
+	case n >= 1e6:
+		return fmt.Sprintf("%.1f MB", float64(n)/1e6)
+	}
+	return fmt.Sprintf("%.1f kB", float64(n)/1e3)
+}

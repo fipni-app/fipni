@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -154,6 +155,8 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, manager *se
 		"device":         deviceName(text),
 		"keptlogins":     func() int { return store.KeepLoginEvents },
 		"settingvalue":   settingValue(text),
+		"filename":       filepath.Base,
+		"filesize":       fileSize,
 	}
 	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search", "devices", "settings"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
@@ -264,6 +267,12 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		case settingsPasswordPath:
 			h.changePassword(w, r, session, owner)
+			return
+		case backupNowPath:
+			h.backupNow(w, r, session, owner)
+			return
+		case downloadPath:
+			h.download(w, r, session, owner)
 			return
 		}
 	}
@@ -1244,7 +1253,7 @@ func safeNext(next string) string {
 	switch path.Clean(u.Path) {
 	case dismissPath:
 		return healthPath
-	case settingsSavePath, settingsPasswordPath:
+	case settingsSavePath, settingsPasswordPath, backupNowPath, downloadPath:
 		return settingsPath
 	case themePath, logoutPath, revokePath, logoutAll:
 		return Prefix

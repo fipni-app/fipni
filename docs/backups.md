@@ -16,7 +16,8 @@ Backups go in a folder next to the data folder, with `-backups` added: `~/.fipni
 
 > ⚠️ **That is on the same disk.** It protects against mistakes and a deleted data folder, not
 > against a broken or lost disk. Set `backup_dir` to another drive, or copy the backups
-> elsewhere.
+> elsewhere: **Download ZIP** on the web page's [Settings](web.md#settings) sends the latest one to
+> your browser, and **Backup now** there makes a new one.
 
 ### Another drive, with Fipni as a service
 
