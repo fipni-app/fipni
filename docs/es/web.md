@@ -135,9 +135,9 @@ entonces los dos enlaces, con el mismo código, y solo sirve uno de los dos.
 que funcione como tú podría leer; un agente que encontrara allí un enlace de configuración podría
 poner la contraseña antes que tú. Así que un servicio solo dice que no hay contraseña, y cómo
 ponerla: `fipni web password`, o `fipni web` para un enlace. Una vez puesta la contraseña, la
-página de configuración desaparece para siempre, sea cual sea el enlace, y los demás enlaces
-creados antes dejan de servir: cambia la contraseña con `fipni web password` o en la
-[página de ajustes](#ajustes).
+página de configuración desaparece para siempre, sea cual sea el enlace, los demás enlaces
+creados antes dejan de servir y se cierra la sesión en todos los demás navegadores: cambia la
+contraseña con `fipni web password` o en la [página de ajustes](#ajustes).
 
 ### La página de entrada
 

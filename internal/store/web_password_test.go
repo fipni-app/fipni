@@ -443,3 +443,97 @@ func mustAdmin(t *testing.T) func(string, string, bool, error) (string, string, 
 		return a, b, ok
 	}
 }
+
+// What a change was confirmed with holds only as long as nothing about it has
+// changed: this browser is still logged in, and the password is the one that was
+// checked, or there is still none and the one-time link is still a new one.
+func TestWebProof(t *testing.T) {
+	const life = 10 * time.Minute
+	password := WebProof{Session: "mine", Hash: "hash-1"}
+	link := WebProof{Session: "mine", LinkLife: life}
+	for name, c := range map[string]struct {
+		how, hash string // how the browser came in, and the stored hash: "" for none
+		after     time.Duration
+		then      func(s *Store) error
+		proof     WebProof
+		want      error
+	}{
+		"password":                         {how: HowPassword, hash: "hash-1", proof: password},
+		"password, much later":             {how: HowPassword, hash: "hash-1", after: 20 * time.Hour, proof: password},
+		"password, after a link":           {how: HowLink, hash: "hash-1", proof: password},
+		"another password by now":          {how: HowPassword, hash: "hash-2", proof: password, want: ErrWebSessionOver},
+		"no password any more":             {how: HowLink, proof: password, want: ErrWebSessionOver},
+		"password, session over":           {how: HowPassword, hash: "hash-1", after: 25 * time.Hour, proof: password, want: ErrWebSessionOver},
+		"logged out":                       {how: HowPassword, hash: "hash-1", then: func(s *Store) error { return s.EndSession("mine") }, proof: password, want: ErrWebSessionOver},
+		"link":                             {how: HowLink, proof: link},
+		"link, just before its time is up": {how: HowLink, after: life - 1, proof: link},
+		"link, when its time is up":        {how: HowLink, after: life, proof: link, want: ErrWebSessionOver},
+		"link, from the future":            {how: HowLink, after: -time.Second, proof: link, want: ErrWebSessionOver},
+		"link, but a password is set now":  {how: HowLink, hash: "hash-1", proof: link, want: ErrWebSessionOver},
+		"no link":                          {how: HowSetup, proof: link, want: ErrWebSessionOver},
+	} {
+		s := open(t, t.TempDir())
+		clock := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+		s.Access.now = func() time.Time { return clock }
+		if c.hash != "" {
+			must[int64](t)(s.SetWebAdmin("me", c.hash))
+		}
+		linkLogin(t, s, newSession("mine", c.how, clock.Add(24*time.Hour)))
+		if c.then != nil {
+			if err := c.then(s); err != nil {
+				t.Fatal(err)
+			}
+		}
+		clock = clock.Add(c.after)
+		if err := s.WebProofHolds(c.proof); err != c.want {
+			t.Errorf("%s: %v, want %v", name, err, c.want)
+		}
+		// A change of the password asks the same, in the same step.
+		if err := s.ChangeWebAdmin("you", "hash-9", c.proof, newSession("new", c.how, clock.Add(time.Hour))); err != c.want {
+			t.Errorf("%s: changing the password: %v, want %v", name, err, c.want)
+		}
+		if _, hash, _ := mustAdmin(t)(s.WebAdmin()); (hash == "hash-9") != (c.want == nil) || must[bool](t)(s.ValidSession("new")) != (c.want == nil) {
+			t.Errorf("%s: the password is now %q", name, hash)
+		}
+	}
+}
+
+// The first password is chosen once, whether on the setup page or on Settings by
+// a browser that a link let in: whoever comes second is refused.
+func TestTheFirstPasswordIsChosenOnce(t *testing.T) {
+	proof := WebProof{Session: "early", LinkLife: 10 * time.Minute}
+	setup := func(s *Store) error {
+		return s.SetupWebAdmin("code", "setup", "hash-setup", newSession("set up", HowSetup, time.Now().Add(time.Hour)))
+	}
+	onSettings := func(s *Store) error {
+		return s.ChangeWebAdmin("settings", "hash-settings", proof, newSession("changed", HowLink, time.Now().Add(time.Hour)))
+	}
+	for name, c := range map[string]struct {
+		first, second func(*Store) error
+		user, session string
+		want          error
+	}{
+		"setup first":    {setup, onSettings, "setup", "set up", ErrWebSessionOver},
+		"Settings first": {onSettings, setup, "settings", "changed", ErrWebAdminSet},
+	} {
+		s := open(t, t.TempDir())
+		linkLogin(t, s, newSession("early", HowLink, time.Now().Add(time.Hour)))
+		saveCode(t, s, "code")
+		if err := s.WebProofHolds(proof); err != nil { // confirmed before either was done
+			t.Fatal(err)
+		}
+		if err := c.first(s); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if err := c.second(s); err != c.want {
+			t.Errorf("%s: the second got %v, want %v", name, err, c.want)
+		}
+		if user, _, _ := mustAdmin(t)(s.WebAdmin()); user != c.user {
+			t.Errorf("%s: the name is %q", name, user)
+		}
+		// Only the browser that chose it is logged in.
+		if left := must[[]WebSession](t)(s.WebSessions()); len(left) != 1 || !must[bool](t)(s.ValidSession(c.session)) {
+			t.Errorf("%s: logged in: %+v", name, left)
+		}
+	}
+}

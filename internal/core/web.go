@@ -250,24 +250,40 @@ func (s *Service) WebAdminName() (name string, found bool, err error) {
 // computer might copy, is then not enough. A wrong one fails with
 // store.ErrBadLogin and is recorded for the health page, as a wrong login is. The
 // lockout is the web page's here too: it asks, and counts the try, before
-// calling this.
-func (s *Service) WebConfirm(password string, c WebClient) error {
+// calling this. The proof is for the change itself, which looks at it again. A
+// right password fails with store.ErrWebSessionOver if this browser was logged
+// out, or the password changed, while it was being checked.
+func (s *Service) WebConfirm(password string, c WebClient) (store.WebProof, error) {
 	user, hash, found, err := s.store.WebAdmin()
 	if err != nil {
-		return err
+		return store.WebProof{}, err
 	}
 	if found && len(password) <= maxWebPasswordLen {
 		ok, err := auth.CheckPassword(hash, password)
-		if err != nil || ok {
-			return err
+		if err != nil {
+			return store.WebProof{}, err
+		}
+		if ok {
+			proof := store.WebProof{Session: auth.Fingerprint(c.Session), Hash: hash}
+			return proof, s.WebProofHolds(proof)
 		}
 	}
 	if err := s.store.RecordLogin(store.LoginEvent{At: s.store.Now(), Username: user, Address: c.Address,
 		How: store.HowConfirm, Outcome: store.LoginFailed}); err != nil {
-		return err
+		return store.WebProof{}, err
 	}
-	return store.ErrBadLogin
+	return store.WebProof{}, store.ErrBadLogin
 }
+
+// WebLinkProof is the proof of a browser that a one-time link has just let in,
+// while no password is set (WebFreshLink). It holds for as long as that is so.
+func (s *Service) WebLinkProof(session string) store.WebProof {
+	return store.WebProof{Session: auth.Fingerprint(session), LinkLife: WebLinkLife}
+}
+
+// WebProofHolds fails with store.ErrWebSessionOver if what a change was
+// confirmed with does not hold any more.
+func (s *Service) WebProofHolds(p store.WebProof) error { return s.store.WebProofHolds(p) }
 
 // WebConfirmLocked records a password that the lockout refused unchecked.
 func (s *Service) WebConfirmLocked(c WebClient) error {
@@ -288,23 +304,24 @@ func CheckWebChange(name, password string) error {
 }
 
 // WebChangePassword sets or changes the web page's name and password from the
-// web page itself, once WebConfirm (or WebFreshLink) said that this is the
-// person. This browser gets a new session; every other one is logged out, and
+// web page itself, with the proof from WebConfirm (or WebLinkProof) that this is
+// the person. This browser gets a new session; every other one is logged out, and
 // every one-time link not opened yet stops working, as with "fipni web password".
-func (s *Service) WebChangePassword(name, password string, c WebClient) (session string, expires time.Time, err error) {
+// It fails with store.ErrWebSessionOver if the proof does not hold any more.
+func (s *Service) WebChangePassword(name, password string, proof store.WebProof, c WebClient) (session string, expires time.Time, err error) {
 	if err := CheckWebChange(name, password); err != nil {
 		return "", time.Time{}, err
 	}
 	now, found, err := s.WebSession(c.Session)
 	if err == nil && !found {
-		err = store.ErrBadLogin
+		err = store.ErrWebSessionOver
 	}
 	if err != nil {
 		return "", time.Time{}, err
 	}
 	session = auth.NewSession()
 	started := c.session(session, now.How, s.store.Now())
-	if err := s.store.ChangeWebAdmin(name, auth.HashPassword(password), started); err != nil {
+	if err := s.store.ChangeWebAdmin(name, auth.HashPassword(password), proof, started); err != nil {
 		return "", time.Time{}, err
 	}
 	return session, started.Expires, nil
@@ -317,11 +334,10 @@ func (s *Service) WebChangePassword(name, password string, c WebClient) (session
 // false for any other session.
 func (s *Service) WebFreshLink(session string) (until time.Time, fresh bool, err error) {
 	w, found, err := s.WebSession(session)
-	if err != nil || !found || w.How != store.HowLink {
+	if err != nil || !found || !w.FreshLink(WebLinkLife, s.store.Now()) {
 		return time.Time{}, false, err
 	}
-	until, now := w.Created.Add(WebLinkLife), s.store.Now()
-	return until, !now.Before(w.Created) && now.Before(until), nil
+	return w.Created.Add(WebLinkLife), true, nil
 }
 
 // WebLoginEvents are the recent tries to log in to the web page, newest

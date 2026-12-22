@@ -103,14 +103,42 @@ func TestALoggedOutBrowserChangesNoPassword(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.store.ChangeWebAdmin("me", "a hash", store.NewSession{TokenHash: "x", Replaces: "gone", How: mine.How}); err != store.ErrBadLogin {
+	if err := s.store.ChangeWebAdmin("me", "a hash", store.WebProof{Session: "gone"}, store.NewSession{TokenHash: "x", How: mine.How}); err != store.ErrWebSessionOver {
 		t.Errorf("a session that is over: %v", err)
 	}
+	proof, err := s.service.WebConfirm(goodPassword, client)
+	if err != nil {
+		t.Fatal(err)
+	}
 	s.setPassword("me", newPassword)
-	if _, _, err := s.service.WebChangePassword("me", goodPassword, client); err != store.ErrBadLogin {
+	if _, _, err := s.service.WebChangePassword("me", goodPassword, proof, client); err != store.ErrWebSessionOver {
 		t.Errorf("after the password changed elsewhere: %v", err)
 	}
 	if w := s.postLogin("me", newPassword, s.formToken()); w.Code != http.StatusSeeOther {
 		t.Errorf("the password set elsewhere: %d", w.Code)
+	}
+}
+
+// The first-run setup page logs out every browser that came in while there was no
+// password: a link was all they had needed. So none of them can go on to choose
+// another one.
+func TestTheSetupPageLogsOutEarlierBrowsers(t *testing.T) {
+	s := newSite(t)
+	early := s.login()
+	csrf := s.csrf(early)
+	if !s.live(early) {
+		t.Fatal("not logged in")
+	}
+	w := s.postSetup(s.setupCode(), "me", goodPassword, goodPassword)
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("setup: %d", w.Code)
+	}
+	if s.live(early) || !s.live(sessionCookie(w).Value) {
+		t.Error("the earlier browser should be out and the new one in")
+	}
+	want(t, s.postDevices("/web/settings/password", early, url.Values{"csrf": {csrf}, "web_name": {"early"},
+		"new": {newPassword}, "again": {newPassword}}), http.StatusUnauthorized, "Log in first")
+	if w := s.postLogin("me", goodPassword, s.formToken()); w.Code != http.StatusSeeOther {
+		t.Errorf("the password from the setup page: %d", w.Code)
 	}
 }

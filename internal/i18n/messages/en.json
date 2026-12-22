@@ -910,6 +910,7 @@
   "err_bad_login": "the login link is wrong, used or expired",
   "err_bad_password_hash": "the stored web password hash cannot be read; set the password again with fipni web password",
   "err_web_admin_set": "the web page already has a name and password; change them with fipni web password",
+  "err_web_session_over": "this browser is no longer logged in, or the web password changed meanwhile: log in again",
   "err_web_name": "the web name must be 1 to %d characters, with no spaces at either end and nothing invisible",
   "err_web_password_short": "the web password must be at least %d characters",
   "err_web_password_long": "the web password can be at most %d characters",

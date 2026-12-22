@@ -794,6 +794,10 @@ func (h *handler) failed(w http.ResponseWriter, r *http.Request, err error) {
 		h.message(w, r, http.StatusNotFound, "web_not_found", true)
 		return
 	}
+	if errors.Is(err, store.ErrWebSessionOver) { // logged out while Fipni was at it
+		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
+		return
+	}
 	h.log.Error("the web page could not read something", "error", err)
 	h.message(w, r, http.StatusInternalServerError, "web_error", true)
 }
@@ -962,7 +966,7 @@ func (h *handler) unpause(w http.ResponseWriter, r *http.Request, session string
 	if !h.changeAllowed(w, r, session, owner, "web_unpause_refused") {
 		return
 	}
-	status, problem, err := h.confirm(w, r, session)
+	_, status, problem, err := h.confirm(w, r, session)
 	if err != nil {
 		h.failed(w, r, err)
 		return

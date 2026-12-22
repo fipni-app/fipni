@@ -16,6 +16,11 @@ var ErrBadLogin = i18n.Err("err_bad_login")
 // first-run setup page is closed for good. "fipni web password" changes them.
 var ErrWebAdminSet = i18n.Err("err_web_admin_set")
 
+// ErrWebSessionOver means that what a change on the web page was confirmed with
+// does not hold any more: this browser was logged out, or the web password
+// changed, while Fipni was at it.
+var ErrWebSessionOver = i18n.Err("err_web_session_over")
+
 // How a browser logged in, and how a try to log in ended.
 const (
 	HowLink     = "link"     // a one-time link from "fipni web"
@@ -56,6 +61,50 @@ type WebSession struct {
 	Expires                  time.Time
 	Address, Browser, System string
 	How                      string
+}
+
+// FreshLink says whether a session stands in for the web password while none is
+// set: one that a one-time link started, not longer ago than life.
+func (s WebSession) FreshLink(life time.Duration, now time.Time) bool {
+	return s.How == HowLink && !now.Before(s.Created) && now.Before(s.Created.Add(life))
+}
+
+// WebProof is what a change on the web page was confirmed with. Checking a
+// password is slow on purpose, and other things happen meanwhile, so it is looked
+// at once more, in the same step as the change where there is one.
+type WebProof struct {
+	Session string // the fingerprint of the browser's session
+	// Hash is the stored hash that the password was checked against, or "" when
+	// none was set. Every hash has a salt of its own, so it names one choice of a
+	// password.
+	Hash string
+	// LinkLife is for how long a one-time link counts while no password is set.
+	LinkLife time.Duration
+}
+
+// WebProofHolds fails with ErrWebSessionOver if a proof does not hold any more.
+func (a *Access) WebProofHolds(p WebProof) error { return p.holds(a.db, a.now()) }
+
+// holds looks at the session and the password in one query, so at one moment.
+func (p WebProof) holds(db interface {
+	QueryRow(query string, args ...any) *sql.Row
+}, now time.Time) error {
+	var created int64
+	var s WebSession
+	var hash string
+	err := db.QueryRow(`SELECT created, how, COALESCE((SELECT password_hash FROM web_admin WHERE id = 1), '')
+		FROM web_sessions WHERE token_hash = ? AND expires > ?`, p.Session, now.UnixNano()).Scan(&created, &s.How, &hash)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrWebSessionOver
+	}
+	if err != nil {
+		return err
+	}
+	s.Created = unixOrZero(created)
+	if hash != p.Hash || (hash == "" && !s.FreshLink(p.LinkLife, now)) {
+		return ErrWebSessionOver
+	}
+	return nil
 }
 
 // LoginEvent is one try to log in to the web page.
@@ -118,8 +167,9 @@ func (a *Access) UseLoginCode(codeHash string, s NewSession) error {
 
 // SetupWebAdmin is the first-run setup page: it uses up a code, saves the
 // name and password hash, and starts a browser session, all in one step. Every
-// other one-time code stops working too. It fails with ErrWebAdminSet once a
-// password is set, and then uses nothing up.
+// other browser is logged out and every other one-time code stops working, as
+// when a password is changed: with none set, a link alone let them in. It fails
+// with ErrWebAdminSet once a password is set, and then uses nothing up.
 func (a *Access) SetupWebAdmin(codeHash, username, passwordHash string, s NewSession) error {
 	return a.change(func(tx *sql.Tx) error {
 		now := a.now()
@@ -137,7 +187,7 @@ func (a *Access) SetupWebAdmin(codeHash, username, passwordHash string, s NewSes
 			username, passwordHash, now.UnixNano()); err != nil {
 			return err
 		}
-		if err := endCodes(tx); err != nil {
+		if _, err := endAll(tx, now); err != nil {
 			return err
 		}
 		return startSession(tx, now, s, username, "web_setup")
@@ -251,18 +301,15 @@ func (a *Access) SetWebAdmin(username, passwordHash string) (ended int64, err er
 
 // ChangeWebAdmin is SetWebAdmin from the web page's Settings. The browser it was
 // done in goes on, with the new session s in place of its own; every other one is
-// logged out. It fails with ErrBadLogin if that browser's session has ended
-// meanwhile: someone changed the password, or logged every browser out, after
-// this one was checked, and that must not be undone from here.
-func (a *Access) ChangeWebAdmin(username, passwordHash string, s NewSession) error {
+// logged out. It fails with ErrWebSessionOver if the proof does not hold any more:
+// someone set or changed the password, or logged every browser out, after this
+// one was checked, and that must not be undone from here. So of two that choose
+// the first password at once, one does.
+func (a *Access) ChangeWebAdmin(username, passwordHash string, proof WebProof, s NewSession) error {
 	return a.change(func(tx *sql.Tx) error {
 		now := a.now()
-		var live int
-		if err := tx.QueryRow("SELECT COUNT(*) FROM web_sessions WHERE token_hash = ? AND expires > ?", s.Replaces, now.UnixNano()).Scan(&live); err != nil {
+		if err := proof.holds(tx, now); err != nil {
 			return err
-		}
-		if live != 1 {
-			return ErrBadLogin
 		}
 		if _, err := setWebAdmin(tx, now, username, passwordHash); err != nil {
 			return err

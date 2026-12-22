@@ -910,6 +910,7 @@
   "err_bad_login": "el enlace de acceso es incorrecto, ya se usó o ha caducado",
   "err_bad_password_hash": "no se puede leer la huella guardada de la contraseña web; vuelve a ponerla con fipni web password",
   "err_web_admin_set": "la página web ya tiene nombre y contraseña; cámbialos con fipni web password",
+  "err_web_session_over": "este navegador ya no tiene la sesión abierta, o la contraseña web ha cambiado mientras tanto: vuelve a entrar",
   "err_web_name": "el nombre web debe tener de 1 a %d caracteres, sin espacios al principio ni al final y sin nada invisible",
   "err_web_password_short": "la contraseña web debe tener al menos %d caracteres",
   "err_web_password_long": "la contraseña web puede tener como mucho %d caracteres",

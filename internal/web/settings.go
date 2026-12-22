@@ -89,23 +89,23 @@ func (h *handler) confirmState(session string) (confirmState, error) {
 // guess at. It needs no limit a minute besides, as the login page does for names
 // that do not exist: here the name is always the real one, and its lockout comes
 // sooner. While no password is set, a browser that a one-time link has just let
-// in needs none. It returns "" if the person is confirmed, otherwise the message
-// to show, with its status.
-func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string) (status int, problem string, err error) {
+// in needs none. It returns "" if the person is confirmed, with the proof of it,
+// which the change looks at again; otherwise the message to show, with its status.
+func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string) (proof store.WebProof, status int, problem string, err error) {
 	name, set, err := h.core.WebAdminName()
 	if err != nil {
-		return 0, "", err
+		return proof, 0, "", err
 	}
 	if !set {
 		_, fresh, err := h.core.WebFreshLink(session)
 		if err != nil || fresh {
-			return 0, "", err
+			return h.core.WebLinkProof(session), 0, "", err
 		}
-		return http.StatusForbidden, "web_confirm_none_set", nil
+		return proof, http.StatusForbidden, "web_confirm_none_set", nil
 	}
 	password := r.PostForm.Get("password")
 	if password == "" {
-		return http.StatusForbidden, "web_confirm_missing", nil
+		return proof, http.StatusForbidden, "web_confirm_missing", nil
 	}
 	client := h.client(r)
 	from := limiterKey(clientAddress(r, h.core.TrustedProxies()))
@@ -114,17 +114,17 @@ func (h *handler) confirm(w http.ResponseWriter, r *http.Request, session string
 			h.log.Error("could not record a refused password", "error", err)
 		}
 		w.Header().Set("Retry-After", strconv.Itoa(int(lockFor/time.Second)))
-		return http.StatusTooManyRequests, "web_confirm_locked", nil
+		return proof, http.StatusTooManyRequests, "web_confirm_locked", nil
 	}
-	err = h.core.WebConfirm(password, client)
+	proof, err = h.core.WebConfirm(password, client)
 	if errors.Is(err, store.ErrBadLogin) {
-		return http.StatusForbidden, "web_confirm_wrong", nil
+		return proof, http.StatusForbidden, "web_confirm_wrong", nil
 	}
 	if err != nil {
-		return 0, "", err
+		return proof, 0, "", err
 	}
 	h.lockout.Clear(from, name)
-	return 0, "", nil
+	return proof, 0, "", nil
 }
 
 // webNameField is the web page's new name among what the person had typed.
@@ -243,7 +243,7 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 	}
 	confirmed := false
 	if settings.NeedsPassword(changes) {
-		status, problem, err := h.confirm(w, r, session)
+		_, status, problem, err := h.confirm(w, r, session)
 		if err != nil {
 			h.failed(w, r, err)
 			return
@@ -288,7 +288,7 @@ func (h *handler) changePassword(w http.ResponseWriter, r *http.Request, session
 		again(http.StatusBadRequest, h.text.Error(err))
 		return
 	}
-	status, problem, err := h.confirm(w, r, session)
+	proof, status, problem, err := h.confirm(w, r, session)
 	if err != nil {
 		h.failed(w, r, err)
 		return
@@ -297,11 +297,7 @@ func (h *handler) changePassword(w http.ResponseWriter, r *http.Request, session
 		again(status, h.text.T(problem))
 		return
 	}
-	fresh, expires, err := h.core.WebChangePassword(name, password, h.client(r))
-	if errors.Is(err, store.ErrBadLogin) { // logged out meanwhile
-		h.message(w, r, http.StatusUnauthorized, "web_login_needed", false)
-		return
-	}
+	fresh, expires, err := h.core.WebChangePassword(name, password, proof, h.client(r))
 	if err != nil {
 		h.failed(w, r, err)
 		return

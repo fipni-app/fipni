@@ -57,7 +57,7 @@ func (h *handler) backupAllowed(w http.ResponseWriter, r *http.Request, session 
 		h.message(w, r, http.StatusNotFound, "web_not_found", true)
 		return false
 	}
-	status, problem, err := h.confirm(w, r, session)
+	_, status, problem, err := h.confirm(w, r, session)
 	if err != nil {
 		h.failed(w, r, err)
 		return false

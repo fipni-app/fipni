@@ -240,3 +240,47 @@ func TestWebLinkLives(t *testing.T) {
 		t.Errorf("login link until %v", expires)
 	}
 }
+
+// A right password confirms nothing if this browser was logged out, or the
+// password changed, while it was being checked. As in the test of a login above,
+// of several at once the later ones are still waiting when the first is done.
+func TestLoggedOutDuringAConfirmation(t *testing.T) {
+	s := newService(t)
+	for range 20 {
+		if _, err := SetWebPassword(s.store.Access, "me", "a good long password"); err != nil {
+			t.Fatal(err)
+		}
+		session, _, err := s.WebPasswordLogin("me", "a good long password", client)
+		if err != nil {
+			t.Fatal(err)
+		}
+		browser := client
+		browser.Session = session
+		const tries = 8
+		results := make(chan error, tries)
+		for range tries {
+			go func() {
+				_, err := s.WebConfirm("a good long password", browser)
+				results <- err
+			}()
+		}
+		if err := <-results; err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.WebLogoutAll(); err != nil {
+			t.Fatal(err)
+		}
+		over := 0
+		for range tries - 1 {
+			if err := <-results; errors.Is(err, store.ErrWebSessionOver) {
+				over++
+			} else if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if over > 0 {
+			return
+		}
+	}
+	t.Fatal("no password was ever being checked when the browser was logged out, so nothing was tested")
+}
