@@ -1,0 +1,5 @@
+internal/web/settings.go|s/\tif !h\.changeAllowed\(w, r, session, owner, "web_settings_refused"\) \{\n\t\treturn\n\t\}\n\th\.allowTime/\th.allowTime/|anyone can have Fipni ask the model's server
+internal/settings/testai.go|s/\t_, err := client\.Query\(ctx, testText\)\n/\tvar err error\n\t_ = testText\n/|the test says connected without asking
+internal/settings/testai.go|s/\t\terr = ErrAISlow\n//|a server that does not answer in time gives a message nobody understands
+internal/settings/testai.go|s/\tif client == nil \{\n\t\treturn AITest\{\}, ErrAIOff\n\t\}\n/\tif client == nil {\n\t\treturn AITest{}, nil\n\t}\n/|with the AI helper off, the test says connected
+internal/web/templates/settings.html|s/\{\{- if \$\.Data\.AIOn\}\}/{{- if true}}/|the test is offered while the AI helper is off

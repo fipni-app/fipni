@@ -8,8 +8,8 @@ internal/cli/setup.go|s/if before, err = config.Parse\(old\); err != nil \{/if b
 internal/cli/setup.go|s/\tafter, err := config.Parse\(data\)\n/\tafter, _ := config.Parse(data)\n/|answers Fipni would refuse at startup are written
 internal/cli/setup.go|s/\t\terr = backupsOutside\(after, dir\)/\t\terr = nil/|a backup folder inside the data folder is written
 internal/cli/setup.go|s/\tif err == nil && inside \{/\tif false \&\& inside {/|backupsOutside lets a folder inside the data folder through
-internal/cli/setup.go|s/\tif err := os.Rename\(temp.Name\(\), file\); err != nil \{/\tos.Chmod(temp.Name(), 0o644)\n\tif err := os.Rename(temp.Name(), file); err != nil {/|config.json can be read by other users
-internal/cli/setup.go|s/os.MkdirAll\(dir, 0o700\)/os.MkdirAll(dir, 0o755)/|a new data folder can be opened by other users
+internal/config/save.go|s/\tif err := os.Rename\(temp.Name\(\), filepath.Join\(dir, FileName\)\); err != nil \{/\tos.Chmod(temp.Name(), 0o644)\n\tif err := os.Rename(temp.Name(), filepath.Join(dir, FileName)); err != nil {/|config.json can be read by other users
+internal/config/save.go|s/os.MkdirAll\(dir, 0o700\)/os.MkdirAll(dir, 0o755)/|a new data folder can be opened by other users
 internal/cli/setup.go|s/\tif len\(changes\) == 0 \{/\tif false {/|the same answers again rewrite the file
 internal/cli/setup.go|s/\t\tif was != now \{/\t\tif true {/|settings that did not change are listed as changes
 internal/cli/setup.go|s/\t\tif answer == "default" \{/\t\tif answer == "never" {/|--backup-dir default does not go back to the default

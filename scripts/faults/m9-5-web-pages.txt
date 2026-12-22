@@ -15,7 +15,7 @@ internal/core/person.go|s/\t\t\tif !inUse\[target\] && livePageFrom\(s.store.Acc
 internal/core/person.go|s/\t\t\tif !inUse\[target\] && livePageFrom/\t\t\tif inUse[target] \&\& livePageFrom/|broken links are never found
 internal/core/tidy.go|s/days > maxDays \{/days > maxDays+1 {/|a source a day past the limit is not old
 internal/core/tidy.go|s/\t\t\t\tcontinue \/\/ no date, so no age/\t\t\t\tchecked = time.Time{}/|a source with no date counts as old
-internal/core/person.go|s/BackupEvery: s.settings.BackupEvery, /BackupEvery: "24h", /|the health page says backups run when they are off
+internal/core/person.go|s/BackupEvery: settings.BackupEvery, /BackupEvery: "24h", /|the health page says backups run when they are off
 internal/web/templates/health.html|s/\{\{t "web_sources_intro" .SourceMaxAgeDays\}\}/{{t "web_sources_intro" 180}}/|the person's source age setting is ignored
 internal/web/templates/health.html|s/\{\{- with .GoodBackup\}\}<p>\{\{t "web_backup_good" \(when .At\) .File\}\}<\/p>\{\{else\}\}/{{- with .GoodBackup}}<p><\/p>{{else}}/|a failed backup hides when the last good one was made
 internal/web/templates/health.html|s/\{\{- if .Error\}\}\n<p class="bad">\{\{t "web_backup_failed"/{{- if false}}\n<p class="bad">{{t "web_backup_failed"/|a failed backup shows as made

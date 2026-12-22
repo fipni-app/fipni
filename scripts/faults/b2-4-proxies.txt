@@ -5,4 +5,4 @@ internal/web/address.go|s/\tif real := strings.TrimSpace\(r.Header.Get\("X-Real-
 internal/config/config.go|s/\tfor _, p := range c.TrustedProxies \{\n\t\tif _, err := parseProxy\(p\); err != nil \{\n\t\t\treturn c, i18n.Err\("err_config_trusted_proxy", p\)\n\t\t\}\n\t\}\n//|a wrong trusted_proxies entry is accepted
 internal/config/config.go|s/\taddr = addr.Unmap\(\)\n\treturn netip.PrefixFrom/\treturn netip.PrefixFrom/|an IPv4 proxy written as IPv6 never matches
 internal/web/web.go|s/\t\tc.Address = addr.String\(\)/\t\tc.Address = r.RemoteAddr/|a session keeps the proxy's address, not the browser's
-internal/web/web.go|s/\tclient := h.client\(r\)\n\tfrom := limiterKey\(clientAddress\(r, h.proxies\)\)/\tclient := h.client(r)\n\tfrom := r.RemoteAddr/|behind a trusted proxy, every browser shares one lockout
+internal/web/web.go|s/\tclient := h.client\(r\)\n\tfrom := limiterKey\(clientAddress\(r, h.core.TrustedProxies\(\)\)\)/\tclient := h.client(r)\n\tfrom := r.RemoteAddr/|behind a trusted proxy, every browser shares one lockout

@@ -19,9 +19,9 @@ internal/core/tidy.go|s/ChangedBefore: now.Add\(-time.Duration\(days\) \* 24 \* 
 internal/core/tidy.go|s/OldestChangeFirst: true, Limit: math.MaxInt32/OldestChangeFirst: false, Limit: math.MaxInt32/|the newest stale to-dos come first
 internal/core/tidy.go|s/r.StaleTodosTotal, r.StaleTodos = len\(r.StaleTodos\), r.StaleTodos\[:min\(len\(r.StaleTodos\), limit\)\]/r.StaleTodos = r.StaleTodos[:min(len(r.StaleTodos), limit)]\n\tr.StaleTodosTotal = len(r.StaleTodos)/|the stale to-dos' total stops at 50
 internal/core/tidy.go|s/int\(now.Sub\(t.Updated\).Hours\(\) \/ 24\)/int(now.Sub(t.Updated).Hours() \/ 25)/|a stale to-do's days are miscounted
-internal/core/tidy.go|s/staleQuery\(now, s.settings.TodoStaleDays\)/staleQuery(now, 30)/|the person's todo_stale_days is ignored
+internal/core/tidy.go|s/staleQuery\(now, settings.TodoStaleDays\)/staleQuery(now, 30)/|the person's todo_stale_days is ignored
 internal/core/tidy.go|s/r := TidyReport\{TodoStaleDays: staleDays,/r := TidyReport{TodoStaleDays: 30,/|the report names the wrong number of days for stale to-dos
-internal/core/tidy.go|s/s.settings.TodoStaleDays, s.settings.SourceMaxAgeDays, now\), nil/s.settings.TodoStaleDays, 180, now), nil/|the person's source_max_age_days is ignored by the tidy-up check
+internal/core/tidy.go|s/settings.TodoStaleDays, settings.SourceMaxAgeDays, now\), nil/settings.TodoStaleDays, 180, now), nil/|the person's source_max_age_days is ignored by the tidy-up check
 internal/core/tidy.go|s/r.OldSourcesTotal, r.OldSources = len\(r.OldSources\), r.OldSources\[:min\(len\(r.OldSources\), limit\)\]/r.OldSourcesTotal, r.OldSources = 0, r.OldSources[:min(len(r.OldSources), limit)]/|the old sources' total is lost
 internal/core/tidy.go|s/\t\t\tn.ByWords = true/\t\t\tn.ByWords = false/|near copies by words are not marked
 internal/core/tidy.go|s/for _, two := range alike \{/for _, two := range alike[:0] {/|the AI helper's pairs are not added

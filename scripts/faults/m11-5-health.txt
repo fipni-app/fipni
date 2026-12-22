@@ -1,11 +1,11 @@
 internal/core/alike.go|s/const AlikeAt = 0.9/const AlikeAt = 0.85/|pairs below 0.9 are listed
 internal/core/tidy.go|s/r.NearCopiesTotal, r.NearCopies = len\(near\), near\[:min\(len\(near\), limit\)\]/r.NearCopiesTotal, r.NearCopies = len(near), near/|every pair is listed, however many
 internal/core/tidy.go|s/r.NearCopiesTotal, r.NearCopies = len\(near\), near\[:min/r.NearCopiesTotal, r.NearCopies = len(near[:min(len(near), maxTidy)]), near[:min/|the page does not say how many pairs are not shown
-internal/core/meaning.go|s/h := AIHealth\{On: s.ai != nil,/h := AIHealth{On: false,/|the page says off when the helper is on
-internal/core/meaning.go|s/\tif s.aiStatus != nil \{\n\t\th.Status = s.aiStatus\(\)\n\t\}\n//|the page never shows what the worker did
-internal/core/meaning.go|s/h.Address, h.Model, h.Prefixed = s.ai.Address\(\), s.ai.Name\(\), s.ai.Prefixed\(\)/h.Address, h.Model, h.Prefixed = s.ai.Address(), s.ai.Name(), false/|the page hides that prefixes are added
+internal/core/meaning.go|s/h := AIHealth\{On: client != nil,/h := AIHealth{On: false,/|the page says off when the helper is on
+internal/core/meaning.go|s/\tif status := s.aiStatus.Load\(\); status != nil \{\n\t\th.Status = \(\*status\)\(\)\n\t\}\n//|the page never shows what the worker did
+internal/core/meaning.go|s/h.Address, h.Model, h.Prefixed = client.Address\(\), client.Name\(\), client.Prefixed\(\)/h.Address, h.Model, h.Prefixed = client.Address(), client.Name(), false/|the page hides that prefixes are added
 internal/core/person.go|s/\tr.AI, err = s.aiHealth\(\)\n\treturn r, err/\t_, _ = s.aiHealth()\n\treturn r, nil/|the health page has no helper part
-internal/cli/data.go|s/\t\tservice.UseAIStatus\(worker.Status\)\n//|fipni serve does not give the health page the worker's status
+internal/cli/aihelper.go|s/\th.service.UseAIStatus\(worker.Status\)\n//|fipni serve does not give the health page the worker's status
 internal/web/templates/health.html|s/\{\{- if .Status.LastError\}\}/{{- if false}}/|the latest failure is never shown
 internal/web/templates/health.html|s/\{\{- if .NearCopies\}\}/{{- if false}}/|pages that look alike are never shown
 internal/web/templates/health.html|s/\{\{- if not .On\}\}/{{- if .On}}/|on and off are swapped

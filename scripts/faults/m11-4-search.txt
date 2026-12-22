@@ -1,11 +1,11 @@
-internal/core/find.go|s/if s.ai != nil && q.Text != "" \{/if s.ai != nil {/|a search by folder or tag alone sends to the model
-internal/core/find.go|s/\tresult.ByMeaning, result.MeaningFailed, result.MeaningNote = s.byMeaning\(q\)\n/\tresult.ByMeaning, result.MeaningFailed, _ = s.byMeaning(q)\n/|the note is lost
+internal/core/find.go|s/if client := s.ai.Load\(\); client != nil && q.Text != "" \{/if client := s.ai.Load(); client != nil {/|a search by folder or tag alone sends to the model
+internal/core/find.go|s/\tresult.ByMeaning, result.MeaningFailed, result.MeaningNote = s.byMeaning\(client, q\)\n/\tresult.ByMeaning, result.MeaningFailed, _ = s.byMeaning(client, q)\n/|the note is lost
 internal/core/meaning.go|s/\t\tif q.Folder != "" && !strings.HasPrefix\(r.Path, q.Folder\+"\/"\) \{/\t\tif false \&\& q.Folder != "" {/|by meaning ignores the folder
 internal/core/meaning.go|s/\t\tif q.Tag != "" && !slices.Contains\(r.Tags, q.Tag\) \{/\t\tif false \&\& q.Tag != "" {/|by meaning ignores the tag
 internal/core/meaning.go|s/\thits = hits\[:min\(len\(hits\), q.Limit\)\]\n//|by meaning ignores the limit
 internal/core/meaning.go|s/cmp.Compare\(b.Similarity, a.Similarity\)/cmp.Compare(a.Similarity, b.Similarity)/|by meaning lists the farthest first
 internal/core/alike.go|s/math.Round\(float64\(similarity\)\*1000\) \/ 1000/math.Round(float64(similarity)*1e9) \/ 1e9/|similarities are not rounded
-internal/core/meaning.go|s/(s.ai.Query\(ctx, q.Text\)\n\tif err != nil \{\n\t\treturn hits, true, )i18n.Err\("note_meaning_failed", err\)/$1nil/|a model that cannot be asked is not mentioned
+internal/core/meaning.go|s/(client.Query\(ctx, q.Text\)\n\tif err != nil \{\n\t\treturn hits, true, )i18n.Err\("note_meaning_failed", err\)/$1nil/|a model that cannot be asked is not mentioned
 internal/core/meaning.go|s/\thits = \[\]MeaningHit\{\}\n//|a failed or empty meaning search looks like the helper is off
 internal/core/meaning.go|s/\tctx, cancel := context.WithTimeout\(context.Background\(\), meaningTimeout\)/\tctx, cancel := context.WithTimeout(context.Background(), time.Hour+0*meaningTimeout)/|a slow model holds a search for an hour
 internal/api/api.go|s/\tif result.ByMeaning != nil \{/\tif true {/|REST answers by_meaning with the helper off
@@ -13,4 +13,4 @@ internal/api/api.go|s/\t\tout\["by_meaning"\] = meaning\n/\t\t_ = meaning\n/|RES
 internal/api/api.go|s/\t\t\tout\["meaning_note"\] = s.text.Error\(result.MeaningNote\)/\t\t\t_ = result.MeaningNote/|REST never gives the note
 internal/mcp/mcp.go|s/\t\t\t\tout.ByMeaning = append\(out.ByMeaning, meaningHit\{summarize\(h.Record\), h.Similarity, h.Heading, h.Snippet, replacedOf\(found.Replaced\[h.ID\]\)\}\)/\t\t\t\t_ = h/|MCP never answers by_meaning
 internal/mcp/mcp.go|s/\t\t\t\tout.MeaningNote = t.text.Error\(found.MeaningNote\)/\t\t\t\t_ = found/|MCP never gives the note
-internal/cli/data.go|s/\t\tservice.UseAI\(client\)\n//|fipni serve never turns on search by meaning
+internal/cli/aihelper.go|s/\th.service.UseAI\(client\)\n//|fipni serve never turns on search by meaning

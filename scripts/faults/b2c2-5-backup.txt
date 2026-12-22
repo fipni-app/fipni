@@ -1,0 +1,12 @@
+internal/backup/schedule.go|s/\t\t\tanswer <- made\{result, err\}\n/\t\t\tanswer <- made{result, nil}\n/|a failed Backup now is told as made
+internal/backup/schedule.go|s/\t\t\tresult, err := s\.backup\(Manual\)\n\t\t\tif err != nil \{\n\t\t\t\ts\.Log\.Error\("requested backup failed", "error", err\)\n\t\t\t\}\n\t\t\tanswer/\t\t\tresult, err := s.backup(Auto)\n\t\t\tif err != nil {\n\t\t\t\ts.Log.Error("requested backup failed", "error", err)\n\t\t\t}\n\t\t\tanswer/|a backup made with Backup now is removed in turn like a scheduled one
+internal/backup/schedule.go|s/\tdefer close\(s\.ended\)\n//|Backup now waits for ever while Fipni stops
+internal/settings/backups.go|s/\tif !m\.backingUp\.TryLock\(\) \{/\tm.backingUp.TryLock()\n\tif false {/|a second click on Backup now makes a second backup
+internal/settings/backups.go|s/\treturn all\[len\(all\)-1\], true, nil/\treturn all[0], true, nil/|the oldest backup is sent, not the latest
+internal/settings/backups.go|s/backup\.List\(m\.Backups\.Options\.Dir, m\.Backups\.Store\.InstallID\(\)\)/backup.ListAll(m.Backups.Options.Dir)/|another install's backup is sent
+internal/settings/backups.go|s/\tif err := m\.Service\.PersonLog\("backup_downloaded", filepath\.Base\(latest\.File\)\); err != nil \{/\tif err := error(nil); err != nil {/|a download is not in the activity log
+internal/web/backups.go|s/\tif !h\.changeAllowed\(w, r, session, owner, "web_settings_refused"\) \{\n\t\treturn\n\t\}\n\tif h\.manager\.Backups == nil \{\n\t\th\.message\(w, r, http\.StatusNotFound, "web_not_found", true\)\n\t\treturn\n\t\}\n\tstatus/\tr.ParseForm()\n\tstatus/|the download is open to anyone who knows the password, from any site
+internal/web/backups.go|s/\tstatus, problem, err := h\.confirm\(w, r, session\)\n/\tstatus, problem, err := 0, "", error(nil)\n/|the latest backup is sent without the web password
+internal/web/backups.go|s/\tif !h\.changeAllowed\(w, r, session, owner, "web_settings_refused"\) \{\n\t\treturn\n\t\}\n\tif h\.manager\.Backups == nil \{\n\t\th\.message\(w, r, http\.StatusNotFound, "web_not_found", true\)\n\t\treturn\n\t\}\n\t\/\/ Not/\t\/\/ Not/|anyone can start a backup
+internal/web/backups.go|s/`attachment; filename="`/`inline; filename="`/|the browser may show the ZIP instead of saving it
+internal/web/templates/settings.html|s/\{\{- if \.Latest\}\}\n<p class="hint">\{\{t "web_backup_download_help"\}\}<\/p>/{{- if true}}\n<p class="hint">{{t "web_backup_download_help"}}<\/p>/|Download ZIP is offered while there is no backup

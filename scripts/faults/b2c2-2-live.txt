@@ -1,0 +1,10 @@
+internal/core/core.go|s/\ts\.live\.Store\(&liveSettings\{settings, settings\.Proxies\(\)\}\)\n/\ts.live.Store(&liveSettings{settings, s.live.Load().proxies})\n/|new trusted proxies count only after a restart
+internal/core/core.go|s/\ts\.live\.Store\(&liveSettings\{settings, settings\.Proxies\(\)\}\)\n//|new settings count only after a restart
+internal/backup/schedule.go|s/\ts\.Every, s\.Options\.Keep = every, keep\n/\ts.Every = every\n/|a new number of backups to keep counts only after a restart
+internal/backup/schedule.go|s/\ts\.Every, s\.Options\.Keep = every, keep\n/\ts.Options.Keep = keep\n/|a new time between backups counts only after a restart
+internal/cli/aihelper.go|s/\th\.end\(\)\n\tclient := ai\.New\(settings\)/\tclient := ai.New(settings)/|the AI helper's old worker goes on after the settings change
+internal/cli/aihelper.go|s/ \x7c\x7c \(h\.stop != nil && h\.url == settings\.AIURL && h\.model == settings\.AIModel\)//|the AI helper starts again at every change of another setting
+internal/cli/aihelper.go|s/h\.url == settings\.AIURL && h\.model == settings\.AIModel/h.model == settings.AIModel/|a new address for the AI helper is not followed
+internal/cli/aihelper.go|s/\tif h\.closed \x7c\x7c /\tif /|the AI helper can start again while Fipni closes
+internal/cli/livesettings.go|s/scheduler\.SetSchedule\(every, now\.BackupKeep\)/_ = every/|a change on the Settings page does not reach the backup scheduler
+internal/cli/livesettings.go|s/\t\thelper\.follow\(now\)\n//|a change on the Settings page does not reach the AI helper

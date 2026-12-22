@@ -1,7 +1,7 @@
 internal/core/session.go|s/if p\.Has\(RightPagesWrite\) \{/if true {/|a key that cannot write pages is told of shared folders
 internal/core/session.go|s/if p\.Has\(RightPagesWrite\) \{/if false {/|the session start never lists shared folders
-internal/core/shared.go|s/return s\.settings\.ApprovalFor == config\.ApprovalOthersPages/return s.settings.ApprovalFor == config.ApprovalOthersPages \x7c\x7c s != nil/|agents are told they may edit freely while every change waits
-internal/core/shared.go|s/return s\.settings\.ApprovalFor == config\.ApprovalOthersPages/return s.settings.ApprovalFor != config.ApprovalAllChanges/|shared folders are shown while approvals are off
+internal/core/shared.go|s/return s\.Settings\(\)\.ApprovalFor == config\.ApprovalOthersPages/return s.Settings().ApprovalFor == config.ApprovalOthersPages \x7c\x7c s != nil/|agents are told they may edit freely while every change waits
+internal/core/shared.go|s/return s\.Settings\(\)\.ApprovalFor == config\.ApprovalOthersPages/return s.Settings().ApprovalFor != config.ApprovalAllChanges/|shared folders are shown while approvals are off
 internal/core/shared.go|s/\tif !s\.sharingCounts\(\) \{\n\t\treturn nil, nil/\tif false {\n\t\treturn nil, nil/|the web page says edits do not wait while every change waits
 internal/core/shared.go|s/\t\tif f\.Agent == who \{/\t\tif f.Agent != "" {/|an agent is told of folders shared with others
 internal/core/shared.go|s/if !inFolder\(pagePath, f\.Folder\) \{/if false {/|the web page shows every shared folder on every page

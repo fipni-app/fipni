@@ -1,4 +1,4 @@
-internal/store/web.go|s/\t\tif ended, err = endAll\(tx, now\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\t\/\/ Without the name/\t\t\/\/ Without the name/|setting or changing the web password leaves every browser logged in
+internal/store/web.go|s/\tif ended, err = endAll\(tx, now\); err != nil \{\n\t\treturn 0, err\n\t\}\n\t\/\/ Without the name/\t\/\/ Without the name/|setting or changing the web password leaves every browser logged in
 internal/store/web.go|s/\t\tif set \{\n\t\t\treturn ErrWebAdminSet\n\t\t\}/\t\t_ = set/|the setup step runs again after a password is set
 internal/store/web.go|s/\t\tif err := useCode\(tx, now, codeHash\); err != nil \{\n\t\t\treturn err\n\t\t\}\n\t\tif _, err := tx.Exec\("INSERT INTO web_admin/\t\tif _, err := tx.Exec("INSERT INTO web_admin/|the setup step takes any code, and uses none up
 internal/store/web.go|s/WHERE token_hash = \? AND expires > \?`, tokenHash, now.UnixNano\(\)\)/WHERE token_hash = ?`, tokenHash)/|an expired session still opens the web page
@@ -12,7 +12,7 @@ internal/store/migrations/0021_web_password.sql|s/INSERT INTO web_sessions_new \
 internal/core/web.go|s/\tknown := found && subtle.ConstantTimeCompare\(\[\]byte\(name\), \[\]byte\(user\)\) == 1\n\tok := false/\tknown := found\n\tok := false/|any name logs in with the right password
 internal/core/web.go|s/\tif known \{\n\t\tevent.Username = user\n\t\}\n\tif err := s.store.RecordLogin\(event\)/\tevent.Username = name\n\tif err := s.store.RecordLogin(event)/|a wrong name, which could be a password, is recorded as typed
 internal/core/web.go|s/\tif found && subtle.ConstantTimeCompare\(\[\]byte\(name\), \[\]byte\(user\)\) == 1 \{\n\t\tevent.Username = user\n\t\}\n\treturn s.store.RecordLogin\(event\)/\tif found \&\& user != "" {\n\t\tevent.Username = name\n\t}\n\treturn s.store.RecordLogin(event)/|a locked try records the name as typed
-internal/core/web.go|s/\tif err := CheckWebPassword\(password\); err != nil \{\n\t\treturn 0, err\n\t\}\n\treturn a.SetWebAdmin/\treturn a.SetWebAdmin/|fipni web password takes a password shorter than 10 characters
+internal/core/web.go|s/\treturn CheckWebPassword\(password\)\n/\treturn nil\n/|fipni web password takes a password shorter than 10 characters
 internal/core/web.go|s/\tif err := CheckWebPassword\(password\); err != nil \{\n\t\treturn "", time.Time\{\}, err\n\t\}\n\tif set, err := s.WebPasswordSet/\tif set, err := s.WebPasswordSet/|the setup page saves a password shorter than 10 characters
 internal/core/web.go|s/WebSessionLife   = 30 \* 24 \* time.Hour/WebSessionLife   = 12 * time.Hour/|a browser stays logged in for 12 hours, not 30 days
 internal/core/web.go|s/strings.TrimSpace\(name\) != name \x7c\x7c/false \x7c\x7c/|a web name may start or end with a space
@@ -23,4 +23,4 @@ internal/store/web.go|s/\t\tif err := endCodes\(tx\); err != nil \{\n\t\t\tretur
 internal/store/web.go|s/\t\t\ta.seenFailed.Store\(now.UnixNano\(\)\)\n\t\t\} else \{/\t\t\treturn WebSession{}, false, err\n\t\t} else {/|a page cannot be read while the "last seen" time cannot be saved
 internal/store/web.go|s/ && now.Sub\(time.Unix\(0, a.seenFailed.Load\(\)\)\) >= lastSeenEvery \{/ {/|while the "last seen" time cannot be saved, every page waits to try again
 internal/store/migrations/0021_web_password.sql|s/INTEGER PRIMARY KEY AUTOINCREMENT/INTEGER PRIMARY KEY/|a session gets the number of one that ended, so an old list of devices can end the wrong one
-internal/store/web.go|s/return logEntry\(tx, now, Entry\{Agent: Person, Action: action\}\)/return logEntry(tx, now, Entry{Agent: Person, Action: action, Detail: username})/|the activity log, which agents can read, has the web page's name
+internal/store/web.go|s/return ended, logEntry\(tx, now, Entry\{Agent: Person, Action: action\}\)/return ended, logEntry(tx, now, Entry{Agent: Person, Action: action, Detail: username})/|the activity log, which agents can read, has the web page's name

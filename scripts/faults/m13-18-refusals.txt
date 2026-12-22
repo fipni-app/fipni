@@ -8,7 +8,7 @@ internal/core/stop.go|s/"changes", s.store.RecentChanges/"refused requests", s.s
 internal/core/stop.go|s/n < limit/n <= limit/|one more is let through in both counts
 internal/core/stop.go|s/n < limit/n < limit-1/|the brake pauses one too early
 internal/core/stop.go|s/if window == 0 \{\n\t\treturn nil/if window == 0 {\n\t\twindow = 10 * time.Minute/|"off" does not turn the counts off
-internal/core/stop.go|s/fmt.Sprintf\("%d %s in %s", n, what, s.settings.BrakeWindow\)/""/|the log does not say which count it was
+internal/core/stop.go|s/fmt.Sprintf\("%d %s in %s", n, what, settings.BrakeWindow\)/""/|the log does not say which count it was
 internal/store/safety.go|s/return a.stop\(agent, by, ""\)/return a.stop(agent, by, "stop")/|every stop gets a why in the log that is not its own
 internal/store/safety.go|s/if agent == "" \{\n\t\treturn Stop\{\}, i18n/if false \&\& agent == "" {\n\t\treturn Stop{}, i18n/|the brake can pull the kill switch
 internal/store/safety.go|s/a.stop\(agent, Brake, why\)/a.stop(agent, Brake, "")/|the pause is logged without its why

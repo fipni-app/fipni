@@ -15,4 +15,4 @@ internal/ai/worker.go|s/\t\tif w.status.LastError != "" \{\n\t\t\tw.Log.Info\("A
 internal/ai/worker.go|s/\t\t\twait = retry\n/\t\t\twait = every\n/|a failing model server is asked again every few seconds
 internal/ai/worker.go|s/\tmore = len\(texts\) >= MaxBatch\n/\tmore = false\n/|a full batch waits before the next, so catching up is slow
 internal/ai/worker.go|s/\t\tw.status.LastError = ""\n\t\treturn/\t\treturn/|an old failure stays on the status after recovery
-internal/cli/data.go|s/\t\tgo func\(\) \{\n\t\t\tdefer close\(worked\)\n\t\t\tworker.Run\(working\)\n\t\t\}\(\)/\t\tgo func() {\n\t\t\tdefer close(worked)\n\t\t\t_ = worker\n\t\t\t<-working.Done()\n\t\t}()/|fipni serve never starts the helper
+internal/cli/aihelper.go|s/\tgo func\(\) \{\n\t\tdefer close\(worked\)\n\t\tworker.Run\(working\)\n\t\}\(\)/\tgo func() {\n\t\tdefer close(worked)\n\t\t_ = worker\n\t\t<-working.Done()\n\t}()/|fipni serve never starts the helper

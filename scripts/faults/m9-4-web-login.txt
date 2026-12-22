@@ -1,13 +1,13 @@
 internal/server/server.go|s/\t\tif strings.HasPrefix\(r.URL.Path, web.Prefix\) \{/\t\tif strings.HasPrefix(r.URL.Path, web.Prefix+"nothing\/") {/|the web page is behind the agent key door, not its own
 internal/web/web.go|s/\tif !owner \{\n\t\th.message\(w, r, http.StatusUnauthorized, "web_login_needed", false\)/\tif !owner \&\& false {\n\t\th.message(w, r, http.StatusUnauthorized, "web_login_needed", false)/|the web page opens without logging in
 internal/web/web.go|s/\t_, ok, err := h.core.WebSession\(cookie.Value\)/\tok, err := cookie.Value != "", error(nil)/|any cookie value opens the web page
-internal/web/web.go|s/\t\treturn\n\t\}\n\tif r.Method != http.MethodGet && r.Method != http.MethodHead \{\n\t\theader.Set\("Allow", "GET, HEAD"\)/\t\treturn\n\t}\n\tif r.Method == "TRACE" {\n\t\theader.Set("Allow", "GET, HEAD")/|the web page answers POST, PUT and DELETE
+internal/web/web.go|s/\t\t\}\n\t\}\n\tif r.Method != http.MethodGet && r.Method != http.MethodHead \{\n\t\theader.Set\("Allow", "GET, HEAD"\)/\t\t}\n\t}\n\tif r.Method == "TRACE" {\n\t\theader.Set("Allow", "GET, HEAD")/|the web page answers POST, PUT and DELETE
 internal/web/web.go|s/\tif r.Method != http.MethodGet && r.Method != http.MethodHead \{\n\t\theader.Set\("Allow", "GET, HEAD"\)\n\t\th.message\(w, r, http.StatusMethodNotAllowed, "web_read_only", false\)\n\t\treturn\n\t\}\n\tif !owner/\tif r.Method != http.MethodGet \&\& r.Method != http.MethodHead {\n\t\th.message(w, r, http.StatusMethodNotAllowed, "web_read_only", false)\n\t\treturn\n\t}\n\tif !owner/|a refused method does not say what is allowed
 internal/web/web.go|s/frame-ancestors 'none'"\)/"); _ = 0/|another site may show the web page inside its own
 internal/web/web.go|s/\theader.Set\("X-Frame-Options", "DENY"\)\n//|older browsers may show the web page inside another site's
 internal/web/web.go|s/\theader.Set\("Referrer-Policy", "same-origin"\)\n//|the page's address is sent on to other sites
 internal/web/web.go|s/HttpOnly: true, /HttpOnly: false,/|scripts can read the session cookie
-internal/web/web.go|s/Secure:   r.TLS != nil, /Secure:   false,        /|over the encrypted address, the cookie may be sent without encryption
+internal/web/web.go|s/Secure:   h.https\(r\), /Secure:   false,        /|over the encrypted address, the cookie may be sent without encryption
 internal/web/web.go|s/SameSite: http.SameSiteLaxMode,/SameSite: http.SameSiteNoneMode,/|other sites' requests carry the session cookie
 internal/web/web.go|s/Name: CookieName, Value: session, Path: Prefix, Expires: expires,/Name: CookieName, Value: session, Path: "\/", Expires: expires,/|the session cookie is sent to the agents' addresses too
 internal/web/web.go|s/http.Redirect\(w, r, Prefix, http.StatusSeeOther\)/w.WriteHeader(http.StatusOK)/|the used code stays in the address bar
