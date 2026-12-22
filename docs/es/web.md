@@ -139,6 +139,11 @@ página de configuración desaparece para siempre, sea cual sea el enlace, los d
 creados antes dejan de servir y se cierra la sesión en todos los demás navegadores: cambia la
 contraseña con `fipni web password` o en la [página de ajustes](#ajustes).
 
+**Lo mejor es ejecutar `fipni web password` antes de abrir el primer enlace.** Mientras no hay
+contraseña, un navegador que entró con un enlace no la necesita durante 10 minutos, tampoco para
+elegir la primera. Con la contraseña ya puesta no existe ese rato, y un programa que hubiera copiado
+la sesión de tu navegador no podría aprovecharlo.
+
 ### La página de entrada
 
 Con una contraseña puesta, abre `/web/login` en la dirección de Fipni
@@ -299,8 +304,10 @@ todas las direcciones que existen, `0.0.0.0/0` o `::/0`, se rechaza.
 **Cuando el proxy habla HTTPS con tu navegador**, también tiene que decirlo, en
 `X-Forwarded-Proto: https`. De un proxy de la lista, y solo de uno de la lista, Fipni marca
 entonces sus cookies como `Secure`, así que el navegador nunca las envía sin cifrado, y solo acepta
-un formulario de la página `https`. Si la cabecera trae varios valores, cuenta el último. Caddy la
-envía por sí solo.
+un formulario de la página `https`. Si la cabecera trae varios valores, cuenta el último. **El proxy
+tiene que escribir esta cabecera él mismo, encima de lo que haya enviado el navegador, y no pasar
+nunca la del navegador**: Fipni se fía de lo que dice el proxy. Caddy lo hace por sí solo, y las
+líneas para nginx de abajo también.
 
 **Con nginx**, añade estas tres líneas junto a `proxy_pass`:
 

@@ -89,7 +89,20 @@ first; within a day, in the order they were made.
 - Settings page: "Test AI connection" asks the AI helper's model one question and says how long
   it took, or what went wrong.
 - Settings page: "Backup now", and "Download ZIP" for the latest backup. Both ask for the web
-  password.
+  password. A backup is checked whole before it is sent.
+- Web page: choosing the first password logs out every browser that a link had let in, and it can
+  be chosen only once. A browser that is logged out while a change is under way changes nothing.
+- Health page: Unpause ends only the pause that the page showed, not one that began since.
+- Settings page: after a refusal, the page keeps what you changed and shows everything else as
+  it is now, so trying again never puts an older value back.
+- `config.json`: a file that holds only `null` can be changed again, one with a setting in it
+  twice is left alone until you take one out, and settings that are saved are in use even if the
+  disk did not confirm them in time.
+- Settings: `todo_stale_days` goes up to 36500, and `trusted_proxies` takes no range of every
+  address (`0.0.0.0/0`, `::/0`). **Fipni does not start with a `config.json` outside those limits;
+  its message says what to change.**
+- Stopping Fipni ends a download or a test of the AI helper at once, and such a stop is no
+  longer reported as a failure.
 
 ### 2026-12-20
 

@@ -125,6 +125,14 @@ sudo -u fipni /usr/local/bin/fipni invite bot-name
 sudo -u fipni /usr/local/bin/fipni secrets init
 ```
 
+Para la página web, elige primero su contraseña, y solo después abre un enlace de `fipni web`:
+mientras no hay contraseña, un navegador que entró con un enlace no la necesita durante 10 minutos
+([web.md](web.md#la-primera-configuración)).
+
+```bash
+sudo -u fipni /usr/local/bin/fipni web password --user admin
+```
+
 Secretos ([secrets.md](secrets.md)): la clave de desbloqueo es
 `/var/lib/fipni/.fipni/secrets.key`, que solo puede leer `fipni`. Guarda la clave de recuperación
 que muestra `secrets init` **fuera de este ordenador**: tu propia cuenta es donde funcionan los

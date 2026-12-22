@@ -116,6 +116,13 @@ sudo -u fipni /usr/local/bin/fipni invite bot-name
 sudo -u fipni /usr/local/bin/fipni secrets init
 ```
 
+For the web page, choose its password first, and only then open a link from `fipni web`: until a
+password is set, a browser let in by a link needs none for 10 minutes ([web.md](web.md#first-run-setup)).
+
+```bash
+sudo -u fipni /usr/local/bin/fipni web password --user admin
+```
+
 Secrets ([secrets.md](secrets.md)): the unlock key is `/var/lib/fipni/.fipni/secrets.key`, which
 only `fipni` can read. Keep the recovery key `secrets init` shows **off this computer**: your own
 account is where agents run. `fipni run` starts its program as `fipni`, not as you. So it hands

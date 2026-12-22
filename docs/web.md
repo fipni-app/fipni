@@ -126,6 +126,11 @@ or `fipni web` for a link. Once a password is set, the setup page is gone for go
 link is used, every other link made before stops working, and every other browser is logged out:
 change the password with `fipni web password` or on the [Settings page](#settings).
 
+**Best of all, run `fipni web password` before you open the first link.** While no password is set,
+a browser that a link let in needs none for 10 minutes, also to choose the first one. With a
+password already set, there is no such time, and a program that had copied your browser's session
+could not use it.
+
 ### The login page
 
 With a password set, open `/web/login` on Fipni's address (`http://127.0.0.1:8765/web/login` on
@@ -271,7 +276,9 @@ could claim to be any other. A range of every address there is, `0.0.0.0/0` or `
 **When the proxy speaks HTTPS to your browser**, it also has to say so, in `X-Forwarded-Proto: https`.
 From a listed proxy, and only from one, Fipni then marks its cookies `Secure`, so the browser never
 sends them without encryption, and takes a form only from the `https` page. If the header holds
-several values, the last one counts. Caddy sends it by itself.
+several values, the last one counts. **The proxy must write this header itself, over whatever the
+browser sent, and never pass the browser's own on**: Fipni takes the proxy's word for it. Caddy does
+that by itself, and so do the nginx lines below.
 
 **With nginx**, add these three lines next to `proxy_pass`:
 
