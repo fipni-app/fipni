@@ -130,6 +130,8 @@ The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files a
 
 `./scripts/docker-test.sh docker` (or `podman`) builds the [container image](docs/docker.md) and uses it for real. It is not part of `check.sh`, because it needs Docker or Podman; GitHub runs it at the same times.
 
+`./scripts/service-test.sh` installs, upgrades and uninstalls `fipni service` for real. It is **only for a computer that is thrown away afterwards**, and refuses to start on any other; GitHub runs it on Linux at the same times.
+
 <details>
 <summary>More testing & contributor commands</summary>
 

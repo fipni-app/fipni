@@ -1,4 +1,5 @@
-# Runs ./scripts/check.sh on Linux, the same checks as before a commit.
+# Runs ./scripts/check.sh on Linux, the same checks as before a commit, and next to it
+# scripts/service-test.sh, which installs Fipni as a service for real.
 # It starts on every push to main, and by hand from the Actions tab
 # ("Run workflow").
 name: Linux
@@ -33,3 +34,28 @@ jobs:
           # can be an older one.
           check-latest: true
       - run: ./scripts/check.sh
+
+  # "fipni service" needs the administrator and a real systemd, and leaves a mark on
+  # the computer it runs on. GitHub throws this one away afterwards.
+  service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - name: two versions of Fipni
+        run: |
+          for v in 1 2; do
+            CGO_ENABLED=0 go build -ldflags "-X github.com/fipni-app/fipni/internal/cli.version=v0.0.$v-test" -o "$RUNNER_TEMP/fipni-$v" ./cmd/fipni
+          done
+      # Fipni warns when others can change a folder on the way to its program. Should
+      # GitHub leave one open on this computer, that says nothing about Fipni.
+      - run: sudo chmod go-w / /usr /usr/local /usr/local/bin
+      - run: ./scripts/service-test.sh "$RUNNER_TEMP/fipni-1" "$RUNNER_TEMP/fipni-2"
+        env:
+          FIPNI_THROWAWAY: 'yes'

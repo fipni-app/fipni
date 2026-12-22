@@ -134,6 +134,8 @@ El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Act
 
 `./scripts/docker-test.sh docker` (o `podman`) construye la [imagen para contenedores](docker.md) y la usa de verdad. No es parte de `check.sh`, porque necesita Docker o Podman; GitHub lo ejecuta en los mismos momentos.
 
+`./scripts/service-test.sh` instala, actualiza y desinstala `fipni service` de verdad. Es **solo para un ordenador que se tira después**, y se niega a empezar en cualquier otro; GitHub lo ejecuta en Linux en los mismos momentos.
+
 <details>
 <summary>Más pruebas y comandos para quien contribuye</summary>
 
