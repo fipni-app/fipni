@@ -66,6 +66,10 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 	if data.given && !*justMe {
 		return e.failed(i18n.Err("err_service_data", own.Where().Home))
 	}
+	if data.given && data.text == "" {
+		// Such as --data "$WIKI" with nothing in WIKI: not a wish for the usual folder.
+		return e.failed(i18n.Err("err_service_data_empty"))
+	}
 	mine, err := justMeService(e.getenv)
 	if err != nil && !administrator {
 		return e.failed(err)
@@ -91,9 +95,17 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 	}
 	switch word {
 	case "install":
-		folder := ""
-		if *justMe {
-			folder = cmp.Or(data.text, e.getenv("FIPNI_DATA"))
+		folder := data.text
+		if *justMe && !data.given {
+			// FIPNI_DATA in the shell is where a new one keeps its data. One that is
+			// there has its folder, and is only upgraded.
+			state, err := s.State(ctx)
+			if err != nil {
+				return e.failed(err)
+			}
+			if !state.Installed {
+				folder = e.getenv("FIPNI_DATA")
+			}
 		}
 		return e.serviceInstall(ctx, s, folder)
 	case "restart":

@@ -170,6 +170,9 @@ func TestServiceWhose(t *testing.T) {
 		{person, "install", false, true, exitOK, "", "install en []", ""},
 		{person, "install --just-me", false, false, exitOK, "", "install en []", "WARNING: approvals are not protected."},
 		{person, "install --just-me --data /d", false, false, exitOK, "", "install en [/d]", ""},
+		{person, "install --just-me --data /d", false, true, exitOK, "", "install en [/d]", ""},
+		{person, "install --just-me --data=", false, false, exitFailed, "", "", "--data needs the name of a folder. Nothing was changed"},
+		{person, "install --just-me --data=", false, true, exitFailed, "", "", "--data needs the name of a folder"},
 		{person, "install --data /d", false, false, exitFailed, "", "", "--data goes only with --just-me"},
 		{person, "restart", false, true, exitOK, "", "restart", ""},
 		{person, "restart", true, true, exitOK, "", "restart", ""},
@@ -267,7 +270,6 @@ func TestServiceInstallSays(t *testing.T) {
 	s.lang = "es"
 	s.mine.where.Data = "/mnt/my wiki"
 	s.mine.state = service.State{Installed: true, Is: service.Running, Starts: service.AtLogin}
-	s.data = "/from/the/environment"
 	_, out, _ = s.run("install", "--just-me")
 	for _, want := range []string{"AVISO: las aprobaciones no están protegidas.", "loginctl enable-linger", "/home/me/.local/bin/fipni setup questions --data '/mnt/my wiki'\n",
 		"web password --data '/mnt/my wiki' --user admin\n", "/home/me/.local/bin/fipni invite --data '/mnt/my wiki' NOMBRE\n"} {
@@ -275,31 +277,47 @@ func TestServiceInstallSays(t *testing.T) {
 			t.Errorf("no %q in:\n%s", want, out)
 		}
 	}
-	if want := []string{"install es [/from/the/environment]"}; !slices.Equal(s.mine.did, want) {
-		t.Errorf("told %q, want %q", s.mine.did, want)
-	}
 	if strings.Contains(out, "sudo ") || strings.Contains(out, "%!") {
 		t.Errorf("for one person:\n%s", out)
 	}
-	s.mine.did = nil
-	s.run("install", "--just-me", "--data", "/named")
-	if want := []string{"install es [/named]"}; !slices.Equal(s.mine.did, want) {
-		t.Errorf("--data comes before FIPNI_DATA: %q", s.mine.did)
-	}
 }
 
-// FIPNI_DATA is about a person's own Fipni. It names no folder for the one under
-// its own user, nor for one that has its folder already.
+// FIPNI_DATA is about a person's own Fipni, and only about a new one. It names no
+// folder for the one under its own user, nor for one that has its folder already.
 func TestServiceFolderFromTheEnvironment(t *testing.T) {
-	for _, administrator := range []bool{true, false} {
-		s := fakeServices(t, administrator)
+	const root, person = true, false
+	for _, c := range []struct {
+		administrator bool
+		args          string
+		installed     bool
+		want          string
+	}{
+		{root, "install", false, "install en []"},
+		{root, "install", true, "install en []"},
+		{person, "install", true, "install en []"},
+		{person, "install --just-me", true, "install en []"},
+		{person, "install --just-me", false, "install en [/from/the/environment]"},
+		{person, "install --just-me --data /named", false, "install en [/named]"},
+		{person, "install --just-me --data /named", true, "install en [/named]"},
+		{person, "install --just-me --data=", false, ""},
+	} {
+		s := fakeServices(t, c.administrator)
 		s.data = "/from/the/environment"
-		s.own.install()
-		s.mine.install()
-		s.run("install")
-		if did := append(s.own.did, s.mine.did...); !slices.Equal(did, []string{"install en []"}) {
-			t.Errorf("administrator %v: %q", administrator, did)
+		if c.installed {
+			s.own.install()
+			s.mine.install()
 		}
+		s.run(strings.Fields(c.args)...)
+		if did := strings.Join(append(s.own.did, s.mine.did...), ", "); did != c.want {
+			t.Errorf("administrator %v, %s, installed %v: %q, want %q", c.administrator, c.args, c.installed, did, c.want)
+		}
+	}
+	// Whether there is one cannot be asked: then nothing is guessed.
+	s := fakeServices(t, person)
+	s.data = "/from/the/environment"
+	s.mine.stateErr = errors.New("no session here")
+	if code, _, errs := s.run("install", "--just-me"); code != exitFailed || !strings.Contains(errs, "no session here") || s.mine.did != nil {
+		t.Errorf("no session: exit %d, %q, %q", code, errs, s.mine.did)
 	}
 }
 

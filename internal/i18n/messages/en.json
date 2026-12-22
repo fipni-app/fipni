@@ -1169,5 +1169,6 @@
   "err_service_settings_read": "%v. As the administrator, Fipni reads its settings only from an ordinary file, and follows no link that leads out of %s. Nothing was changed",
   "err_service_still_running": "Fipni still runs (process %d), so its service file was left in place",
   "err_service_just_me_root": "--just-me is for you, not for the administrator: run it without sudo. Nothing was changed",
-  "err_service_data": "--data goes only with --just-me. Under its own user, Fipni keeps its data in %s. Nothing was changed"
+  "err_service_data": "--data goes only with --just-me. Under its own user, Fipni keeps its data in %s. Nothing was changed",
+  "err_service_data_empty": "--data needs the name of a folder. Nothing was changed"
 }
