@@ -1,0 +1,30 @@
+# Fipni in a container. Read docs/docker.md first: before the first start, one
+# command turns on the encrypted address, or nothing can connect.
+name: fipni
+services:
+  fipni:
+    image: ghcr.io/fipni-app/fipni:latest
+    container_name: fipni
+    restart: unless-stopped
+    ports:
+      # Who can connect: only this computer. For other computers, add a line with
+      # one private address of this computer, such as "192.168.1.20:8766:8766".
+      # Never leave the address out: that opens the port on every network. And
+      # never forward this port from the internet: in a container, Fipni often
+      # cannot tell the internet from your home network.
+      - "127.0.0.1:8766:8766"
+    environment:
+      FIPNI_LANG: en # or es
+      TZ: UTC # your time zone, such as Europe/Madrid
+    volumes:
+      # The pages, keys, settings and backups. "docker compose down" keeps it;
+      # "docker compose down -v" deletes it for good.
+      - data:/data
+    # Fipni writes only to its volume, and has none of the administrator's powers.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # A stop waits for the requests that are running, up to 70 seconds.
+    stop_grace_period: 75s
+volumes:
+  data:

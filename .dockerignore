@@ -1,0 +1,10 @@
+# What "docker build" may see of this folder: only what the image is made from.
+# Everything else stays out by itself, such as a data folder with keys in it.
+*
+!cmd
+!internal
+!presets
+!go.mod
+!go.sum
+!LICENSE
+!NOTICES

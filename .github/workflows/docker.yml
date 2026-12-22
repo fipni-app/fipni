@@ -1,0 +1,36 @@
+# Builds the container image and tries it with Docker (scripts/docker-test.sh), on
+# both kinds of processor it is for: Intel/AMD and ARM. It starts on every push to
+# main, and by hand from the Actions tab ("Run workflow"). The standard runners
+# cost nothing for a public repository.
+#
+# It publishes nothing: the image goes no further than the computer it is tried on.
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The workflow only reads the code: it cannot change anything in the repository,
+# nor put an image on ghcr.io.
+permissions:
+  contents: read
+
+jobs:
+  image:
+    strategy:
+      # One kind of processor failing does not hide the answer of the other.
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    # A test that hangs is stopped after this long, not after GitHub's default
+    # of 6 hours.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Nothing here talks to GitHub again, so no key is left in the copy.
+          persist-credentials: false
+      - run: docker version && docker compose version
+      - run: ./scripts/docker-test.sh docker
