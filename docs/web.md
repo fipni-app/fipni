@@ -123,7 +123,7 @@ you may be able to read; an agent that found a setup link there could set the pa
 you. So a service only says that no password is set, and how to set one: `fipni web password`,
 or `fipni web` for a link. Once a password is set, the setup page is gone for good, whatever
 link is used, and every other link made before stops working: change the password with
-`fipni web password`.
+`fipni web password` or on the [Settings page](#settings).
 
 ### The login page
 
