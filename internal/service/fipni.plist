@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Fipni as a service on a Mac (launchd), under its own user "fipni".
+  "sudo fipni service install" writes this file to
+  /Library/LaunchDaemons/io.github.fipni-app.fipni.plist, and leaves one that is
+  there as it is: lines of your own stay. After a change:
+    sudo /Library/Fipni/fipni service restart
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.fipni-app.fipni</string>
+	<key>UserName</key>
+	<string>fipni</string>
+	<key>GroupName</key>
+	<string>fipni</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Library/Fipni/fipni</string>
+		<string>serve</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>FIPNI_DATA</key>
+		<string>/Library/Fipni/home/.fipni</string>
+		<key>FIPNI_LANG</key>
+		<string>en</string>
+	</dict>
+	<!-- Start with the computer, and again whenever Fipni stops. If network_listen is
+	     set and its address is not up yet, Fipni stops, and this tries again, at most
+	     every 10 seconds. -->
+	<key>KeepAlive</key>
+	<true/>
+	<!-- A request that is running may take a minute, and Fipni lets it finish before
+	     it stops. After this many seconds it is cut off. -->
+	<key>ExitTimeOut</key>
+	<integer>75</integer>
+	<!-- Files Fipni makes are for its own user only: 63 is 077, as this kind of file
+	     has no other way to write it. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<!-- Fipni's messages. A Mac keeps none by itself. -->
+	<key>StandardOutPath</key>
+	<string>/Library/Fipni/fipni.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Library/Fipni/fipni.log</string>
+</dict>
+</plist>

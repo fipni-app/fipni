@@ -48,6 +48,9 @@ type system interface {
 	ask(ctx context.Context) (State, error)
 	// text is the service file as this Fipni writes it.
 	text(lang string) string
+	// check says why the system would not take the service file that is there, if so.
+	// It is asked before a Fipni that runs is stopped.
+	check() error
 	// changed says whether a service file runs Fipni in another way than that one.
 	changed(file string) bool
 	// named is the data folder that a service file names, or "".
@@ -84,13 +87,15 @@ type computer struct {
 	// runs says whether a process was started from the file at program, as it is now.
 	runs func(pid int, program string) bool
 
-	booted string // a folder that is there when systemd runs the computer
-	self   string // the file of the program that is running now
-	own    string // the service file of the one under Fipni's own user
+	self string // the file of the program that is running now
+	own  string // the service file of the one under Fipni's own user
 
 	look   time.Duration // the time between two looks at a service that starts
 	settle time.Duration // how long it must go on taking connections to count
 	limit  time.Duration // when to stop waiting for it
+	grace  time.Duration // how long the system may take to start it at all
+
+	aside string // the folder for files next to the service file; "" for the same folder
 }
 
 func (s *installer) Where() Places {
@@ -137,6 +142,14 @@ func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Do
 		if was := s.named(string(old)); data != "" && !fresh && was != s.Data {
 			return Done{}, i18n.Err("err_service_other_data", cmp.Or(was, "?"))
 		}
+		if s.named(s.text(lang)) != s.Data { // what is written must be what is read
+			return Done{}, i18n.Err("err_service_folder_name", strconv.Quote(s.Data))
+		}
+	}
+	if !fresh {
+		if err := s.check(); err != nil {
+			return Done{}, err
+		}
 	}
 	makeUser, closed := false, true
 	if s.Own {
@@ -157,6 +170,11 @@ func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Do
 				return Done{}, i18n.Err("err_service_address", address, err)
 			}
 		}
+	}
+	// Where the system gives only a path for the program that is running, that could
+	// lead to another file by now.
+	if !s.runs(os.Getpid(), s.self) {
+		return Done{}, i18n.Err("err_service_other_program", s.self)
 	}
 	same, err := s.sameProgram()
 	if err != nil {
@@ -218,13 +236,29 @@ func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Do
 // first install until Fipni has run. By it the same command, typed again after
 // something went wrong, knows that this Fipni is new: a service that is there and
 // does not run could also be one that has been used for years.
-func (s *installer) unfinished() string { return s.File + ".unfinished" }
+func (s *installer) unfinished() string { return s.next(".unfinished") }
+
+// next is a file next to the service file, with the same name and this ending.
+func (s *installer) next(ending string) string {
+	return filepath.Join(cmp.Or(s.aside, filepath.Dir(s.File)), filepath.Base(s.File)+ending)
+}
 
 // ownPlace looks whether the user of Fipni's own and its folder are there, and
 // are what they should be: somebody else's account, or a folder that belongs to
 // another user, is not taken over. closed says whether the folder is there and
 // nobody else can look into it.
 func (s *installer) ownPlace() (makeUser, closed bool, err error) {
+	if s.Top != "" {
+		// The administrator puts the program there, and the system writes to a file in
+		// it. Whoever else could change the folder would choose what and where.
+		info, err := os.Lstat(s.Top)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return false, false, err
+		}
+		if err == nil && (!info.IsDir() || !mineAlone(info)) {
+			return false, false, i18n.Err("err_service_top_open", s.Top)
+		}
+	}
 	account, err := s.account(Name)
 	if err != nil {
 		return false, false, err
@@ -254,6 +288,16 @@ func (s *installer) ownPlace() (makeUser, closed bool, err error) {
 // makePlace makes the user of Fipni's own and its folder, and closes the folder
 // to everyone else.
 func (s *installer) makePlace(ctx context.Context, makeUser bool, say Say) error {
+	if s.Top != "" {
+		if err := os.Mkdir(s.Top, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+			return err
+		}
+		// Whatever the umask is, and if the last install was stopped right here: Fipni's
+		// user must get through it to its own folder.
+		if err := os.Chmod(s.Top, 0o755); err != nil {
+			return err
+		}
+	}
 	if makeUser {
 		if err := s.makeUser(ctx); err != nil {
 			return err
@@ -270,14 +314,28 @@ func (s *installer) makePlace(ctx context.Context, makeUser bool, say Say) error
 		}
 		uid, _ := strconv.Atoi(account.Uid)
 		gid, _ := strconv.Atoi(account.Gid)
-		if err := os.Mkdir(s.Home, 0o700); err != nil {
+		// All at once: a folder left there that is not yet the user's would be taken
+		// for somebody else's the next time.
+		dir, err := os.MkdirTemp(filepath.Dir(s.Home), ".fipni-*") // closed to others
+		if err != nil {
 			return err
 		}
-		if err := os.Chown(s.Home, uid, gid); err != nil {
+		if err = os.Chown(dir, uid, gid); err == nil {
+			err = os.Rename(dir, s.Home)
+		}
+		if err != nil {
+			os.Remove(dir)
 			return err
 		}
 	}
 	return os.Chmod(s.Home, 0o700)
+}
+
+// mineAlone says whether a file or a folder belongs to the user this runs as, and
+// nobody else may write to it.
+func mineAlone(info fs.FileInfo) bool {
+	st, ok := info.Sys().(*syscall.Stat_t)
+	return ok && int(st.Uid) == os.Geteuid() && info.Mode().Perm()&0o022 == 0
 }
 
 // sameProgram says whether the installed program is this one already: an
@@ -295,7 +353,7 @@ func (s *installer) sameProgram() (bool, error) {
 	if info.IsDir() {
 		return false, i18n.Err("err_pair", s.Program, syscall.EISDIR)
 	}
-	if st, ok := info.Sys().(*syscall.Stat_t); !ok || int(st.Uid) != os.Geteuid() || info.Mode() != 0o755 {
+	if !mineAlone(info) || info.Mode() != 0o755 {
 		return false, nil
 	}
 	installed, err := os.ReadFile(s.Program)
@@ -391,6 +449,9 @@ func (s *installer) Restart(ctx context.Context) ([]string, error) {
 	} else if !state.Installed {
 		return nil, ErrNotInstalled
 	}
+	if err := s.check(); err != nil {
+		return nil, err
+	}
 	if _, err := s.settings(); err != nil {
 		return nil, err
 	}
@@ -412,6 +473,7 @@ func (s *installer) up(ctx context.Context) ([]string, error) {
 	defer cancel()
 	first := 0           // the process seen first: another one means that it was started again
 	var steady time.Time // since when it takes connections
+	begun := time.Now()
 	for {
 		state, err := s.ask(ctx)
 		switch {
@@ -430,7 +492,7 @@ func (s *installer) up(ctx context.Context) ([]string, error) {
 			} else if time.Since(steady) >= s.settle {
 				return at, nil
 			}
-		case state.Is != Starting:
+		case state.Is != Starting && (first != 0 || time.Since(begun) >= s.grace):
 			return nil, ErrStopped
 		}
 		select {
@@ -457,7 +519,7 @@ func (s *installer) Uninstall(ctx context.Context) (kept string, err error) {
 		return "", i18n.Err("err_service_still_running", state.pid)
 	}
 	if s.changed(string(text)) {
-		kept = s.File + ".old"
+		kept = s.next(".old")
 		err = os.Rename(s.File, kept)
 	} else {
 		err = os.Remove(s.File)
@@ -545,6 +607,9 @@ func asAdministrator(ctx context.Context, name string, args ...string) (string, 
 		if path, err := exec.LookPath(filepath.Join(dir, name)); err == nil {
 			cmd := exec.CommandContext(ctx, path, args...)
 			cmd.Env = []string{"PATH=" + folders, "LC_ALL=C.UTF-8"}
+			// Ctrl+C in the terminal is for Fipni, which then decides what may be left
+			// halfway. Without this the system's program would be stopped by it too.
+			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 			return output(cmd)
 		}
 	}

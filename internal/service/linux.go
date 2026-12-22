@@ -24,7 +24,13 @@ import (
 
 // systemd is the service on a Linux with systemd, the program that starts and
 // watches the services of most Linux systems.
-type systemd struct{ *base }
+type systemd struct {
+	*base
+	booted string // a folder that is there when systemd runs the computer
+}
+
+// bootedBySystemd is that folder: what systemd's own programs look for.
+const bootedBySystemd = "/run/systemd/system"
 
 func here() computer {
 	return computer{
@@ -32,7 +38,6 @@ func here() computer {
 		free:    free,
 		listens: listens,
 		runs:    runs,
-		booted:  "/run/systemd/system",
 		// Not the path the program was started by: that could lead to another file by
 		// now, and the administrator would install that one.
 		self:   "/proc/self/exe",
@@ -46,11 +51,16 @@ func here() computer {
 // OwnUser is the service that runs Fipni as a user of its own. Only the
 // administrator can change it; anyone can ask for its state.
 func OwnUser() (Service, error) {
-	at := &base{Places{Own: true, Program: ownProgram, File: ownFile, Home: ownHome, Data: filepath.Join(ownHome, ".fipni")}, here()}
+	at := &base{Places{Own: true, Program: ownProgram, File: ownFile, Home: ownHome, Data: filepath.Join(ownHome, ".fipni"), Commands: Commands{
+		AsOwn:    asOwn,
+		Messages: "sudo journalctl -u fipni -n 50",
+		TurnOn:   "sudo systemctl enable fipni",
+		Delete:   "  sudo userdel --remove " + Name + "\n  sudo rm " + ownProgram,
+	}}, here()}
 	at.run = func(ctx context.Context, name string, args ...string) (string, error) {
 		return asAdministrator(ctx, name, args...)
 	}
-	return &installer{at, &systemd{at}}, nil
+	return &installer{at, &systemd{at, bootedBySystemd}}, nil
 }
 
 // JustMe is the service that runs Fipni as the person who asks.
@@ -67,11 +77,16 @@ func JustMe(getenv func(string) string) (Service, error) {
 		Program: filepath.Join(home, ".local", "bin", "fipni"),
 		File:    filepath.Join(settings, "systemd", "user", unit),
 		Data:    filepath.Join(home, ".fipni"),
+		Commands: Commands{
+			Messages: "journalctl --user -u fipni -n 50",
+			TurnOn:   "systemctl --user enable fipni",
+			Always:   "loginctl enable-linger",
+		},
 	}, here()}
 	at.run = func(ctx context.Context, name string, args ...string) (string, error) {
 		return output(exec.CommandContext(ctx, name, args...))
 	}
-	return &installer{at, &systemd{at}}, nil
+	return &installer{at, &systemd{at, bootedBySystemd}}, nil
 }
 
 // choosesFolder finds a line that sets one of the two variables Fipni looks for its
@@ -117,6 +132,10 @@ func fileChoosesFolder(name string) bool {
 	text, err := little(f)
 	return err != nil || slices.ContainsFunc(directives(string(text)), choosesFolder.MatchString)
 }
+
+// check has nothing to say: systemd goes on with the service file it has read, so
+// one with a mistake in it does not stop a Fipni that runs.
+func (s *systemd) check() error { return nil }
 
 func (s *systemd) named(file string) string { return dataIn(file) }
 

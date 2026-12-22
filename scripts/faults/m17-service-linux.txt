@@ -41,7 +41,7 @@ internal/service/linux.go|s/if fileChoosesFolder\(strings/if false \&\& fileChoo
 internal/service/linux.go|s/fileChoosesFolder\(strings.TrimPrefix\(value, "-"\)\)/fileChoosesFolder(value)/|a FIPNI_DATA in a file of variables that may be missing is overlooked
 internal/service/linux.go|s/return strings.ContainsAny\(name, [^\n]*/return false/|files of variables named by a pattern are overlooked
 internal/service/linux.go|s/(if err != nil \{\n\t\t)return true/$1return false/|a file of variables that cannot be read counts as harmless
-internal/service/linux.go|s/os.OpenFile\(name, os.O_RDONLY\x7csyscall.O_NONBLOCK, 0\)\n\tif errors/os.OpenFile(name, os.O_RDONLY, 0)\n\tif errors/|a pipe in place of a file of variables stops every command for ever
+internal/service/linux.go|s/os.OpenFile\(name, os.O_RDONLY\x7csyscall.O_NONBLOCK, 0\)\n\tif errors/os.OpenFile(name, os.O_RDONLY\x7c0*syscall.O_NONBLOCK, 0)\n\tif errors/|a pipe in place of a file of variables stops every command for ever
 internal/service/unix.go|s/(settings, err := s.settings\(\)\n\tif )err != nil/$1false \&\& err != nil/|an upgrade stops a Fipni that runs well for a mistake in the settings
 internal/service/unix.go|s/if _, err := s.settings\(\); err != nil/if _, err := s.settings(); false \&\& err != nil/|a restart stops a Fipni that runs well for a mistake in the settings
 internal/service/unix.go|s/s.settingsText\(data\)\n/os.ReadFile(filepath.Join(data, config.FileName))\n/|the administrator reads whatever is in the place of the settings
@@ -69,12 +69,12 @@ internal/service/unix.go|s/!info.IsDir\(\) \x7c\x7c strconv/!info.IsDir() \x7c\x
 internal/service/unix.go|s/Perm\(\)\&0o077 == 0/Perm()\&0o007 == 0/|a folder that a group can look into counts as closed
 internal/service/unix.go|s/return os.Chmod\(s.Home, 0o700\)/return os.Chmod(s.Home, 0o755)/|everyone can look into the folder of Fipni's own user
 internal/service/unix.go|s/info, err := os.Lstat\(s.Program\)/info, err := os.Stat(s.Program)/|a link in the program's place counts as the program
-internal/service/unix.go|s/ \x7c\x7c info.Mode\(\) != 0o755 \{/ {/|a program that others may change is left in place
+internal/service/unix.go|s/ \x7c\x7c info.Mode\(\) != 0o755 \{/ {/|a program that nobody can start is left in place
 internal/service/unix.go|s/return bytes.Equal\(installed, mine\), err/return bytes.Equal(installed, mine) \x7c\x7c true, err/|a newer program is never put in place
 internal/service/linux.go|s/\t_, _ = s.systemctl\(ctx, "reset-failed", unit\)\n(\t_, err := s.systemctl\(ctx, "restart")/$1/|a sixth restart in ten seconds leaves Fipni stopped
 internal/service/unix.go|s/ else if time.Since\(steady\) >= s.settle \{/ else {/|a Fipni that stops right after its start counts as running
 internal/service/unix.go|s/ \&\& \(first == 0 \x7c\x7c first == state.pid\):/:/|a Fipni that keeps stopping and starting counts as running
-internal/service/unix.go|s/case state.Is != Starting:/case false:/|a Fipni that stopped is waited for to the end
+internal/service/unix.go|s/case state.Is != Starting \&\& \(/case false \&\& (/|a Fipni that stopped is waited for to the end
 internal/service/unix.go|s/if len\(at\) == 0 \{/if false {/|a Fipni that takes no connections counts as running
 internal/service/unix.go|s/\} else if state.pid != 0 \{/} else if false {/|the service file is removed while Fipni still runs
 internal/service/unix.go|s/err = os.Rename\(s.File, kept\)/err = os.Remove(s.File)/|uninstalling deletes a service file with lines of the person's own
@@ -86,7 +86,7 @@ internal/service/unix.go|s/exec.LookPath\(filepath.Join\(dir, name\)\)/exec.Look
 internal/service/linux.go|s/"\/proc\/self\/exe"/os.Args[0]/|the program is copied from the path it was typed by
 internal/service/unix.go|s/strings.ContainsFunc\(path, unicode.IsControl\)/false \&\& strings.ContainsFunc(path, unicode.IsControl)/|a line break in a folder's name adds lines to the service file
 internal/service/unix.go|s/if s.Program, err = whole\(s.Program\); err != nil \{\n\t\t\treturn Done\{\}, err\n\t\t\}\n//|a line break in the home folder's name adds lines to the service file
-internal/service/unix.go|s/utf8.ValidString\(path\) \x7c\x7c strings.ContainsFunc\(path,/utf8.ValidString(name) \x7c\x7c strings.ContainsFunc(name,/|a line break in the name of the folder we are in adds lines to the service file
+internal/service/unix.go|s/utf8.ValidString\(path\) \x7c\x7c strings.ContainsFunc\(path,/utf8.ValidString(name) \x7c\x7c strings.ContainsFunc(name,/; s/if s.named\(s.text\(lang\)\) != s.Data \{/if false {/|a line break in the name of the folder we are in adds lines to the service file
 internal/service/unix.go|s/\t\t\tos.Remove\(f.Name\(\)\)\n//|a copy that failed leaves its piece behind
 internal/service/unix.go|s/f.Chmod\(mode\)/f.Chmod(mode \x7c 0o022)/|others may change the program that is put in place
 internal/service/linux.go|s/f\[3\] == "0A" \&\& //|a connection to somewhere else counts as taking connections

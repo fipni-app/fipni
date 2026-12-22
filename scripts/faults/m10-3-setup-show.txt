@@ -3,7 +3,7 @@ internal/cli/setup.go|s/\tif _, err := os.Stat\(file\); err == nil \{\n\t\te.say
 internal/cli/setup.go|s/strconv.FormatBool\(settings.AgentsMayStop\)/"true"/|show always says agents may pull the kill switch
 internal/cli/setup.go|s/\t\t\{"brake_changes", strconv.Itoa\(settings.BrakeChanges\)\},\n//|show leaves out the brake's limit
 internal/cli/setup.go|s/\t\t\{"listen", settings.Listen\},\n//|show leaves out the local address
-internal/cli/setup.go|s/e.text.T\("setup_no_access", dir, "show"\)/e.text.T("setup_no_access", dir, "questions")/|on a folder of another user, show suggests the wrong command
+internal/cli/setup.go|s/e.text.T\("setup_no_access", dir, typedAsOwn\(\), "show"\)/e.text.T("setup_no_access", dir, typedAsOwn(), "questions")/|on a folder of another user, show suggests the wrong command
 internal/cli/setup.go|s/if err := flags\.Parse\(rest\); err != nil \x7c\x7c flags\.NArg\(\) > 0 \{/if err := flags.Parse(rest); err != nil {/|fipni setup show takes stray words
 docs/setup.md|s/\x7c `--backup-keep` \x7c `14` \x7c `backup_keep` \x7c\n//|an apply option is missing from docs/setup.md
 docs/setup.md|s/`brake_window`,\n`brake_changes`\)/`brake_window`)/|a safety setting the wizard refuses is not named in docs/setup.md

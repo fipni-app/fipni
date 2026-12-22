@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Fipni as a service on a Mac (launchd), run as you and not as a user of its own.
+  "fipni service install" with the option just-me writes this file, and leaves one
+  that is there as it is: lines of your own stay. After a change:
+    fipni service restart
+
+  Whatever runs as you, agents included, can do here what a person does: approve
+  its own changes, for example. See docs/own-user.md.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.fipni-app.fipni</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@PROGRAM@</string>
+		<string>serve</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>FIPNI_DATA</key>
+		<string>@DATA@</string>
+		<key>FIPNI_LANG</key>
+		<string>en</string>
+	</dict>
+	<!-- Start when you log in, and again whenever Fipni stops, at most every 10
+	     seconds. -->
+	<key>KeepAlive</key>
+	<true/>
+	<!-- A request that is running may take a minute, and Fipni lets it finish before
+	     it stops. After this many seconds it is cut off. -->
+	<key>ExitTimeOut</key>
+	<integer>75</integer>
+	<!-- Files Fipni makes are for you only: 63 is 077, as this kind of file has no
+	     other way to write it. -->
+	<key>Umask</key>
+	<integer>63</integer>
+	<!-- Fipni's messages. A Mac keeps none by itself. -->
+	<key>StandardOutPath</key>
+	<string>@LOG@</string>
+	<key>StandardErrorPath</key>
+	<string>@LOG@</string>
+</dict>
+</plist>

@@ -49,7 +49,7 @@ func Run(ctx context.Context, args []string, getenv func(string) string, stdin i
 		// files it made would belong to the administrator, which Fipni's own
 		// user could then not open.
 		if geteuid() == 0 {
-			fmt.Fprintln(stderr, text.T("no_root"))
+			fmt.Fprintln(stderr, text.T("no_root", typedAsOwn()))
 			return exitFailed
 		}
 	}

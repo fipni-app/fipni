@@ -64,7 +64,7 @@ func (e env) setupQuestions(dir string) int {
 	settings, err := config.Load(dir)
 	if errors.Is(err, fs.ErrPermission) {
 		// An install that runs as its own user: only that user can read it.
-		fmt.Fprintln(e.stderr, e.text.T("setup_no_access", dir, "questions"))
+		fmt.Fprintln(e.stderr, e.text.T("setup_no_access", dir, typedAsOwn(), "questions"))
 		return exitFailed
 	}
 	if err != nil {
@@ -211,7 +211,7 @@ func (e env) setupApply(dir string, args []string) int {
 	old, err := os.ReadFile(file)
 	switch {
 	case errors.Is(err, fs.ErrPermission):
-		fmt.Fprintln(e.stderr, e.text.T("setup_no_access", dir, "apply ..."))
+		fmt.Fprintln(e.stderr, e.text.T("setup_no_access", dir, typedAsOwn(), "apply ..."))
 		return exitFailed
 	case errors.Is(err, fs.ErrNotExist):
 		old = nil
@@ -268,8 +268,8 @@ func (e env) setupApply(dir string, args []string) int {
 		// person still has the next steps ahead.
 		e.say("setup_defaults_no_file", file)
 		fmt.Fprintln(e.stdout)
-		e.say("setup_next")
-		e.say("setup_next_own_user")
+		e.say("setup_next", ownProgram())
+		e.say("setup_next_own_user", typedAsOwn())
 		return exitOK
 	}
 	if len(changes) == 0 {
@@ -287,12 +287,12 @@ func (e env) setupApply(dir string, args []string) int {
 		fmt.Fprintln(e.stdout, line)
 	}
 	fmt.Fprintln(e.stdout)
-	e.say("setup_next")
+	e.say("setup_next", ownProgram())
 	if after.NetworkListen != "" {
 		e.say("setup_next_network")
 	}
 	// One fixed line, not a guess at how this install runs (the maintainer, M15).
-	e.say("setup_next_own_user")
+	e.say("setup_next_own_user", typedAsOwn())
 	if config.AnyIP(after.NetworkListen) {
 		e.say("setup_any_ip")
 		e.sayPublic()
@@ -389,7 +389,7 @@ func backupsOutside(c config.Config, dir string) error {
 func (e env) setupShowAll(dir string) int {
 	settings, err := config.Load(dir)
 	if errors.Is(err, fs.ErrPermission) {
-		fmt.Fprintln(e.stderr, e.text.T("setup_no_access", dir, "show"))
+		fmt.Fprintln(e.stderr, e.text.T("setup_no_access", dir, typedAsOwn(), "show"))
 		return exitFailed
 	}
 	if err != nil {

@@ -1,8 +1,8 @@
-internal/cli/setup.go|s/\t\/\/ One fixed line[^\n]*\n\te\.say\("setup_next_own_user"\)\n//|after a change, no own-user line
-internal/cli/setup.go|s/\t\te\.say\("setup_next_own_user"\)\n//|after a first setup with only defaults, no own-user line
-internal/cli/setup.go|s/(\n\te\.say\("setup_next"\)\n)(.*?)\te\.say\("setup_next_own_user"\)\n/$1\te.say("setup_next_own_user")\n$2/s|the own-user line comes before the network step
-internal/cli/setup.go|s/\te\.say\("setup_next_own_user"\)\n\tif config/\tif after.NetworkListen == "" {\n\t\te.say("setup_next_own_user")\n\t}\n\tif config/|with the network on, no own-user line
-internal/cli/setup.go|s/(\t\te\.say\("setup_unchanged", file\)\n)/$1\t\te.say("setup_next_own_user")\n/|the own-user line when nothing changed
-internal/cli/setup.go|s/\te\.say\("setup_next_own_user"\)\n(\tif config\.AnyIP\(after.*?\n\t\}\n)\treturn exitOK/$1\te.say("setup_next_own_user")\n\treturn exitOK/s|the own-user line comes after the address warning
-internal/i18n/messages/es.json|s/sudo -u fipni \/usr\/local\/bin\/fipni invite NOMBRE/sudo -u fipni fipni invite NOMBRE/|the Spanish line lacks the program's full path
+internal/cli/setup.go|s/\t\/\/ One fixed line[^\n]*\n\te\.say\("setup_next_own_user", typedAsOwn\(\)\)\n//|after a change, no own-user line
+internal/cli/setup.go|s/\t\te\.say\("setup_next_own_user", typedAsOwn\(\)\)\n//|after a first setup with only defaults, no own-user line
+internal/cli/setup.go|s/(\n\te\.say\("setup_next", ownProgram\(\)\)\n)(.*?)\te\.say\("setup_next_own_user", typedAsOwn\(\)\)\n/$1\te.say("setup_next_own_user", typedAsOwn())\n$2/s|the own-user line comes before the network step
+internal/cli/setup.go|s/\te\.say\("setup_next_own_user", typedAsOwn\(\)\)\n\tif config/\tif after.NetworkListen == "" {\n\t\te.say("setup_next_own_user", typedAsOwn())\n\t}\n\tif config/|with the network on, no own-user line
+internal/cli/setup.go|s/(\t\te\.say\("setup_unchanged", file\)\n)/$1\t\te.say("setup_next_own_user", typedAsOwn())\n/|the own-user line when nothing changed
+internal/cli/setup.go|s/\te\.say\("setup_next_own_user", typedAsOwn\(\)\)\n(\tif config\.AnyIP\(after.*?\n\t\}\n)\treturn exitOK/$1\te.say("setup_next_own_user", typedAsOwn())\n\treturn exitOK/s|the own-user line comes after the address warning
+internal/i18n/messages/es.json|s/por ejemplo: %s invite NOMBRE/por ejemplo: fipni invite NOMBRE%.0s/|the Spanish line lacks the program's full path
 internal/i18n/messages/es.json|s/\(docs\/es\/own-user\.md\), ejecuta cada comando/(docs\/own-user.md), ejecuta cada comando/|the Spanish own-user line points to the English page

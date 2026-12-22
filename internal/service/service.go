@@ -6,13 +6,15 @@
 // cannot act as, so approvals are real; the administrator installs it. JustMe
 // runs it as the person, without the administrator, and protects less.
 //
-// Only Linux with systemd has it for now. What must hold on every system is in
-// unix.go, and what only systemd does in linux.go.
+// Linux with systemd has it, and macOS with launchd. What must hold on both is in
+// unix.go, what only systemd does in linux.go, and what only launchd does in
+// launchd.go.
 package service
 
 import (
 	"context"
 	_ "embed"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -23,13 +25,28 @@ import (
 // Name is what the service is called, and the user that Fipni gets for itself.
 const Name = "fipni"
 
-// Where the service under its own user keeps its things. The service file below
-// has the same places written in it (a test compares them).
+// Label is what the service is called on a Mac, where every one has a name that
+// begins with its maker's.
+const Label = "io.github.fipni-app.fipni"
+
+// Where the service under its own user keeps its things on Linux. The service file
+// below has the same places written in it (a test compares them).
 const (
 	ownProgram = "/usr/local/bin/fipni"
 	ownHome    = "/var/lib/fipni"
 	ownFile    = "/etc/systemd/system/" + unit
 	unit       = Name + ".service"
+)
+
+// The same on a Mac: one folder that only the administrator can change. Not
+// /usr/local/bin, which Homebrew gives to the person on a Mac with an Intel
+// processor: whatever runs as the person could put another program there.
+const (
+	macTop     = "/Library/Fipni"
+	macProgram = macTop + "/fipni"
+	macHome    = macTop + "/home"
+	macLog     = macTop + "/fipni.log"
+	macFile    = "/Library/LaunchDaemons/" + Label + ".plist"
 )
 
 var (
@@ -73,6 +90,37 @@ type Places struct {
 	File    string // the service file
 	Home    string // the own user's folder, which holds the data folder and the backups
 	Data    string // the data folder; "" when a changed service file does not say
+	Log     string // the file that Fipni's messages go to; "" where the system keeps them
+	Top     string // the folder that holds all of these; "" where they are apart
+
+	Commands
+}
+
+// Commands are what a person types about a service, in this system's own way.
+type Commands struct {
+	AsOwn    string // goes before a command that Fipni's own user is to run
+	Messages string // shows what Fipni wrote
+	TurnOn   string // has it start by itself again
+	Mend     string // gives the service file back to its owner alone; "" where that does not matter
+	Always   string // has a person's own one run without a login; "" where that cannot be had
+	Delete   string // lines that delete what uninstalling leaves of Fipni's own user
+}
+
+// On Linux, sudo gives the command the home folder of the user it runs as. On a Mac
+// it leaves the person's, unless it is told with -H: Apple's list of what to keep has
+// HOME in it. Fipni would look for its data there.
+const (
+	asOwn    = "sudo -u " + Name
+	macAsOwn = "sudo -H -u " + Name
+)
+
+// Typed is Fipni under its own user as a person types it on this system: the
+// program, and what goes before it for a command that Fipni's user is to run.
+func Typed() (before, program string) {
+	if runtime.GOOS == "darwin" {
+		return macAsOwn, macProgram
+	}
+	return asOwn, ownProgram
 }
 
 // State is how the service is at one moment.

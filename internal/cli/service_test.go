@@ -67,9 +67,12 @@ func fakeServices(t *testing.T, administrator bool) *services {
 	t.Setenv("USERPROFILE", home) // its name on Windows
 	s := &services{t: t, lang: "en",
 		own: &fakeService{where: service.Places{Own: true, Program: "/usr/local/bin/fipni", File: "/etc/systemd/system/fipni.service",
-			Home: "/var/lib/fipni", Data: "/var/lib/fipni/.fipni"}},
+			Home: "/var/lib/fipni", Data: "/var/lib/fipni/.fipni", Commands: service.Commands{AsOwn: "sudo -u fipni",
+				Messages: "sudo journalctl -u fipni -n 50", TurnOn: "sudo systemctl enable fipni",
+				Delete: "  sudo userdel --remove fipni\n  sudo rm /usr/local/bin/fipni"}}},
 		mine: &fakeService{where: service.Places{Program: "/home/me/.local/bin/fipni", File: "/home/me/.config/systemd/user/fipni.service",
-			Data: filepath.Join(home, ".fipni")}},
+			Data: filepath.Join(home, ".fipni"), Commands: service.Commands{Messages: "journalctl --user -u fipni -n 50",
+				TurnOn: "systemctl --user enable fipni", Always: "loginctl enable-linger"}}},
 	}
 	for _, f := range []*fakeService{s.own, s.mine} {
 		f.state = service.State{Is: service.Stopped, Starts: service.Never}
@@ -463,6 +466,54 @@ func TestServiceUninstallSays(t *testing.T) {
 	}
 }
 
+// On a Mac everything that a person is told to type is the Mac's, in both languages.
+func TestServiceOnAMac(t *testing.T) {
+	mac := func(administrator bool, lang string) *services {
+		s := fakeServices(t, administrator)
+		s.lang = lang
+		s.own.where = service.Places{Own: true, Program: "/Library/Fipni/fipni", File: "/Library/LaunchDaemons/x.plist", Home: "/Library/Fipni/home",
+			Data: "/Library/Fipni/home/.fipni", Log: "/Library/Fipni/fipni.log", Top: "/Library/Fipni", Commands: service.Commands{AsOwn: "sudo -H -u fipni",
+				Messages: "sudo tail -n 50 /Library/Fipni/fipni.log", TurnOn: "sudo /Library/Fipni/fipni service install",
+				Delete: "  sudo dscl . -delete /Users/fipni\n  sudo dscl . -delete /Groups/fipni\n  sudo rm -r /Library/Fipni"}}
+		s.mine.where.Commands = service.Commands{Messages: "tail -n 50 ~/Library/Logs/fipni.log", TurnOn: "~/.local/bin/fipni service install"}
+		s.own.install()
+		s.mine.install()
+		return s
+	}
+	for lang, name := range map[string]string{"en": "NAME", "es": "NOMBRE"} {
+		all := ""
+		says := func(s *services, args string, want ...string) {
+			t.Helper()
+			_, out, errs := s.run(strings.Fields(args)...)
+			all += out + errs
+			for _, w := range want {
+				if !strings.Contains(out+errs, w) {
+					t.Errorf("%s, %s: no %q in:\n%s%s", lang, args, w, out, errs)
+				}
+			}
+		}
+		s := mac(true, lang)
+		s.own.done.New = true
+		says(s, "install", "sudo -H -u fipni /Library/Fipni/fipni setup questions\n", "sudo /Library/Fipni/fipni service restart\n",
+			"sudo -H -u fipni /Library/Fipni/fipni web password --user admin\n", "sudo -H -u fipni /Library/Fipni/fipni invite "+name+"\n", "/Library/Fipni/home/.fipni.")
+		says(s, "uninstall", ":\n  sudo dscl . -delete /Users/fipni\n  sudo dscl . -delete /Groups/fipni\n  sudo rm -r /Library/Fipni\n", "sudo /Library/Fipni/fipni service install\n")
+		s.own.err = service.ErrStopped
+		says(s, "restart", ": sudo tail -n 50 /Library/Fipni/fipni.log\n")
+
+		s = mac(false, lang)
+		s.mine.state.Starts = service.AtLogin
+		says(s, "status", ": sudo tail -n 50 /Library/Fipni/fipni.log\n", ": tail -n 50 ~/Library/Logs/fipni.log\n")
+		says(s, "install")
+		s.own.state.Starts, s.mine.state.Starts = service.Never, service.Never
+		says(s, "status", ": sudo /Library/Fipni/fipni service install\n", ": ~/.local/bin/fipni service install\n")
+		for _, linux := range []string{"systemctl", "journalctl", "loginctl", "userdel", "/usr/local", "/var/lib", "sudo -u", "%!", "other services", "demás servicios"} {
+			if strings.Contains(all, linux) {
+				t.Errorf("%s: %q in what a Mac says:\n%s", lang, linux, all)
+			}
+		}
+	}
+}
+
 // Where there is no such service yet, every form says so, for whoever asks.
 func TestServiceOnAnotherSystem(t *testing.T) {
 	for _, administrator := range []bool{true, false} {
@@ -470,12 +521,12 @@ func TestServiceOnAnotherSystem(t *testing.T) {
 		ownService = func() (service.Service, error) { return nil, service.ErrNotHere }
 		justMeService = func(func(string) string) (service.Service, error) { return nil, service.ErrNotHere }
 		for _, word := range []string{"install", "status", "restart", "uninstall"} {
-			if code, out, errs := s.run(word); code != exitFailed || out != "" || !strings.Contains(errs, "works only on Linux so far") {
+			if code, out, errs := s.run(word); code != exitFailed || out != "" || !strings.Contains(errs, "works only on Linux and macOS so far") {
 				t.Errorf("%s: exit %d, %q, %q", word, code, out, errs)
 			}
 		}
 	}
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
 		return
 	}
 	if _, err := service.OwnUser(); !errors.Is(err, service.ErrNotHere) {

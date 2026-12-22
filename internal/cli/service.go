@@ -171,7 +171,7 @@ func (e env) serviceInstall(ctx context.Context, s service.Service, data string)
 	if done.New {
 		fmt.Fprintln(e.stdout)
 		if where.Own {
-			e.say("service_next_own", where.Program, where.Data)
+			e.say("service_next_own", where.Program, where.Data, where.AsOwn)
 		} else {
 			e.say("service_next_me", shellWord(where.Program), where.Data, dataOption(where.Data))
 		}
@@ -192,7 +192,7 @@ func (e env) serviceFailed(ctx context.Context, s service.Service, start time.Ti
 			fmt.Fprintln(e.stderr, "  "+visible(line))
 		}
 	}
-	fmt.Fprintln(e.stderr, e.text.T("service_more_messages", messagesCommand(s.Where())))
+	fmt.Fprintln(e.stderr, e.text.T("service_more_messages", s.Where().Messages))
 	return exitFailed
 }
 
@@ -208,7 +208,7 @@ func (e env) serviceUninstall(ctx context.Context, s service.Service) int {
 	}
 	fmt.Fprintln(e.stdout)
 	if where.Own {
-		e.say("service_left_own", where.Program, service.Name, where.Home)
+		e.say("service_left_own", where.Program, service.Name, where.Home, where.Delete)
 	} else {
 		e.say("service_left_me", shellWord(where.Program), cmp.Or(where.Data, "?"), dataOption(where.Data))
 	}
@@ -248,7 +248,7 @@ func (e env) serviceStatus(ctx context.Context, none string, services ...service
 		if where.Data != "" {
 			e.say("service_data", where.Data)
 		}
-		fmt.Fprintln(e.stdout, "  "+e.text.T("service_more_messages", messagesCommand(where)))
+		fmt.Fprintln(e.stdout, "  "+e.text.T("service_more_messages", where.Messages))
 		if !where.Own {
 			fmt.Fprintln(e.stdout, "  "+e.text.T("service_just_me_warning"))
 		}
@@ -266,21 +266,13 @@ func (e env) serviceStatus(ctx context.Context, none string, services ...service
 // serviceStarts says when the service starts by itself, and how to turn that on
 // when it does not.
 func (e env) serviceStarts(where service.Places, state service.State) string {
-	if state.Starts != service.Never {
-		return e.text.T("service_" + state.Starts)
+	switch {
+	case state.Starts == service.Never:
+		return e.text.T("service_never", where.TurnOn)
+	case state.Starts == service.AtLogin && where.Always != "":
+		return e.text.T("service_at_login") + " " + e.text.T("service_always", where.Always)
 	}
-	if where.Own {
-		return e.text.T("service_never", "sudo systemctl enable fipni")
-	}
-	return e.text.T("service_never", "systemctl --user enable fipni")
-}
-
-// messagesCommand is the system's own command that shows what Fipni wrote.
-func messagesCommand(where service.Places) string {
-	if where.Own {
-		return "sudo journalctl -u fipni -n 50"
-	}
-	return "journalctl --user -u fipni -n 50"
+	return e.text.T("service_" + state.Starts)
 }
 
 // dataOption is what a person's commands need to find a data folder: nothing
@@ -311,4 +303,17 @@ func shellWord(text string) string {
 		return text
 	}
 	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
+}
+
+// typedAsOwn is what a person types before one of Fipni's commands, where Fipni runs
+// as a user of its own.
+func typedAsOwn() string {
+	before, program := service.Typed()
+	return before + " " + program
+}
+
+// ownProgram is that program alone.
+func ownProgram() string {
+	_, program := service.Typed()
+	return program
 }

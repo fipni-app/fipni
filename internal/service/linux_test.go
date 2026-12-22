@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"net"
 	"os"
@@ -18,39 +17,28 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"testing/iotest"
 	"time"
 )
 
-// machine plays the computer: its users and its systemd, which knows one
-// service. Files are real ones, in a folder of the test's own.
-type machine struct {
-	t       *testing.T
-	s       *installer
-	calls   []string // what was run, without the questions ("show")
-	said    []string
-	user    *user.User
+// linux plays a computer with systemd.
+type linux struct {
+	*machine
 	known   bool // systemd has read the service file
 	enabled bool
-	pid     int
-	sub     string // the state in between, such as "auto-restart"
 	linger  string
-	session bool     // whether a person's own services can be reached
-	at      []string // where Fipni takes connections once it runs
-	looks   int      // how often it was asked for since the last start
-	asked   func()   // what happens when it is asked for, to let things change
-	fail    string   // the command that does not work
-	program string   // the file that Fipni was started from, as it was then
-	starts  int      // since systemd was last told to forget them
 }
 
-func newMachine(t *testing.T, own bool) *machine {
+func init() {
+	machines["systemd"] = func(t *testing.T, own bool) *machine { return newMachine(t, own).machine }
+}
+
+func newMachine(t *testing.T, own bool) *linux {
 	t.Helper()
 	if os.Geteuid() == 0 {
 		t.Skip("the files here must belong to an ordinary user")
 	}
 	dir := t.TempDir()
-	m := &machine{t: t, session: true, at: []string{"127.0.0.1:8765"}, linger: "no", asked: func() {}}
+	m := &linux{machine: &machine{t: t, dir: dir, session: true, at: []string{"127.0.0.1:8765"}, asked: func() {}}, linger: "no"}
 	p := Places{Own: own, Program: filepath.Join(dir, "bin", "fipni"), File: filepath.Join(dir, "units", unit), Data: filepath.Join(dir, "home", ".fipni")}
 	if own {
 		p.Home = filepath.Join(dir, "home")
@@ -70,48 +58,21 @@ func newMachine(t *testing.T, own bool) *machine {
 			}
 			return m.at, nil
 		},
-		runs:   func(pid int, program string) bool { return pid == m.pid && m.program == m.read(program) },
-		booted: dir, self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.service"),
+		runs: func(pid int, program string) bool {
+			return pid == os.Getpid() && program == m.s.self || pid == m.pid && m.program == m.read(program)
+		},
+		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.service"),
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
 	}}
-	m.s = &installer{at, &systemd{at}}
+	m.s = &installer{at, &systemd{at, dir}}
+	m.elsewhere = func(folder string) string {
+		return strings.Replace(ownText, "[Install]", `Environment="FIPNI_DATA=`+folder+"\"\n[Install]", 1)
+	}
 	m.write(m.s.self, "program 1", 0o755)
 	return m
 }
 
-func (m *machine) write(name, text string, mode fs.FileMode) {
-	m.t.Helper()
-	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
-		m.t.Fatal(err)
-	}
-	if err := os.WriteFile(name, []byte(text), mode); err != nil {
-		m.t.Fatal(err)
-	}
-	if err := os.Chmod(name, mode); err != nil {
-		m.t.Fatal(err)
-	}
-}
-
-func (m *machine) read(name string) string {
-	m.t.Helper()
-	data, err := os.ReadFile(name)
-	if err != nil {
-		m.t.Fatal(err)
-	}
-	return string(data)
-}
-
-func (m *machine) there(name string) bool {
-	_, err := os.Lstat(name)
-	return err == nil
-}
-
-// me is the account of Fipni's own user, played by the user the test runs as.
-func (m *machine) me() *user.User {
-	return &user.User{Uid: strconv.Itoa(os.Getuid()), Gid: strconv.Itoa(os.Getgid()), Username: Name, HomeDir: m.s.Home}
-}
-
-func (m *machine) run(_ context.Context, name string, args ...string) (string, error) {
+func (m *linux) run(_ context.Context, name string, args ...string) (string, error) {
 	line := name + " " + strings.Join(args, " ")
 	if m.s.Own == strings.Contains(line, "systemctl --user") && name == "systemctl" {
 		m.t.Errorf("the wrong systemd was asked: %s", line)
@@ -162,7 +123,7 @@ func (m *machine) run(_ context.Context, name string, args ...string) (string, e
 	return "", nil
 }
 
-func (m *machine) show() string {
+func (m *linux) show() string {
 	load, active, sub, enabled := "loaded", "inactive", "dead", "disabled"
 	if m.enabled {
 		enabled = "enabled"
@@ -183,39 +144,12 @@ func (m *machine) show() string {
 	return fmt.Sprintf("LoadState=%s\nActiveState=%s\nSubState=%s\nUnitFileState=%s\nMainPID=%d\nActiveEnterTimestamp=%s\n", load, active, sub, enabled, pid, since)
 }
 
-func (m *machine) install(data string) (Done, error) {
-	m.calls, m.said = nil, nil
-	return m.s.Install(m.t.Context(), "en", data, func(key string, args ...any) { m.said = append(m.said, key) })
-}
-
 // installed is a machine where Fipni was just installed.
-func installed(t *testing.T, own bool) *machine {
+func installed(t *testing.T, own bool) *linux {
 	t.Helper()
 	m := newMachine(t, own)
-	if _, err := m.install(""); err != nil {
-		t.Fatal(err)
-	}
-	m.calls, m.said = nil, nil
+	m.ready()
 	return m
-}
-
-func (m *machine) did(what string, want ...string) {
-	m.t.Helper()
-	if !slices.Equal(m.calls, want) {
-		m.t.Errorf("%s: it ran\n  %q, want\n  %q", what, m.calls, want)
-	}
-}
-
-func (m *machine) told(what string, want ...string) {
-	m.t.Helper()
-	if !slices.Equal(m.said, want) {
-		m.t.Errorf("%s: it said %q, want %q", what, m.said, want)
-	}
-}
-
-// isErr says whether an error is the message called key.
-func isErr(err error, key string) bool {
-	return strings.HasPrefix(fmt.Sprintf("%#v", err), `&i18n.Error{key:"`+key+`"`)
 }
 
 const useradd = "useradd --system --user-group --home-dir=%s --create-home --shell=/usr/sbin/nologin fipni"
@@ -259,10 +193,10 @@ func TestInstallUnderItsOwnUser(t *testing.T) {
 
 // Whatever stands in the way is found before anything is changed.
 func TestInstallRefusesFirst(t *testing.T) {
-	settings := func(text string) func(*machine) {
-		return func(m *machine) { m.user = m.me(); m.write(filepath.Join(m.s.Data, "config.json"), text, 0o600) }
+	settings := func(text string) func(*linux) {
+		return func(m *linux) { m.user = m.me(); m.write(filepath.Join(m.s.Data, "config.json"), text, 0o600) }
 	}
-	inUse := func(m *machine) {
+	inUse := func(m *linux) {
 		m.s.free = func(address string) error {
 			if address != "127.0.0.1:8765" && address != "127.0.0.1:9999" {
 				t.Errorf("asked for %s", address)
@@ -270,8 +204,8 @@ func TestInstallRefusesFirst(t *testing.T) {
 			return syscall.EADDRINUSE
 		}
 	}
-	taken := func(address string) func(*machine) {
-		return func(m *machine) {
+	taken := func(address string) func(*linux) {
+		return func(m *linux) {
 			settings(`{"listen":"127.0.0.1:9999","network_listen":"192.168.1.20:8766"}`)(m)
 			os.Chmod(m.s.Home, 0o700)
 			m.s.free = func(asked string) error {
@@ -286,32 +220,32 @@ func TestInstallRefusesFirst(t *testing.T) {
 		what  string
 		own   bool
 		data  string
-		setUp func(*machine)
+		setUp func(*linux)
 		want  string
 	}{
-		{"no systemd", true, "", func(m *machine) { m.s.booted = "/nothing/here" }, "err_service_no_systemd"},
-		{"no systemd, just me", false, "", func(m *machine) { m.s.booted = "/nothing/here" }, "err_service_no_systemd"},
-		{"a person called fipni", true, "", func(m *machine) { m.user = m.me(); m.user.HomeDir = "/home/fipni" }, "err_service_user_taken"},
-		{"the administrator called fipni", true, "", func(m *machine) { m.user = m.me(); m.user.Uid = "0" }, "err_service_user_taken"},
-		{"a folder and no user", true, "", func(m *machine) { os.Mkdir(m.s.Home, 0o700) }, "err_service_folder_taken"},
-		{"a folder of another user", true, "", func(m *machine) { os.Mkdir(m.s.Home, 0o700); m.user = m.me(); m.user.Uid = "4242" }, "err_service_folder_taken"},
-		{"a file in the folder's place", true, "", func(m *machine) { m.write(m.s.Home, "", 0o600); m.user = m.me() }, "err_service_folder_taken"},
+		{"no systemd", true, "", func(m *linux) { m.s.system.(*systemd).booted = "/nothing/here" }, "err_service_no_systemd"},
+		{"no systemd, just me", false, "", func(m *linux) { m.s.system.(*systemd).booted = "/nothing/here" }, "err_service_no_systemd"},
+		{"a person called fipni", true, "", func(m *linux) { m.user = m.me(); m.user.HomeDir = "/home/fipni" }, "err_service_user_taken"},
+		{"the administrator called fipni", true, "", func(m *linux) { m.user = m.me(); m.user.Uid = "0" }, "err_service_user_taken"},
+		{"a folder and no user", true, "", func(m *linux) { os.Mkdir(m.s.Home, 0o700) }, "err_service_folder_taken"},
+		{"a folder of another user", true, "", func(m *linux) { os.Mkdir(m.s.Home, 0o700); m.user = m.me(); m.user.Uid = "4242" }, "err_service_folder_taken"},
+		{"a file in the folder's place", true, "", func(m *linux) { m.write(m.s.Home, "", 0o600); m.user = m.me() }, "err_service_folder_taken"},
 		{"the address is in use", true, "", inUse, "err_service_address"},
-		{"the address in the settings is in use", true, "", func(m *machine) { settings(`{"listen":"127.0.0.1:9999"}`)(m); os.Chmod(m.s.Home, 0o700); inUse(m) }, "err_service_address"},
+		{"the address in the settings is in use", true, "", func(m *linux) { settings(`{"listen":"127.0.0.1:9999"}`)(m); os.Chmod(m.s.Home, 0o700); inUse(m) }, "err_service_address"},
 		{"the first of two addresses is in use", true, "", taken("127.0.0.1:9999"), "err_service_address"},
 		{"the address for other computers is in use", true, "", taken("192.168.1.20:8766"), "err_service_address"},
-		{"backups inside the data folder", true, "", func(m *machine) {
+		{"backups inside the data folder", true, "", func(m *linux) {
 			settings(`{"backup_dir":"` + filepath.Join(m.s.Data, "backups") + `"}`)(m)
 		}, "err_service_settings"},
 		{"settings Fipni would not take", true, "", settings(`{"listenn":""}`), "err_service_settings"},
-		{"a folder in the program's place", true, "", func(m *machine) { os.MkdirAll(m.s.Program, 0o755) }, "err_pair"},
+		{"a folder in the program's place", true, "", func(m *linux) { os.MkdirAll(m.s.Program, 0o755) }, "err_pair"},
 		{"the address is in use, just me", false, "", inUse, "err_service_address"},
-		{"one under its own user is there", false, "", func(m *machine) { m.write(m.s.own, "", 0o644) }, "err_service_own_there"},
-		{"no session", false, "", func(m *machine) { m.session = false }, "err_service_no_session"},
-		{"a line break in the folder's name", false, "/a\nExecStart=/bin/sh", func(*machine) {}, "err_service_folder_name"},
-		{"a folder's name that is not text", false, "/a\xff", func(*machine) {}, "err_service_folder_name"},
-		{"a line break in the usual folder", false, "", func(m *machine) { m.s.Data = "/home/a\nb/.fipni" }, "err_service_folder_name"},
-		{"a line break in the program's place", false, "/fine", func(m *machine) { m.s.Program = "/home/a\nb/.local/bin/fipni" }, "err_service_folder_name"},
+		{"one under its own user is there", false, "", func(m *linux) { m.write(m.s.own, "", 0o644) }, "err_service_own_there"},
+		{"no session", false, "", func(m *linux) { m.session = false }, "err_service_no_session"},
+		{"a line break in the folder's name", false, "/a\nExecStart=/bin/sh", func(*linux) {}, "err_service_folder_name"},
+		{"a folder's name that is not text", false, "/a\xff", func(*linux) {}, "err_service_folder_name"},
+		{"a line break in the usual folder", false, "", func(m *linux) { m.s.Data = "/home/a\nb/.fipni" }, "err_service_folder_name"},
+		{"a line break in the program's place", false, "/fine", func(m *linux) { m.s.Program = "/home/a\nb/.local/bin/fipni" }, "err_service_folder_name"},
 	} {
 		m := newMachine(t, c.own)
 		c.setUp(m)
@@ -327,36 +261,25 @@ func TestInstallRefusesFirst(t *testing.T) {
 	}
 }
 
-// files lists everything there is, with its permissions.
-func (m *machine) files() (all []string) {
-	filepath.WalkDir(m.s.booted, func(name string, d fs.DirEntry, err error) error {
-		if err == nil {
-			info, _ := d.Info()
-			all = append(all, name+" "+info.Mode().String()+" "+info.ModTime().String())
-		}
-		return nil
-	})
-	return all
-}
-
 func TestInstallAgain(t *testing.T) {
 	start := []string{"systemctl daemon-reload", "systemctl enable fipni.service", "systemctl reset-failed fipni.service", "systemctl restart fipni.service"}
 	for _, c := range []struct {
 		what   string
-		change func(*machine)
+		change func(*linux)
 		same   bool
 		said   []string
 	}{
-		{"nothing is new", func(*machine) {}, true, nil},
-		{"a newer program", func(m *machine) { m.write(m.s.self, "program 2", 0o755) }, false, []string{"service_program_put", "service_starting"}},
-		{"it was stopped", func(m *machine) { m.pid = 0 }, false, []string{"service_starting"}},
-		{"it no longer starts by itself", func(m *machine) { m.enabled = false }, false, []string{"service_starting"}},
-		{"its folder was opened to others", func(m *machine) { os.Chmod(m.s.Home, 0o755) }, false, []string{"service_starting"}},
-		{"its folder was opened to a group", func(m *machine) { os.Chmod(m.s.Home, 0o750) }, false, []string{"service_starting"}},
-		{"its folder was opened a little", func(m *machine) { os.Chmod(m.s.Home, 0o701) }, false, []string{"service_starting"}},
-		{"others may change the program", func(m *machine) { os.Chmod(m.s.Program, 0o775) }, false, []string{"service_program_put", "service_starting"}},
-		{"a link to the same program in its place", func(m *machine) { os.Remove(m.s.Program); os.Symlink(m.s.self, m.s.Program) }, false, []string{"service_program_put", "service_starting"}},
-		{"the service file was deleted", func(m *machine) { os.Remove(m.s.File) }, false, []string{"service_file_put", "service_starting"}},
+		{"nothing is new", func(*linux) {}, true, nil},
+		{"a newer program", func(m *linux) { m.write(m.s.self, "program 2", 0o755) }, false, []string{"service_program_put", "service_starting"}},
+		{"it was stopped", func(m *linux) { m.pid = 0 }, false, []string{"service_starting"}},
+		{"it no longer starts by itself", func(m *linux) { m.enabled = false }, false, []string{"service_starting"}},
+		{"its folder was opened to others", func(m *linux) { os.Chmod(m.s.Home, 0o755) }, false, []string{"service_starting"}},
+		{"its folder was opened to a group", func(m *linux) { os.Chmod(m.s.Home, 0o750) }, false, []string{"service_starting"}},
+		{"its folder was opened a little", func(m *linux) { os.Chmod(m.s.Home, 0o701) }, false, []string{"service_starting"}},
+		{"others may change the program", func(m *linux) { os.Chmod(m.s.Program, 0o775) }, false, []string{"service_program_put", "service_starting"}},
+		{"nobody may start the program", func(m *linux) { os.Chmod(m.s.Program, 0o644) }, false, []string{"service_program_put", "service_starting"}},
+		{"a link to the same program in its place", func(m *linux) { os.Remove(m.s.Program); os.Symlink(m.s.self, m.s.Program) }, false, []string{"service_program_put", "service_starting"}},
+		{"the service file was deleted", func(m *linux) { os.Remove(m.s.File) }, false, []string{"service_file_put", "service_starting"}},
 	} {
 		m := installed(t, true)
 		c.change(m)
@@ -414,23 +337,23 @@ func TestInstallKeepsTheServiceFile(t *testing.T) {
 // systemd calls a service running once its program was started. What counts here
 // is that Fipni takes connections, and goes on doing so.
 func TestStartedIsNotRunning(t *testing.T) {
-	never := func(m *machine) { m.at = nil }
+	never := func(m *linux) { m.at = nil }
 	for _, c := range []struct {
 		what  string
-		setUp func(*machine)
+		setUp func(*linux)
 		want  error
 		looks int // how often it must look, at least
 	}{
-		{"it stops at once", func(m *machine) { m.asked = func() { m.sub = "auto-restart" } }, ErrStopped, 1},
-		{"it failed for good", func(m *machine) { m.asked = func() { m.sub = "failed" } }, ErrStopped, 1},
-		{"it stops after it opened its first address", func(m *machine) {
+		{"it stops at once", func(m *linux) { m.asked = func() { m.sub = "auto-restart" } }, ErrStopped, 1},
+		{"it failed for good", func(m *linux) { m.asked = func() { m.sub = "failed" } }, ErrStopped, 1},
+		{"it stops after it opened its first address", func(m *linux) {
 			m.asked = func() {
 				if m.looks > 2 {
 					m.sub = "auto-restart"
 				}
 			}
 		}, ErrStopped, 3},
-		{"it was started again in between", func(m *machine) {
+		{"it was started again in between", func(m *linux) {
 			m.at = nil
 			m.asked = func() {
 				if m.looks == 3 {
@@ -438,12 +361,12 @@ func TestStartedIsNotRunning(t *testing.T) {
 				}
 			}
 		}, ErrStopped, 3},
-		{"it never takes connections", func(m *machine) { never(m); m.s.limit = 30 * time.Millisecond }, ErrSlow, 2},
-		{"it cannot be looked at", func(m *machine) {
+		{"it never takes connections", func(m *linux) { never(m); m.s.limit = 30 * time.Millisecond }, ErrSlow, 2},
+		{"it cannot be looked at", func(m *linux) {
 			m.s.listens = func(int) ([]string, error) { return nil, fs.ErrPermission }
 			m.s.limit = 30 * time.Millisecond
 		}, ErrSlow, 2},
-		{"it takes a while", func(m *machine) {
+		{"it takes a while", func(m *linux) {
 			at := m.at
 			never(m)
 			m.asked = func() {
@@ -452,7 +375,7 @@ func TestStartedIsNotRunning(t *testing.T) {
 				}
 			}
 		}, nil, 6},
-		{"something else has to run first", func(m *machine) {
+		{"something else has to run first", func(m *linux) {
 			m.asked = func() {
 				m.sub = ""
 				if m.looks < 4 {
@@ -492,18 +415,18 @@ func TestStartedIsNotRunning(t *testing.T) {
 // An install that is stopped halfway names what failed, and the same command
 // goes on from there. It still knows that this Fipni is new, until it has run.
 func TestInstallGoesOnAfterAFailure(t *testing.T) {
-	fails := func(step string) func(*machine) { return func(m *machine) { m.fail = step } }
-	stops := func(m *machine) { m.asked = func() { m.sub = "auto-restart" } }
+	fails := func(step string) func(*linux) { return func(m *linux) { m.fail = step } }
+	stops := func(m *linux) { m.asked = func() { m.sub = "auto-restart" } }
 	for _, c := range []struct {
 		what  string
-		wrong func(*machine)
+		wrong func(*linux)
 	}{
 		{"useradd", fails("useradd")},
 		{"systemctl daemon-reload", fails("systemctl daemon-reload")},
 		{"systemctl enable", fails("systemctl enable")},
 		{"systemctl restart", fails("systemctl restart")},
 		{"a start that stops again", stops},
-		{"a start without an answer", func(m *machine) {
+		{"a start without an answer", func(m *linux) {
 			m.s.listens = func(int) ([]string, error) { return nil, nil }
 			m.s.limit = 20 * time.Millisecond
 		}},
@@ -537,7 +460,7 @@ func TestInstallGoesOnAfterAFailure(t *testing.T) {
 		}
 	}
 
-	failed := func() *machine {
+	failed := func() *linux {
 		m := newMachine(t, true)
 		stops(m)
 		if _, err := m.install(""); !errors.Is(err, ErrStopped) {
@@ -676,137 +599,6 @@ func TestRestart(t *testing.T) {
 	m.write(m.s.File, strings.Replace(ownText, " serve", " serve --data /elsewhere", 1), 0o644)
 	if _, err := m.s.Restart(t.Context()); err != nil {
 		t.Errorf("settings that are not the ones used: %v", err)
-	}
-}
-
-// The administrator reads the settings in a folder where Fipni's own user can put
-// anything. What is no ordinary file of that user's folder is refused, at once.
-func TestSettingsAreAnOrdinaryFile(t *testing.T) {
-	secret := filepath.Join(t.TempDir(), "secret")
-	if err := os.WriteFile(secret, []byte(`{"top_secret":"hunter2"}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	link := func(to, name string) {
-		if err := os.Symlink(to, name); err != nil {
-			t.Fatal(err)
-		}
-	}
-	const refused, mistake, fine = "err_service_settings_read", "err_service_settings", ""
-	for _, c := range []struct {
-		what string
-		put  func(m *machine, file string)
-		want string
-	}{
-		{"none", func(m *machine, file string) {}, fine},
-		{"an ordinary file", func(m *machine, file string) { m.write(file, `{"backup_every":"12h"}`, 0o600) }, fine},
-		{"a mistake in it", func(m *machine, file string) { m.write(file, `{"listenn":""}`, 0o600) }, mistake},
-		{"a data folder that is a link to another one there", func(m *machine, file string) {
-			os.Remove(m.s.Data)
-			m.write(filepath.Join(m.s.Home, "real", "config.json"), `{"listenn":""}`, 0o600)
-			link("real", m.s.Data)
-		}, mistake},
-		{"a link out of the folder", func(m *machine, file string) { link(secret, file) }, refused},
-		{"a link to nothing", func(m *machine, file string) { link(secret+".no", file) }, refused},
-		{"a link to a file next to it", func(m *machine, file string) {
-			m.write(file+".real", "{}", 0o600)
-			link("config.json.real", file)
-		}, refused},
-		{"a data folder that is a link out of there", func(m *machine, file string) {
-			os.Remove(m.s.Data)
-			m.write(filepath.Join(filepath.Dir(m.s.Home), "else", "config.json"), `{"top_secret":"hunter2"}`, 0o600)
-			link("../else", m.s.Data)
-		}, refused},
-		{"a pipe that nobody writes to", func(m *machine, file string) {
-			if err := syscall.Mkfifo(file, 0o600); err != nil {
-				t.Fatal(err)
-			}
-		}, refused},
-		{"a link to a file without an end", func(m *machine, file string) { link("/dev/zero", file) }, refused},
-		{"a folder", func(m *machine, file string) { os.Mkdir(file, 0o700) }, refused},
-		{"a file far too large", func(m *machine, file string) {
-			m.write(file, "{}", 0o600)
-			if err := os.Truncate(file, 64*mostText); err != nil {
-				t.Skip(err)
-			}
-		}, refused},
-		{"a file a little too large", func(m *machine, file string) { m.write(file, "{}"+strings.Repeat(" ", mostText-1), 0o600) }, refused},
-		{"a file just small enough", func(m *machine, file string) { m.write(file, "{}"+strings.Repeat(" ", mostText-2), 0o600) }, fine},
-	} {
-		m := installed(t, true)
-		if err := os.MkdirAll(m.s.Data, 0o700); err != nil {
-			t.Fatal(err)
-		}
-		c.put(m, filepath.Join(m.s.Data, "config.json"))
-		for what, do := range map[string]func() error{
-			"restart": func() error { _, err := m.s.Restart(t.Context()); return err },
-			"a first install": func() error {
-				os.Remove(m.s.File)
-				m.pid = 0
-				_, err := m.install("")
-				return err
-			},
-		} {
-			m.write(m.s.File, ownText, 0o644)
-			ended := make(chan error, 1)
-			go func() { ended <- do() }()
-			select {
-			case err := <-ended:
-				if c.want == fine && err != nil || c.want != fine && !isErr(err, c.want) {
-					t.Errorf("%s, %s: %v, want %q", c.what, what, err, c.want)
-				}
-				if err != nil && strings.Contains(err.Error(), "secret") {
-					t.Errorf("%s, %s: it tells what is in the file: %v", c.what, what, err)
-				}
-			case <-time.After(10 * time.Second):
-				t.Fatalf("%s, %s: still reading after 10 seconds", c.what, what)
-			}
-		}
-	}
-
-	// The service file, which only the administrator can change, may name another
-	// folder. Its settings are read there, by the same rules.
-	m := installed(t, true)
-	elsewhere := filepath.Join(t.TempDir(), "wiki")
-	m.write(m.s.File, strings.Replace(ownText, "[Install]", `Environment="FIPNI_DATA=`+elsewhere+"\"\n[Install]", 1), 0o644)
-	if _, err := m.s.Restart(t.Context()); err != nil {
-		t.Errorf("a folder elsewhere, without settings: %v", err)
-	}
-	m.write(filepath.Join(elsewhere, "config.json"), `{"listenn":""}`, 0o600)
-	if _, err := m.s.Restart(t.Context()); !isErr(err, mistake) {
-		t.Errorf("a folder elsewhere, with a mistake: %v", err)
-	}
-	os.Remove(filepath.Join(elsewhere, "config.json"))
-	link(secret, filepath.Join(elsewhere, "config.json"))
-	if _, err := m.s.Restart(t.Context()); !isErr(err, refused) {
-		t.Errorf("a folder elsewhere, with a link: %v", err)
-	}
-
-	// Of a file that is too large, no more is read than it takes to know that.
-	large, err := os.Create(filepath.Join(t.TempDir(), "large"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := large.Truncate(64 * mostText); err != nil {
-		t.Skip(err)
-	}
-	again, err := syscall.Dup(int(large.Fd())) // how far it was read is the same for both
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer syscall.Close(again)
-	if _, err := little(large); !errors.Is(err, syscall.EFBIG) && !isErr(err, "err_pair") {
-		t.Errorf("a large file: %v", err)
-	}
-	if read, err := syscall.Seek(again, 0, io.SeekCurrent); err != nil || read == 0 || read > mostText+1 {
-		t.Errorf("a large file was read up to %d, %v", read, err)
-	}
-
-	// What a person keeps for themselves is theirs to link.
-	m = installed(t, false)
-	m.write(filepath.Join(m.s.Data, "real"), "{}", 0o600)
-	link("real", filepath.Join(m.s.Data, "config.json"))
-	if _, err := m.s.Restart(t.Context()); err != nil {
-		t.Errorf("as one person, a link: %v", err)
 	}
 }
 
@@ -1122,60 +914,6 @@ func TestRuns(t *testing.T) {
 	}
 }
 
-// What the administrator runs is the system's own, whatever PATH says, and it
-// gets nothing of the caller's.
-func TestTheAdministratorsPrograms(t *testing.T) {
-	dir := t.TempDir()
-	for _, name := range []string{"env", "fipni-planted"} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\necho planted\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Setenv("PATH", dir)
-	t.Setenv("LD_PRELOAD_TEST", "x")
-	out, err := asAdministrator(t.Context(), "env")
-	if want := "LC_ALL=C.UTF-8\nPATH=/usr/sbin:/usr/bin:/sbin:/bin"; err != nil || strings.Join(slices.Sorted(strings.SplitSeq(out, "\n")), "\n") != want {
-		t.Errorf("%v, the surroundings:\n%s\nwant:\n%s", err, out, want)
-	}
-	if out, err := asAdministrator(t.Context(), "fipni-planted"); err == nil {
-		t.Errorf("a program from PATH was run: %q", out)
-	}
-	if _, err := asAdministrator(t.Context(), "sh", "-c", "echo why; exit 3"); err == nil || err.Error() != "sh echo why; exit 3: why" {
-		t.Errorf("a program that fails: %v", err)
-	}
-	if _, err := asAdministrator(t.Context(), "false"); err == nil || err.Error() != "false: exit status 1" {
-		t.Errorf("a program that fails and says nothing: %v", err)
-	}
-}
-
-func TestReplace(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "new folder", "fipni")
-	if err := replace(path, strings.NewReader("one"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	old, err := os.Open(path) // as a program that is running
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer old.Close()
-	if err := replace(path, strings.NewReader("two"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := io.ReadAll(old); string(got) != "one" {
-		t.Errorf("a program that runs saw its file change: %q", got)
-	}
-	if err := replace(path, io.MultiReader(strings.NewReader("thr"), iotest.ErrReader(io.ErrUnexpectedEOF)), 0o755); err == nil {
-		t.Error("half a file was put in place")
-	}
-	info, err := os.Stat(path)
-	if got, _ := os.ReadFile(path); err != nil || string(got) != "two" || info.Mode() != 0o644 {
-		t.Errorf("%q, %v, %v", got, info, err)
-	}
-	if left, _ := os.ReadDir(filepath.Dir(path)); len(left) != 1 {
-		t.Errorf("something was left behind: %v", left)
-	}
-}
-
 func TestMessages(t *testing.T) {
 	for own, want := range map[bool]string{true: "--unit=fipni.service", false: "--user-unit=fipni.service"} {
 		m := newMachine(t, own)
@@ -1201,10 +939,11 @@ func TestTheRealPlaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := own.(*installer).Places; p != (Places{true, "/usr/local/bin/fipni", "/etc/systemd/system/fipni.service", "/var/lib/fipni", "/var/lib/fipni/.fipni"}) {
+	if p := own.(*installer).Places; p != (Places{Own: true, Program: "/usr/local/bin/fipni", File: "/etc/systemd/system/fipni.service", Home: "/var/lib/fipni", Data: "/var/lib/fipni/.fipni",
+		Commands: Commands{AsOwn: "sudo -u fipni", Messages: "sudo journalctl -u fipni -n 50", TurnOn: "sudo systemctl enable fipni", Delete: "  sudo userdel --remove fipni\n  sudo rm /usr/local/bin/fipni"}}) {
 		t.Errorf("%+v", p)
 	}
-	if c := own.(*installer).computer; c.self != "/proc/self/exe" || c.own != "/etc/systemd/system/fipni.service" || c.booted != "/run/systemd/system" {
+	if c := own.(*installer).computer; c.self != "/proc/self/exe" || c.own != "/etc/systemd/system/fipni.service" || own.(*installer).system.(*systemd).booted != "/run/systemd/system" {
 		t.Errorf("%+v", c)
 	}
 	if out, err := own.(*installer).run(t.Context(), "env"); err != nil || !strings.Contains(out, "PATH=/usr/sbin:/usr/bin:/sbin:/bin") || strings.Contains(out, "HOME=") {
@@ -1216,7 +955,8 @@ func TestTheRealPlaces(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if p := mine.(*installer).Places; p != (Places{false, "/home/me/.local/bin/fipni", want + "/systemd/user/fipni.service", "", "/home/me/.fipni"}) {
+		if p := mine.(*installer).Places; p != (Places{Program: "/home/me/.local/bin/fipni", File: want + "/systemd/user/fipni.service", Data: "/home/me/.fipni",
+			Commands: Commands{Messages: "journalctl --user -u fipni -n 50", TurnOn: "systemctl --user enable fipni", Always: "loginctl enable-linger"}}) {
 			t.Errorf("%q: %+v", settings, p)
 		}
 	}

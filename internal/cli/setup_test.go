@@ -196,7 +196,7 @@ func TestSetupOnAFolderOfAnotherUser(t *testing.T) {
 	t.Cleanup(func() { os.Chmod(dir, 0o700) })
 	code, out, errs := setup(t, "en", dir, "questions")
 	if code != exitFailed || out != "" || !strings.Contains(errs, "it belongs to another user") ||
-		!strings.Contains(errs, "sudo -u fipni /usr/local/bin/fipni setup questions") {
+		!strings.Contains(errs, typedAsOwn()+" setup questions") {
 		t.Errorf("exit %d, %q, %q", code, out, errs)
 	}
 }
@@ -370,8 +370,8 @@ func TestSetupApplyOnlyDefaultsAndNoFile(t *testing.T) {
 func TestSetupNextStepsShowTheOwnUserForm(t *testing.T) {
 	fakeAddresses(t, "10.0.0.5/24")
 	for _, c := range []struct{ lang, line, four, five string }{
-		{"en", "  If Fipni runs as its own user (docs/own-user.md), run each fipni command as that user, for example: sudo -u fipni /usr/local/bin/fipni invite NAME\n", "  4. ", "  5. "},
-		{"es", "  Si Fipni funciona con su propio usuario (docs/es/own-user.md), ejecuta cada comando fipni como ese usuario, por ejemplo: sudo -u fipni /usr/local/bin/fipni invite NOMBRE\n", "  4. ", "  5. "},
+		{"en", "  If Fipni runs as its own user (docs/own-user.md), run each fipni command as that user, for example: " + typedAsOwn() + " invite NAME\n", "  4. ", "  5. "},
+		{"es", "  Si Fipni funciona con su propio usuario (docs/es/own-user.md), ejecuta cada comando fipni como ese usuario, por ejemplo: " + typedAsOwn() + " invite NOMBRE\n", "  4. ", "  5. "},
 	} {
 		for _, run := range []struct {
 			what    string
@@ -413,7 +413,7 @@ func TestSetupNextStepsShowTheOwnUserForm(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"backup_every":"12h"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, out, _ := setup(t, "en", dir, "apply", "--backup-every", "12h"); strings.Contains(out, "sudo -u fipni") {
+	if _, out, _ := setup(t, "en", dir, "apply", "--backup-every", "12h"); strings.Contains(out, typedAsOwn()) {
 		t.Errorf("nothing changed, yet it gives the own-user line:\n%s", out)
 	}
 }
@@ -668,7 +668,7 @@ func TestSetupApplyOnAFolderOfAnotherUser(t *testing.T) {
 	}
 	t.Cleanup(func() { os.Chmod(dir, 0o700) })
 	code, _, errs := setup(t, "en", dir, "apply", "--backup-every", "6h")
-	if code != exitFailed || !strings.Contains(errs, "sudo -u fipni /usr/local/bin/fipni setup apply") {
+	if code != exitFailed || !strings.Contains(errs, typedAsOwn()+" setup apply") {
 		t.Errorf("exit %d, %q", code, errs)
 	}
 }
