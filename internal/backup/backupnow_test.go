@@ -49,7 +49,9 @@ func TestBackupNow(t *testing.T) {
 	// Once the scheduler ended, as when Fipni stops, nobody is left waiting.
 	stop()
 	<-done
-	if _, err := s.BackupNow(context.Background()); !errors.Is(err, ErrEnding) {
+	late, stopLate := context.WithTimeout(context.Background(), 10*time.Second)
+	defer stopLate()
+	if _, err := s.BackupNow(late); !errors.Is(err, ErrEnding) {
 		t.Errorf("after the end: %v", err)
 	}
 }

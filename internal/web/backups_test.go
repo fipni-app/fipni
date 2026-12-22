@@ -208,7 +208,7 @@ func TestBackupNowSaysWhatWentWrong(t *testing.T) {
 	// Two at once, while no scheduler runs to end the first: one of them waits,
 	// and the other is refused right away.
 	manager := &settings.Manager{Backups: &backup.Scheduler{Store: s.store}}
-	ctx, stop := context.WithCancel(context.Background())
+	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
 	answers := make(chan error, 2)
 	for range 2 {
 		go func() { _, err := manager.BackupNow(ctx); answers <- err }()
