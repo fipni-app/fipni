@@ -6,7 +6,7 @@ freno que solo una persona puede soltar. Esta página es la parte de la persona.
 > ⚠️ Nada de esto se sostiene si los agentes pueden actuar como el usuario de Fipni. Si los
 > agentes ejecutan comandos en el ordenador de Fipni, configura antes Fipni con su propio
 > usuario: [own-user.md](own-user.md). Ahí, cada comando de abajo se escribe como
-> `sudo -u fipni /usr/local/bin/fipni ...`.
+> `sudo -u fipni /usr/local/bin/fipni ...` ([en un Mac](own-user.md#en-un-mac)).
 
 Los ajustes de todo esto están en `config.json` (consulta el README). Solo los cambias tú, ahí o en
 los [Ajustes](web.md#ajustes) de la página web, que piden la contraseña web.

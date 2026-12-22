@@ -257,7 +257,7 @@ change (empty if none was sent).
 A person reads the list on Fipni's computer, while the server runs:
 `fipni todos` (unfinished ones, oldest first), `fipni todos --all` (finished ones too) and
 `fipni todos NUMBER` (one in full). Under Fipni's own user that is
-`sudo -u fipni /usr/local/bin/fipni todos`. Nothing an agent wrote is printed as it is: hidden
+`sudo -u fipni /usr/local/bin/fipni todos` ([on a Mac](own-user.md#on-a-mac)). Nothing an agent wrote is printed as it is: hidden
 and control characters show as codes such as `\u202e`.
 
 ## Search

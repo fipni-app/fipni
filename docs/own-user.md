@@ -6,7 +6,8 @@ the kill switch, or edit Fipni's data directly.** So on a computer where agents 
 Fipni must run as a user of its own, and the person's commands must need a password agents do
 not have.
 
-This guide is for **Linux with systemd** (Fedora, Debian, Ubuntu and most others). It uses
+This guide is for **Linux with systemd** (Fedora, Debian, Ubuntu and most others) and for **macOS**.
+The commands shown are the ones for Linux; [On a Mac](#on-a-mac) says what to type there instead. It uses
 `sudo`, so it needs the administrator's password. Each step says what success looks like.
 Where no agent runs commands, there is a [simpler way](#the-simple-way-as-yourself) without either.
 
@@ -18,7 +19,7 @@ Where no agent runs commands, there is a [simpler way](#the-simple-way-as-yourse
 | Approve, deny, stop, resume, undo, give one agent's pages to another (`fipni transfer-owner`), share a folder (`fipni share on`, `off`), invite, revoke, redact, every `fipni secrets` command, `fipni run`, and changing rule packs (`fipni rules on`, `off`, `set`, `remove`) | only someone who can become `fipni`: with `sudo` and the password |
 | Unpause agents, change settings, make or download a backup and change the web password on the [web page](web.md) | someone logged in there who types the web password again. A few everyday settings, Dismiss and Test AI connection need only the login |
 | Unlock secrets | Fipni, with `secrets.key`, which only the `fipni` user can read; or you, with the recovery key you keep elsewhere |
-| Replace the Fipni program | only the administrator (it lives in `/usr/local/bin`) |
+| Replace the Fipni program | only the administrator (it lives in `/usr/local/bin`, on a Mac in `/Library/Fipni`) |
 | Read pages and propose changes | agents, through their keys, under the rules |
 
 **For this to hold, agents must not have administrator rights:** no `sudo` password, no rule
@@ -245,6 +246,54 @@ the person's commands without `sudo -u fipni`.
 To have it run from the start of the computer, logged in or not: `loginctl enable-linger`. That is a
 setting for all the services of your own, not only Fipni, so Fipni leaves it to you.
 
+## On a Mac
+
+`fipni service` works there too, with `launchd`, the Mac's own program for starting services. Everything
+above holds, and the two commands of step 1 are the same. The places and a few commands are not.
+**Where a guide shows what is on the left, type what is on the right:**
+
+| On Linux | On a Mac |
+|---|---|
+| `sudo -u fipni /usr/local/bin/fipni ...` | `sudo -H -u fipni /Library/Fipni/fipni ...` |
+| `sudo /usr/local/bin/fipni service ...` | `sudo /Library/Fipni/fipni service ...` |
+| `/var/lib/fipni` | `/Library/Fipni/home` |
+| `sudo journalctl -u fipni` | `sudo tail -n 50 /Library/Fipni/fipni.log` (add `-f` to follow) |
+| `/etc/systemd/system/fipni.service` | `/Library/LaunchDaemons/io.github.fipni-app.fipni.plist` |
+| `sudoedit -u fipni FILE` | `sudo -H -u fipni nano FILE` |
+| `sudo systemctl stop fipni` | `sudo launchctl bootout system/io.github.fipni-app.fipni` |
+| `sudo systemctl start fipni` | `sudo /Library/Fipni/fipni service restart` |
+| `sudo systemctl daemon-reload` | nothing: `service restart` reads the service file again |
+
+**Do not leave out `-H`.** It gives the command the home folder of Fipni's user. Without it, `sudo` on a Mac
+keeps yours, and Fipni looks for its data in the wrong place. In step 5 it is `sudo -H -u fipni printenv
+HOME`, and the answer is `/Library/Fipni/home`.
+
+- **Why `/Library/Fipni`:** on a Mac with an Intel processor, Homebrew makes `/usr/local/bin` yours, so whatever
+  runs as you could put another program there. For the same reason, keep no program there that `fipni run` is to
+  start. In step 5, `id` may show the group `admin`: that is fine, as long as the third line asks for the password.
+- **The language** is the word under `FIPNI_LANG` in the [service file](../internal/service/fipni.plist):
+  `sudo nano /Library/LaunchDaemons/io.github.fipni-app.fipni.plist`, make `en` into `es`, then `service restart`. If the
+  file has a mistake, the command says so, and the Fipni that runs goes on.
+- **The messages** go to a file, because a Mac keeps none by itself. Only Fipni's user and the administrator can
+  read it, and Fipni empties it when it has grown past a megabyte.
+- **Fipni is less shut in.** On Linux its service file lets it write only in its own folder. On a Mac it can also
+  write where every user can, such as `/tmp`. What agents can do to Fipni is the same on both.
+- **Backups on another drive** need no line in the service file, only a folder that Fipni's user can write to. But
+  macOS may keep a service away from a drive that can be taken out. We have not tried it: look at the health
+  page after the restart.
+- **macOS may tell you that something was added that runs in the background,** and lists it in System Settings,
+  under Login Items. Leave it on there, or the Mac does not start Fipni.
+- **As yourself** (`--just-me`): Fipni starts when you log in at the Mac's screen, and a login over the network does
+  not count. A Mac has nothing like `enable-linger`. The service file is in `~/Library/LaunchAgents`, and the messages are
+  in `~/Library/Logs/fipni.log`. With `--data`, do not choose a folder in Desktop, Documents, Downloads or iCloud Drive:
+  macOS asks before a program may read those, and a service may be refused.
+- **After `service uninstall`,** a service file with lines of your own is kept in `/Library/Fipni`, with `.old` at the
+  end of its name. The commands that delete the rest are the Mac's own ones, and the command prints them. If the one that
+  deletes the user answers `-14120`, log in at the Mac's screen and type it there: a Mac may refuse it otherwise.
+
+GitHub installs, upgrades and removes Fipni in both ways on a real Mac (Apple silicon) at every push to `main`. We
+have not tried a Mac with an Intel processor, nor turned a Mac off and on again.
+
 ## What this does not protect against
 
 - **An agent with administrator rights**, or one that learns the password.
@@ -267,4 +316,4 @@ setting for all the services of your own, not only Fipni, so Fipni leaves it to 
   your user gain little from that; it matters for an agent kept under a user of its own. Keep
   Fipni running while agents use it. `fipni web` makes no link while no Fipni runs, for the same
   reason.
-- **macOS and Windows** are not covered by this guide.
+- **Windows** is not covered by this guide.

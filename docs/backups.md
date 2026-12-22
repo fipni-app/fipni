@@ -30,7 +30,7 @@ ReadWritePaths=/var/lib/fipni -/media/usb/fipni-backups
 ```
 
 The file is `/etc/systemd/system/fipni.service`. Upgrading with `fipni service install` keeps your line. A
-Fipni installed with `--just-me` has no such limit.
+Fipni installed with `--just-me` has no such limit, and neither has one [on a Mac](own-user.md#on-a-mac).
 
 Make the folder first, for Fipni's user only, then reload and restart:
 
@@ -123,7 +123,7 @@ then.
 4. `fipni restore --data ~/.fipni /full/path/to/fipni-....zip`
 
 **With Fipni as a service under its own user** ([own-user.md](own-user.md)), type the same steps
-like this, one at a time:
+like this, one at a time ([on a Mac](own-user.md#on-a-mac), with the commands for that system):
 
 ```bash
 sudo systemctl stop fipni

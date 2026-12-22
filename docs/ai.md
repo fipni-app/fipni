@@ -76,7 +76,7 @@ agent, and sending your pages somewhere is your choice.
 3. If you edited `config.json`, restart Fipni. What you save on the Settings page counts at once.
 
 On an install that runs as its own user ([own-user.md](own-user.md)), the file belongs to the
-`fipni` user. To edit it, do it as that user, then restart:
+`fipni` user. To edit it, do it as that user, then restart ([on a Mac](own-user.md#on-a-mac)):
 
 ```bash
 sudoedit -u fipni /var/lib/fipni/.fipni/config.json

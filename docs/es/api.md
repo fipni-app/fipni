@@ -277,7 +277,7 @@ bandeja de entrada de un agente es `GET /api/v1/todos?for=NAME&state=open`. Una 
 Una persona lee la lista en el ordenador de Fipni, con el servidor en marcha: `fipni todos` (las
 sin terminar, primero las más antiguas), `fipni todos --all` (también las terminadas) y
 `fipni todos NÚMERO` (una entera). Con el usuario propio de Fipni, es
-`sudo -u fipni /usr/local/bin/fipni todos`. Nada de lo que escribió un agente se muestra tal
+`sudo -u fipni /usr/local/bin/fipni todos` ([en un Mac](own-user.md#en-un-mac)). Nada de lo que escribió un agente se muestra tal
 cual: los caracteres ocultos y de control salen como códigos, por ejemplo `\u202e`.
 
 ## Búsqueda

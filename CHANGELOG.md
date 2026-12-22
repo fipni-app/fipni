@@ -83,6 +83,14 @@ first; within a day, in the order they were made.
   systems give 45, less than a running request may take. An install made by hand keeps its own file.
 - Setup wizard: the first question says where the language of a Fipni run as a service is chosen. It named a file
   that has moved.
+- `fipni service` works on a Mac too, with `launchd`: the same commands, checks and refusals as on Linux, both with
+  a user of its own and with `--just-me`. The program, the data and the messages are in `/Library/Fipni`, which only the
+  administrator can change. The commands for a person there begin with `sudo -H -u fipni /Library/Fipni/fipni`;
+  [docs/own-user.md](docs/own-user.md#on-a-mac) has the rest. What Fipni tells a person to type is now right for the
+  system it is on.
+- After `fipni setup apply`, the advice for a Fipni that runs as a service is `fipni service restart`, which checks the
+  settings first, and no longer `systemctl restart`.
+- GitHub Actions: on macOS, `fipni service` is also installed, upgraded and removed for real.
 
 ### 2026-12-21
 

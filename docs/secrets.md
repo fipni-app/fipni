@@ -6,7 +6,7 @@ only to the agent that stored it and to agents you allow.
 
 > ⚠️ Like approvals, this only means something when agents cannot act as Fipni's user. Set Fipni
 > up under its own user first: [own-user.md](own-user.md). There, every command below is typed
-> as `sudo -u fipni /usr/local/bin/fipni ...`.
+> as `sudo -u fipni /usr/local/bin/fipni ...` ([on a Mac](own-user.md#on-a-mac)).
 
 ## How it works, in short
 

@@ -84,7 +84,8 @@ ejecuta un agente, y enviar tus páginas a algún sitio es decisión tuya.
    momento.
 
 En una instalación que se ejecuta con su propio usuario ([own-user.md](own-user.md)), el archivo
-es del usuario `fipni`. Para editarlo, hazlo como ese usuario y después reinicia:
+es del usuario `fipni`. Para editarlo, hazlo como ese usuario y después reinicia
+([en un Mac](own-user.md#en-un-mac)):
 
 ```bash
 sudoedit -u fipni /var/lib/fipni/.fipni/config.json

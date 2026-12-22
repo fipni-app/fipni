@@ -5,7 +5,7 @@ only a person can release. This page is the person's side of it.
 
 > ⚠️ None of this holds if agents can act as Fipni's user. If agents run commands on Fipni's
 > computer, set Fipni up under its own user first: [own-user.md](own-user.md). There, every
-> command below is typed as `sudo -u fipni /usr/local/bin/fipni ...`.
+> command below is typed as `sudo -u fipni /usr/local/bin/fipni ...` ([on a Mac](own-user.md#on-a-mac)).
 
 The settings for all of this are in `config.json` (see the README). Only you change them, there or on
 the web page's [Settings](web.md#settings), which asks for the web password.

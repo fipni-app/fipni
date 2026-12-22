@@ -86,7 +86,8 @@ certificate will cover.
 
 There ([own-user.md](own-user.md)), the data folder belongs to the `fipni` user, and the agent
 cannot read or write it. That is on purpose. The wizard says so and gives the command to use
-instead. Then you run the two commands, and the agent leads the chat:
+instead. Then you run the two commands ([on a Mac](own-user.md#on-a-mac)),
+and the agent leads the chat:
 
 ```bash
 sudo -u fipni /usr/local/bin/fipni setup questions

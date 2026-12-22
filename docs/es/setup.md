@@ -94,7 +94,8 @@ abre eso y qué cubrirá el certificado.
 
 Ahí ([own-user.md](own-user.md)), la carpeta de datos pertenece al usuario `fipni`, y el
 agente no puede leerla ni escribir en ella. Es a propósito. El asistente lo dice y da el
-comando que hay que usar. Entonces ejecutas tú los dos comandos, y el agente lleva la charla:
+comando que hay que usar. Entonces ejecutas tú los dos comandos
+([en un Mac](own-user.md#en-un-mac)), y el agente lleva la charla:
 
 ```bash
 sudo -u fipni /usr/local/bin/fipni setup questions

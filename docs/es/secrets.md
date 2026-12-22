@@ -7,7 +7,8 @@ que tú permitas.
 
 > ⚠️ Como las aprobaciones, esto solo significa algo cuando los agentes no pueden actuar como
 > el usuario de Fipni. Configura antes Fipni con su propio usuario: [own-user.md](own-user.md).
-> Ahí, cada comando de abajo se escribe como `sudo -u fipni /usr/local/bin/fipni ...`.
+> Ahí, cada comando de abajo se escribe como `sudo -u fipni /usr/local/bin/fipni ...`
+> ([en un Mac](own-user.md#en-un-mac)).
 
 ## Cómo funciona, en resumen
 

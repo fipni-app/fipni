@@ -5,7 +5,8 @@ between pages that survive a move, sources on pages, templates, the decisions lo
 mistakes list, and agents proposing rules for you to approve.
 
 Commands here are run on Fipni's computer. Under Fipni's own user, put
-`sudo -u fipni /usr/local/bin/` before `fipni` ([own-user.md](own-user.md)). They only read the
+`sudo -u fipni /usr/local/bin/` before `fipni` ([own-user.md](own-user.md); [on a Mac](own-user.md#on-a-mac)
+it is another line). They only read the
 database (except `fipni templates set` and `remove`), so they work while the server runs.
 
 ## Links between pages

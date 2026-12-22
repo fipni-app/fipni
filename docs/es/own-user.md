@@ -7,7 +7,8 @@ emergencia o editar directamente los datos de Fipni.** Así que en un ordenador 
 ejecutan comandos, Fipni debe funcionar con un usuario propio, y los comandos de la persona
 deben necesitar una contraseña que los agentes no tengan.
 
-Esta guía es para **Linux con systemd** (Fedora, Debian, Ubuntu y la mayoría de los demás).
+Esta guía es para **Linux con systemd** (Fedora, Debian, Ubuntu y la mayoría de los demás) y para
+**macOS**. Los comandos que muestra son los de Linux; [En un Mac](#en-un-mac) dice qué escribir ahí.
 Usa `sudo`, así que necesita la contraseña del administrador. Cada paso dice cómo se ve que ha
 funcionado. Donde ningún agente ejecuta comandos, hay una [manera más sencilla](#la-manera-sencilla-como-tú),
 sin ninguna de las dos cosas.
@@ -20,7 +21,7 @@ sin ninguna de las dos cosas.
 | Aprobar, rechazar, detener, reanudar, deshacer, cambiar de dueño las páginas de un agente (`fipni transfer-owner`), compartir una carpeta (`fipni share on`, `off`), invitar, revocar, tachar, todos los comandos `fipni secrets`, `fipni run`, y cambiar los paquetes de reglas (`fipni rules on`, `off`, `set`, `remove`) | solo quien puede convertirse en `fipni`: con `sudo` y la contraseña |
 | Reanudar agentes, cambiar ajustes, hacer o descargar una copia de seguridad y cambiar la contraseña web en la [página web](web.md) | quien tiene allí la sesión abierta y vuelve a escribir la contraseña web. Unos pocos ajustes de cada día, Descartar y Probar la conexión con la IA solo necesitan la sesión |
 | Desbloquear los secretos | Fipni, con `secrets.key`, que solo puede leer el usuario `fipni`; o tú, con la clave de recuperación que guardas en otro sitio |
-| Sustituir el programa Fipni | solo el administrador (está en `/usr/local/bin`) |
+| Sustituir el programa Fipni | solo el administrador (está en `/usr/local/bin`; en un Mac, en `/Library/Fipni`) |
 | Leer páginas y proponer cambios | los agentes, con sus claves, según las reglas |
 
 **Para que esto se sostenga, los agentes no deben tener permisos de administrador:** ni la
@@ -254,6 +255,57 @@ escribes los comandos de la persona sin `sudo -u fipni`.
 Para que funcione desde que arranca el ordenador, con la sesión iniciada o no: `loginctl enable-linger`.
 Es un ajuste para todos tus propios servicios, no solo para Fipni, así que Fipni te lo deja a ti.
 
+## En un Mac
+
+`fipni service` también funciona ahí, con `launchd`, el programa del propio Mac para iniciar servicios. Vale
+todo lo de arriba, y los dos comandos del paso 1 son los mismos. Los sitios y unos pocos comandos, no.
+**Donde una guía muestra lo de la izquierda, escribe lo de la derecha:**
+
+| En Linux | En un Mac |
+|---|---|
+| `sudo -u fipni /usr/local/bin/fipni ...` | `sudo -H -u fipni /Library/Fipni/fipni ...` |
+| `sudo /usr/local/bin/fipni service ...` | `sudo /Library/Fipni/fipni service ...` |
+| `/var/lib/fipni` | `/Library/Fipni/home` |
+| `sudo journalctl -u fipni` | `sudo tail -n 50 /Library/Fipni/fipni.log` (añade `-f` para seguirlos) |
+| `/etc/systemd/system/fipni.service` | `/Library/LaunchDaemons/io.github.fipni-app.fipni.plist` |
+| `sudoedit -u fipni FILE` | `sudo -H -u fipni nano FILE` |
+| `sudo systemctl stop fipni` | `sudo launchctl bootout system/io.github.fipni-app.fipni` |
+| `sudo systemctl start fipni` | `sudo /Library/Fipni/fipni service restart` |
+| `sudo systemctl daemon-reload` | nada: `service restart` vuelve a leer el archivo de servicio |
+
+**No te dejes `-H`.** Le da al comando la carpeta personal del usuario de Fipni. Sin él, `sudo` en un Mac
+conserva la tuya, y Fipni busca sus datos en el sitio equivocado. En el paso 5 es `sudo -H -u fipni printenv
+HOME`, y la respuesta es `/Library/Fipni/home`.
+
+- **Por qué `/Library/Fipni`:** en un Mac con procesador Intel, Homebrew hace tuya la carpeta `/usr/local/bin`, así
+  que todo lo que se ejecuta como tú podría poner allí otro programa. Por la misma razón, no guardes allí un
+  programa que deba iniciar `fipni run`. En el paso 5, `id` puede mostrar el grupo `admin`: vale, siempre que la
+  tercera línea pida la contraseña.
+- **El idioma** es la palabra que hay debajo de `FIPNI_LANG` en el
+  [archivo de servicio](../../internal/service/fipni.plist): `sudo nano
+  /Library/LaunchDaemons/io.github.fipni-app.fipni.plist`, cambia `en` por `es`, y después `service restart`. Si el
+  archivo tiene un error, el comando lo dice, y el Fipni que está en marcha sigue.
+- **Los mensajes** van a un archivo, porque un Mac no guarda ninguno por sí mismo. Solo pueden leerlo el usuario de
+  Fipni y el administrador, y Fipni lo vacía cuando pasa de un megabyte.
+- **Fipni está menos encerrado.** En Linux, su archivo de servicio solo le deja escribir en su propia carpeta. En un
+  Mac también puede escribir donde puede cualquier usuario, como `/tmp`. Lo que los agentes pueden hacerle a Fipni
+  es lo mismo en los dos.
+- **Las copias de seguridad en otra unidad** no necesitan ninguna línea en el archivo de servicio, solo una carpeta en
+  la que pueda escribir el usuario de Fipni. Pero macOS puede no dejar que un servicio llegue a una unidad que se
+  puede quitar. No lo hemos probado: mira la página de estado después de reiniciar.
+- **macOS puede avisarte de que se ha añadido algo que funciona en segundo plano,** y lo muestra en Ajustes del
+  Sistema, en los ítems de inicio. Déjalo activado ahí, o el Mac no inicia Fipni.
+- **Como tú** (`--just-me`): Fipni arranca cuando inicias sesión en la pantalla del Mac, y una sesión por la red no
+  cuenta. Un Mac no tiene nada como `enable-linger`. El archivo de servicio está en `~/Library/LaunchAgents`, y los
+  mensajes, en `~/Library/Logs/fipni.log`. Con `--data`, no elijas una carpeta de Escritorio, Documentos, Descargas ni
+  iCloud Drive: macOS pregunta antes de que un programa pueda leerlas, y a un servicio se lo puede negar.
+- **Después de `service uninstall`,** un archivo de servicio con líneas tuyas se guarda en `/Library/Fipni`, con `.old`
+  al final de su nombre. Los comandos que borran lo demás son los del propio Mac, y el comando los muestra. Si el que
+  borra el usuario responde `-14120`, inicia sesión en la pantalla del Mac y escríbelo ahí: si no, un Mac puede negarse.
+
+GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad (Apple silicon) con cada envío (push) a
+`main`. No hemos probado un Mac con procesador Intel, ni a apagar un Mac y volver a encenderlo.
+
 ## Contra qué no protege esto
 
 - **Un agente con permisos de administrador**, o uno que averigüe la contraseña.
@@ -278,4 +330,4 @@ Es un ajuste para todos tus propios servicios, no solo para Fipni, así que Fipn
   que quisiera. Los agentes que comparten tu usuario ganan poco con eso; importa para un agente
   con un usuario propio. Mantén Fipni en marcha mientras los agentes lo usan. `fipni web` no crea
   ningún enlace mientras no hay ningún Fipni en marcha, por la misma razón.
-- **macOS y Windows** no los cubre esta guía.
+- **Windows** no lo cubre esta guía.

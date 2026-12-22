@@ -6,7 +6,8 @@ páginas, plantillas, el registro de decisiones y la lista de errores, y agentes
 reglas para que tú las apruebes.
 
 Los comandos de aquí se ejecutan en el ordenador de Fipni. Con el usuario propio de Fipni, pon
-`sudo -u fipni /usr/local/bin/` delante de `fipni` ([own-user.md](own-user.md)). Solo leen la
+`sudo -u fipni /usr/local/bin/` delante de `fipni` ([own-user.md](own-user.md);
+[en un Mac](own-user.md#en-un-mac) es otra línea). Solo leen la
 base de datos (salvo `fipni templates set` y `remove`), así que funcionan con el servidor en
 marcha.
 

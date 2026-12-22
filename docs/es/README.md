@@ -55,7 +55,7 @@ curl -H @<(printf 'Authorization: Bearer %s' "$(cat data/me.key)") \
 
 Esa última forma (en la shell bash) mantiene la clave fuera de la línea de comandos y de la pantalla. La respuesta muestra la página guardada con `"revision":1`. Pulsa Ctrl+C en la primera terminal para detenerlo.
 
-**Para que siga en marcha**, en Linux: `sudo ./fipni service install` le da a Fipni un usuario propio y lo inicia con el ordenador, con una wiki nueva y vacía. [Ejecutar Fipni con su propio usuario](own-user.md) lo explica, y tiene una manera más sencilla, sin `sudo`.
+**Para que siga en marcha**, en Linux o en un Mac: `sudo ./fipni service install` le da a Fipni un usuario propio y lo inicia con el ordenador, con una wiki nueva y vacía. [Ejecutar Fipni con su propio usuario](own-user.md) lo explica, y tiene una manera más sencilla, sin `sudo`.
 
 Para que Fipni hable en español, define `FIPNI_LANG=es` (por ejemplo, `FIPNI_LANG=es ./fipni serve --data ./data`).
 

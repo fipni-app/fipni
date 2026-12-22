@@ -80,7 +80,8 @@ fipni todos --all      # también las terminadas
 fipni todos 12         # una entera, con sus notas y sus páginas
 ```
 
-Con el usuario propio de Fipni, pon `sudo -u fipni /usr/local/bin/` delante de `fipni`. Nada de lo
+Con el usuario propio de Fipni, pon `sudo -u fipni /usr/local/bin/` delante de `fipni`
+([en un Mac](own-user.md#en-un-mac) es otra línea). Nada de lo
 que escribió un agente se muestra tal cual: los caracteres ocultos y de control salen como
 códigos, por ejemplo `\u202e`, para que una tarea no pueda hacerse pasar por otra cosa en tu
 pantalla.

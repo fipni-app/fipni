@@ -70,7 +70,8 @@ primero, y después las páginas sueltas; una línea de carpeta cuenta como una 
 ## Ejecutarla
 
 En el ordenador de Fipni, como el usuario con el que funciona Fipni (con
-[su propio usuario](own-user.md), pon `sudo -u fipni /usr/local/bin/` delante de `fipni`):
+[su propio usuario](own-user.md), pon `sudo -u fipni /usr/local/bin/` delante de `fipni`;
+[en un Mac](own-user.md#en-un-mac) es otra línea):
 
 ```bash
 fipni tidy                 # como mucho 50 de cada tipo

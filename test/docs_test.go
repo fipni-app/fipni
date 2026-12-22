@@ -260,10 +260,13 @@ func TestDocLinksLeadSomewhere(t *testing.T) {
 	for _, file := range files {
 		for _, m := range link.FindAllStringSubmatch(read(t, file), -1) {
 			target, anchor, _ := strings.Cut(m[1], "#")
-			if target == "" || target == "..." || strings.Contains(target, "://") || strings.HasPrefix(target, "/") {
-				continue // within the page, the web, or a page path in an example
+			if target == "..." || strings.Contains(target, "://") || strings.HasPrefix(target, "/") {
+				continue // the web, or a page path in an example
 			}
 			checked++
+			if target == "" { // within the page
+				target = filepath.Base(file)
+			}
 			path := filepath.Join(filepath.Dir(file), target)
 			if _, err := os.Stat(path); err != nil {
 				t.Errorf("%s links to %s, which does not exist", file, m[1])

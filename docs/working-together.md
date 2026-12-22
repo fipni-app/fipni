@@ -76,7 +76,8 @@ fipni todos --all      # finished ones too
 fipni todos 12         # one in full, with its notes and pages
 ```
 
-Under Fipni's own user, put `sudo -u fipni /usr/local/bin/` before `fipni`. Nothing an agent wrote
+Under Fipni's own user, put `sudo -u fipni /usr/local/bin/` before `fipni`
+([on a Mac](own-user.md#on-a-mac) it is another line). Nothing an agent wrote
 is printed as it is: hidden and control characters show as codes such as `\u202e`, so a to-do
 cannot make itself look like something else on your screen.
 
