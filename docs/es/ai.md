@@ -100,7 +100,7 @@ dice cuál. En unos segundos la página de estado muestra páginas que van conta
 
 ## Desactivarlo
 
-Vuelve `ai_url` a su valor inicial en la página de Ajustes, o vacíala en `config.json`
+Devuelve `ai_url` a su valor inicial en la página de Ajustes, o vacíala en `config.json`
 (`"ai_url": ""`) y reinicia Fipni. Las líneas de arranque dicen entonces
 "Ayudante de IA: desactivado. Fipni no envía el texto de las páginas a ninguna parte". `ai_model`
 puede quedarse como está, listo para la próxima vez.

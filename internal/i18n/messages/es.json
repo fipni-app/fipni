@@ -520,7 +520,7 @@
   "web_settings_ai": "Ayudante de IA",
   "web_settings_login": "Detrás de un proxy inverso",
   "web_settings_network": "Direcciones (aquí solo se muestran)",
-  "web_settings_ai_elsewhere": "Atención: %s no es este ordenador, así que el texto de las páginas y las palabras de las búsquedas salen de este ordenador. Si no era eso lo que querías, vuelve ai_url a su valor inicial.",
+  "web_settings_ai_elsewhere": "Atención: %s no es este ordenador, así que el texto de las páginas y las palabras de las búsquedas salen de este ordenador. Si no era eso lo que querías, devuelve ai_url a su valor inicial.",
   "web_confirm_password": "Contraseña web, para guardar un cambio aquí",
   "web_confirm_link": "No hay contraseña web. Has entrado con un enlace de un solo uso, así que hasta %s puedes guardar cambios aquí sin ella.",
   "web_confirm_none_set": "Un cambio aquí pide la contraseña web, y no hay ninguna. En el ordenador de Fipni, ejecuta fipni web password --user NOMBRE para elegir una, o fipni web para un enlace nuevo de un solo uso: durante los 10 minutos después de abrirlo no hace falta contraseña.",
