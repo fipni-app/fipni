@@ -293,14 +293,18 @@ func (s *systemd) Install(ctx context.Context, lang, data string, say Say) (Done
 		return Done{}, err
 	}
 	fresh := err != nil
-	if data != "" {
-		if data, err = folder(data); err != nil {
+	if !s.Own {
+		// These two go into the service file. Both are in the home folder when the
+		// person named no other, and what that is called is in the surroundings.
+		if s.Program, err = whole(s.Program); err != nil {
 			return Done{}, err
 		}
-		if was := dataIn(string(old)); !fresh && was != data {
+		if s.Data, err = whole(cmp.Or(data, s.Data)); err != nil {
+			return Done{}, err
+		}
+		if was := dataIn(string(old)); data != "" && !fresh && was != s.Data {
 			return Done{}, i18n.Err("err_service_other_data", cmp.Or(was, "?"))
 		}
-		s.Data = data
 	}
 	makeUser, closed := false, true
 	if s.Own {
@@ -640,13 +644,18 @@ func (s *systemd) Messages(ctx context.Context, since time.Time) []string {
 	return slices.DeleteFunc(strings.Split(out, "\n"), func(line string) bool { return strings.TrimSpace(line) == "" })
 }
 
-// folder is a data folder as a service file can name it: from the top, and with
-// nothing in it that would end the line.
-func folder(name string) (string, error) {
-	if !utf8.ValidString(name) || strings.ContainsFunc(name, unicode.IsControl) {
-		return "", i18n.Err("err_service_folder_name", strconv.Quote(name))
+// whole is a path as a service file can name it: from the top, and with nothing in
+// it that would end the line. The way from the top counts too, as the folder that
+// the command is typed in can have any name.
+func whole(name string) (string, error) {
+	path, err := filepath.Abs(name)
+	if err != nil {
+		return "", err
 	}
-	return filepath.Abs(name)
+	if !utf8.ValidString(path) || strings.ContainsFunc(path, unicode.IsControl) {
+		return "", i18n.Err("err_service_folder_name", strconv.Quote(path))
+	}
+	return path, nil
 }
 
 // replace puts a new file in the place of path all at once: whoever opens it

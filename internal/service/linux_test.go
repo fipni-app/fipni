@@ -307,6 +307,8 @@ func TestInstallRefusesFirst(t *testing.T) {
 		{"no session", false, "", func(m *machine) { m.session = false }, "err_service_no_session"},
 		{"a line break in the folder's name", false, "/a\nExecStart=/bin/sh", func(*machine) {}, "err_service_folder_name"},
 		{"a folder's name that is not text", false, "/a\xff", func(*machine) {}, "err_service_folder_name"},
+		{"a line break in the usual folder", false, "", func(m *machine) { m.s.Data = "/home/a\nb/.fipni" }, "err_service_folder_name"},
+		{"a line break in the program's place", false, "/fine", func(m *machine) { m.s.Program = "/home/a\nb/.local/bin/fipni" }, "err_service_folder_name"},
 	} {
 		m := newMachine(t, c.own)
 		c.setUp(m)
@@ -883,6 +885,16 @@ func TestJustMeInstall(t *testing.T) {
 	m = newMachine(t, false)
 	if _, err := m.install("wiki"); err != nil || !filepath.IsAbs(m.s.Where().Data) || filepath.Base(m.s.Where().Data) != "wiki" {
 		t.Errorf("a folder without its whole way: %v, %q", err, m.s.Where().Data)
+	}
+	// Then what the folder we are in is called counts as well.
+	here := filepath.Join(t.TempDir(), "a\nExecStart=", "b")
+	if err := os.MkdirAll(here, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(here)
+	odd := newMachine(t, false)
+	if _, err := odd.install("wiki"); !isErr(err, "err_service_folder_name") || odd.there(odd.s.File) {
+		t.Errorf("typed in a folder with a line break in its name: %v", err)
 	}
 	// Whatever the person did to the file, the folder is not guessed.
 	m.write(m.s.File, "[Service]\nExecStart=/x serve\n", 0o644)
