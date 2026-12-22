@@ -129,10 +129,38 @@ y avisa al arrancar cuando quedan menos de 90 días.
 
 **Para sustituirlo** (nombres o dirección nuevos, caducidad, o un `key.pem` filtrado): detén
 Fipni, saca la carpeta `tls` de la carpeta de datos, inicia Fipni y da a cada ordenador el
-`cert.pem` nuevo.
+`cert.pem` nuevo. Los agentes conservan sus claves; un programa que esté en marcha tiene que
+iniciarse de nuevo para leer el archivo nuevo.
 
 **Las copias de seguridad no incluyen el certificado ni su clave.** Después de restaurar, Fipni
 crea uno nuevo, y cada agente lo necesita, junto con una invitación nueva.
+
+### En un Mac
+
+**El `python3` y el `openssl` del propio Mac** (los de `/usr/bin`) rechazan todos los certificados
+que Fipni creó antes del 2026-12-22, aunque se les dé el `cert.pem` correcto: Python dice
+`CERTIFICATE_VERIFY_FAILED`. Esos certificados tienen una línea, "Key Usage" (uso de la clave), que
+estos dos programas no admiten. Ahora Fipni la omite. Para ver de qué tipo es el tuyo:
+
+```bash
+openssl x509 -in fipni-cert.pem -noout -text | grep -A1 'X509v3 Key Usage'
+```
+
+Si muestra `Digital Signature`, es del tipo antiguo. Si no muestra nada, es del nuevo.
+
+**Actualizar Fipni no cambia el certificado que ya tienes.** El tipo antiguo funciona en todo lo
+demás: Claude Code, `curl` y el Python de Homebrew lo aceptan. Si necesitas el `python3` o el
+`openssl` del propio Mac, sustitúyelo como se explica arriba. Si no, no hay nada que hacer.
+
+**Safari**, y otras aplicaciones que usan la lista de certificados de confianza del propio Mac, no
+aceptan ningún certificado de servidor que dure más de 825 días
+([las reglas de Apple](https://support.apple.com/103769)), y el de Fipni dura 10 años. Añadirlo al
+llavero del Mac no debería servir. No hemos probado Safari: si no te deja entrar en la página web,
+usa otro navegador.
+
+**Si `key.pem` puede haberse filtrado, sustituye el certificado de inmediato.** Los programas que
+aparecen en "Probado" rechazan un certificado que otra persona haya firmado con esa clave. Por lo
+que se lee en su código, el `python3` y el `openssl` del propio Mac probablemente no lo comprueban.
 
 ## Probado
 
@@ -151,5 +179,17 @@ su clave por la API REST (paso 5); sus acciones están en el registro de activid
 propio nombre. Que las peticiones salieran de su ordenador depende de lo que contó: Fipni no
 anota direcciones.
 
-**Todavía sin probar:** MCP desde otro ordenador; otras aplicaciones de agentes; clientes de
-macOS o Windows.
+El 2026-12-22, **en un solo ordenador, con el certificado que Fipni crea ahora**: Claude Code
+2.1.355 (MCP) se conectó cuando lo tenía. Sin él rechazó el servidor, y rechazó un certificado
+firmado con la clave robada de Fipni. curl 8.18.0, Python 3.14.10 con comprobación estricta de
+certificados, OpenSSL 3.5.9 y Node 22.22.2 hicieron lo mismo; en Linux, las pruebas de Fipni
+vuelven a preguntar a estos cuatro en cada cambio.
+
+**Los programas del propio Mac** se prueban en el Mac de GitHub con cada envío (push) a `main`: su
+`python3` y su `openssl` tienen que aceptar el certificado de ahora y rechazar uno antiguo, y su
+`curl` tiene que aceptar los dos.
+[Los resultados están aquí](https://github.com/fipni-app/fipni/actions/workflows/macos.yml), en
+"certificate".
+
+**Todavía sin probar:** MCP desde otro ordenador; otras aplicaciones de agentes; Safari; clientes de
+Windows.

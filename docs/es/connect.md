@@ -35,7 +35,8 @@ ninguna clave antigua funciona ya ([backups.md](backups.md#restaurar)).
 
 ## Claude Code
 
-Probado el 2026-12-01 con Claude Code 2.1.333.
+Probado el 2026-12-01 con Claude Code 2.1.333, y el 2026-12-22 con 2.1.355 por la dirección
+cifrada.
 
 1. Crea un archivo `fipni-mcp.json` con este texto. Contiene el **nombre** de una variable, no
    la clave:
@@ -55,7 +56,8 @@ Probado el 2026-12-01 con Claude Code 2.1.333.
 
 Desde otro ordenador, usa en el archivo la dirección `https://` y define además
 `NODE_EXTRA_CA_CERTS` con la ruta completa de `fipni-cert.pem` al iniciar Claude Code. Si esa
-variable ya se usa para otra cosa, ese archivo necesita los dos certificados.
+variable ya se usa para otra cosa, ese archivo necesita los dos certificados. Para otros programas
+en un Mac, consulta [network.md](network.md#en-un-mac).
 
 No pegues una clave en un chat ni en un archivo de configuración.
 

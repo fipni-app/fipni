@@ -122,9 +122,36 @@ start when fewer than 90 days remain.
 
 **To replace it** (new names or address, expiry, or a leaked `key.pem`): stop Fipni, move the
 `tls` folder out of the data folder, start Fipni, and give every computer the new `cert.pem`.
+The agents keep their keys; a program that is running has to be started again to read the new file.
 
 **Backups do not include the certificate or its key.** After restoring, Fipni makes a new one,
 and every agent needs it, along with a new invite.
+
+### On a Mac
+
+**The Mac's own `python3` and `openssl`** (the ones in `/usr/bin`) refuse every certificate that
+Fipni made before 2026-12-22, even when they are given the right `cert.pem`: Python says
+`CERTIFICATE_VERIFY_FAILED`. Those certificates have a line, "Key Usage", that these two programs
+object to. Fipni now leaves it out. To see which kind you have:
+
+```bash
+openssl x509 -in fipni-cert.pem -noout -text | grep -A1 'X509v3 Key Usage'
+```
+
+If it prints `Digital Signature`, it is the old kind. If it prints nothing, it is the new one.
+
+**Upgrading Fipni does not change the certificate you have.** The old kind works everywhere else:
+Claude Code, `curl` and Homebrew's Python take it. If you need the Mac's own `python3` or
+`openssl`, replace it as above. Otherwise there is nothing to do.
+
+**Safari**, and other apps that use the Mac's own list of trusted certificates, take no server
+certificate that lasts more than 825 days ([Apple's rules](https://support.apple.com/103769)),
+and Fipni's lasts 10 years. Adding it to the Mac's keychain should not help. We have not tried
+Safari: if it does not let you in to the web page, use another browser.
+
+**If `key.pem` may have leaked, replace the certificate at once.** The programs under "Tested"
+refuse a certificate that someone else signed with that key. From reading their code, the Mac's
+own `python3` and `openssl` probably do not check this.
 
 ## Tested
 
@@ -141,4 +168,14 @@ On 2026-12-02, **a test agent, on its own computer,** joined with an invite (ste
 key over the REST API (step 5); its actions are in the activity log under its own name. That
 the requests came from its computer rests on its report: Fipni does not log addresses.
 
-**Not tested yet:** MCP from another computer; other agent apps; macOS or Windows clients.
+On 2026-12-22, **on one computer, with the certificate that Fipni makes now**: Claude Code 2.1.355
+(MCP) connected when given it. It refused the server without it, and refused a certificate signed
+with Fipni's stolen key. curl 8.18.0, Python 3.14.10 with strict certificate checks, OpenSSL 3.5.9
+and Node 22.22.2 did the same; on Linux, Fipni's tests ask these four again at every change.
+
+**The Mac's own programs** are asked on GitHub's Mac at every push to `main`: its `python3` and
+`openssl` must take the certificate made now and refuse an old one, and its `curl` must take both.
+[The results are here](https://github.com/fipni-app/fipni/actions/workflows/macos.yml), under
+"certificate".
+
+**Not tested yet:** MCP from another computer; other agent apps; Safari; Windows clients.

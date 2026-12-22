@@ -34,7 +34,8 @@ Once the new key is saved, delete the old file. After a restore, every old key i
 
 ## Claude Code
 
-Tested on 2026-12-01 with Claude Code 2.1.333.
+Tested on 2026-12-01 with Claude Code 2.1.333, and on 2026-12-22 with 2.1.355 over the encrypted
+address.
 
 1. Make a file `fipni-mcp.json` with this text. It holds the **name** of a variable, not the key:
 
@@ -53,7 +54,8 @@ Tested on 2026-12-01 with Claude Code 2.1.333.
 
 From another computer, use the `https://` address in the file and also set
 `NODE_EXTRA_CA_CERTS` to the full path of `fipni-cert.pem` when starting Claude Code. If that
-variable is already set for something else, that file needs both certificates.
+variable is already set for something else, that file needs both certificates. For other programs
+on a Mac, see [network.md](network.md#on-a-mac).
 
 Do not paste a key into a chat or a config file.
 
