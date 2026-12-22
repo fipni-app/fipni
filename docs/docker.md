@@ -105,6 +105,11 @@ For Tailscale, add a line with that address too. The names and addresses must be
   computer another one), the container does not start.
 
 A reverse proxy goes in front of the encrypted address: [reverse-proxy.md](reverse-proxy.md), section 5.
+**Look twice before you list its address in `trusted_proxies`.** Whatever comes in through the `ports` line can
+reach Fipni from one address of Docker's own, such as `172.18.0.1`, whoever sent it. With that one listed, everyone
+who reaches the port counts as the proxy, can claim to be at any address, and so gets round the login lockout. List it only
+if the `ports` line has nothing but `127.0.0.1`, so that only programs on this computer get there. A proxy in a container
+on the same Docker network has an address of its own, and that one you can list.
 
 ## Fipni's commands
 
@@ -128,6 +133,7 @@ container:
 |---|---|
 | Docker on Linux, your account not in the `docker` group, `sudo` asks for a password | **cannot** approve |
 | Docker on Linux, your account in the `docker` group | can approve |
+| Docker on Linux without the administrator ("rootless"), under your own account | can approve |
 | Docker Desktop (Mac, Windows) | can approve |
 | Podman under your own account | can approve |
 | Podman with `sudo`, which asks for a password | **cannot** approve |
@@ -151,13 +157,14 @@ docker cp fipni:/data/fipni-backups .
 ```
 
 There is no shell in the image. To move or edit a file on the volume, borrow one from a small image, `busybox`,
-while Fipni is stopped.
+while Fipni is stopped. **Keep `--user 65532:65532` in those commands:** it is Fipni's own user. A file that the
+administrator copies or makes there is one that Fipni may not be able to open, and then it does not start.
 
 **A new certificate** (new names or addresses, or a leaked `key.pem`). Every computer then needs the new `cert.pem`:
 
 ```bash
 docker compose stop
-docker run --rm -v fipni_data:/data docker.io/library/busybox mv /data/fipni/tls /data/tls-old
+docker run --rm --user 65532:65532 -v fipni_data:/data docker.io/library/busybox mv /data/fipni/tls /data/tls-old
 docker compose run --rm fipni setup apply --network-names localhost,mypc,192.168.1.20
 docker compose up -d
 ```
@@ -168,7 +175,7 @@ from the list that the second line prints:
 ```bash
 docker compose stop
 docker compose run --rm fipni backups
-docker run --rm -v fipni_data:/data docker.io/library/busybox mv /data/fipni /data/fipni-old
+docker run --rm --user 65532:65532 -v fipni_data:/data docker.io/library/busybox mv /data/fipni /data/fipni-old
 docker compose run --rm fipni restore /data/fipni-backups/FILE.zip
 docker compose up -d
 ```
@@ -176,11 +183,13 @@ docker compose up -d
 A backup holds neither the certificate nor the keys: copy the new `cert.pem` out again (step 3), and invite each agent
 again. If nothing can connect afterwards, the backup is from a Fipni that was set up differently: do step 2 again.
 
-**A setting that only a person changes** and that the web page does not have, such as `trusted_proxies`:
+**The settings that only a person changes**, such as `approval_for` and `trusted_proxies`, are on the web page's
+[Settings page](web.md#settings), where they count at once. To edit the file itself, for example when a mistake in it
+keeps Fipni from starting:
 
 ```bash
 docker compose stop
-docker run --rm -it -v fipni_data:/data docker.io/library/busybox vi /data/fipni/config.json
+docker run --rm -it --user 65532:65532 -v fipni_data:/data docker.io/library/busybox vi /data/fipni/config.json
 docker compose up -d
 ```
 
@@ -209,7 +218,8 @@ Leave `down` in: without it, `podman-compose` goes on with the old version and d
   `http://host.containers.internal:1234` with Podman, `http://host.docker.internal:1234` with Docker. Docker on Linux knows
   that name only with the line `extra_hosts: ["host.docker.internal:host-gateway"]` under `fipni:` in `docker-compose.yml`.
   The server must listen on more than `127.0.0.1`. Fipni then says that page text leaves this computer, because it cannot
-  know better.
+  know better. **Only `http://` addresses work here:** the image has no list of the authorities that sign certificates, so
+  Fipni trusts no `https://` server. Without encryption, keep the model server on this computer or on a network you trust.
 - **The login lockout** may count everyone as one: to Fipni, all connections can come from the same address, and the list
   of signed-in devices shows that one.
 - **"Fipni's certificate does not cover 172..."** in the log, after a new container: Docker gave it another address

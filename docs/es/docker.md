@@ -106,6 +106,11 @@ certificado (paso 2).
   ordenador), el contenedor no arranca.
 
 Un proxy inverso va delante de la dirección cifrada: [reverse-proxy.md](reverse-proxy.md), sección 5.
+**Piénsalo dos veces antes de poner su dirección en `trusted_proxies`.** Todo lo que entra por la línea `ports` puede llegar a
+Fipni desde una sola dirección del propio Docker, como `172.18.0.1`, lo envíe quien lo envíe. Con esa en la lista, todos los
+que lleguen al puerto cuentan como el proxy, pueden decir que están en cualquier dirección, y así saltarse el bloqueo del
+inicio de sesión. Ponla solo si la línea `ports` no tiene más que `127.0.0.1`, de modo que solo llegan los programas de este
+ordenador. Un proxy en un contenedor de la misma red de Docker tiene una dirección propia, y esa sí puedes ponerla.
 
 ## Los comandos de Fipni
 
@@ -129,6 +134,7 @@ comandos `docker` sobre el contenedor:
 |---|---|
 | Docker en Linux, tu cuenta no está en el grupo `docker`, `sudo` pide una contraseña | **no puede** aprobar |
 | Docker en Linux, tu cuenta está en el grupo `docker` | puede aprobar |
+| Docker en Linux sin el administrador ("rootless"), con tu propia cuenta | puede aprobar |
 | Docker Desktop (Mac, Windows) | puede aprobar |
 | Podman con tu propia cuenta | puede aprobar |
 | Podman con `sudo`, que pide una contraseña | **no puede** aprobar |
@@ -153,13 +159,15 @@ docker cp fipni:/data/fipni-backups .
 ```
 
 En la imagen no hay ninguna shell. Para mover o editar un archivo del volumen, toma prestada la de una imagen pequeña, `busybox`, con Fipni parado.
+**Deja `--user 65532:65532` en esos comandos:** es el usuario propio de Fipni. Un archivo que el administrador copie o cree ahí
+puede ser uno que Fipni no pueda abrir, y entonces no arranca.
 
 **Un certificado nuevo** (nombres o direcciones nuevos, o un `key.pem` filtrado). Después, todos los ordenadores necesitan
 el `cert.pem` nuevo:
 
 ```bash
 docker compose stop
-docker run --rm -v fipni_data:/data docker.io/library/busybox mv /data/fipni/tls /data/tls-old
+docker run --rm --user 65532:65532 -v fipni_data:/data docker.io/library/busybox mv /data/fipni/tls /data/tls-old
 docker compose run --rm fipni setup apply --network-names localhost,mypc,192.168.1.20
 docker compose up -d
 ```
@@ -170,7 +178,7 @@ que muestra la segunda línea:
 ```bash
 docker compose stop
 docker compose run --rm fipni backups
-docker run --rm -v fipni_data:/data docker.io/library/busybox mv /data/fipni /data/fipni-old
+docker run --rm --user 65532:65532 -v fipni_data:/data docker.io/library/busybox mv /data/fipni /data/fipni-old
 docker compose run --rm fipni restore /data/fipni-backups/FILE.zip
 docker compose up -d
 ```
@@ -178,11 +186,13 @@ docker compose up -d
 Una copia no tiene ni el certificado ni las claves: saca otra vez el `cert.pem` nuevo (paso 3), y vuelve a invitar a cada
 agente. Si después nada puede conectarse, la copia es de un Fipni configurado de otra manera: repite el paso 2.
 
-**Un ajuste que solo cambia una persona** y que la página web no tiene, como `trusted_proxies`:
+**Los ajustes que solo cambia una persona**, como `approval_for` y `trusted_proxies`, están en la
+[página de Ajustes](web.md#ajustes) de la web, donde cuentan al momento. Para editar el archivo mismo, por ejemplo cuando un
+error en él no deja arrancar a Fipni:
 
 ```bash
 docker compose stop
-docker run --rm -it -v fipni_data:/data docker.io/library/busybox vi /data/fipni/config.json
+docker run --rm -it --user 65532:65532 -v fipni_data:/data docker.io/library/busybox vi /data/fipni/config.json
 docker compose up -d
 ```
 
@@ -211,7 +221,9 @@ No quites `down`: sin él, `podman-compose` sigue con la versión anterior y no 
   nombre: `http://host.containers.internal:1234` con Podman, `http://host.docker.internal:1234` con Docker. Docker en Linux
   solo conoce ese nombre con la línea `extra_hosts: ["host.docker.internal:host-gateway"]` debajo de `fipni:` en
   `docker-compose.yml`. El servidor tiene que escuchar en algo más que `127.0.0.1`. Fipni dice entonces que el texto de las
-  páginas sale de este ordenador, porque no puede saber más.
+  páginas sale de este ordenador, porque no puede saber más. **Aquí solo funcionan las direcciones `http://`:** la imagen no
+  tiene la lista de las autoridades que firman certificados, así que Fipni no confía en ningún servidor `https://`. Sin
+  cifrado, deja el servidor de modelos en este ordenador o en una red en la que confíes.
 - **El bloqueo del inicio de sesión** puede contar a todos como uno: para Fipni, todas las conexiones pueden venir de la
   misma dirección, y la lista de dispositivos con sesión muestra esa.
 - **"El certificado de Fipni no cubre 172..."** en los mensajes, tras un contenedor nuevo: Docker le dio otra dirección por

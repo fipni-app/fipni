@@ -52,6 +52,8 @@ first; within a day, in the order they were made.
   `localhost`.
 - Docs: in the proxy guide, Nginx and Caddy answer at one private address, and Nginx writes no access log, as
   a one-time link has its code in the address.
+- Docs: in the Docker guide, which settings are on the web page, helper commands that run as Fipni's user,
+  rootless Docker, what not to put in `trusted_proxies`, and that the AI helper works only over `http://` there.
 
 ### 2026-12-21
 

@@ -18,3 +18,4 @@ test/anyip_test.go|s/errors\.Is\(err, io\.EOF\), /err != nil, errors.Is(err, io.
 docs/reverse-proxy.md|s/listen 192\.168\.1\.20:443 ssl;/listen 443 ssl;/|the guide's Nginx answers at every address, a public one too
 docs/es/reverse-proxy.md|s/    access_log off;\n//|the Spanish guide's Nginx writes down the codes of one-time links
 docs/es/reverse-proxy.md|s/    bind 192\.168\.1\.20\n    tls internal/    tls internal/|the Spanish guide's Caddy answers at every address, a public one too
+docs/docker.md|s/--rm --user 65532:65532 -v/--rm -v/|a helper command in the Docker guide runs as the administrator

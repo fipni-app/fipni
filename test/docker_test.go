@@ -185,3 +185,22 @@ func TestDockerGuideOpensNothingToEveryone(t *testing.T) {
 		}
 	}
 }
+
+// The guide's helper commands run as Fipni's own user. As the administrator, a
+// file that they copy or make on the volume can be one that Fipni cannot open
+// (tried on 2026-12-22: it did not start).
+func TestTheHelpersFilesBelongToFipni(t *testing.T) {
+	user := strings.Join(imageSettings(t)["USER"], " ")
+	helper := regexp.MustCompile(`(?m)^docker run .*busybox.*$`)
+	for _, file := range []string{"../docs/docker.md", "../docs/es/docker.md"} {
+		found := helper.FindAllString(read(t, file), -1)
+		if len(found) < 3 {
+			t.Errorf("%s: only %d helper commands found: the pattern no longer matches", file, len(found))
+		}
+		for _, command := range found {
+			if !strings.Contains(command, " --user "+user+" ") {
+				t.Errorf("%s: not as Fipni's user, %s: %s", file, user, command)
+			}
+		}
+	}
+}
