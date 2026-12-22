@@ -56,6 +56,8 @@ first; within a day, in the order they were made.
   rootless Docker, what not to put in `trusted_proxies`, and that the AI helper works only over `http://` there.
 - A page with an interrupted move that needs a person now waits for that person at its old path too, as the
   message always said. Before, an edit there went ahead, and the note about the move was lost.
+- Web page: a one-time login link is used up only when it is opened (`GET`). A `HEAD` request, as some chat programs
+  and proxies send to look at a link, used it up, and the person's own click was refused.
 
 ### 2026-12-21
 

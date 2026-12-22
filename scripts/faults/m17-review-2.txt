@@ -1,0 +1,2 @@
+internal/store/change.go|s/\tif err := s.unblocked\(r.ID, pagePath\); err != nil \{\n\t\treturn r, nil, err\n\t\}\n//|a page with an unfinished move can be changed at its old path
+internal/web/web.go|s/if r.Method == http.MethodHead \x7c\x7c !r.URL.Query/if !r.URL.Query/|a HEAD uses up a login link and gets a session

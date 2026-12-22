@@ -17,7 +17,7 @@ internal/web/web.go|s/\tif err != nil \x7c\x7c !validToken\(cookie.Value\) \x7c\
 internal/web/web.go|s/\tif !h.sameSitePost\(r\) \{\n\t\th.loginForm\(w, r, http.StatusForbidden, "web_login_refused"\)/\tif false {\n\t\th.loginForm(w, r, http.StatusForbidden, "web_login_refused")/|the login form takes a POST that another site made
 internal/web/web.go|s/SameSite: http.SameSiteStrictMode, \/\/ never sent/SameSite: http.SameSiteNoneMode, \/\/ never sent/|the login form's token cookie goes with requests other sites start
 internal/web/web.go|s/\tif _, owner, err := h.session\(r\); err == nil && owner && problem == "" \{/\tif _, owner, err := h.session(r); err == nil \&\& owner \&\& false {/|a browser already logged in is shown the login form again
-internal/web/web.go|s/\tif !r.URL.Query\(\).Has\("code"\) \{\n\t\th.loginForm\(w, r, http.StatusOK, ""\)\n\t\treturn\n\t\}\n//|the login page has no form: without a code it is a wrong link
+internal/web/web.go|s/\tif r.Method == http.MethodHead \x7c\x7c !r.URL.Query\(\).Has\("code"\) \{\n\t\th.loginForm\(w, r, http.StatusOK, ""\)\n\t\treturn\n\t\}\n//|the login page has no form: without a code it is a wrong link
 internal/web/templates/login.html|s/<p class="hint">\{\{t "web_login_forgot"\}\}<\/p>\n//|the login page does not say what to do about a forgotten password
 internal/web/device.go|s/case has\("iPhone", "iPad", "iPod"\):/case has("iPhone"):/|an iPad is listed as a Mac
 internal/web/web.go|s/\tif !h.links.Try\(from\) \{/\tif !h.logins.Try(from) {/|wrong passwords are counted with the links, so a flood of them stops the person's link

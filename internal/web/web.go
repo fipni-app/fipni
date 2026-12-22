@@ -315,9 +315,11 @@ func (h *handler) session(r *http.Request) (session string, owner bool, err erro
 // login is the login page. With a code, from a link that "fipni web" made,
 // it trades the code for a session cookie, then sends the browser on to the
 // page, so the used code does not stay in the address bar. Without one, it
-// shows the form for a name and password.
+// shows the form for a name and password. A HEAD gets that form too, whatever
+// code it brings: it only looks, as a program that previews links does, and must
+// not use up the person's link.
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
-	if !r.URL.Query().Has("code") {
+	if r.Method == http.MethodHead || !r.URL.Query().Has("code") {
 		h.loginForm(w, r, http.StatusOK, "")
 		return
 	}

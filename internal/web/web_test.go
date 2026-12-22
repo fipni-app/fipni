@@ -150,6 +150,27 @@ func TestOnlyAOneTimeLinkOpensTheWebPage(t *testing.T) {
 	}
 }
 
+// Only opening a link uses it up. A HEAD, which chat programs and proxies send
+// to look at a link, logs nobody in, says nothing about the code and leaves the
+// link for the person.
+func TestLookingAtALoginLinkDoesNotUseIt(t *testing.T) {
+	s := newSite(t)
+	link := s.link(time.Now())
+	good := s.get("HEAD", link, "")
+	want(t, good, http.StatusOK, "")
+	if cookies := good.Result().Cookies(); len(cookies) != 0 {
+		t.Errorf("a HEAD got cookies: %v", cookies)
+	}
+	wrong := s.get("HEAD", web.LoginPath+"?code=fipni_login_"+strings.Repeat("0", 40), "")
+	if wrong.Code != good.Code || wrong.Body.String() != good.Body.String() {
+		t.Errorf("a HEAD tells a wrong code (%d) from a good one (%d)", wrong.Code, good.Code)
+	}
+	if sessions, err := s.service.WebSessions(); err != nil || len(sessions) != 0 {
+		t.Errorf("a HEAD started a session: %v %v", sessions, err)
+	}
+	want(t, s.get("GET", link, ""), http.StatusSeeOther, "")
+}
+
 // Viewing only reads: anything but GET and HEAD is refused, logged in
 // or not, except POST to log in or set up the login, to dismiss a tidy-up
 // warning, to log out this browser or others, and to choose a light or dark look. The page says it may not be shown inside
