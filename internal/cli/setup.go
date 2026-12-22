@@ -289,7 +289,10 @@ func (e env) setupApply(dir string, args []string) int {
 		e.say("setup_unchanged", file)
 		return exitOK
 	}
-	if err := config.Save(dir, data); err != nil {
+	err = config.Save(dir, data)
+	if errors.Is(err, config.ErrUnsynced) { // it is in place: a warning, not a failure
+		fmt.Fprintln(e.stderr, e.text.Error(err))
+	} else if err != nil {
 		return e.failed(err)
 	}
 	e.say("setup_applied", file)

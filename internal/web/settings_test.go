@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -404,5 +405,28 @@ func TestTheThemeButtonAfterARefusedSettingsForm(t *testing.T) {
 	w := s.postTheme(session, url.Values{"csrf": {s.csrf(session)}, "to": {"dark"}, "next": {"/web/settings/save"}}.Encode())
 	if got := w.Header().Get("Location"); got != "/web/settings" {
 		t.Errorf("back to %q", got)
+	}
+}
+
+// The page says when a change was made but the disk did not confirm it; it does
+// not say that nothing was changed.
+func TestSavedButNotConfirmedByTheDisk(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("needs a folder that can be written to but not read")
+	}
+	s := newSite(t)
+	session := s.login()
+	if err := os.Chmod(s.dir, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(s.dir, 0o700)
+	w := s.saveSettings(session, "", "depth_warning", "4")
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("%d: %s", w.Code, w.Body)
+	}
+	body(t, s.get("GET", w.Header().Get("Location"), session), http.StatusOK,
+		[]string{"Saved, and in use now. But the disk did not confirm it"}, "Nothing was changed")
+	if s.service.Settings().DepthWarning != 4 || !strings.Contains(s.configFile(), `"depth_warning": 4`) {
+		t.Errorf("in use: %d; the file: %s", s.service.Settings().DepthWarning, s.configFile())
 	}
 }

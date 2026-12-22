@@ -300,3 +300,33 @@ func TestNotSavedMeansNotChanged(t *testing.T) {
 		t.Error("the setting in use changed, but was not saved")
 	}
 }
+
+// If the new file is in place and only the disk's word on it is missing, the
+// change was made: what is in use follows the file, and the activity log has it.
+// Trying again finds nothing left to do.
+func TestSavedButNotConfirmedByTheDisk(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("needs a folder that can be written to but not read")
+	}
+	in := open(t, "")
+	if err := os.Chmod(in.Dir, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(in.Dir, 0o700)
+	changed, err := in.Change([]Change{set("depth_warning", "3")}, nil)
+	if !errors.Is(err, config.ErrUnsynced) || errors.Is(err, ErrNotSaved) || len(changed) != 1 {
+		t.Errorf("%q %v, want depth_warning and ErrUnsynced", changed, err)
+	}
+	if in.Service.Settings().DepthWarning != 3 || len(in.followed) != 1 {
+		t.Errorf("in use: %d, followed %d times", in.Service.Settings().DepthWarning, len(in.followed))
+	}
+	if data, err := os.ReadFile(filepath.Join(in.Dir, config.FileName)); err != nil || !strings.Contains(string(data), `"depth_warning": 3`) {
+		t.Errorf("the file: %s %v", data, err)
+	}
+	if log, err := in.store.Activity("", 1); err != nil || len(log) != 1 || log[0].Action != "settings_changed" {
+		t.Errorf("the activity log: %+v %v", log, err)
+	}
+	if changed, err := in.Change([]Change{set("depth_warning", "3")}, nil); err != nil || len(changed) != 0 {
+		t.Errorf("trying again: %q %v", changed, err)
+	}
+}

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fipni-app/fipni/internal/backup"
+	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/settings"
@@ -159,6 +160,8 @@ func (h *handler) showSettings(w http.ResponseWriter, r *http.Request, session s
 	}
 	if done := r.URL.Query().Get("done"); slices.Contains(settingsDone, done) {
 		data.Good = cmp.Or(data.Good, h.text.T("web_settings_done_"+done))
+	} else if done == "unsynced" {
+		data.Problem = cmp.Or(data.Problem, h.text.T("web_settings_unsynced"))
 	}
 	var err error
 	if data.Confirm, err = h.confirmState(session); err != nil {
@@ -273,6 +276,11 @@ func (h *handler) saveSettings(w http.ResponseWriter, r *http.Request, session s
 	changed, err := h.manager.Change(changes, confirmed)
 	if errors.Is(err, store.ErrWebSessionOver) {
 		h.failed(w, r, err)
+		return
+	}
+	if errors.Is(err, config.ErrUnsynced) {
+		h.log.Error("the settings are saved, but the disk did not confirm it", "error", err)
+		http.Redirect(w, r, settingsPath+"?done=unsynced", http.StatusSeeOther)
 		return
 	}
 	if err != nil {

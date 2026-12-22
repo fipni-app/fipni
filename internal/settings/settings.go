@@ -116,7 +116,8 @@ func (m *Manager) Check(changes []Change) error {
 // the person gave the web password (or what stands in for it while none is set):
 // without it, a change that asks for one is refused. It is asked, once it is this
 // change's turn, whether that still holds; its error refuses the change. Change
-// returns the names of the settings that are different now.
+// returns the names of the settings that are different now. With
+// config.ErrUnsynced the change was made all the same, in both places.
 func (m *Manager) Change(changes []Change, confirmed func() error) (changed []string, err error) {
 	if NeedsPassword(changes) && confirmed == nil {
 		return nil, i18n.Err("err_setting_password")
@@ -130,13 +131,18 @@ func (m *Manager) Change(changes []Change, confirmed func() error) (changed []st
 	if err != nil {
 		return nil, err
 	}
+	var unsynced error
 	if p.file != nil {
-		if err := config.Save(m.Dir, p.file); err != nil {
+		err := config.Save(m.Dir, p.file)
+		if errors.Is(err, config.ErrUnsynced) {
+			// The new file is there, so what is in use has to follow it.
+			unsynced = err
+		} else if err != nil {
 			return nil, i18n.Err("err_pair", ErrNotSaved, err)
 		}
 	}
 	if len(p.changed) == 0 {
-		return nil, nil
+		return nil, unsynced
 	}
 	m.Service.UseSettings(p.inUse)
 	if m.Follow != nil {
@@ -147,7 +153,7 @@ func (m *Manager) Change(changes []Change, confirmed func() error) (changed []st
 	if err := m.Service.PersonLog("settings_changed", strings.Join(p.changed, ", ")); err != nil {
 		m.Log.Error("could not write a change of settings to the activity log", "settings", p.changed, "error", err)
 	}
-	return p.changed, nil
+	return p.changed, unsynced
 }
 
 // plan is what a change would do.

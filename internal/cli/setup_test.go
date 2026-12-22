@@ -452,6 +452,28 @@ func TestSetupApplyKeepsEverythingElse(t *testing.T) {
 	}
 }
 
+// New settings that are in place, but not confirmed by the disk, are a warning and
+// not a failure: the command goes on to say what changed and what comes next.
+func TestSetupApplySavedButNotConfirmedByTheDisk(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("needs a folder that can be written to but not read")
+	}
+	fakeAddresses(t)
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(dir, 0o700)
+	code, out, errs := setup(t, "en", dir, "apply", "--backup-every", "6h")
+	if code != exitOK || !strings.Contains(errs, "the disk did not confirm it") {
+		t.Errorf("exit %d: %s", code, errs)
+	}
+	contains(t, "apply", out, "backup_every: 24h -> 6h")
+	if data, err := os.ReadFile(filepath.Join(dir, "config.json")); err != nil || !strings.Contains(string(data), `"6h"`) {
+		t.Errorf("the file: %s %v", data, err)
+	}
+}
+
 // The wizard refuses to touch a safety setting, however it is written, in
 // either language, and changes nothing else in the same call.
 func TestSetupApplyRefusesSafetySettings(t *testing.T) {
