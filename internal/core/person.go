@@ -71,6 +71,9 @@ type OldSource struct {
 // HealthReport is everything the health page shows.
 type HealthReport struct {
 	store.Health
+	// Stops is what is paused now: the kill switch (no agent's name) and each
+	// agent the runaway brake paused.
+	Stops []store.Stop
 	// The backup settings, so the page can say when backups are off.
 	BackupEvery string
 	BackupKeep  int
@@ -97,6 +100,11 @@ type HealthReport struct {
 	Logins []store.LoginEvent
 }
 
+// PersonResume turns the kill switch off (an empty name), or lets one agent that
+// the runaway brake paused go on, as "fipni resume" does. The activity log says so.
+// It fails with store.ErrNotStopped if that is not paused.
+func (s *Service) PersonResume(agent string) error { return s.store.Resume(agent) }
+
 // PersonHealth gathers the health page: the latest check and backups, the
 // log's size, the recent web logins, the broken links, and the tidy-up check. Pages are read when
 // asked, so it is never out of date. A page whose file Fipni can no longer read
@@ -106,6 +114,9 @@ func (s *Service) PersonHealth(now time.Time) (HealthReport, error) {
 	r := HealthReport{BackupEvery: settings.BackupEvery, BackupKeep: settings.BackupKeep, BrokenLinks: []BrokenLink{}}
 	var err error
 	if r.Health, err = s.store.Health(); err != nil {
+		return r, err
+	}
+	if r.Stops, err = s.store.Stops(); err != nil {
 		return r, err
 	}
 	if r.LogLines, err = s.store.LogLines(); err != nil {

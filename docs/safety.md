@@ -96,7 +96,8 @@ fipni resume             # let them back in
 ```
 
 Agents may pull the switch too, in an emergency (`agents_may_stop`). **Only you can release
-it.** `fipni agents` shows whether Fipni is stopped, and by whom.
+it**, with `fipni resume` or with **Unpause** on the web page's [health page](web.md), which asks for
+the web password. `fipni agents` and the health page show whether Fipni is stopped, and by whom.
 
 ## When an agent runs away: the brake
 
@@ -113,6 +114,8 @@ after it). Look at what it did, then:
 fipni log --agent bot-name
 fipni resume --agent bot-name
 ```
+
+The health page has an **Unpause** button for each paused agent too.
 
 Both counts start again when you resume it. While it is paused, what it sends is turned away and
 adds nothing to the log. Nothing is ever taken out of the log; the [health page](web.md) shows how

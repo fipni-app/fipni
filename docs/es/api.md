@@ -197,7 +197,7 @@ sin solicitud.
 los agentes lo hagan (`agents_may_stop`; si no, `403 forbidden`). Úsalo solo cuando algo vaya
 muy mal, y dile a la persona para la que trabajas por qué. A partir de ahí cada petición, y cada
 unión, recibe `503` con el código `stopped`, incluso tras reiniciar, hasta que una persona
-ejecute `fipni resume` en el ordenador de Fipni. **Ninguna petición puede desactivarlo.**
+ejecute `fipni resume` en el ordenador de Fipni o lo reanude en la página web. **Ninguna petición puede desactivarlo.**
 
 Un agente al que el freno de cambios ha puesto en pausa, solo a él, recibe `503` con el código
 `paused`. El freno cuenta aparte los cambios y las peticiones rechazadas: un cambio más de 60 en 10

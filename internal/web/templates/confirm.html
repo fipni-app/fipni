@@ -1,0 +1,9 @@
+{{define "confirm"}}
+{{- if .PasswordSet}}
+<label class="setting-password">{{t "web_confirm_password"}} <input type="password" name="password" autocomplete="current-password" maxlength="256"></label>
+{{- else if not .LinkUntil.IsZero}}
+<p class="note">{{t "web_confirm_link" (when .LinkUntil)}}</p>
+{{- else}}
+<p class="warning-box">{{t "web_confirm_none_set"}}</p>
+{{- end}}
+{{- end}}

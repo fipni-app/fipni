@@ -14,9 +14,9 @@ import (
 // rights on its key. Dismissing a tidy-up warning, and bringing one back, is
 // the person's alone (M12), in core and in the store, and so is giving one agent's
 // pages to another, sharing a folder, automatic access to new secrets, changing
-// the settings, and what the web page asks about its password.
+// the settings, unpausing, and what the web page asks about its password.
 func TestNoAgentDoorUsesThePersonsViews(t *testing.T) {
-	person := regexp.MustCompile(`\.(Person(Read|List|Shares|History|Revision|Meter|Health|Tidy|TidyOf|Log)|UseSettings|WebAdminName|WebConfirm|WebConfirmLocked|WebFreshLink|WebChangePassword|DismissTidy|UndismissTidy|PlanTransfer|TransferOwner|ActionTransferOwner|ShareFolder|UnshareFolder|SharedFolders|AutoGrant|AutoUngrant|AutoReaders|AddAutoReader|RemoveAutoReader)\b`)
+	person := regexp.MustCompile(`\.(Person(Read|List|Shares|History|Revision|Meter|Health|Tidy|TidyOf|Log|Resume)|UseSettings|WebAdminName|WebConfirm|WebConfirmLocked|WebFreshLink|WebChangePassword|DismissTidy|UndismissTidy|PlanTransfer|TransferOwner|ActionTransferOwner|ShareFolder|UnshareFolder|SharedFolders|AutoGrant|AutoUngrant|AutoReaders|AddAutoReader|RemoveAutoReader)\b`)
 	for _, door := range []string{"../internal/api", "../internal/mcp"} {
 		files, err := filepath.Glob(filepath.Join(door, "*.go"))
 		if err != nil || len(files) == 0 {

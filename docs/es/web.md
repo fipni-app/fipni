@@ -1,11 +1,12 @@
 # La página web
 
 Fipni tiene una página web sencilla para personas: verla **solo muestra, y nunca cambia nada**.
-Las excepciones son **Descartar** en la página de estado, que oculta un aviso de limpieza
-que has mirado, **Cerrar sesión**, que termina la sesión de ese navegador, los dos botones de
-**Dispositivos con sesión**, que cierran la sesión de un navegador o de todos, y el botón de
-**tema**, que recuerda un aspecto claro u oscuro, y la [página de **Ajustes**](#ajustes). No carga nada de internet, y habla el idioma con
-el que se inició Fipni (`FIPNI_LANG`).
+Las excepciones son **Descartar** en la página de estado, que oculta un aviso de limpieza que has
+mirado, y **Reanudar** allí mismo, que deja volver a los agentes en pausa, **Cerrar sesión**, que
+termina la sesión de ese navegador, los dos botones de **Dispositivos con sesión**, que cierran la
+sesión de un navegador o de todos, y el botón de **tema**, que recuerda un aspecto claro u oscuro,
+y la [página de **Ajustes**](#ajustes). No carga nada de internet, y habla el idioma con el que se
+inició Fipni (`FIPNI_LANG`).
 Su pie de página enlaza al código fuente de Fipni, como pide la licencia (consulta
 [LICENSE](../../LICENSE)); el enlace solo lleva allí al pulsarlo.
 
@@ -28,7 +29,11 @@ página sigue el ajuste claro u oscuro del navegador.
 - **Historial:** para cada página, todas las versiones con quién la guardó, cuándo y por qué
   (una aprobación, un deshacer, un movimiento, la papelera), y cada versión anterior para
   leerla.
-- **Estado:** la última comprobación (se hace cada vez que Fipni arranca, con cada copia de seguridad y con `fipni check`);
+- **Estado:** qué está en pausa, si hay algo: Fipni, por el interruptor de emergencia, o un agente, por
+  el freno de cambios ([safety.md](safety.md#cuando-algo-va-mal-el-interruptor-de-emergencia)), desde
+  cuándo y por quién, cada uno con un botón **Reanudar** que pide la contraseña web, como los
+  [Ajustes](#ajustes) importantes;
+  la última comprobación (se hace cada vez que Fipni arranca, con cada copia de seguridad y con `fipni check`);
   la última copia de seguridad y, si falló, la última buena; cuántas líneas tiene el registro de
   actividad; los intentos recientes de entrar en la página web (los 50 últimos que funcionaron y
   los 50 últimos que no, así que una avalancha de fallidos no oculta ninguna entrada: cuándo, el

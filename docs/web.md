@@ -1,11 +1,11 @@
 # The web page
 
 Fipni has a simple web page for people: viewing **only shows, and never changes anything**.
-The exceptions are **Dismiss** on the health page, which hides a tidy-up warning you have
-checked, **Log out**, which ends that browser's session, the two buttons on **Signed-in
-devices**, which log out one browser or all of them, the **theme** button, which remembers a
-light or dark look, and the [**Settings** page](#settings). It loads nothing from the internet, and it speaks the language Fipni was
-started in (`FIPNI_LANG`).
+The exceptions are **Dismiss** on the health page, which hides a tidy-up warning you have checked,
+and **Unpause** there, which lets paused agents back in, **Log out**, which ends that browser's
+session, the two buttons on **Signed-in devices**, which log out one browser or all of them, the
+**theme** button, which remembers a light or dark look, and the [**Settings** page](#settings). It
+loads nothing from the internet, and it speaks the language Fipni was started in (`FIPNI_LANG`).
 Its footer links to Fipni's source code, as the license asks (see [LICENSE](../LICENSE)); the
 link only leads there when clicked.
 
@@ -26,7 +26,10 @@ or dark setting.
   shown or run: they are left out.
 - **History:** for each page, every version with who saved it, when and why (an approval, an
   undo, a move, the trash), and each earlier version to read.
-- **Health:** the latest check (it runs each time Fipni starts, with every backup, and with `fipni check`); the
+- **Health:** what is paused, if anything is: Fipni, by the kill switch, or an agent, by the runaway
+  brake ([safety.md](safety.md#when-something-goes-wrong-the-kill-switch)), since when and by whom, each
+  with an **Unpause** button that asks for the web password, like the [Settings](#settings) that matter;
+  the latest check (it runs each time Fipni starts, with every backup, and with `fipni check`); the
   latest backup, and when it failed, the last good one; how many lines the activity log has;
   the recent tries to log in to the web page (the last 50 that worked and the last 50 that did
   not, so a flood of wrong ones hides no login: when, the name, the address, how,

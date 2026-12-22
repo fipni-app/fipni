@@ -104,7 +104,9 @@ fipni resume             # déjalos volver
 ```
 
 Los agentes también pueden activarlo, en una emergencia (`agents_may_stop`). **Solo tú puedes
-desactivarlo.** `fipni agents` muestra si Fipni está detenido, y quién lo detuvo.
+desactivarlo**, con `fipni resume` o con **Reanudar** en la [página de estado](web.md) de la página web,
+que pide la contraseña web. `fipni agents` y la página de estado muestran si Fipni está detenido, y
+quién lo detuvo.
 
 ## Cuando un agente se desboca: el freno de cambios
 
@@ -122,6 +124,8 @@ El registro dice qué cuenta fue (`brake`, seguido de `60 changes in 10m`, cambi
 fipni log --agent bot-name
 fipni resume --agent bot-name
 ```
+
+La página de estado tiene también un botón **Reanudar** para cada agente en pausa.
 
 Las dos cuentas empiezan de nuevo cuando lo reanudas. Mientras está en pausa, lo que envía se
 rechaza y no añade nada al registro. Del registro nunca se quita nada; la

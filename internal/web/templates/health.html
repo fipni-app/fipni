@@ -1,5 +1,26 @@
 {{define "content"}}{{with .Data}}
 <h1>{{t "web_health_title"}}</h1>
+{{- if .Problem}}
+<p class="bad" role="alert">{{.Problem}}</p>
+{{- else if .Unpaused}}
+<p class="good" role="status">{{t "web_unpaused"}}</p>
+{{- end}}
+{{- if .Stops}}
+
+<h2>{{t "web_paused_title"}}</h2>
+{{- range .Stops}}
+<form class="settings paused" method="post" action="/web/health/unpause">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="agent" value="{{.Agent}}">
+<p class="warning-box">{{if .Agent}}{{t "web_paused_agent" .Agent (when .Since) (stoppedby .By)}}{{else}}{{t "web_paused_all" (when .Since) (stoppedby .By)}}{{end}}</p>
+<p class="hint">{{t "web_unpause_help"}}</p>
+{{- if $.Data.Confirm.PasswordSet}}
+<label class="setting-password">{{t "web_unpause_password"}} <input type="password" name="password" autocomplete="current-password" maxlength="256" required></label>
+{{- else}}{{template "confirm" $.Data.Confirm}}{{end}}
+<p><button type="submit">{{if .Agent}}{{t "web_unpause_agent" .Agent}}{{else}}{{t "web_unpause"}}{{end}}</button></p>
+</form>
+{{- end}}
+{{- end}}
 
 <h2>{{t "web_check_title"}}</h2>
 {{- with .Check}}

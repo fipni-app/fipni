@@ -184,7 +184,7 @@ another agent's page, is refused straight away with no request.
 to (`agents_may_stop`; otherwise `403 forbidden`). Use it only when something is going badly
 wrong, and tell the person you work for why. From then on every request, and every join, gets
 `503` with code `stopped`, even after a restart, until a person runs `fipni resume` on Fipni's
-computer. **No request can release it.**
+computer or unpauses it on the web page. **No request can release it.**
 
 An agent paused on its own by the runaway brake gets `503` with code `paused`. The brake counts
 changes and refused requests, apart: one change more than 60 in 10 minutes, or 60 refused requests,

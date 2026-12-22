@@ -5,8 +5,8 @@
 // "fipni web password"; an agent's key never opens it. The changes it can
 // make, all by POST and only for that person's session, are hiding a tidy-up
 // warning the person has checked, logging that browser, another one or all of
-// them out, choosing a light or dark look, and what is on the Settings page
-// (settings.go), where the ones that matter ask for the web password again.
+// them out, choosing a light or dark look, and, with the web password again for
+// what matters, unpausing agents and what is on the Settings page (settings.go).
 // Before there is a session, the first-run setup page can set the name and
 // password, once.
 package web
@@ -53,6 +53,7 @@ const (
 	versionPath = Prefix + "version/"
 	healthPath  = Prefix + "health"
 	dismissPath = Prefix + "health/dismiss"
+	unpausePath = Prefix + "health/unpause"
 	searchPath  = Prefix + "search"
 	logoutPath  = Prefix + "logout"
 	devicesPath = Prefix + "devices"
@@ -155,11 +156,12 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, manager *se
 		"device":         deviceName(text),
 		"keptlogins":     func() int { return store.KeepLoginEvents },
 		"settingvalue":   settingValue(text),
+		"stoppedby":      stoppedBy(text),
 		"filename":       filepath.Base,
 		"filesize":       fileSize,
 	}
 	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search", "devices", "settings"} {
-		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/"+name+".html"))
+		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/confirm.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
 
@@ -242,6 +244,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == dismissPath {
 		h.dismiss(w, r, session, owner)
+		return
+	}
+	if r.URL.Path == unpausePath {
+		h.unpause(w, r, session, owner)
 		return
 	}
 	if r.URL.Path == logoutPath {
@@ -920,12 +926,72 @@ func (h *handler) version(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) health(w http.ResponseWriter, r *http.Request) {
+	session, _, err := h.session(r)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	h.showHealth(w, r, session, http.StatusOK, "")
+}
+
+type healthData struct {
+	core.HealthReport
+	Problem  string // why something was not unpaused, or ""
+	Unpaused bool   // it just was
+	Confirm  confirmState
+}
+
+func (h *handler) showHealth(w http.ResponseWriter, r *http.Request, session string, status int, problem string) {
 	report, err := h.core.PersonHealth(time.Now())
 	if err != nil {
 		h.failed(w, r, err)
 		return
 	}
-	h.show(w, r, http.StatusOK, "health", h.text.T("web_health_title"), true, report)
+	data := healthData{HealthReport: report, Problem: problem, Unpaused: r.URL.Query().Get("done") == "unpaused"}
+	if data.Confirm, err = h.confirmState(session); err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	h.show(w, r, status, "health", h.text.T("web_health_title"), true, data)
+}
+
+// unpause turns the kill switch off, or lets an agent that the runaway brake
+// paused go on. It asks for the web password: an agent that could use the
+// person's browser session must not be able to let itself back in.
+func (h *handler) unpause(w http.ResponseWriter, r *http.Request, session string, owner bool) {
+	if !h.changeAllowed(w, r, session, owner, "web_unpause_refused") {
+		return
+	}
+	status, problem, err := h.confirm(w, r, session)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	if problem != "" {
+		h.showHealth(w, r, session, status, h.text.T("web_unpause_problem", h.text.T(problem)))
+		return
+	}
+	switch err := h.core.PersonResume(r.PostForm.Get("agent")); {
+	case errors.Is(err, store.ErrNotStopped): // unpaused elsewhere meanwhile: the page shows how things are
+		http.Redirect(w, r, healthPath, http.StatusSeeOther)
+	case err != nil:
+		h.failed(w, r, err)
+	default:
+		http.Redirect(w, r, healthPath+"?done=unpaused", http.StatusSeeOther)
+	}
+}
+
+// stoppedBy says who paused something.
+func stoppedBy(text i18n.Printer) func(by string) string {
+	return func(by string) string {
+		switch by {
+		case store.Person:
+			return text.T("web_paused_by_person")
+		case store.Brake:
+			return text.T("web_paused_by_brake")
+		}
+		return text.T("web_paused_by_agent", by)
+	}
 }
 
 // dismiss hides one tidy-up warning. Only the person's session may do it, and
@@ -1238,7 +1304,7 @@ func chosenTheme(r *http.Request) string {
 // a path on this site, such as //elsewhere or a full URL, becomes the web
 // page's home. So does an address that only takes a POST, such as the page
 // that says a Log out was refused: going back there would be "not allowed".
-// Dismiss goes back to the health page, and Settings' forms to Settings.
+// Dismiss and Unpause go back to the health page, and Settings' forms to Settings.
 func safeNext(next string) string {
 	if next == "" || strings.ContainsAny(next, "\\\x00\r\n") {
 		return Prefix
@@ -1254,7 +1320,7 @@ func safeNext(next string) string {
 		return Prefix
 	}
 	switch path.Clean(u.Path) {
-	case dismissPath:
+	case dismissPath, unpausePath:
 		return healthPath
 	case settingsSavePath, settingsPasswordPath, backupNowPath, downloadPath, testAIPath:
 		return settingsPath
