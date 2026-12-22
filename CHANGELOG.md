@@ -61,6 +61,9 @@ first; within a day, in the order they were made.
 - `fipni redact` takes tags that look like they hold a secret off every saved version, and a page with such a tag
   does not come back from the trash until it is redacted. Before, redaction left tags alone, so one stayed in the
   page's old versions for good.
+- `fipni revoke` cancels the agent's requests that still wait for you, and says which. When you approve a request about
+  a secret or a rule pack, which carries it out at once, Fipni checks that the agent still has access and the right to
+  ask.
 
 ### 2026-12-21
 

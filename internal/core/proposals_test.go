@@ -235,3 +235,60 @@ func TestProposalsWaitWhateverTheSetting(t *testing.T) {
 		}
 	}
 }
+
+// What a person's approval carries out at once needs an agent that may still ask:
+// one that was revoked, or whose new key lacks the right, gets nothing saved. Its
+// request is refused and goes on waiting, for the person to deny. (Revoking
+// cancels requests; these stand for some from before it did.)
+func TestApprovingChecksThatTheAgentMayStillAsk(t *testing.T) {
+	v := newVault(t)
+	v.joinAll(t, "alice", "bob", "carol")
+	for _, name := range []string{"alice", "bob"} {
+		if _, err := v.CreateSecret(name, "TOKEN_OF_"+strings.ToUpper(name), fakeValue); err != nil {
+			t.Fatal(err)
+		}
+	}
+	type asked struct{ secret, rules store.Approval }
+	requests := map[string]asked{}
+	for _, name := range []string{"alice", "bob"} {
+		requests[name] = asked{
+			waiting(t, v.ChangeSecret(name, "TOKEN_OF_"+strings.ToUpper(name), "fake-test-value-0004")),
+			waiting(t, v.ProposeRules(name, "rules-of-"+name, proposed, "why")),
+		}
+	}
+	// alice is revoked, and the same requests are there again.
+	if _, err := v.store.Revoke("alice"); err != nil {
+		t.Fatal(err)
+	}
+	again := func(p store.Approval) store.Approval {
+		t.Helper()
+		p, err := v.store.RequestApproval(p, ApprovalLife, MaxWaiting)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	requests["alice"] = asked{again(requests["alice"].secret), again(requests["alice"].rules)}
+	// bob has a new key that may only read, and see secrets' names.
+	v.rejoin(t, "bob", RightPagesRead, RightSecretNames)
+
+	for name, words := range map[string][2]string{
+		"alice": {`no agent called "alice" with a key`, `no agent called "alice" with a key`},
+		"bob":   {"does not have the secret-create right", "does not have the pages-write right"},
+	} {
+		sec, err := ApplySecretRequest(v.store.Access, v.load, requests[name].secret.ID)
+		if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), words[0]) || sec.Version != 1 {
+			t.Errorf("%s's new value: version %d, %v", name, sec.Version, err)
+		}
+		_, err = ApplyRulesProposal(v.store.Access, requests[name].rules.ID)
+		if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), words[1]) {
+			t.Errorf("%s's rules: %v", name, err)
+		}
+		if _, err := v.store.RulePack("rules-of-" + name); !errors.Is(err, store.ErrNoSuchRulePack) {
+			t.Errorf("%s's rules were saved: %v", name, err)
+		}
+		if p, _ := v.store.Approval(requests[name].secret.ID); p.State != store.ApprovalPending {
+			t.Errorf("%s's request is %s", name, p.State)
+		}
+	}
+}

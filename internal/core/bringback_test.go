@@ -91,10 +91,11 @@ func TestBringingBackWithoutApproval(t *testing.T) {
 		"its backup owner":                  {who: "carol"},
 		"anyone, with approvals turned off": {who: "bob", setting: approvalsOff},
 		"anyone, once neither owner has access": {who: "bob", before: func(s *Service) error {
-			if err := s.store.Revoke("alice"); err != nil {
+			if _, err := s.store.Revoke("alice"); err != nil {
 				return err
 			}
-			return s.store.Revoke("carol")
+			_, err := s.store.Revoke("carol")
+			return err
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -130,7 +131,7 @@ func TestBringingBackWaitsWhileOneOwnerHasAccess(t *testing.T) {
 	s := newService(t)
 	s.joinAll(t, "alice", "bob", "carol")
 	page := s.trashedPage(t)
-	if err := s.store.Revoke("alice"); err != nil {
+	if _, err := s.store.Revoke("alice"); err != nil {
 		t.Fatal(err)
 	}
 	_, err := s.Restore("bob", page.ID, "")

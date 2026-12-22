@@ -80,8 +80,8 @@ func IsRulesProposal(p store.Approval) bool { return p.Action == ActionProposeRu
 // ApplyRulesProposal is for a person only, through "fipni approve": no agent
 // route reaches it. It saves what request id proposed, in one step with
 // marking the request applied, if the pack has not changed since. Everything
-// is checked again: a request in the database is not trusted to be one core
-// made.
+// is checked again, also that the agent may still ask: a request in the
+// database is not trusted to be one core made.
 func ApplyRulesProposal(a *store.Access, id int64) (store.RulePack, error) {
 	p, err := a.Approval(id)
 	if err != nil {
@@ -99,6 +99,9 @@ func ApplyRulesProposal(a *store.Access, id int64) (store.RulePack, error) {
 	}
 	if what.RulesText == nil {
 		return store.RulePack{}, i18n.Err("err_request_no_rules", ErrInvalid, id)
+	}
+	if err := stillMayAsk(a, p.Agent, RightPagesWrite); err != nil {
+		return store.RulePack{}, err
 	}
 	if err := ValidPackName(p.Path); err != nil {
 		return store.RulePack{}, err

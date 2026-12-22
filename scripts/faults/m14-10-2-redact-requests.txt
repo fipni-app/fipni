@@ -10,5 +10,5 @@ internal/store/safety.go|s/; err != nil \x7c\x7c len\(ids\) == 0 \{\n\t\t\tretur
 internal/cli/redact.go|s/(redact_nothing_left", record.Path\)\n)\t\t\te.sayRequests\("redact_requests", waiting\)\n/$1/|running it again does not say which requests it cancelled
 internal/cli/redact.go|s/\n\te.sayRequests\("redact_requests", waiting\)\n/\n/|a redaction does not say which requests it cancels
 internal/i18n/messages/es.json|s/"redact_requests": "También se cancelan estas solicitudes/"redact_requests": "These are cancelled too/|the Spanish redaction names the requests in English
-internal/i18n/messages/en.json|s/, or because its page was redacted\)"/)"/|the English words for cancelled leave out a redaction
-internal/i18n/messages/es.json|s/, o porque se tachó algo de su página\)"/)"/|the Spanish words for cancelled leave out a redaction
+internal/i18n/messages/en.json|s/, because its page was redacted, or/, or/|the English words for cancelled leave out a redaction
+internal/i18n/messages/es.json|s/, porque se tachó algo de su página, o/, o/|the Spanish words for cancelled leave out a redaction

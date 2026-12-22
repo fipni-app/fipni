@@ -190,7 +190,7 @@ func TestBadRulePacksAreRefused(t *testing.T) {
 	want(t, err, store.ErrNoSuchRulePack)
 	_, err = UseRules(a, "basics", "nobody")
 	want(t, err, ErrInvalid)
-	if err := s.store.Revoke("alice"); err != nil {
+	if _, err := s.store.Revoke("alice"); err != nil {
 		t.Fatal(err)
 	}
 	_, err = UseRules(a, "basics", "alice")
@@ -244,7 +244,7 @@ func TestHeavyRules(t *testing.T) {
 	if err != nil || len(heavy) != 1 || heavy["bob"] <= RulesWarnBytes {
 		t.Errorf("over the limit: %v %v", heavy, err)
 	}
-	if err := s.store.Revoke("bob"); err != nil {
+	if _, err := s.store.Revoke("bob"); err != nil {
 		t.Fatal(err)
 	}
 	if heavy, _ := HeavyRules(a, "en"); len(heavy) != 0 {

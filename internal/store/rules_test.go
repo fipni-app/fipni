@@ -135,7 +135,7 @@ func TestUpgradeAddsLastSession(t *testing.T) {
 	_, err = s.StartSession("nobody")
 	wantErr(t, err, ErrNoSuchAgent)
 	// The store refuses a revoked agent by itself, whatever core checks.
-	if err := s.Revoke("old"); err != nil {
+	if _, err := s.Revoke("old"); err != nil {
 		t.Fatal(err)
 	}
 	_, err = s.StartSession("old")

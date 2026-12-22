@@ -169,7 +169,7 @@ func TestUnsharing(t *testing.T) {
 		t.Errorf("twice: %v", err)
 	}
 
-	if err := s.store.Revoke("bob"); err != nil {
+	if _, err := s.store.Revoke("bob"); err != nil {
 		t.Fatal(err)
 	}
 	left, err := s.store.SharedFolders()
@@ -205,7 +205,7 @@ func TestShareFolderRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.mustJoin(t, "gone")
-	if err := s.store.Revoke("gone"); err != nil {
+	if _, err := s.store.Revoke("gone"); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {

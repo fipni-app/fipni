@@ -395,7 +395,7 @@ func TestEachAgentIsItself(t *testing.T) {
 		t.Errorf("%v", got)
 	}
 
-	if err := f.store.Revoke("bob"); err != nil {
+	if _, err := f.store.Revoke("bob"); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, refused := bob.call("read_page", map[string]any{"path": "p"}); !refused {

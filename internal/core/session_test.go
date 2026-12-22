@@ -236,7 +236,7 @@ func TestSessionWithoutPageRights(t *testing.T) {
 		_, err := s.StartSession(who, "en")
 		want(t, err, ErrForbidden)
 	}
-	if err := s.store.Revoke("alice"); err != nil {
+	if _, err := s.store.Revoke("alice"); err != nil {
 		t.Fatal(err)
 	}
 	_, err := s.StartSession("alice", "en")

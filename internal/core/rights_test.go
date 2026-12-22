@@ -211,7 +211,7 @@ func TestNoKeyNoRights(t *testing.T) {
 	if _, err := s.Read("stranger", "p"); !errors.Is(err, ErrForbidden) {
 		t.Errorf("stranger: %v", err)
 	}
-	if err := s.store.Revoke("alice"); err != nil {
+	if _, err := s.store.Revoke("alice"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Create("alice", NewPage{Path: "p", Title: "T"}); !errors.Is(err, ErrForbidden) {
@@ -298,7 +298,7 @@ func TestInviterCeiling(t *testing.T) {
 	// A name without a key, or a revoked one, cannot invite.
 	_, _, err = Invite(a, "nobody", "x1", time.Hour, false, []string{RightPagesRead})
 	want(t, err, ErrForbidden)
-	if err := a.Revoke("full"); err != nil {
+	if _, err := a.Revoke("full"); err != nil {
 		t.Fatal(err)
 	}
 	_, _, err = Invite(a, "full", "x2", time.Hour, false, []string{RightPagesRead})

@@ -185,7 +185,7 @@ func TestTransferOwnerChecksBothNames(t *testing.T) {
 	if _, _, err := Invite(s.store.Access, store.Person, "invited", time.Hour, false, AllRights); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.store.Revoke("gone"); err != nil {
+	if _, err := s.store.Revoke("gone"); err != nil {
 		t.Fatal(err)
 	}
 	refused := func(to string, want error) {
@@ -201,7 +201,7 @@ func TestTransferOwnerChecksBothNames(t *testing.T) {
 	for _, to := range []string{"nobody", "invited", "gone", "", store.Person} {
 		refused(to, ErrTransferTo)
 	}
-	if err := s.store.Revoke("alice"); err != nil {
+	if _, err := s.store.Revoke("alice"); err != nil {
 		t.Fatal(err)
 	}
 	if done, err := s.TransferOwner("alice", "bob", ""); err != nil || transferred(done) != "p done; backup only 0" {

@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -111,6 +112,23 @@ func (s *Service) ask(who, action string, page store.Record, what Requested, rea
 		return err
 	}
 	return &ApprovalNeeded{Request: p}
+}
+
+// stillMayAsk checks, when a person's approval itself carries out a request, that
+// the agent that asked still has access and the right that asking takes. The
+// other requests are carried out by the agent, whose key is checked then.
+func stillMayAsk(a *store.Access, agent, right string) error {
+	p, err := AgentPrincipal(a, agent)
+	if errors.Is(err, store.ErrNoSuchAgent) {
+		return invalid("err_no_agent_with_key", agent)
+	}
+	if err != nil {
+		return err
+	}
+	if !p.Has(right) {
+		return invalid("err_asker_no_right", agent, right)
+	}
+	return nil
 }
 
 // ownApproval returns one of the caller's own requests.

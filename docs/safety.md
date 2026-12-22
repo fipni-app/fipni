@@ -35,7 +35,8 @@ longer waits (decided, expired or cancelled) is refused before anything is asked
 cancelled by a restore, and by removing the secret or rule pack it is about (`fipni secrets
 remove`, `fipni rules remove`, which list the numbers they cancelled): one made later under the
 same name is a new one, and an old request cannot reach it. Taking something out of a page with
-`fipni redact` cancels the requests to change that page ([secrets.md](secrets.md#taking-a-secret-out-of-a-pages-history)).
+`fipni redact` cancels the requests to change that page ([secrets.md](secrets.md#taking-a-secret-out-of-a-pages-history)),
+and `fipni revoke` cancels every request of that agent, and lists them.
 
 After you approve, **the agent applies it itself**, exactly as asked, once, within 24 hours of
 asking. The 24 hours start when the agent asks, not when you approve: approve a request 23 hours
@@ -47,6 +48,8 @@ agent asks for an approval.
 Requests about **secrets** (an agent asking to change one, or to read one another agent made)
 go through the same three commands, and `approve` asks in the same way, but approving
 **carries them out at once**, and neither `show` nor `approve` ever shows a value. See [secrets.md](secrets.md).
+So with these, and with a rule pack's text that an agent proposes, Fipni looks as you approve whether the agent
+still has access and the right to ask, and refuses if not.
 
 ## Sharing a folder between agents
 

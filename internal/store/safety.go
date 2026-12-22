@@ -19,7 +19,7 @@ const (
 	ApprovalApproved  = "approved"
 	ApprovalDenied    = "denied"
 	ApprovalApplied   = "applied"
-	ApprovalCancelled = "cancelled" // by a restore, by removing its secret or rule pack, or by redacting its page
+	ApprovalCancelled = "cancelled" // by a restore, by removing its secret or rule pack, by redacting its page, or by revoking its agent
 	ApprovalExpired   = "expired"
 )
 
@@ -302,16 +302,19 @@ func (a *Access) CancelPageEdits(r Record) ([]int64, error) {
 	return ids, err
 }
 
-// cancelRequests is what cancelRequestsAbout and CancelPageEdits share: column
-// is where the requests hold what they are about, as value says it.
+// cancelRequests is what cancelRequestsAbout, CancelPageEdits and Revoke share:
+// column is where the requests hold what they are about, or who asked, as value
+// says it. With no actions named, it is every kind of request.
 func cancelRequests(tx *sql.Tx, now time.Time, column, value string, actions ...string) ([]int64, string, error) {
-	query := "UPDATE approvals SET state = ?, change = '' WHERE " + column + " = ? AND action IN (?" +
-		strings.Repeat(", ?", len(actions)-1) + ") AND " + openState + " RETURNING id"
-	args := []any{ApprovalCancelled, value}
-	for _, action := range actions {
-		args = append(args, action)
+	query := "UPDATE approvals SET state = ?, change = '' WHERE " + column + " = ? AND " + openState
+	args := []any{ApprovalCancelled, value, now.UnixNano()}
+	if len(actions) > 0 {
+		query += " AND action IN (?" + strings.Repeat(", ?", len(actions)-1) + ")"
+		for _, action := range actions {
+			args = append(args, action)
+		}
 	}
-	rows, err := tx.Query(query, append(args, now.UnixNano())...)
+	rows, err := tx.Query(query+" RETURNING id", args...)
 	if err != nil {
 		return nil, "", err
 	}

@@ -569,7 +569,8 @@ func UngrantSecret(a *store.Access, load func() (string, error), name, agent str
 
 // ApplySecretRequest carries out an agent's request about a secret, as the
 // person approves it: a new value, or a new reader. It is refused if the
-// secret has changed since the agent asked.
+// secret has changed since the agent asked, or if the agent no longer has
+// access or the right that asking takes.
 func ApplySecretRequest(a *store.Access, load func() (string, error), id int64) (store.Secret, error) {
 	p, err := a.Approval(id)
 	if err != nil {
@@ -599,6 +600,9 @@ func ApplySecretRequest(a *store.Access, load func() (string, error), id int64) 
 	case ActionChangeSecret:
 		if p.Agent != sec.Creator {
 			return sec, i18n.Err("err_secret_change_who", ErrForbidden, sec.Name)
+		}
+		if err := stillMayAsk(a, p.Agent, RightSecretCreate); err != nil {
+			return sec, err
 		}
 		k, err := readyKeys(a, load)
 		if err != nil {

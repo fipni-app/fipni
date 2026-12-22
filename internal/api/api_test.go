@@ -288,7 +288,7 @@ func TestJoiningOverREST(t *testing.T) {
 		}
 	}
 	// Revoking takes effect on the very next request.
-	if err := c.store.Revoke("newbot"); err != nil {
+	if _, err := c.store.Revoke("newbot"); err != nil {
 		t.Fatal(err)
 	}
 	c.do("GET", "/api/v1/pages", "", 401)

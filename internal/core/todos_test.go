@@ -163,7 +163,7 @@ func TestTodosOfAgentsWithoutAKey(t *testing.T) {
 	want(t, err, ErrForbidden)
 
 	for _, name := range []string{"bob", "carol"} {
-		if err := s.store.Revoke(name); err != nil {
+		if _, err := s.store.Revoke(name); err != nil {
 			t.Fatal(err)
 		}
 	}

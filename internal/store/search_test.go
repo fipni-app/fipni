@@ -342,7 +342,7 @@ func TestRevokingHasTwoProtections(t *testing.T) {
 		must[string](t)(s.Redeem("code-"+name, "key-"+name))
 	}
 	join("erased")
-	if err := s.Revoke("erased"); err != nil {
+	if _, err := s.Revoke("erased"); err != nil {
 		t.Fatal(err)
 	}
 	var left string

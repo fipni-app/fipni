@@ -8,3 +8,10 @@ internal/core/redact.go|s/\t\tif len\(FindSecrets\("tags", tag\)\) == 0 \{/\t\ti
 internal/store/redact.go|s/ && slices.Equal\(h.Tags, tags\) && / \&\& /|a redaction of the tags alone counts as nothing to redact
 internal/store/redact.go|s/\t\tr.Tags = append\(\[\]string\{\}, tags...\)\n//|the database and the search keep the tags of before the redaction
 internal/cli/redact.go|s/\t\t\tif f.Field == "tags" \{/\t\t\tif false \&\& f.Field == "tags" {/|a finding in the tags is shown as a line of the text
+internal/store/access.go|s/cancelled, requests, err = cancelRequests\(tx, now, "agent", agent\); err/cancelled, requests, err = nil, "", nil; err/|revoking an agent leaves its waiting requests
+internal/store/access.go|s/cancelRequests\(tx, now, "agent", agent\)/cancelRequests(tx, now, "agent", agent, ActionUpdate)/|revoking an agent cancels only its requests to change a page
+internal/store/access.go|s/\t\t\tdetail \+= detailSeparator \+ requests\n/\t\t\t_ = requests\n/|the log does not say which requests a revoke cancelled
+internal/cli/agents.go|s/\te.sayRequests\("revoked_cancelled", cancelled\)\n/\t_ = cancelled\n/|fipni revoke does not say which requests it cancelled
+internal/core/secrets.go|s/\t\tif err := stillMayAsk\(a, p.Agent, RightSecretCreate\); err != nil \{\n\t\t\treturn sec, err\n\t\t\}\n//|approving a new value does not look whether the agent may still ask
+internal/core/proposals.go|s/\tif err := stillMayAsk\(a, p.Agent, RightPagesWrite\); err != nil \{\n\t\treturn store.RulePack\{\}, err\n\t\}\n//|approving rules does not look whether the agent may still ask
+internal/core/approvals.go|s/\tif !p.Has\(right\) \{\n\t\treturn invalid\("err_asker_no_right"/\tif false \&\& !p.Has(right) {\n\t\treturn invalid("err_asker_no_right"/|an approval does not look at the agent's rights, only whether it has access

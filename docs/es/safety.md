@@ -39,7 +39,8 @@ Una solicitud se cancela con una restauración, y al borrar el secreto o el paqu
 que trata (`fipni secrets remove`, `fipni rules remove`, que dicen los números que cancelaron):
 uno que se cree después con el mismo nombre es otro, y una solicitud antigua no llega a él.
 Tachar algo de una página con `fipni redact` cancela las solicitudes de cambiar esa página
-([secrets.md](secrets.md#tachar-un-secreto-del-historial-de-una-página)).
+([secrets.md](secrets.md#tachar-un-secreto-del-historial-de-una-página)),
+y `fipni revoke` cancela todas las solicitudes de ese agente, y dice sus números.
 
 Después de que apruebes, **el agente lo aplica él mismo**, exactamente como lo pidió, una vez,
 en las 24 horas siguientes a pedirlo. Las 24 horas empiezan cuando el agente pide, no cuando
@@ -52,6 +53,8 @@ aprobación.
 Las solicitudes sobre **secretos** (un agente que pide cambiar uno, o leer uno que creó otro
 agente) pasan por los mismos tres comandos, y `approve` pregunta de la misma forma, pero
 aprobarlas **las lleva a cabo al momento**, y ni `show` ni `approve` muestran nunca un valor. Consulta [secrets.md](secrets.md).
+Por eso, con estas, y con el texto de un paquete de reglas que propone un agente, Fipni mira al aprobar si el agente
+sigue teniendo acceso y permiso para pedirlo, y si no, la rechaza.
 
 ## Compartir una carpeta entre agentes
 

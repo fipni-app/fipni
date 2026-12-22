@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 )
@@ -109,4 +110,52 @@ func TestCancelPageEditsCancelsOnlyThatPagesWaitingEdits(t *testing.T) {
 	if again := must[[]Entry](t)(s.Activity("", 1))[0]; again.ID != e.ID {
 		t.Errorf("logged with nothing cancelled: %+v", again)
 	}
+}
+
+// Revoking an agent cancels every kind of request it made that could still lead
+// to a change, and drops what they hold. One that already ran out stays as it was,
+// and so do other agents' requests, also those about the same things. The log
+// names the numbers.
+func TestRevokingCancelsOnlyThatAgentsWaitingRequests(t *testing.T) {
+	s := open(t, t.TempDir())
+	now := clock(s)
+	for _, name := range []string{"bot", "bob"} {
+		must[int](t)(0, s.SaveInvite(name, "hash of "+name, now.Add(time.Hour), false, "pages-read", Person))
+	}
+	request := func(agent, action, pageID, path string, life time.Duration) int64 {
+		t.Helper()
+		return must[Approval](t)(s.RequestApproval(Approval{Agent: agent, Action: action, PageID: pageID, Path: path,
+			Revision: 1, Change: `{"why":"made up"}`, Reason: "made_up"}, life, 20)).ID
+	}
+	expired := request("bot", ActionProposeRules, "", "first", time.Minute)
+	*now = now.Add(2 * time.Minute)
+	var mine, others []int64
+	for _, r := range [][3]string{{ActionUpdate, "p1", "notes"}, {"delete", "p1", "notes"}, {ActionChangeSecret, "", "FAKE"},
+		{ActionGrantSecret, "", "FAKE"}, {ActionProposeRules, "", "pack"}} {
+		mine = append(mine, request("bot", r[0], r[1], r[2], time.Hour))
+		others = append(others, request("bob", r[0], r[1], r[2], time.Hour))
+	}
+	must[Approval](t)(s.Decide(mine[0], true)) // approved, and not applied yet
+
+	cancelled := must[[]int64](t)(s.Revoke("bot"))
+	if !slices.Equal(cancelled, mine) {
+		t.Errorf("cancelled %v, want %v", cancelled, mine)
+	}
+	for _, id := range mine {
+		wantState(t, s, id, ApprovalCancelled, false)
+	}
+	for _, id := range others {
+		wantState(t, s, id, ApprovalPending, true)
+	}
+	wantState(t, s, expired, ApprovalExpired, false)
+	if log := must[[]Entry](t)(s.Activity(Person, 1)); log[0].Action != "revoke" || log[0].Detail != "bot, cancelled waiting requests 2, 4, 6, 8, 10" {
+		t.Errorf("log: %+v", log)
+	}
+
+	// A revoke that is refused cancels nothing.
+	left := request("nobody", ActionProposeRules, "", "pack", time.Hour)
+	if _, err := s.Revoke("nobody"); err == nil {
+		t.Fatal("revoked an agent that does not exist")
+	}
+	wantState(t, s, left, ApprovalPending, true)
 }

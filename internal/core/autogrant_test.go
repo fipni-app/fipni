@@ -159,7 +159,7 @@ func TestAChangedValueStaysWithTheTrustedAgent(t *testing.T) {
 func TestAutomaticAccessNeedsTheRight(t *testing.T) {
 	v := newVault(t)
 	v.joinAll(t, "alice", "bob", "gone")
-	if err := v.store.Revoke("gone"); err != nil {
+	if _, err := v.store.Revoke("gone"); err != nil {
 		t.Fatal(err)
 	}
 	v.rejoin(t, "bob", RightSecretNames, RightSecretCreate)
@@ -216,7 +216,7 @@ func TestRevokingEndsAutomaticAccess(t *testing.T) {
 	if all, _ := v.store.AutoReaders(); len(all) != 2 || all[0].Agent != "bob" || all[1].Agent != "carol" {
 		t.Errorf("after auto-ungrant: %+v", all)
 	}
-	if err := v.store.Revoke("bob"); err != nil {
+	if _, err := v.store.Revoke("bob"); err != nil {
 		t.Fatal(err)
 	}
 	if all, _ := v.store.AutoReaders(); len(all) != 1 || all[0].Agent != "carol" {

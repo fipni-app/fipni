@@ -183,10 +183,12 @@ func (e env) revoke(args []string) int {
 		return code
 	}
 	defer a.Close()
-	if err := a.Revoke(rest[0]); err != nil {
+	cancelled, err := a.Revoke(rest[0])
+	if err != nil {
 		return e.failed(err)
 	}
 	e.say("revoked", rest[0])
+	e.sayRequests("revoked_cancelled", cancelled)
 	return exitOK
 }
 

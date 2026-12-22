@@ -715,7 +715,7 @@ func TestTidyNeedsTheRightToReadPages(t *testing.T) {
 	s.joinAll(t, "alice", "gone")
 	s.joinWith(t, "names-only", RightSecretNames)
 	s.joinWith(t, "reader", RightPagesRead)
-	if err := s.store.Revoke("gone"); err != nil {
+	if _, err := s.store.Revoke("gone"); err != nil {
 		t.Fatal(err)
 	}
 	ran := 0

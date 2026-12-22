@@ -247,9 +247,12 @@ func (a *Access) ActiveAgent(name string) (bool, error) {
 
 // Revoke ends an agent's access for good, cancels any open invite, stops
 // sharing folders with it and ends its automatic access to new secrets. It
-// also works for a name that was invited but never joined.
-func (a *Access) Revoke(agent string) error {
-	return a.change(func(tx *sql.Tx) error {
+// also works for a name that was invited but never joined. The agent's requests
+// that still wait (pending or approved, and not expired) are cancelled in the
+// same step: approving one about a secret or a rule pack carries it out, with
+// nothing left for the agent to do. It returns their numbers, lowest first.
+func (a *Access) Revoke(agent string) (cancelled []int64, err error) {
+	err = a.change(func(tx *sql.Tx) error {
 		now := a.now()
 		invites, err := tx.Exec("DELETE FROM invites WHERE agent = ?", agent)
 		if err != nil {
@@ -273,8 +276,20 @@ func (a *Access) Revoke(agent string) error {
 		if _, err := tx.Exec("DELETE FROM auto_readers WHERE agent = ?", agent); err != nil {
 			return err
 		}
-		return logEntry(tx, now, Entry{Agent: Person, Action: "revoke", Detail: agent})
+		var requests string
+		if cancelled, requests, err = cancelRequests(tx, now, "agent", agent); err != nil {
+			return err
+		}
+		detail := agent
+		if requests != "" {
+			detail += detailSeparator + requests
+		}
+		return logEntry(tx, now, Entry{Agent: Person, Action: "revoke", Detail: detail})
 	})
+	if err != nil {
+		return nil, err
+	}
+	return cancelled, nil
 }
 
 // RevokeAllKeys cancels every key, invite and open approval request, and

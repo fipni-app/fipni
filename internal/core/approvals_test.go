@@ -316,7 +316,7 @@ func TestPagesNobodyLooksAfterNeedNoApproval(t *testing.T) {
 	if _, err := s.Create("alice", NewPage{Path: "p", Title: "T", Content: "one"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.store.Revoke("alice"); err != nil {
+	if _, err := s.store.Revoke("alice"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Update("bob", "p", 1, store.Change{Content: str("two")}); err != nil {

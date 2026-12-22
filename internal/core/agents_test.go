@@ -188,7 +188,7 @@ func TestExpiryReplacementAndRevoking(t *testing.T) {
 	}
 
 	pending, _, _ := Invite(a, store.Person, "bot", time.Hour, true, AllRights)
-	if err := a.Revoke("bot"); err != nil {
+	if _, err := a.Revoke("bot"); err != nil {
 		t.Fatal(err)
 	}
 	_, err = s.Authenticate(newKey)
@@ -199,8 +199,10 @@ func TestExpiryReplacementAndRevoking(t *testing.T) {
 		_, _, err = Invite(a, store.Person, "bot", time.Hour, replace, AllRights)
 		want(t, err, store.ErrRevoked) // a new agent must not inherit the name
 	}
-	want(t, a.Revoke("bot"), store.ErrNoSuchAgent)
-	want(t, a.Revoke("nobody"), store.ErrNoSuchAgent)
+	for _, name := range []string{"bot", "nobody"} {
+		_, err := a.Revoke(name)
+		want(t, err, store.ErrNoSuchAgent)
+	}
 
 	for _, bad := range []string{"", "Person", "person", "brake", "-x", "a b", "a/b", strings.Repeat("a", 33), "año"} {
 		_, _, err := Invite(a, store.Person, bad, time.Hour, false, AllRights)
@@ -263,12 +265,12 @@ func TestOwnership(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 	// When neither has access any more, someone else can take the page over.
-	if err := s.store.Revoke("bob"); err != nil {
+	if _, err := s.store.Revoke("bob"); err != nil {
 		t.Fatal(err)
 	}
 	_, err = s.Update("alice", "p", 4, store.Change{Owner: str("alice")})
 	want(t, err, ErrForbidden) // carol still has access
-	if err := s.store.Revoke("carol"); err != nil {
+	if _, err := s.store.Revoke("carol"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Update("alice", "p", 4, store.Change{Owner: str("alice"), BackupOwner: str("")}); err != nil {

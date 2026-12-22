@@ -4,7 +4,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/secrets"
 	"github.com/fipni-app/fipni/internal/store"
 )
@@ -79,7 +81,7 @@ func TestRemovingASecretCancelsItsWaitingRequests(t *testing.T) {
 		if code == exitOK {
 			t.Errorf("approve %d of the removed secret went ahead:\n%s%s", id, out, errs)
 		}
-		contains(t, "approve", errs, "it is cancelled (by a restore, because its secret or rule pack was removed, or because its page was redacted)")
+		contains(t, "approve", errs, "it is cancelled (by a restore, because its secret or rule pack was removed, because its page was redacted, or because the agent that asked was revoked)")
 	}
 	if _, err := in.service.ReadSecret("bob", "FAKE_TOKEN"); err == nil {
 		t.Error("bob can read the new secret through a request about the removed one")
@@ -135,12 +137,53 @@ func TestRemovingARulePackCancelsItsWaitingProposals(t *testing.T) {
 	if code == exitOK {
 		t.Errorf("approve of the removed pack's proposal went ahead:\n%s%s", out, errs)
 	}
-	contains(t, "approve", errs, "está cancelada (por una restauración, porque se borró su secreto o su paquete de reglas, o porque se tachó algo de su página)")
+	contains(t, "approve", errs, "está cancelada (por una restauración, porque se borró su secreto o su paquete de reglas, porque se tachó algo de su página, o porque se revocó al agente que la hizo)")
 	if pack, err := in.store.RulePack("house"); err != nil || pack.Text != "Never trash a page without asking.\n" {
 		t.Errorf("the new pack was changed: %q %v", pack.Text, err)
 	}
 	// The proposal about the other pack was left alone, and still works.
 	if code, _, errs := in.fipniInput("y\n", "en", "approve", strconv.FormatInt(other, 10)); code != exitOK {
 		t.Errorf("approve of the other pack's proposal: %s", errs)
+	}
+}
+
+// Revoking an agent cancels its own requests that still wait, and says which, in
+// both languages. Another agent's go on waiting, and with none waiting nothing is
+// said of them.
+func TestRevokingAnAgentCancelsItsWaitingRequests(t *testing.T) {
+	in := newInstall(t)
+	first := waits(t, in.service.ProposeRules("alice", "mine", "Made-up rules.\n", "a made-up reason"))
+	second := waits(t, in.service.ProposeRules("alice", "more", "Made-up rules.\n", "a made-up reason"))
+	other := waits(t, in.service.ProposeRules("bob", "bobs", "Made-up rules.\n", "a made-up reason"))
+
+	code, out, errs := in.fipni("en", "revoke", "alice")
+	if code != exitOK {
+		t.Fatal(errs)
+	}
+	contains(t, "revoke", out, "alice no longer has access.", "Cancelled its requests that were waiting: #1, #2.")
+	wantRequest(t, in, first, store.ApprovalCancelled)
+	wantRequest(t, in, second, store.ApprovalCancelled)
+	wantRequest(t, in, other, store.ApprovalPending)
+	if e := lastLog(t, in, "revoke"); e.Agent != store.Person || e.Detail != "alice, cancelled waiting requests 1, 2" {
+		t.Errorf("log: %+v", e)
+	}
+	code, _, _ = in.fipni("en", "approve", strconv.FormatInt(first, 10))
+	if _, err := in.store.RulePack("mine"); code == exitOK || err == nil {
+		t.Errorf("its request was still approved: exit %d", code)
+	}
+
+	code, out, errs = in.fipni("es", "revoke", "bob")
+	if code != exitOK {
+		t.Fatal(errs)
+	}
+	contains(t, "revoke, en español", out, "Se cancelaron sus solicitudes que esperaban: #3.")
+	if _, _, err := core.Invite(in.store.Access, store.Person, "carol", time.Hour, false, core.AllRights); err != nil {
+		t.Fatal(err)
+	}
+	if _, out, _ = in.fipni("en", "revoke", "carol"); strings.Contains(out, "waiting") {
+		t.Errorf("with nothing waiting: %q", out)
+	}
+	if e := lastLog(t, in, "revoke"); e.Detail != "carol" {
+		t.Errorf("log, with nothing waiting: %+v", e)
 	}
 }

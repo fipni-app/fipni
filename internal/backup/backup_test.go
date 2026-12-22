@@ -843,7 +843,7 @@ func TestRestoreBringsBackNoKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	made := in.backup(Manual, 1)
-	if err := in.s.Revoke("bot"); err != nil {
+	if _, err := in.s.Revoke("bot"); err != nil {
 		t.Fatal(err)
 	}
 	target := filepath.Join(t.TempDir(), "restored")
