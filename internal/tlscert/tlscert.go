@@ -125,7 +125,11 @@ func create(dir string, names []string, now time.Time) error {
 		Subject:   pkix.Name{CommonName: fmt.Sprintf("Fipni %x", number.Bytes()[:4])},
 		NotBefore: now.Add(-backdate),
 		NotAfter:  now.Add(life),
-		KeyUsage:  x509.KeyUsageDigitalSignature,
+		// No KeyUsage, on purpose. The Mac's own python3 and openssl (LibreSSL)
+		// refuse a certificate that signed itself, as this one did, when it has
+		// a key usage without "may sign certificates". Adding that would let a
+		// stolen key pose as any website; with no such line, they have nothing
+		// to object to, and IsCA below still says that it may not sign.
 		ExtKeyUsage: []x509.ExtKeyUsage{
 			x509.ExtKeyUsageServerAuth,
 		},

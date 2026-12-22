@@ -8,6 +8,13 @@ All notable changes to Fipni are recorded here. The format follows
 Nothing is released yet. Each day below is when its changes landed on `main`, newest day
 first; within a day, in the order they were made.
 
+### 2026-12-22
+
+- Encrypted connections: the certificate that Fipni makes no longer has a "Key Usage" line, because
+  the Mac's own `python3` and `openssl` refused it. It still says that it cannot sign other
+  certificates. **An install that has a certificate keeps it**: only if you need those two programs,
+  make a new one.
+
 ### 2026-12-21
 
 - Docs: how to connect OpenCode over MCP or REST, a short rule of thumb for REST versus

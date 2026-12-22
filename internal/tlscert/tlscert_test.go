@@ -74,6 +74,28 @@ func TestCertificate(t *testing.T) {
 	}
 }
 
+// The Mac's own python3 and openssl (LibreSSL) refuse a certificate that signed
+// itself and has a key usage line without "may sign certificates". Saying that
+// it may sign would be worse, so there must be no such line at all. The other
+// two limits stay: it is no authority, and it is only for a server (Apple's
+// programs ask for that one).
+func TestNoKeyUsageLine(t *testing.T) {
+	leaf := load(t, t.TempDir()).pair.Leaf
+	found := map[string]bool{}
+	for _, e := range leaf.Extensions {
+		found[e.Id.String()] = true
+	}
+	if found["2.5.29.15"] || leaf.KeyUsage != 0 {
+		t.Error("the key usage line is back: the Mac's own python3 and openssl refuse such a certificate")
+	}
+	if !found["2.5.29.19"] || !leaf.BasicConstraintsValid || leaf.IsCA {
+		t.Error("the certificate must still say that it is not an authority")
+	}
+	if len(leaf.ExtKeyUsage) != 1 || leaf.ExtKeyUsage[0] != x509.ExtKeyUsageServerAuth || len(leaf.UnknownExtKeyUsage) != 0 {
+		t.Errorf("the certificate must be for a server only: %v %v", leaf.ExtKeyUsage, leaf.UnknownExtKeyUsage)
+	}
+}
+
 // Even with Fipni's private key, nobody can pose as another site to a client that
 // trusts Fipni's certificate.
 func TestStolenKeyCannotImpersonateOtherSites(t *testing.T) {

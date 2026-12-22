@@ -1,0 +1,6 @@
+internal/tlscert/tlscert.go|s/(\t\tNotAfter:  now.Add\(life\),\n)/$1\t\tKeyUsage: x509.KeyUsageDigitalSignature,\n/|the old key usage line is back, which the Mac's own programs refuse
+internal/tlscert/tlscert.go|s/(\t\tNotAfter:  now.Add\(life\),\n)/$1\t\tKeyUsage: x509.KeyUsageDigitalSignature \x7c x509.KeyUsageCertSign,\n/|the certificate says that it may sign others
+internal/tlscert/tlscert.go|s/IsCA:                  false/IsCA:                  true/|the certificate is an authority, so a stolen key can pose as any site
+internal/tlscert/tlscert.go|s/BasicConstraintsValid: true/BasicConstraintsValid: false/|the certificate no longer says that it is not an authority
+internal/tlscert/tlscert.go|s/\t\tExtKeyUsage: \[\]x509.ExtKeyUsage\{\n\t\t\tx509.ExtKeyUsageServerAuth,\n\t\t\},\n//|the certificate is good for anything, not only a server
+internal/tlscert/tlscert.go|s/x509.ExtKeyUsageServerAuth,/x509.ExtKeyUsageClientAuth,/|the certificate is for a client, not a server
