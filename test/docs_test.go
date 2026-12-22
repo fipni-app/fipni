@@ -265,6 +265,44 @@ func TestDocLinksLeadSomewhere(t *testing.T) {
 	}
 }
 
+// The proxy guide's settings are copied as they stand, so what keeps them safe
+// stays in them, the same in both languages. Nginx passes a browser's own
+// X-Forwarded-For on when it is not told to write it, which would let a browser
+// claim any address (tried on 2026-12-22), and does not check the certificate of
+// an encrypted address unless asked.
+func TestProxyGuideKeepsItsSafeLines(t *testing.T) {
+	block := regexp.MustCompile("(?s)```(nginx|caddyfile)\n(.*?)```")
+	en := block.FindAllStringSubmatch(read(t, "../docs/reverse-proxy.md"), -1)
+	es := block.FindAllStringSubmatch(read(t, "../docs/es/reverse-proxy.md"), -1)
+	if len(en) != 5 || len(es) != len(en) {
+		t.Fatalf("%d and %d blocks of settings, want 5", len(en), len(es))
+	}
+	nginx := 0
+	for i := range en {
+		if en[i][0] != es[i][0] {
+			t.Errorf("block %d is not the same in Spanish:\n%s\n%s", i+1, en[i][0], es[i][0])
+		}
+		lines := []string{"tls_trust_pool file "}
+		if en[i][1] == "nginx" {
+			nginx++
+			for _, line := range []string{"Host $host;", "X-Forwarded-For $proxy_add_x_forwarded_for;", "X-Forwarded-Proto $scheme;"} {
+				if !strings.Contains(en[i][2], "\n        proxy_set_header "+line+"\n") {
+					t.Errorf("Nginx, block %d: no line that writes %s", i+1, line)
+				}
+			}
+			lines = []string{"proxy_ssl_verify on;", "proxy_ssl_trusted_certificate ", "proxy_ssl_name "}
+		}
+		for _, line := range lines {
+			if strings.Contains(en[i][2], "https://") && !strings.Contains(en[i][2], "\n        "+line) && !strings.Contains(en[i][2], "\n            "+line) {
+				t.Errorf("block %d goes to an encrypted address without %q", i+1, line)
+			}
+		}
+	}
+	if nginx != 2 {
+		t.Errorf("%d blocks for Nginx, want 2", nginx)
+	}
+}
+
 // anchors are the link targets of a doc's headings, made as GitHub makes
 // them: small letters, spaces to "-", punctuation left out, accents kept.
 func anchors(text string) []string {

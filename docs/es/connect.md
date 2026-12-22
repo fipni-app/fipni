@@ -2,7 +2,8 @@
 
 Cada agente tiene **su propia clave**. Los agentes del propio ordenador de Fipni se conectan a
 `http://127.0.0.1:8765/mcp` (MCP por HTTP). Los agentes de otros ordenadores usan la dirección
-cifrada: consulta [network.md](network.md). Cada petición lleva la clave:
+cifrada: consulta [network.md](network.md), o [reverse-proxy.md](reverse-proxy.md) si hay un proxy
+delante de Fipni. Cada petición lleva la clave:
 
     Authorization: Bearer <clave>
 

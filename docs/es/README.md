@@ -67,6 +67,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 - [Copias de seguridad, restauración y exportación](backups.md)
 - [Conectar un agente (MCP)](connect.md)
 - [Agentes en otros ordenadores](network.md)
+- [Detrás de un proxy inverso](reverse-proxy.md): Nginx, Caddy o Tailscale Serve delante de Fipni
 - [Ejecutar Fipni con su propio usuario](own-user.md): hace falta para que las aprobaciones sirvan de algo cuando los agentes pueden ejecutar comandos en el ordenador de Fipni
 - [La página web](web.md): una página para personas, para leer las páginas y cambiar los ajustes; se entra con un nombre y una contraseña (`fipni web password`) o con un enlace de un solo uso (`fipni web`)
 
@@ -96,10 +97,11 @@ Archivo opcional `config.json` en la carpeta de datos. El asistente de configura
  "backup_every": "24h", "backup_keep": 14, "backup_dir": "", "source_max_age_days": 180,
  "todo_stale_days": 30,
  "approval_for": "others_pages", "agents_may_stop": true, "brake_window": "10m", "brake_changes": 60,
- "ai_url": "", "ai_model": ""}
+ "ai_url": "", "ai_model": "", "trusted_proxies": []}
 ```
 
 `listen` no está cifrado, así que debe ser `127.0.0.1` o `[::1]`. Para otros ordenadores, usa `network_listen` ([guía](network.md)).
+`trusted_proxies` tiene la dirección de un proxy inverso delante de Fipni ([guía](reverse-proxy.md)). Solo una persona lo pone.
 `source_max_age_days` es cuándo una fuente de una página se considera antigua en la [página de estado](web.md): ese número de días después del día en que se comprobó por última vez.
 `todo_stale_days` es cuándo una tarea sin terminar (abierta, o tomada por un agente) se considera parada en la [comprobación de limpieza](tidy.md): ese número de días después de su último cambio.
 

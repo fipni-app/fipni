@@ -2,7 +2,8 @@
 
 Each agent has **its own key**. Agents on Fipni's own computer connect to
 `http://127.0.0.1:8765/mcp` (MCP over HTTP). Agents on other computers use the encrypted
-address: see [network.md](network.md). Every request carries the key:
+address: see [network.md](network.md), or [reverse-proxy.md](reverse-proxy.md) if a proxy stands in
+front of Fipni. Every request carries the key:
 
     Authorization: Bearer <key>
 

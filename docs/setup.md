@@ -23,7 +23,8 @@ secrets (`fipni secrets init`). It also never changes `listen`, the address for 
 Nor does it ever turn on the AI helper (`ai_url`, `ai_model`): that sends page text to a
 model, and only you make that choice, in the same two places ([ai.md](ai.md)).
 Nor `trusted_proxies`, the reverse proxies whose word Fipni takes for a browser's address: a
-wrong entry would let a browser get round the web page's login lockout ([web.md](web.md)).
+wrong entry would let a browser get round the web page's login lockout, and let MCP be used under
+another name ([reverse-proxy.md](reverse-proxy.md)).
 
 ## The commands
 

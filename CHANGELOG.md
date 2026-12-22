@@ -24,6 +24,8 @@ first; within a day, in the order they were made.
   whose address is in `trusted_proxies`. From anywhere else it is refused as before, whatever the
   request says about itself, and the refusal now says what to do. What a web page sends under such a
   name is refused through a listed proxy too.
+- Docs: a guide for [Nginx, Caddy and Tailscale Serve](docs/reverse-proxy.md) in front of Fipni. The
+  Nginx lines moved there from the web page's guide, with one more: without it Nginx refuses a long page.
 
 ### 2026-12-21
 

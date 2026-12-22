@@ -3,7 +3,8 @@
 Por defecto, solo se pueden conectar los agentes del propio ordenador de Fipni. Puedes añadir
 una **segunda dirección para otros ordenadores**. Siempre está cifrada (HTTPS), y no hay ningún
 ajuste para desactivar eso. Funciona en una red de casa o de oficina, y en una red privada como
-Tailscale. No necesita internet. La dirección local `http://127.0.0.1:8765` sigue como está.
+Tailscale. No necesita internet. La dirección local `http://127.0.0.1:8765` sigue como está. Si ya usas
+Nginx, Caddy o Tailscale Serve, eso puede hacerlo en su lugar: [reverse-proxy.md](reverse-proxy.md).
 
 > ⚠️ **Ten claro lo que permite una clave.** Cualquier agente con clave puede leer **todas**
 > las páginas. Cambiar la página de otro agente espera tu aprobación (por defecto; consulta el

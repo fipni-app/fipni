@@ -28,7 +28,7 @@ texto de las páginas a un modelo, y esa decisión solo la tomas tú, en esos mi
 ([ai.md](ai.md)).
 Ni `trusted_proxies`, los proxies inversos a los que Fipni cree sobre la dirección de un
 navegador: una entrada equivocada dejaría a un navegador saltarse el bloqueo de entrada de la
-página web ([web.md](web.md)).
+página web, y dejaría usar MCP con otro nombre ([reverse-proxy.md](reverse-proxy.md)).
 
 ## Los comandos
 

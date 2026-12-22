@@ -3,7 +3,8 @@
 By default only agents on Fipni's own computer can connect. You can add a **second address for
 other computers**. It is always encrypted (HTTPS), and there is no setting to turn that off.
 It works on a home or office network, and over a private network such as Tailscale. It needs
-no internet. The local address `http://127.0.0.1:8765` stays as it is.
+no internet. The local address `http://127.0.0.1:8765` stays as it is. If you already run Nginx, Caddy or
+Tailscale Serve, that can do it instead: [reverse-proxy.md](reverse-proxy.md).
 
 > ⚠️ **Know what a key allows.** Any agent with a key can read **every** page. Changing
 > another agent's page waits for your approval (by default; see the README). Give keys only to

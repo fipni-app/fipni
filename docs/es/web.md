@@ -295,8 +295,8 @@ el bloqueo de entrada y la lista de dispositivos con sesión, pon la dirección 
 Solo una petición que llega directamente de un proxy de la lista puede decir qué navegador trae,
 en `X-Forwarded-For` (leída desde la derecha, la primera dirección que no es un proxy de la
 lista) o `X-Real-IP`. Desde cualquier otro sitio esas cabeceras se ignoran, así que un navegador
-no puede decir que tiene otra dirección para saltarse el bloqueo. La lista está vacía si no la
-pones tú, y `fipni setup` nunca la cambia. Una entrada puede ser un rango, como `10.0.0.8/30`,
+no puede decir que tiene otra dirección para saltarse el bloqueo. La misma lista dice a través de
+qué proxies pueden usar MCP los agentes. Está vacía si no la pones tú, y `fipni setup` nunca la cambia. Una entrada puede ser un rango, como `10.0.0.8/30`,
 pero pon solo proxies que manejes tú, **la dirección del propio proxy y no toda tu red**: cualquier
 programa o navegador en una dirección de la lista podría decir que es cualquier otro. Un rango con
 todas las direcciones que existen, `0.0.0.0/0` o `::/0`, se rechaza.
@@ -306,19 +306,5 @@ todas las direcciones que existen, `0.0.0.0/0` o `::/0`, se rechaza.
 entonces sus cookies como `Secure`, así que el navegador nunca las envía sin cifrado, y solo acepta
 un formulario de la página `https`. Si la cabecera trae varios valores, cuenta el último. **El proxy
 tiene que escribir esta cabecera él mismo, encima de lo que haya enviado el navegador, y no pasar
-nunca la del navegador**: Fipni se fía de lo que dice el proxy. Caddy lo hace por sí solo, y las
-líneas para nginx de abajo también.
-
-**Con nginx**, añade estas tres líneas junto a `proxy_pass`:
-
-```nginx
-proxy_set_header Host $host;
-proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-proxy_set_header X-Forwarded-Proto $scheme;
-```
-
-Sin la primera, nginx pone su propio nombre para Fipni en lugar de la dirección que pidió tu
-navegador, y Fipni rechaza el formulario de entrada como si viniera de otra página. Si abres nginx
-en un puerto que no sea el 80 o el 443, escribe `$http_host` en lugar de `$host`, que deja fuera
-el puerto. La segunda pasa la dirección del navegador, y la tercera, si su conexión está cifrada;
-nginx no hace ninguna de las dos cosas por sí solo.
+nunca la del navegador**: Fipni se fía de lo que dice el proxy. La configuración de
+la guía lo hace: **[Nginx, Caddy y Tailscale Serve](reverse-proxy.md)**.

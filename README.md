@@ -63,6 +63,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 - [Backups, restore and export](docs/backups.md)
 - [Connect an agent (MCP)](docs/connect.md)
 - [Agents on other computers](docs/network.md)
+- [Behind a reverse proxy](docs/reverse-proxy.md): Nginx, Caddy or Tailscale Serve in front of Fipni
 - [Running Fipni under its own user](docs/own-user.md): needed for approvals to mean anything when agents can run commands on Fipni's computer
 - [The web page](docs/web.md): a page for people, to read the pages and change the settings; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)
 
@@ -92,10 +93,11 @@ Optional file `config.json` in the data folder. The setup wizard fills in most o
  "backup_every": "24h", "backup_keep": 14, "backup_dir": "", "source_max_age_days": 180,
  "todo_stale_days": 30,
  "approval_for": "others_pages", "agents_may_stop": true, "brake_window": "10m", "brake_changes": 60,
- "ai_url": "", "ai_model": ""}
+ "ai_url": "", "ai_model": "", "trusted_proxies": []}
 ```
 
 `listen` is not encrypted, so it must be `127.0.0.1` or `[::1]`. For other computers use `network_listen` ([guide](docs/network.md)).
+`trusted_proxies` holds the address of a reverse proxy in front of Fipni ([guide](docs/reverse-proxy.md)). Only a person sets it.
 `source_max_age_days` is when a page's source counts as old on the [health page](docs/web.md): that many days after the day it was last checked.
 `todo_stale_days` is when an unfinished to-do (open, or taken by an agent) counts as stale in the [tidy-up check](docs/tidy.md): that many days after its last change.
 

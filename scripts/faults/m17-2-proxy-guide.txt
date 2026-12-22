@@ -1,0 +1,2 @@
+docs/reverse-proxy.md|s/        proxy_set_header X-Forwarded-For [^\n]*\n//|the guide's Nginx lets a browser claim any address
+docs/es/reverse-proxy.md|s/proxy_ssl_verify on;/proxy_ssl_verify off;/|the Spanish guide's Nginx does not check that it talks to Fipni
