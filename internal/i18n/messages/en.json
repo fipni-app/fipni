@@ -562,7 +562,7 @@
   "setting_ai_model": "Name of the model",
   "setting_ai_model_help": "The embedding model, as that server lists it. With another model, every page is counted again.",
   "setting_trusted_proxies": "Trusted reverse proxies",
-  "setting_trusted_proxies_help": "Only if you put a proxy such as Caddy or nginx in front of Fipni: the proxy's own address, never your whole network. Fipni believes what it says about where a browser is. Put commas between several.",
+  "setting_trusted_proxies_help": "Only if you put a proxy such as Caddy or nginx in front of Fipni: the proxy's own address, never your whole network. Fipni believes what it says about where a browser is, and lets agents use MCP through it. Put commas between several.",
   "setting_listen": "Address on this computer",
   "setting_listen_help": "Only shown here: a mistake would cut off this page and every agent. Change it in config.json, then restart Fipni.",
   "setting_network_listen": "Address on your network",

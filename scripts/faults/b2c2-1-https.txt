@@ -1,4 +1,4 @@
-internal/web/address.go|s/\tif err != nil \x7c\x7c !isTrusted\(at\.Addr\(\)\.Unmap\(\), trusted\) \{\n\t\treturn false\n\t\}\n\tvalues/\tif err != nil \x7c\x7c !at.IsValid() {\n\t\treturn false\n\t}\n\tvalues/|a browser that is no trusted proxy can say its connection is encrypted
+internal/web/address.go|s/\tif !FromTrustedProxy\(r, trusted\) \{/\tif !FromTrustedProxy(r, trusted) && r.RemoteAddr == "" {/|a browser that is no trusted proxy can say its connection is encrypted
 internal/web/address.go|s/values\[len\(values\)-1\]/values[0]/|the first X-Forwarded-Proto counts, which the browser itself may have sent
 internal/web/address.go|s/strings\.EqualFold\(strings\.TrimSpace\(values\[len\(values\)-1\]\), "https"\)/strings.HasPrefix(strings.TrimSpace(values[len(values)-1]), "http")/|a proxy that says http counts as encrypted
 internal/web/address.go|s/r\.Header\.Values\("X-Forwarded-Proto"\)/r.Header.Values("X-Forwarded-Proto")[:min(1, len(r.Header.Values("X-Forwarded-Proto")))]/|a second X-Forwarded-Proto line is not read

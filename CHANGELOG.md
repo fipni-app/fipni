@@ -19,6 +19,11 @@ first; within a day, in the order they were made.
 - Database: on a slow disk, a command such as `fipni invite`, or the server saving a page, could
   fail with "database is locked" when the other was writing without a pause. Each now tries for
   30 seconds instead of 5.
+- MCP behind a reverse proxy: a proxy on Fipni's own computer that passes its own name on, as the web
+  login needs, had every MCP request refused (`403`), while REST worked. MCP now works through a proxy
+  whose address is in `trusted_proxies`. From anywhere else it is refused as before, whatever the
+  request says about itself, and the refusal now says what to do. What a web page sends under such a
+  name is refused through a listed proxy too.
 
 ### 2026-12-21
 

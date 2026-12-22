@@ -1,0 +1,134 @@
+package server_test
+
+import (
+	"context"
+	"net"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/fipni-app/fipni/internal/config"
+)
+
+const askMCP = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`
+
+// asked is a request to MCP, or to REST, as it arrives at Fipni.
+type asked struct {
+	at     string // Fipni's own address, where the request arrived
+	from   string // where the connection comes from
+	host   string // the name asked for
+	header map[string]string
+}
+
+func (d *door) ask(method, target, body string, a asked) (status int, code, text string) {
+	d.t.Helper()
+	w := d.send(method, target, d.key, []byte(body), func(r *http.Request) {
+		at, err := net.ResolveTCPAddr("tcp", a.at)
+		if err != nil {
+			d.t.Fatal(err)
+		}
+		*r = *r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey, net.Addr(at)))
+		r.RemoteAddr, r.Host = a.from, a.host
+		r.Header.Set("Accept", "application/json, text/event-stream")
+		for name, value := range a.header {
+			r.Header.Set(name, value)
+		}
+	})
+	return w.Code, errorCode(w), w.Body.String()
+}
+
+const (
+	here  = "127.0.0.1:8765"
+	name  = "wiki.example.test"
+	proxy = "127.0.0.1:50000"
+)
+
+// A reverse proxy on this computer passes its own name on. MCP answers under it
+// only when the connection comes straight from an address in trusted_proxies.
+func TestMCPUnderAProxysName(t *testing.T) {
+	none := newDoor(t)
+	listed := newDoorWith(t, func(c *config.Config) { c.TrustedProxies = []string{"127.0.0.1", "::1"} })
+	other := newDoorWith(t, func(c *config.Config) { c.TrustedProxies = []string{"10.0.0.1"} })
+	claims := map[string]string{"X-Forwarded-For": "10.0.0.1", "X-Real-IP": "10.0.0.1", "X-Forwarded-Proto": "https",
+		"X-Forwarded-Host": "localhost", "Forwarded": "for=10.0.0.1;host=localhost;proto=https"}
+	for _, c := range []struct {
+		what   string
+		door   *door
+		asked  asked
+		status int
+	}{
+		{"a listed proxy", listed, asked{here, proxy, name, nil}, 200},
+		{"a listed proxy, name with a port", listed, asked{here, proxy, name + ":8443", nil}, 200},
+		{"a listed proxy, over IPv6", listed, asked{"[::1]:8765", "[::1]:50000", name, nil}, 200},
+		{"a listed proxy, an IPv4 address written as IPv6", listed, asked{here, "[::ffff:127.0.0.1]:50000", name, nil}, 200},
+		{"a listed proxy, with the usual headers", listed, asked{here, proxy, name, claims}, 200},
+
+		{"no proxy listed", none, asked{here, proxy, name, nil}, 403},
+		{"no proxy listed, over IPv6", none, asked{"[::1]:8765", "[::1]:50000", name, nil}, 403},
+		{"no proxy listed, headers that claim one", none, asked{here, proxy, name, claims}, 403},
+		{"another proxy listed", other, asked{here, proxy, name, nil}, 403},
+		{"another proxy listed, headers that claim to be it", other, asked{here, proxy, name, claims}, 403},
+		{"a neighbour of the listed address", listed, asked{here, "127.0.0.2:50000", name, nil}, 403},
+		{"a name that only begins like this computer's", none, asked{here, proxy, "localhost.example.test", nil}, 403},
+		{"an address that is not this computer's", none, asked{here, proxy, "192.0.2.7:8765", nil}, 403},
+		{"no name at all", none, asked{here, proxy, "", nil}, 403},
+
+		// What never needed a proxy goes on as before.
+		{"by address", none, asked{here, proxy, here, nil}, 200},
+		{"by address, no port", none, asked{here, proxy, "127.0.0.1", nil}, 200},
+		{"by IPv6 address", none, asked{"[::1]:8765", "[::1]:50000", "[::1]:8765", nil}, 200},
+		{"by IPv6 address, no port", none, asked{"[::1]:8765", "[::1]:50000", "[::1]", nil}, 200},
+		{"as localhost", none, asked{here, proxy, "LocalHost:8765", nil}, 200},
+		{"at the network address, by any name", none, asked{"10.0.0.5:8766", "10.0.0.9:50000", name, nil}, 200},
+	} {
+		status, code, text := c.door.ask("POST", "/mcp", askMCP, c.asked)
+		if status != c.status {
+			t.Errorf("%s: %d, want %d: %s", c.what, status, c.status, text)
+		}
+		if c.status == 403 && (code != "forbidden" || !strings.Contains(text, "trusted_proxies") || !strings.Contains(text, "docs/reverse-proxy.md")) {
+			t.Errorf("%s: the refusal does not say what to do: %s", c.what, text)
+		}
+		if c.status == 200 && !strings.Contains(text, `"serverInfo"`) {
+			t.Errorf("%s: not MCP's answer: %s", c.what, text)
+		}
+	}
+}
+
+// A listed 127.0.0.1 is also every browser on this computer. A web page whose
+// name points here is refused under that name, even with a key; browsers send
+// Origin with what it posts, and "null" when they hide where it is from.
+func TestMCPRefusesAWebPageThroughAProxy(t *testing.T) {
+	d := newDoorWith(t, func(c *config.Config) { c.TrustedProxies = []string{"127.0.0.1"} })
+	for _, origin := range []string{"https://" + name, "http://" + name + ":8765", "https://evil.example", "null", ""} {
+		status, code, text := d.ask("POST", "/mcp", askMCP, asked{here, proxy, name, map[string]string{"Origin": origin}})
+		if status != 403 || code != "forbidden" || !strings.Contains(text, "a web page asked for MCP") {
+			t.Errorf("Origin %q: %d %s", origin, status, text)
+		}
+	}
+	// Under this computer's own name nothing changed: a page there is not one
+	// that pretends to be this computer.
+	if status, _, text := d.ask("POST", "/mcp", askMCP, asked{here, proxy, here, map[string]string{"Origin": "http://" + here}}); status != 200 {
+		t.Errorf("under this computer's own name: %d %s", status, text)
+	}
+}
+
+// A proxy opens no door by itself: the agent's key is asked for first, and the
+// refusal of a name is not told to someone without one.
+func TestAProxyStillNeedsAKey(t *testing.T) {
+	for _, list := range [][]string{nil, {"127.0.0.1"}} {
+		d := newDoorWith(t, func(c *config.Config) { c.TrustedProxies = list })
+		d.key = ""
+		if status, code, text := d.ask("POST", "/mcp", askMCP, asked{here, proxy, name, nil}); status != 401 || code != "unauthorized" {
+			t.Errorf("trusted_proxies %v, no key: %d %s", list, status, text)
+		}
+	}
+}
+
+// REST has never looked at the name, and still does not: a proxy that worked
+// before this check goes on working.
+func TestRESTAnswersUnderAnyName(t *testing.T) {
+	d := newDoor(t)
+	if status, _, text := d.ask("GET", "/api/v1/pages", "", asked{here, proxy, name, nil}); status != 200 {
+		t.Errorf("REST under a proxy's name: %d %s", status, text)
+	}
+}

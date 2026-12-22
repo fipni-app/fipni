@@ -562,7 +562,7 @@
   "setting_ai_model": "Nombre del modelo",
   "setting_ai_model_help": "El modelo de embeddings, tal como lo muestra ese servidor. Con otro modelo, se vuelven a contar todas las páginas.",
   "setting_trusted_proxies": "Proxies inversos de confianza",
-  "setting_trusted_proxies_help": "Solo si pones un proxy como Caddy o nginx delante de Fipni: la dirección del propio proxy, nunca toda tu red. Fipni cree lo que dice sobre dónde está un navegador. Separa varias con comas.",
+  "setting_trusted_proxies_help": "Solo si pones un proxy como Caddy o nginx delante de Fipni: la dirección del propio proxy, nunca toda tu red. Fipni cree lo que dice sobre dónde está un navegador, y deja que los agentes usen MCP a través de él. Separa varias con comas.",
   "setting_listen": "Dirección en este ordenador",
   "setting_listen_help": "Aquí solo se muestra: un error dejaría sin conexión esta página y a todos los agentes. Cámbiala en config.json y reinicia Fipni.",
   "setting_network_listen": "Dirección en tu red",

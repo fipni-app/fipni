@@ -55,6 +55,15 @@ func clientAddress(r *http.Request, trusted []netip.Prefix) netip.Addr {
 	return peer
 }
 
+// FromTrustedProxy says whether a request comes straight from a reverse proxy the
+// person listed in trusted_proxies. The connection says so (RemoteAddr), never a
+// header. The front door asks it too, before it lets MCP through under a proxy's
+// own name.
+func FromTrustedProxy(r *http.Request, trusted []netip.Prefix) bool {
+	at, err := netip.ParseAddrPort(r.RemoteAddr)
+	return err == nil && isTrusted(at.Addr().Unmap(), trusted)
+}
+
 // overHTTPS says whether the browser's own connection is encrypted: straight to
 // Fipni's network address, or to a reverse proxy the person listed in
 // trusted_proxies that says so in X-Forwarded-Proto. From anyone else that
@@ -65,8 +74,7 @@ func overHTTPS(r *http.Request, trusted []netip.Prefix) bool {
 	if r.TLS != nil {
 		return true
 	}
-	at, err := netip.ParseAddrPort(r.RemoteAddr)
-	if err != nil || !isTrusted(at.Addr().Unmap(), trusted) {
+	if !FromTrustedProxy(r, trusted) {
 		return false
 	}
 	values := strings.Split(strings.Join(r.Header.Values("X-Forwarded-Proto"), ","), ",")

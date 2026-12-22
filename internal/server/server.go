@@ -5,9 +5,12 @@ package server
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -45,7 +48,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 	joins := &auth.Limiter{Max: maxJoinFailures, MaxAll: maxAllJoinFailures, Window: joinWindow}
 	join := api.NewJoin(service, text, log, joins.Record)
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", mcp.New(service, text, log, version, MaxBodyBytes))
+	mux.Handle("/mcp", mcpHost(service, text, mcp.New(service, text, log, version, MaxBodyBytes)))
 	mux.Handle("/", api.New(service, text, log))
 	pages := web.New(service, text, log, manager)
 
@@ -135,6 +138,55 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 			log.Error("could not add to the token meter", "agent", who, "error", err)
 		}
 	})
+}
+
+// mcpHost refuses an MCP request that arrives at this computer's own address
+// (127.0.0.1 or ::1) but asks for another host name. A bad web page can point a
+// name of its own at this computer and so reach programs that only listen here
+// ("DNS rebinding"); the name it asks for gives it away.
+//
+// A reverse proxy on this computer passes on a name of its own too. It gets
+// through when the connection comes straight from an address in trusted_proxies.
+// What a request says about itself in X-Forwarded-For and the like is not looked
+// at, as anyone can write that. But a listed 127.0.0.1 is also every browser on
+// this computer, so what a web page sends is refused all the same: browsers add
+// Origin to it, whatever the page wants, and agents do not.
+//
+// This stands in for the MCP library's own check, which knows no proxies
+// (mcp.New turns it off). REST has never had one: there, as here, it is the key
+// that keeps others out, and a web page does not know it.
+func mcpHost(service *core.Service, text i18n.Printer, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		at, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+		if ok && thisComputer(at.String()) && !thisComputer(r.Host) {
+			if !web.FromTrustedProxy(r, service.TrustedProxies()) {
+				api.WriteError(w, text, http.StatusForbidden, "forbidden", fmt.Sprintf(
+					"MCP was asked for as %q, which is not a name of this computer itself. If that is your reverse proxy, put the proxy's own address in trusted_proxies: see docs/reverse-proxy.md", r.Host))
+				return
+			}
+			if len(r.Header.Values("Origin")) > 0 {
+				api.WriteError(w, text, http.StatusForbidden, "forbidden", fmt.Sprintf(
+					"a web page asked for MCP as %q: through a reverse proxy, only agents may use it: see docs/reverse-proxy.md", r.Host))
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// thisComputer says whether an address or a Host header, with or without a
+// port, is this computer's own: localhost, 127.0.0.1 (or another 127 address) or
+// ::1.
+func thisComputer(address string) bool {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil { // no port
+		host = strings.Trim(address, "[]")
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.IsLoopback()
 }
 
 // counter passes a response on and counts its characters: the bytes that

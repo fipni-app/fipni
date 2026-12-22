@@ -29,12 +29,20 @@ type door struct {
 
 func newDoor(t *testing.T) *door {
 	t.Helper()
+	return newDoorWith(t, func(*config.Config) {})
+}
+
+// newDoorWith is newDoor with some settings changed.
+func newDoorWith(t *testing.T, change func(*config.Config)) *door {
+	t.Helper()
 	s, err := store.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	service := core.New(s, config.Default())
+	settings := config.Default()
+	change(&settings)
+	service := core.New(s, settings)
 	code := invite(t, s, "alice")
 	_, key, err := service.Join(code)
 	if err != nil {

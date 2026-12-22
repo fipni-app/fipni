@@ -1078,6 +1078,10 @@ func newServer(who string, service *core.Service, text i18n.Printer, log *slog.L
 // New returns the HTTP handler for MCP. It keeps no sessions, so restarting
 // Fipni does not break an agent's connection. Each agent gets its own set of
 // tools, chosen by the name the front door found for its key.
+//
+// The library's check on the host name is off, because it would refuse every
+// reverse proxy: the front door does that check (mcpHost in internal/server),
+// so nothing may serve this handler without it.
 func New(service *core.Service, text i18n.Printer, log *slog.Logger, version string, maxBody int64) http.Handler {
 	var mu sync.Mutex
 	servers := map[string]*sdk.Server{}
@@ -1094,5 +1098,5 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 			}
 			return servers[who]
 		},
-		&sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: maxBody})
+		&sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: maxBody, DisableLocalhostProtection: true})
 }

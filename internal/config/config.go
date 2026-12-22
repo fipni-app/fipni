@@ -87,7 +87,9 @@ type Config struct {
 	// browser's connection is encrypted; the web page's login lockout then
 	// counts that browser's address. From anywhere else those headers are
 	// ignored, so a browser cannot claim another address to get round the
-	// lockout. Empty, the default, trusts none. Only a person sets it.
+	// lockout. And only a request from one of them may reach MCP at
+	// 127.0.0.1 under another host name, the proxy's (mcpHost in
+	// internal/server). Empty, the default, trusts none. Only a person sets it.
 	TrustedProxies []string `json:"trusted_proxies"`
 }
 
