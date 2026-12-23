@@ -496,14 +496,6 @@ func mapped(all map[string]int) []int {
 	return numbers
 }
 
-// wait lets time pass, unless there is no time left.
-func wait(ctx context.Context, d time.Duration) {
-	select {
-	case <-ctx.Done():
-	case <-time.After(d):
-	}
-}
-
 // enable has nothing to do for a service that was not turned off: launchd starts what
 // is in its folder.
 func (l *launchd) enable(ctx context.Context) error {
@@ -622,21 +614,7 @@ func (l *launchd) Messages(context.Context, time.Time) []string {
 		return nil
 	}
 	defer f.Close()
-	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() {
-		return nil
-	}
-	from := l.from
-	if from > info.Size() { // Fipni has emptied it since
-		from = 0
-	}
-	const most = 64 << 10
-	text, err := io.ReadAll(io.NewSectionReader(f, max(from, info.Size()-most), most))
-	if err != nil {
-		return nil
-	}
-	lines := slices.DeleteFunc(strings.Split(string(text), "\n"), func(line string) bool { return strings.TrimSpace(line) == "" })
-	return lines[max(0, len(lines)-15):]
+	return lastLines(f, l.from)
 }
 
 // runner starts a program of the system, as computer.run does.

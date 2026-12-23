@@ -58,33 +58,33 @@ internal/service/launchd.go|s/syscall.O_NOFOLLOW\x7csyscall.O_NONBLOCK, 0o600/sy
 internal/service/launchd.go|s/(if !info.Mode\(\).IsRegular\(\) \{\n\t\treturn i18n.Err\("err_not_ordinary_file", l.Log\))/if false {\n\t\treturn i18n.Err("err_not_ordinary_file", l.Log)/|a pipe that somebody reads gets Fipni's messages
 internal/service/launchd.go|s/return f.Chmod\(0o600\)/return nil/|others can read the messages
 internal/service/launchd.go|s/l.from = info.Size\(\)/l.from = 0/|a start that failed shows messages of long ago
-internal/service/launchd.go|s/if from > info.Size\(\) \{/if false {/|a start that failed shows nothing after Fipni emptied the file
+internal/service/installer.go|s/if from > info.Size\(\) \{/if false {/|a start that failed shows nothing after Fipni emptied the file
 internal/service/launchd.go|s/os.O_RDONLY\x7csyscall.O_NOFOLLOW\x7c/os.O_RDONLY\x7c/|a link in the place of the messages is read
 internal/service/launchd.go|s/every \&\& kind == "IPv6"/every \&\& kind == "-"/|every IPv6 address is said to be every IPv4 address
 internal/service/unix.go|s/\tif err := s.topAlone\(\); err != nil \{\n\t\treturn false, false, err\n\t\}\n//|the program is put in a folder that others can change
 internal/service/unix.go|s/if !info.IsDir\(\) \x7c\x7c !mineAlone\(info\) \{/if !mineAlone(info) {/|something else in the place of Fipni's folder is taken for it
 internal/service/unix.go|s/if !info.IsDir\(\) \x7c\x7c !mineAlone\(info\) \{/if !info.IsDir() {/|a folder that others can change counts as the administrator's alone
-internal/service/unix.go|s/\tif err := s.topAlone\(\); err != nil \{\n\t\treturn nil, err\n\t\}\n//|a restart writes to a folder that others can change
+internal/service/installer.go|s/\tif err := s.topAlone\(\); err != nil \{\n\t\treturn nil, err\n\t\}\n//|a restart writes to a folder that others can change
 internal/service/unix.go|s/info, err := os.Lstat\(s.Home\)/info, err := os.Stat(s.Home)/|a link in the place of the folder of Fipni's user is followed
 internal/service/unix.go|s/\t\tif err := os.Chmod\(s.Top, 0o755\); err != nil \{\n\t\t\treturn err\n\t\t\}\n//|a folder that was closed by mistake keeps Fipni's user out
 internal/service/unix.go|s/info.Mode\(\).Perm\(\)\&0o022 == 0/info.Mode().Perm()\&0o002 == 0/|what a group can change counts as the administrator's alone
-internal/service/unix.go|s/if s.named\(s.text\(lang\)\) != s.Data \{/if false {/|a folder's name that the service file cannot hold becomes another one
-internal/service/unix.go|s/if !fresh \{\n\t\tif err := s.check\(\); err != nil \{/if !fresh {\n\t\tif err := s.check(); false {/|install changes things before it finds that the service file has a mistake
-internal/service/unix.go|s/(return nil, ErrNotInstalled\n\t\}\n)\tif err := s.check\(\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/|a restart stops Fipni for a service file with a mistake
-internal/service/unix.go|s/ \x7c\x7c !s.runs\(os.Getpid\(\), info\) \{/ {/|a program that was put in the place of the one that is running is installed
-internal/service/unix.go|s/if _, err := program.Seek\(0, io.SeekStart\); err != nil \{[^\n]*\n/program, err := os.Open(s.self)\n\t\tif err != nil {\n/|the program that is installed is not the one that was looked at
-internal/service/unix.go|s/program.Seek\(0, io.SeekStart\)/program.Seek(0, io.SeekCurrent)/|an empty file is installed as the program
-internal/service/unix.go|s/\x7c\x7c !info.Mode\(\).IsRegular\(\) \x7c\x7c !s.runs/\x7c\x7c !s.runs/|something that is no file is taken for the program that is running
-internal/service/unix.go|s/os.OpenFile\(s.self, os.O_RDONLY\x7csyscall.O_NONBLOCK, 0\)/os.Open(s.self)/|a pipe in the place of the program that is running stops an install for ever
+internal/service/installer.go|s/if s.named\(s.text\(lang\)\) != s.Data \{/if false {/|a folder's name that the service file cannot hold becomes another one
+internal/service/installer.go|s/if !fresh \{\n\t\tif err := s.check\(\); err != nil \{/if !fresh {\n\t\tif err := s.check(); false {/|install changes things before it finds that the service file has a mistake
+internal/service/installer.go|s/(return nil, ErrNotInstalled\n\t\}\n)\tif err := s.check\(\); err != nil \{\n\t\treturn nil, err\n\t\}\n/$1/|a restart stops Fipni for a service file with a mistake
+internal/service/installer.go|s/ \x7c\x7c !s.runs\(os.Getpid\(\), info\) \{/ {/|a program that was put in the place of the one that is running is installed
+internal/service/installer.go|s/if _, err := program.Seek\(0, io.SeekStart\); err != nil \{[^\n]*\n/program, err := os.Open(s.self)\n\t\tif err != nil {\n/|the program that is installed is not the one that was looked at
+internal/service/installer.go|s/program.Seek\(0, io.SeekStart\)/program.Seek(0, io.SeekCurrent)/|an empty file is installed as the program
+internal/service/installer.go|s/\x7c\x7c !info.Mode\(\).IsRegular\(\) \x7c\x7c !s.runs/\x7c\x7c !s.runs/|something that is no file is taken for the program that is running
+internal/service/installer.go|s/os.OpenFile\(s.self, os.O_RDONLY\x7csyscall.O_NONBLOCK, 0\)/os.Open(s.self)/|a pipe in the place of the program that is running stops an install for ever
 internal/service/launchd.go|s/if last == at \&\& line == is \{/if (true \x7c\x7c last == at) \&\& line == is {/|on a Mac, a file with the same number on another drive counts as the program that runs
 internal/service/launchd.go|s/if last == at \&\& line == is \{/if last == at \&\& (true \x7c\x7c line == is) {/|on a Mac, any file that Fipni has open counts as the program that runs
 internal/service/launchd.go|s/\t\t\tlast = ""\n//|on a Mac, a file without a drive counts as being on the drive of the one before it
-internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(first != 0 \x7c\x7c false \&\& time.Since(begun) >= s.grace)/|a Fipni that is never started is waited for to the end
-internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(true \x7c\x7c first != 0 \x7c\x7c time.Since(begun) >= s.grace)/|a start that takes launchd a moment counts as failed
-internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(time.Since(begun) >= s.grace)/|a Fipni that stopped may take launchd's time to start
+internal/service/installer.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(first != 0 \x7c\x7c false \&\& time.Since(begun) >= s.grace)/|a Fipni that is never started is waited for to the end
+internal/service/installer.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(true \x7c\x7c first != 0 \x7c\x7c time.Since(begun) >= s.grace)/|a start that takes launchd a moment counts as failed
+internal/service/installer.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(time.Since(begun) >= s.grace)/|a Fipni that stopped may take launchd's time to start
 internal/service/unix.go|s/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr\{Setpgid: true\}\n/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr{}\n/|Ctrl+C stops the system's program in the middle
-internal/service/unix.go|s/if err := os.MkdirAll\(filepath.Dir\(kept\), 0o755\); err != nil \{/if false {\n\t\t\tvar err error/|uninstalling stops Fipni, and then fails as the folder for the changed service file is gone
-internal/service/unix.go|s/ \&\& ctx.Err\(\) == nil \&\& !s.Own/ \&\& !s.Own/|Ctrl+C while the system is asked means that Fipni is not installed
+internal/service/installer.go|s/if err := os.MkdirAll\(filepath.Dir\(kept\), 0o755\); err != nil \{/if false {\n\t\t\tvar err error/|uninstalling stops Fipni, and then fails as the folder for the changed service file is gone
+internal/service/installer.go|s/ \&\& ctx.Err\(\) == nil \&\& !s.Own/ \&\& !s.Own/|Ctrl+C while the system is asked means that Fipni is not installed
 internal/service/unix.go|s/if system == "darwin" \{/if false {/|on a Mac, the system's programs get a language that it does not have
 internal/service/unix.go|s/language := "C.UTF-8"/language := "C"/|on Linux, a name with an accent is unreadable in the system's answers
 internal/service/service.go|s/"sudo -H -u "/"sudo -u "/|on a Mac, the commands for the person look for the data in their own home folder

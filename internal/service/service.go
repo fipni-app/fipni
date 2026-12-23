@@ -6,9 +6,9 @@
 // cannot act as, so approvals are real; the administrator installs it. JustMe
 // runs it as the person, without the administrator, and protects less.
 //
-// Linux with systemd has it, and macOS with launchd. What must hold on both is in
-// unix.go, what only systemd does in linux.go, and what only launchd does in
-// launchd.go.
+// Linux with systemd has it, and macOS with launchd. What must hold on every system is
+// in installer.go, what these two have in common in unix.go, what only systemd does in
+// linux.go, and what only launchd does in launchd.go.
 package service
 
 import (
