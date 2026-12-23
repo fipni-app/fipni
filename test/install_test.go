@@ -324,7 +324,14 @@ func TestInstallScripts(t *testing.T) {
 				if err := os.Mkdir(dir, 0o700); err != nil {
 					t.Fatal(err)
 				}
-				out, err := i.run(t, d, dir, i.line(d), c.env...)
+				line := i.line(d)
+				if i.script == "install.ps1" {
+					// As a person goes there. A 5.1 that is started in a folder with [ ] in its name
+					// takes that for a pattern, finds nothing, and opens in its own folder, which
+					// is one of Windows'. PowerShell 7 does not.
+					line = "cd -LiteralPath '" + strings.ReplaceAll(dir, "'", "''") + "'; " + line
+				}
+				out, err := i.run(t, d, dir, line, c.env...)
 				if err != nil {
 					t.Fatalf("%v\n%s", err, out)
 				}
@@ -666,7 +673,13 @@ func TestInstallScriptInOtherWindows(t *testing.T) {
 					t.Skip("only Windows has paths of this kind")
 				}
 				t.Parallel()
-				d, windows := published(t), t.TempDir()
+				d := published(t)
+				// Written out: the folder for temporary files can have a short name (RUNNER~1), and
+				// PowerShell says the long one of where it is. Windows' own folder has only one.
+				windows, err := filepath.EvalSymlinks(t.TempDir())
+				if err != nil {
+					t.Fatal(err)
+				}
 				dir := filepath.Join(windows, "system32")
 				if err := os.Mkdir(dir, 0o700); err != nil {
 					t.Fatal(err)
