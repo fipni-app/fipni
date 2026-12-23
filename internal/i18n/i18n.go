@@ -77,10 +77,14 @@ func New(lang string) Printer {
 func (p Printer) Lang() string { return p.lang }
 
 // Pick is the name of a message in the words of one system, such as "_windows", where
-// there is one with such an ending, and the name itself otherwise.
+// there is one with such an ending, and the name itself otherwise. Words can be for a part
+// of a system: with "_windows_task", those that end in "_windows" are the next best.
 func (p Printer) Pick(key, words string) string {
-	if _, ok := catalogs[p.lang][key+words]; ok {
-		return key + words
+	for words != "" {
+		if _, ok := catalogs[p.lang][key+words]; ok {
+			return key + words
+		}
+		words = words[:max(0, strings.LastIndex(words, "_"))]
 	}
 	return key
 }

@@ -327,8 +327,9 @@ func TestTheWordsOfOneSystem(t *testing.T) {
 	for lang, messages := range catalogs {
 		p := New(lang)
 		for key, message := range messages {
-			base, is := strings.CutSuffix(key, words)
-			if !is {
+			base, task := strings.CutSuffix(key, words+"_task")
+			base, is := strings.CutSuffix(base, words)
+			if !is && !task {
 				continue
 			}
 			found++
@@ -340,8 +341,16 @@ func TestTheWordsOfOneSystem(t *testing.T) {
 			if _, ok := messages[base]; ok == slices.Contains(alone, key) {
 				t.Errorf("%s: a message %q is there: %v, and %q", lang, base, ok, key)
 			}
-			if got := p.Pick(base, words); got != key {
+			if got := p.Pick(base, words); got != key && !task {
 				t.Errorf("%s: %q on Windows is %q", lang, base, got)
+			}
+			// A person's own Fipni there is a task, and has a few words of its own.
+			want := key
+			if _, ok := messages[base+words+"_task"]; ok {
+				want = base + words + "_task"
+			}
+			if got := p.Pick(base, words+"_task"); got != want {
+				t.Errorf("%s: %q for a task is %q", lang, base, got)
 			}
 			if got := p.Pick(base, ""); got != base {
 				t.Errorf("%s: %q elsewhere is %q", lang, base, got)
