@@ -67,3 +67,5 @@ internal/cli/service.go|s/words: own.Where\(\).Words, why/words: own.Where().Wor
 internal/cli/service.go|s/return service.State\{\}, n.why/return service.State{}, nil/|a person's own that cannot be looked for counts as not installed
 internal/i18n/messages/es.json|s/  "err_service_task_other"[^\n]*\n//|a message about a task is only in English
 docs/es/own-user.md|s/### Como tú en Windows\n/### Como tú\n/|links to the Spanish part about a task lead nowhere
+internal/service/task_windows.go|s/if err := service.call\(serviceConnect, uintptr\(unsafe.Pointer\(\&variant\{\}\)\)/nobody := uintptr(unsafe.Pointer(\&variant{}))\n\tif err := service.call(serviceConnect, nobody/|Windows is told where something was, and Go may have moved it since
+internal/service/task_windows.go|s/\t\tvar run \*object\n\t\terr := task.call\(taskRun, uintptr\(unsafe.Pointer\(\&variant\{\}\)\)/\t\tvar run *object\n\t\tvar empty variant\n\t\terr := task.call(taskRun, uintptr(unsafe.Pointer(\&empty))/|a value that belongs to Windows' function has a name, and can be handed over twice

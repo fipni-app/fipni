@@ -174,7 +174,10 @@ const (
 	taskStop          = 23
 )
 
-// call calls one of them. What goes in is kept where it is until it returns.
+// call calls one of them. What goes in is kept where it is until it returns, but only when it
+// is made into a number between the brackets of the call: uintptr(unsafe.Pointer(&x)). Go
+// moves what a function holds when it needs more room, and a number that was put in a
+// variable before would lead to where it was (TestAddressesAreMadeInTheCall).
 //
 //go:uintptrescapes
 //go:noinline
@@ -198,6 +201,9 @@ func answer(code uintptr) error {
 }
 
 // variant is a value of any kind. Only one without a value and a text are used.
+//
+// Some functions want the value itself, and get where it is. That is how 64-bit Windows hands
+// over anything this large. Each value is then the function's own, so no two are the same one.
 type variant struct {
 	kind uint16
 	_    [3]uint16
@@ -206,6 +212,10 @@ type variant struct {
 }
 
 const isText = 8 // VT_BSTR
+
+// 32-bit Windows wants the whole value there, and would take what comes after it for the rest.
+// So Fipni does not build for it: this line is the error.
+const _ = unsafe.Sizeof(uintptr(0)) - 8
 
 var (
 	ole32    = windows.NewLazySystemDLL("ole32.dll")
@@ -248,7 +258,6 @@ func (l taskList) inFolder(do func(folder *object, name *uint16) error) error {
 		taskService   = windows.GUID{Data1: 0x2faba4c7, Data2: 0x4da9, Data3: 0x4013, Data4: [8]byte{0x96, 0x97, 0x20, 0xcc, 0x3f, 0xd4, 0x0f, 0x85}}
 		service       *object
 		folder        *object
-		empty         variant
 	)
 	const inThisProgram = 1 // CLSCTX_INPROC_SERVER
 	code, _, _ := createInstance.Call(uintptr(unsafe.Pointer(&taskScheduler)), 0, inThisProgram, uintptr(unsafe.Pointer(&taskService)), uintptr(unsafe.Pointer(&service)))
@@ -256,11 +265,11 @@ func (l taskList) inFolder(do func(folder *object, name *uint16) error) error {
 		return failed("CoCreateInstance", err)
 	}
 	defer service.call(release)
-	nobody := uintptr(unsafe.Pointer(&empty)) // this computer, as the person who asks
-	if err := service.call(serviceConnect, nobody, nobody, nobody, nobody); err != nil {
+	// Four times nothing: this computer, as the person who asks.
+	if err := service.call(serviceConnect, uintptr(unsafe.Pointer(&variant{})), uintptr(unsafe.Pointer(&variant{})),
+		uintptr(unsafe.Pointer(&variant{})), uintptr(unsafe.Pointer(&variant{}))); err != nil {
 		return failed("ITaskService.Connect", err)
 	}
-	runtime.KeepAlive(&empty)
 	top, err := taskString(`\`)
 	if err != nil {
 		return err
@@ -356,11 +365,11 @@ func (l taskList) add(e entry) error {
 			onlyNew  = 2 // TASK_CREATE
 			loggedIn = 3 // TASK_LOGON_INTERACTIVE_TOKEN: no password, and only while they are
 		)
-		var empty variant // the user is named in the text
-		may := variant{kind: isText, text: rights}
 		var task *object
+		// The two that are empty are the user and the password: the user is named in the text.
 		if err := folder.call(folderRegisterTask, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(text)), onlyNew,
-			uintptr(unsafe.Pointer(&empty)), uintptr(unsafe.Pointer(&empty)), loggedIn, uintptr(unsafe.Pointer(&may)), uintptr(unsafe.Pointer(&task))); err != nil {
+			uintptr(unsafe.Pointer(&variant{})), uintptr(unsafe.Pointer(&variant{})), loggedIn,
+			uintptr(unsafe.Pointer(&variant{kind: isText, text: rights})), uintptr(unsafe.Pointer(&task))); err != nil {
 			return failed("ITaskFolder.RegisterTask", err)
 		}
 		return task.call(release)
@@ -386,9 +395,8 @@ func (l taskList) start() error {
 		return i18n.Err("err_service_not_logged_in", name)
 	}
 	return l.with("IRegisteredTask.Run", func(_, task *object) error {
-		var empty variant
 		var run *object
-		err := task.call(taskRun, uintptr(unsafe.Pointer(&empty)), uintptr(unsafe.Pointer(&run)))
+		err := task.call(taskRun, uintptr(unsafe.Pointer(&variant{})), uintptr(unsafe.Pointer(&run)))
 		if run != nil {
 			_ = run.call(release)
 		}
