@@ -121,7 +121,16 @@ func TestTheFoldersOnWindows(t *testing.T) {
 		t.Errorf("what is in it stays open: %+v, %v", a, err)
 	}
 
-	// A folder that others can change is not taken over, whoever it is that can.
+	// A folder that others can change is not taken over, whoever it is that can. These two are
+	// new, with nothing in them: a folder without a list hands none down, which leaves what is
+	// in it with an empty one. Nobody can open that any more, and so not delete it after the
+	// test. A right list for the folder does not mend it either.
+	s = ours(t)
+	mkdir(t, filepath.Dir(s.Top))
+	mkdir(t, filepath.Dir(s.Home))
+	if err := s.makePlace(t.Context(), false, nil); err != nil {
+		t.Fatal(err)
+	}
 	for what, list := range map[string]string{
 		"others may write to it":                 both + mayWrite(users),
 		"others may add to it":                   both + "(A;;0x4;;;" + users + ")",
