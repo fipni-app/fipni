@@ -38,3 +38,5 @@ internal/cli/cert.go|s/e\.when\(certificate\.Expires\(\)\), certificate\.Fingerp
 internal/i18n/messages/es.json|s/("err_connect_other_cert": "[^"]*?), así que no se ha enviado ningún código ni ninguna clave/$1/|the Spanish message does not say that nothing was sent
 docs/es/connect.md|s/--for grok`/--for claude`/|the Spanish guide does not say what --for takes for a program
 docs/connect.md|s/"oauth": false,\n//|the text for OpenCode in the guide is not the one that is printed
+internal/cli/paste.go|s/shellWord\("http:\/\/"\+settings\.Listen\)/"http:\/\/"+settings.Listen/|zsh takes an IPv6 address of this computer for a pattern, and runs nothing
+internal/cli/paste.go|s/shellWord\("https:\/\/"\+address\)/"https:\/\/"+address/|the same for an address on the network

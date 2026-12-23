@@ -175,14 +175,18 @@ func (e env) sayHowToConnect(dir, agent string) {
 		e.failed(err) // the invite holds all the same; only the addresses are not known
 		return
 	}
+	// The address is one word, as zsh takes the brackets of an IPv6 address for a pattern.
+	// The key's file is not in quotes, or the shell would not know "~". An agent's name
+	// needs none (store.ValidAgentName).
 	save := " --save ~/" + agent + ".key"
 	e.say("invite_here")
-	e.sayText(thisProgram() + " connect --url http://" + settings.Listen + save)
+	e.sayText(thisProgram() + " connect --url " + shellWord("http://"+settings.Listen) + save)
 	if settings.NetworkListen != "" {
 		certificate, err := tlscert.Look(certificateDir(dir))
 		if address := networkAddress(settings, certificate); err == nil && address != "" {
 			e.say("invite_there")
-			e.sayText("fipni connect --url https://" + address + " --fingerprint " + certificate.Fingerprint() + save)
+			// Which system is there is not known. What shellWord gives holds in PowerShell too.
+			e.sayText("fipni connect --url " + shellWord("https://"+address) + " --fingerprint " + certificate.Fingerprint() + save)
 		} else {
 			e.say("invite_there_not_yet")
 		}

@@ -209,6 +209,7 @@ func TestInvitePrintsTheCommand(t *testing.T) {
 		"any IP":                         {`{"network_listen":"0.0.0.0:8766"}`, []string{"100.64.0.1", "127.0.0.1"}, "100.64.0.1:8766"},
 		"any IP, by name":                {`{"network_listen":"0.0.0.0:8766","network_names":["my-pc"]}`, []string{"my-pc"}, "my-pc:8766"},
 		"IPv6":                           {`{"network_listen":"[fd00::5]:8766"}`, []string{"fd00::5"}, "[fd00::5]:8766"},
+		"IPv6 on this computer":          {`{"listen":"[::1]:8765"}`, nil, ""},
 		"no certificate yet":             {`{"network_listen":"100.64.0.1:8766"}`, nil, "none"},
 		"nothing of it is covered (old)": {`{"network_listen":"100.64.0.1:8766"}`, []string{"192.168.1.1"}, "none"},
 		"settings that cannot be read":   {`{"network_listen":`, nil, "unread"},
@@ -243,13 +244,20 @@ func TestInvitePrintsTheCommand(t *testing.T) {
 		if name == "this computer only" {
 			listen = "127.0.0.1:9001"
 		}
-		want := []string{thisProgram() + " connect --url http://" + listen + " --save ~/bot.key"}
+		here, there := "http://"+listen, "https://"+c.there
+		if name == "IPv6 on this computer" {
+			here = "'http://[::1]:8765'" // zsh takes [ and ] for a pattern, and runs nothing
+		}
+		if name == "IPv6" {
+			there = "'" + there + "'"
+		}
+		want := []string{thisProgram() + " connect --url " + here + " --save ~/bot.key"}
 		switch c.there {
 		case "", "none":
 		case "unread":
 			want = nil
 		default:
-			want = append(want, "fipni connect --url https://"+c.there+" --fingerprint "+print+" --save ~/bot.key")
+			want = append(want, "fipni connect --url "+there+" --fingerprint "+print+" --save ~/bot.key")
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s:\n%q\nwant\n%q", name, got, want)
