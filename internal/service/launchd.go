@@ -257,7 +257,11 @@ func (l *launchd) folder(text string) string {
 	if other && program != l.Program || !reflect.DeepEqual(file["ProgramArguments"], []any{l.Program, "serve"}) {
 		return ""
 	}
-	return l.named(text)
+	// Another user keeps its data where Fipni's own does not.
+	if l.Own && file["UserName"] != Name {
+		return ""
+	}
+	return fromTop(l.named(text))
 }
 
 func (l *launchd) changed(text string) bool {

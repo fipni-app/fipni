@@ -637,6 +637,8 @@ func TestWhereTheDataIs(t *testing.T) {
 		{"more space in the command", start("/usr/local/bin/fipni   serve"), usual},
 
 		{"the folder, as Fipni writes it", with(`Environment="FIPNI_DATA=/srv/my wiki"`), "/srv/my wiki"},
+		{"a folder that is not named from the top", with(`Environment="FIPNI_DATA=wiki"`), unknown},
+		{"a folder with a sign that systemd replaces", with(`Environment="FIPNI_DATA=%h/wiki"`), unknown},
 		{"the folder, written in another way", with("Environment=FIPNI_DATA=/x"), unknown},
 		{"the folder next to the language", strings.Replace(ownText, "FIPNI_LANG=en", "FIPNI_LANG=en FIPNI_DATA=/x", 1), unknown},
 		{"the folder on a second line", with("Environment=TZ=UTC \\\n# more\n  FIPNI_DATA=/x"), unknown},

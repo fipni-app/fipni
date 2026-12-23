@@ -17,6 +17,9 @@ internal/service/launchd.go|s/if err != nil \{\n\t\treturn i18n.Err\("err_servic
 internal/service/launchd.go|s/if file\["Label"\] != Label \{/if false \&\& file["Label"] != Label {/|Fipni is stopped for a service file that is for another service
 internal/service/launchd.go|s/if other \&\& program != l.Program \x7c\x7c /if false \&\& other \&\& program != l.Program \x7c\x7c /|a service file that runs another program is said to have Fipni's data folder
 internal/service/launchd.go|s/ \x7c\x7c !reflect.DeepEqual\(file\["ProgramArguments"\], \[\]any\{l.Program, "serve"\}\) \{/ {/|an option in the service file that moves the data is not seen
+internal/service/launchd.go|s/if l.Own \&\& file\["UserName"\] != Name \{/if false {/|a service file with another user is said to have Fipni's data folder
+internal/service/launchd.go|s/if l.Own \&\& file\["UserName"\] != Name \{/if file["UserName"] != Name {/|the data folder of a person's own service is not known
+internal/service/launchd.go|s/return fromTop\(l.named\(text\)\)/return l.named(text)/|on a Mac, the settings are looked for in the folder that the command is typed in
 internal/service/launchd.go|s/(theirs, err := plist\(text\)\n\tif err != nil \{\n\t\treturn) true/$1 false/|uninstalling deletes a service file that it cannot read
 internal/service/launchd.go|s/\t\tdelete\(variables\(file\), "FIPNI_LANG"\)\n//|another language counts as a change of the person's
 internal/service/launchd.go|s/if !l.Own \{\n\t\t\tdelete/if true {\n\t\t\tdelete/|under its own user, another data folder does not count as a change

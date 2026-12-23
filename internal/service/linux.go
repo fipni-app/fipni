@@ -141,7 +141,7 @@ func (s *systemd) named(file string) string { return dataIn(file) }
 
 func (s *systemd) folder(file string) string {
 	if named := dataIn(file); named != "" {
-		return named
+		return fromTop(named)
 	}
 	if s.Own && !usualFolder(file) || !s.Own && s.changed(file) {
 		return ""

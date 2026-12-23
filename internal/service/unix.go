@@ -56,7 +56,8 @@ type system interface {
 	// named is the data folder that a service file names, or "".
 	named(file string) string
 	// folder is the data folder that a service file leads to, whether it names it or
-	// not, or "" when that cannot be told from the file.
+	// not, or "" when that cannot be told from the file. It is named from the top:
+	// any other name would lead to a folder in the one that the command is typed in.
 	folder(file string) string
 	// makeUser makes the user of Fipni's own.
 	makeUser(ctx context.Context) error
@@ -553,6 +554,15 @@ func (s *installer) Uninstall(ctx context.Context) (kept string, err error) {
 	}
 	_ = os.Remove(s.unfinished())
 	return kept, s.forget(ctx)
+}
+
+// fromTop is a folder that a service file names, or "" when the name does not say where
+// it is: the service starts in another folder than this command.
+func fromTop(name string) string {
+	if !filepath.IsAbs(name) {
+		return ""
+	}
+	return name
 }
 
 // whole is a path as a service file can name it: from the top, and with nothing in

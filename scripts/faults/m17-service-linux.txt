@@ -32,6 +32,7 @@ internal/service/unix.go|s/!s.Own \&\& err == nil \{\n\t\treturn Done/false \&\&
 internal/service/unix.go|s/if err := s.free\(address\); err != nil \{/if err := s.free(address); false \&\& err != nil {/|an address in use is found only after everything was installed
 internal/service/unix.go|s/settings.Listen, settings.NetworkListen\}/settings.Listen}/|the address for other computers is not tried before an install
 internal/service/unix.go|s/data != "" \&\& !fresh \&\& was != s.Data \{/false \&\& was != s.Data {/|another folder for an installed Fipni is ignored without a word
+internal/service/linux.go|s/return fromTop\(named\)/return named/|the settings are looked for in the folder that the command is typed in
 internal/service/linux.go|s/if s.Own \&\& !usualFolder\(file\) \x7c\x7c !s.Own \&\& s.changed\(file\) \{/if s.changed(file) {/|any line of the person's in the service file hides the data folder, and the settings are not checked
 internal/service/linux.go|s/if s.Own \&\& !usualFolder\(file\) \x7c\x7c !s.Own/if !s.Own/|a service file that moves the data is read as if it did not
 internal/service/linux.go|s/return user == Name \&\& start/return (true \x7c\x7c user == Name) \&\& start/|the data of another user is looked for in the usual folder

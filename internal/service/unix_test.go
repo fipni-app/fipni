@@ -320,6 +320,16 @@ func settingsAreAnOrdinaryFile(t *testing.T, fresh func(*testing.T, bool) *machi
 		t.Errorf("a folder elsewhere, with a link: %v", err)
 	}
 
+	// A folder that is not named from the top would be looked for in the folder that the
+	// command is typed in, where anybody may have put one.
+	m = installed(t, true)
+	t.Chdir(t.TempDir())
+	m.write(filepath.Join("wiki", "config.json"), `{"listenn":""}`, 0o600)
+	m.write(m.s.File, m.elsewhere("wiki"), 0o644)
+	if _, err := m.s.Restart(t.Context()); err != nil {
+		t.Errorf("settings from the folder that the command is typed in: %v", err)
+	}
+
 	// Of a file that is too large, no more is read than it takes to know that.
 	large, err := os.Create(filepath.Join(t.TempDir(), "large"))
 	if err != nil {

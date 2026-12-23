@@ -820,7 +820,7 @@ func TestMacServiceFiles(t *testing.T) {
 	delete(want, "GroupName")
 	want["ProgramArguments"] = []any{"/Users/a b/.local/bin/fipni", "serve"}
 	want["StandardOutPath"], want["StandardErrorPath"] = "/Users/a b/Library/Logs/fipni.log", "/Users/a b/Library/Logs/fipni.log"
-	for _, name := range []string{"/Users/a b/.fipni", `/Volumes/<my> & "wiki's" %h $X \ ñ`, "/@LOG@", "/]]>", "/--", " /x "} {
+	for _, name := range []string{"/Users/a b/.fipni", `/Volumes/<my> & "wiki's" %h $X \ ñ`, "/@LOG@", "/]]>", "/--", "/ x "} {
 		mine.Data = name
 		want["EnvironmentVariables"] = map[string]any{"FIPNI_DATA": name, "FIPNI_LANG": "es"}
 		if file, err := plist(mine.text("es")); err != nil || !reflect.DeepEqual(file, want) {
@@ -862,6 +862,11 @@ func TestMacChanges(t *testing.T) {
 		{"a longer stop", true, swap("<integer>75</integer>", "<integer>90</integer>"), true, usual},
 		{"another folder", true, swap("/home/.fipni</string>", "/else</string>"), true, "else"},
 		{"another folder, as a person's own", false, swap("/.fipni</string>", "/else</string>"), false, "else"},
+		{"a folder that is not named from the top", true, swap("<key>FIPNI_DATA</key>\n\t\t<string>", "<key>FIPNI_DATA</key><string>."), true, ""},
+		{"a folder that is not named from the top, as a person's own", false, swap("<key>FIPNI_DATA</key>\n\t\t<string>", "<key>FIPNI_DATA</key><string>."), false, ""},
+		{"another user", true, swap("<string>fipni</string>", "<string>me</string>"), true, ""},
+		{"no user", true, swap("<key>UserName</key>\n\t<string>fipni</string>", ""), true, ""},
+		{"a user, as a person's own", false, with("<key>UserName</key><string>me</string>"), true, usual},
 		{"no folder", true, swap("<key>FIPNI_DATA</key>", "<key>OTHER</key>"), true, ""},
 		{"an option", true, swap("<string>serve</string>", "<string>serve</string><string>--data=/x</string>"), true, ""},
 		{"another program", true, with("<key>Program</key><string>/usr/bin/env</string>"), true, ""},
