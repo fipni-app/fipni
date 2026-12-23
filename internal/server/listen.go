@@ -1,9 +1,13 @@
 package server
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"net"
+	"runtime"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/fipni-app/fipni/internal/config"
@@ -26,6 +30,47 @@ func ListenNetwork(address string, log *slog.Logger) (net.Listener, error) {
 		return nil, err
 	}
 	return &privateOnly{Listener: l, log: log}, nil
+}
+
+// HoldsAddresses says that this computer is a Mac, which keeps an address for the user
+// whose program had it. After a program hangs up, the system remembers the connection
+// for 30 seconds more. Elsewhere a new program may take the address all the same. A Mac
+// allows that only to the same user and to the administrator, and tells every other
+// user "address already in use" (in_pcbbind, in the source that Apple publishes).
+//
+// So a Fipni that a person ran and stopped keeps the one under its own user from
+// starting, although nothing is there, and the administrator who looks first sees
+// nothing wrong. A variable, so that tests can try it on other systems.
+var HoldsAddresses = runtime.GOOS == "darwin"
+
+// How long to go on trying an address in use, and how often. More than the 30 seconds,
+// and less than the minute that "fipni service" waits for Fipni.
+var (
+	heldFor  = 40 * time.Second
+	heldLook = 500 * time.Millisecond
+)
+
+// ListenWhenFree opens an address as ListenNetwork does. On a Mac it goes on trying one
+// that is in use, for a while, and says so once, through waiting. It cannot tell an
+// address that is only held from one that another program has: the system gives the same
+// answer, and connecting to it to find out would be a network call.
+func ListenWhenFree(ctx context.Context, address string, log *slog.Logger, waiting func(address string)) (net.Listener, error) {
+	l, err := ListenNetwork(address, log)
+	if !HoldsAddresses || !errors.Is(err, syscall.EADDRINUSE) {
+		return l, err
+	}
+	waiting(address)
+	ctx, cancel := context.WithTimeout(ctx, heldFor)
+	defer cancel()
+	for errors.Is(err, syscall.EADDRINUSE) {
+		select {
+		case <-ctx.Done():
+			return nil, err
+		case <-time.After(heldLook):
+		}
+		l, err = ListenNetwork(address, log)
+	}
+	return l, err
 }
 
 // refusedEvery is how often, at most, the log speaks of refused connections. A

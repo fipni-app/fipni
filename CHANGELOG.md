@@ -15,6 +15,10 @@ first; within a day, in the order they were made.
   without end.
 - In Spanish, every message that sends you to a guide now names the Spanish one (`docs/es/...`). 25 of them named the
   English guide.
+- On a Mac, `fipni service install` failed when a program of another user had just stopped using Fipni's address, such
+  as a Fipni that you ran yourself: "address already in use", with nothing there. A Mac holds an address for up to half
+  a minute for the user who had it. `fipni serve` now goes on trying for 40 seconds there, and says so. On a Mac, an
+  address that another program really has is therefore reported as an error only after that time.
 
 ### 2026-12-22
 

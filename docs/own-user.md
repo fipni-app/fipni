@@ -282,6 +282,9 @@ HOME`, and the answer is `/Library/Fipni/home`.
   file has a mistake, the command says so, and the Fipni that runs goes on.
 - **The messages** go to a file, because a Mac keeps none by itself. Only Fipni's user and the administrator can
   read it, and Fipni empties it when it has grown past a megabyte.
+- **An address in use.** A Mac says that an address is in use for up to half a minute after another user's program has
+  stopped there. So the first start can take that long, right after you stopped a Fipni of your own: it goes on trying
+  for 40 seconds, and its messages say so. `service install --just-me` does not wait: type it again half a minute later.
 - **Fipni is less shut in.** On Linux its service file lets it write only in its own folder. On a Mac it can also
   write where every user can, such as `/tmp`. What agents can do to Fipni is the same on both.
 - **Backups on another drive** need no line in the service file, only a folder that Fipni's user can write to. But

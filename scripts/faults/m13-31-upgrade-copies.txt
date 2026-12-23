@@ -11,5 +11,5 @@ internal/cli/data.go|s/if err := e\.sayUpgradeCopies\(s, false\); err != nil \{/
 internal/cli/data.go|s/if list && len\(copies\) > 0 \{/if len(copies) > 0 {/|fipni check lists the copies each time
 internal/cli/data.go|s/if list && len\(copies\) > 0 \{/if list {/|a start with no copy prints the heading of the list
 internal/cli/data.go|s/\t\tif c\.Stood \{\n/\t\tif c.Stood \x7c\x7c true {\n/|every start warns, also when nothing was upgraded
-internal/cli/data.go|s/(\tif err := e\.sayUpgradeCopies\(s, true\); err != nil \{\n\t\treturn e\.failed\(err\)\n\t\}\n)(.*?)(\tlistener, err := net\.Listen)/$2$1$3/s|the start names the copies only after the settings and the check
+internal/cli/data.go|s/(\tif err := e\.sayUpgradeCopies\(s, true\); err != nil \{\n\t\treturn e\.failed\(err\)\n\t\}\n)(.*?)(\theld := func\(address string\))/$2$1$3/s|the start names the copies only after the settings and the check
 internal/i18n/messages/en.json|s/ was already there, dated %s\. Unless/ was already there (%s). Unless/|the warning does not say the copy's date plainly

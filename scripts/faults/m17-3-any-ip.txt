@@ -22,7 +22,7 @@ internal/cli/cert.go|s/\tif len\(also\) == 0 \x26\x26 len\(settings\.NetworkName
 internal/cli/cert.go|s/append\(also, thisComputersOwn\(\)\.\.\.\)/also/|the certificate for any IP does not cover this computer itself
 internal/cli/cert.go|s/(certificate\.Expires\(\)\)\)\n)\te\.sayUncovered\(settings, certificate\)\n/$1/|fipni cert does not say which address is not covered
 internal/cli/data.go|s/\t\te\.sayUncovered\(settings, certificate\)\n//|fipni serve does not say which address is not covered
-internal/cli/data.go|s/server\.ListenNetwork\(settings\.NetworkListen, logger\)/net.Listen("tcp", settings.NetworkListen)/|fipni serve opens any IP without the check
+internal/cli/data.go|s/server\.ListenWhenFree\(ctx, settings\.NetworkListen, logger, held\)/net.Listen("tcp", settings.NetworkListen)/|fipni serve opens any IP without the check
 internal/cli/addresses.go|s/if a\.ip\.To4\(\) != nil \x26\x26 !slices/if !slices/|IPv6 addresses, where any IP does not listen, are given as places to connect to
 internal/cli/addresses.go|s/ \x26\x26 !config\.Private\(a\.ip\) \{/ {/|a private address is called a public one
 internal/cli/addresses.go|s/\tif config\.AnyIP\(settings\.NetworkListen\) \{\n\t\t\/\/ Any IP does not/\tif false {\n\t\t\/\/ Any IP does not/|people are sent to https://0.0.0.0

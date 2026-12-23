@@ -248,7 +248,8 @@ func (e env) serve(ctx context.Context, args []string) int {
 	}
 	e.report(problems)
 
-	listener, err := net.Listen("tcp", settings.Listen)
+	held := func(address string) { e.say("address_held", address) }
+	listener, err := server.ListenWhenFree(ctx, settings.Listen, logger, held)
 	if err != nil {
 		return e.failed(err)
 	}
@@ -263,7 +264,7 @@ func (e env) serve(ctx context.Context, args []string) int {
 		if err != nil {
 			return e.failed(err)
 		}
-		if network, err = server.ListenNetwork(settings.NetworkListen, logger); err != nil {
+		if network, err = server.ListenWhenFree(ctx, settings.NetworkListen, logger, held); err != nil {
 			return e.failed(i18n.Err("err_pair", "network_listen", err))
 		}
 		defer network.Close()

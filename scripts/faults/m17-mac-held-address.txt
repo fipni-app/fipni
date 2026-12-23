@@ -1,0 +1,15 @@
+internal/server/listen.go|s/HoldsAddresses = runtime\.GOOS == "darwin"/HoldsAddresses = runtime.GOOS != "plan9"/|every system waits for an address that somebody else has
+internal/server/listen.go|s/if !HoldsAddresses \x7c\x7c !errors/if !errors/|Fipni waits for an address where no system holds one
+internal/server/listen.go|s/if !HoldsAddresses \x7c\x7c !errors\.Is\(err, syscall\.EADDRINUSE\)/if !HoldsAddresses \x7c\x7c err == nil/|Fipni says that it waits for an address when something else is wrong with it
+internal/server/listen.go|s/if !HoldsAddresses \x7c\x7c !errors\.Is\(err, syscall\.EADDRINUSE\)/if err == nil \x7c\x7c err != nil/|an address that a Mac holds stops Fipni
+internal/server/listen.go|s/\twaiting\(address\)\n//|Fipni waits for an address and does not say so
+internal/server/listen.go|s/(\tfor errors\.Is\(err, syscall\.EADDRINUSE\) \{\n)/$1\t\twaiting(address)\n/|Fipni says again and again that it waits
+internal/server/listen.go|s/context\.WithTimeout\(ctx, heldFor\)/context.WithTimeout(context.Background(), heldFor)/|Ctrl+C does not end the waiting for an address
+internal/server/listen.go|s/context\.WithTimeout\(ctx, heldFor\)/context.WithTimeout(ctx, time.Hour)/|the waiting for an address does not end by itself
+internal/server/listen.go|s/heldFor  = 40 \* time\.Second/heldFor  = 25 * time.Second/|Fipni gives up on an address before a Mac lets go of it
+internal/server/listen.go|s/heldFor  = 40 \* time\.Second/heldFor  = 70 * time.Second/|Fipni waits longer for an address than the install waits for Fipni
+internal/server/listen.go|s/(\t\t\}\n\t\tl, err = )ListenNetwork\(address, log\)/$1net.Listen("tcp4", address)/|after waiting for any IP, connections from the internet are let in
+internal/cli/data.go|s/server\.ListenWhenFree\(ctx, settings\.Listen, logger, held\)/server.ListenNetwork(settings.Listen, logger)/|fipni serve does not wait for its own address
+internal/cli/data.go|s/server\.ListenWhenFree\(ctx, settings\.NetworkListen, logger, held\)/server.ListenNetwork(settings.NetworkListen, logger)/|fipni serve does not wait for the address for other computers
+internal/cli/data.go|s/e\.say\("address_held", address\)/_ = address/|fipni serve waits for an address without a word
+internal/i18n/messages/es.json|s/"address_held": "%s está en uso\. Un Mac también/"address_held": "%s is in use. A Mac also/|in Spanish, Fipni waits for an address in English

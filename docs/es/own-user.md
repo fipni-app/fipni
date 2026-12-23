@@ -293,6 +293,10 @@ HOME`, y la respuesta es `/Library/Fipni/home`.
   archivo tiene un error, el comando lo dice, y el Fipni que está en marcha sigue.
 - **Los mensajes** van a un archivo, porque un Mac no guarda ninguno por sí mismo. Solo pueden leerlo el usuario de
   Fipni y el administrador, y Fipni lo vacía cuando pasa de un megabyte.
+- **Una dirección en uso.** Un Mac dice que una dirección está en uso hasta medio minuto después de que se detenga ahí
+  el programa de otro usuario. Por eso el primer inicio puede tardar ese tiempo, justo después de detener un Fipni tuyo:
+  lo sigue intentando durante 40 segundos, y sus mensajes lo dicen. `service install --just-me` no espera: vuelve a
+  escribirlo medio minuto después.
 - **Fipni está menos encerrado.** En Linux, su archivo de servicio solo le deja escribir en su propia carpeta. En un
   Mac también puede escribir donde puede cualquier usuario, como `/tmp`. Lo que los agentes pueden hacerle a Fipni
   es lo mismo en los dos.
