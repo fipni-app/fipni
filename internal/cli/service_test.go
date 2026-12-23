@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/service"
 )
 
@@ -821,16 +823,27 @@ func TestTheInstalledProgramFindsItsData(t *testing.T) {
 		}
 		return dir
 	}
-	installedData = func(func(string) string) string { return service }
+	installedData = func(func(string) string) (string, error) { return service, nil }
 	if got := folder(); got != service {
 		t.Errorf("the installed program looks in %s", got)
 	}
 	if got := folder("--data", named); got != named {
 		t.Errorf("with --data it looks in %s", got)
 	}
-	installedData = func(func(string) string) string { return "" }
+	installedData = func(func(string) string) (string, error) { return "", nil }
 	if got := folder(); got != other {
 		t.Errorf("another program looks in %s", got)
+	}
+
+	// When nobody can tell whether this is the installed program, a person has to say which
+	// folder they mean.
+	installedData = func(func(string) string) (string, error) { return "", errors.New("cannot tell") }
+	if got := folder("--data", named); got != named {
+		t.Errorf("with --data it looks in %s", got)
+	}
+	var errs strings.Builder
+	if dir, _, ok := (env{getenv: getenv, text: i18n.New("en"), stdout: io.Discard, stderr: &errs}).parse("approvals", nil, 0); ok || dir != "" || !strings.Contains(errs.String(), "cannot tell") {
+		t.Errorf("it goes on in %q, and says %q", dir, errs.String())
 	}
 }
 

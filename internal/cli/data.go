@@ -67,9 +67,10 @@ func (e env) failed(err error) int {
 // The program that is installed on Windows uses the service's folder instead of the last
 // two.
 func (e env) parse(command string, args []string, wanted int, more ...func(*flag.FlagSet)) (dir string, rest []string, ok bool) {
+	var data typed
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&dir, "data", cmp.Or(installedData(e.getenv), e.getenv("FIPNI_DATA")), "")
+	flags.Var(&data, "data", "")
 	for _, add := range more {
 		add(flags)
 	}
@@ -85,6 +86,15 @@ func (e env) parse(command string, args []string, wanted int, more ...func(*flag
 	if len(rest) < wanted {
 		fmt.Fprintln(e.stderr, e.text.T("usage"))
 		return "", nil, false
+	}
+	dir = data.text
+	if !data.given {
+		installed, err := installedData(e.getenv)
+		if err != nil { // and not the folder of the variable, which would be another one
+			fmt.Fprintln(e.stderr, e.text.T("failed", e.text.Error(err)))
+			return "", nil, false
+		}
+		dir = cmp.Or(installed, e.getenv("FIPNI_DATA"))
 	}
 	if dir == "" {
 		home, err := os.UserHomeDir()

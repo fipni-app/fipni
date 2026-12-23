@@ -30,7 +30,18 @@ import (
 
 // windowsPlaces are the places on this computer. Windows itself is asked where they are:
 // the variables with the same answer can be set by whoever starts this program.
+//
+// It notes the second one as a folder on the drive that the variable SystemDrive names, and
+// asks this program for that. So the variable is made right first. The folder of Windows
+// itself, which is on the same drive, follows no variable.
 func windowsPlaces() (Places, error) {
+	itself, err := windows.GetSystemWindowsDirectory()
+	if err != nil {
+		return Places{}, err
+	}
+	if err := os.Setenv("SystemDrive", filepath.VolumeName(itself)); err != nil {
+		return Places{}, err
+	}
 	programs, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0)
 	if err != nil {
 		return Places{}, err
@@ -121,15 +132,15 @@ func here(self string) computer {
 func Administrator() bool { return windows.GetCurrentProcessToken().IsElevated() }
 
 // InstalledData is the data folder of the service, when the program that is running now is
-// the installed one, and "" otherwise.
-func InstalledData(getenv func(string) string) string {
+// the installed one, and "" for another program.
+func InstalledData(getenv func(string) string) (string, error) {
 	places, err := windowsPlaces()
 	if err != nil {
-		return ""
+		return "", err
 	}
 	self, err := os.Executable()
 	if err != nil {
-		return ""
+		return "", err
 	}
 	return places.dataOf(self, getenv("FIPNI_DATA"))
 }

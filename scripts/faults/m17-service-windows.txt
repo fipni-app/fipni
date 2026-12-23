@@ -58,10 +58,15 @@ internal/service/access.go|s/strings.ToUpper\(name\)/name/|the folder is opened 
 internal/service/access.go|s/binary.LittleEndian.Uint32\(part\)/binary.BigEndian.Uint32(part)/|the number of Fipni's user is wrong
 internal/service/run.go|s/return started \x7c\x7c getenv/return getenv/|the messages on Windows grow without end
 internal/service/run.go|s/getenv\("XPC_SERVICE_NAME"\) == Label/getenv("XPC_SERVICE_NAME") != ""/|Fipni empties a file of the person's
-internal/service/run.go|s/ \x7c\x7c !os.SameFile\(mine, installed\)/ \x7c\x7c false \&\& os.SameFile(mine, installed)/|a program that is not the installed one looks into the service's folder
+internal/service/run.go|s/if !os.SameFile\(mine, installed\) \{/if false {/|a program that is not the installed one looks into the service's folder
 internal/service/run.go|s/if started \&\& named != ""/if named != ""/|an agent chooses the folder that the administrator approves in, by a variable
 internal/service/run.go|s/if started \&\& named != ""/if false \&\& started \&\& named != ""/|the service does not use the folder that its list says
-internal/cli/data.go|s/cmp.Or\(installedData\(e.getenv\), e.getenv\("FIPNI_DATA"\)\)/cmp.Or(e.getenv("FIPNI_DATA"), installedData(e.getenv))/|an agent chooses the folder that the administrator approves in
+internal/service/run.go|s/mine, err := os.Stat\(self\)\n\tif err != nil \{\n\t\treturn "", err/mine, err := os.Stat(self)\n\tif err != nil {\n\t\treturn "", nil/|a program that cannot be looked at counts as another one than the installed one
+internal/service/run.go|s/if errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn "", nil/if err != nil {\n\t\treturn "", nil/|an installed program that cannot be looked at counts as not there
+internal/service/run.go|s/if errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn "", nil/if errors.Is(err, fs.ErrNotExist) {\n\t\treturn "", err/|no command works on Windows before Fipni is installed there
+internal/cli/data.go|s/cmp.Or\(installed, e.getenv\("FIPNI_DATA"\)\)/cmp.Or(e.getenv("FIPNI_DATA"), installed)/|an agent chooses the folder that the administrator approves in
+internal/cli/data.go|s/if err != nil \{ \/\/ and not the folder/if false { \/\/ and not the folder/|the administrator goes on in the folder of a variable when nobody knows which program this is
+internal/cli/data.go|s/if !data.given \{\n\t\tinstalled/if true {\n\t\tinstalled/|--data is not listened to
 internal/cli/service.go|s/(program\+" service "\+word\)\)\n\t\treturn )exitFailed/$1exitOK/|an ordinary user on Windows gets past the refusal
 internal/cli/service.go|s/program = thisProgram\(\)\n/_ = thisProgram()\n/|an ordinary user is told to install a program that is not there
 internal/cli/service.go|s/ \&\& !to.Addr\(\).IsLoopback\(\)//|the firewall is opened for nobody

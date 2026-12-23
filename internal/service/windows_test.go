@@ -406,8 +406,36 @@ func TestAskWindowsList(t *testing.T) {
 	if err != nil || !filepath.IsAbs(places.Program) || !filepath.IsAbs(places.Data) {
 		t.Errorf("%+v, %v", places, err)
 	}
-	if got := InstalledData(os.Getenv); got != "" {
-		t.Errorf("this program is not the installed one: %q", got)
+	if got, err := InstalledData(os.Getenv); got != "" || err != nil {
+		t.Errorf("this program is not the installed one: %q, %v", got, err)
+	}
+}
+
+// Whoever starts this program sets its variables. They do not say where the installed
+// program and its data are.
+func TestThePlacesDoNotFollowAVariable(t *testing.T) {
+	want, err := windowsPlaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if drive := os.Getenv("SystemDrive"); !strings.EqualFold(filepath.VolumeName(want.Data), drive) || len(drive) != 2 {
+		t.Fatalf("the data is in %q, and Windows on %q", want.Data, drive)
+	}
+	other := t.TempDir()
+	for _, value := range []string{"Z:", other, "none"} {
+		for _, name := range []string{"SystemDrive", "SystemRoot", "windir", "ProgramData", "ALLUSERSPROFILE", "ProgramFiles", "ProgramW6432"} {
+			t.Setenv(name, value) // which also puts back what was there
+			if value == "none" {
+				if err := os.Unsetenv(name); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		told, err := windows.KnownFolderPath(windows.FOLDERID_ProgramData, 0)
+		t.Logf("the variables are %q: Windows alone says %q, %v", value, told, err)
+		if got, err := windowsPlaces(); err != nil || got.Data != want.Data || got.Program != want.Program {
+			t.Errorf("the variables are %q: %q and %q, %v; want %q and %q", value, got.Data, got.Program, err, want.Data, want.Program)
+		}
 	}
 }
 

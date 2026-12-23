@@ -15,7 +15,7 @@ import (
 func isAdministrator() bool { return service.Administrator() }
 
 // installedData is the data folder of the service, when the program that runs is the
-// installed one, and "" otherwise.
+// installed one, and "" for another program.
 var installedData = service.InstalledData
 
 // programChangeable gives the first file or folder that lets somebody other than the

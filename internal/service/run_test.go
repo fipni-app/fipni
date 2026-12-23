@@ -33,8 +33,8 @@ func TestTheDataOfTheInstalledProgram(t *testing.T) {
 	if err := os.WriteFile(other, []byte("a program"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if got := p.dataOf(other, "named"); got != "" {
-		t.Errorf("nothing is installed: %q", got)
+	if got, err := p.dataOf(other, "named"); got != "" || err != nil {
+		t.Errorf("nothing is installed: %q, %v", got, err)
 	}
 	if err := os.WriteFile(p.Program, []byte("a program"), 0o755); err != nil {
 		t.Fatal(err)
@@ -51,11 +51,20 @@ func TestTheDataOfTheInstalledProgram(t *testing.T) {
 		{p.Program, "named", true, "named"},
 		{other, "named", false, ""},
 		{other, "", false, ""},
-		{filepath.Join(dir, "none"), "", false, ""},
 	} {
 		started = c.service
-		if got := p.dataOf(c.self, c.named); got != c.want {
-			t.Errorf("%s with %q, as the service %v: %q, want %q", filepath.Base(c.self), c.named, c.service, got, c.want)
+		if got, err := p.dataOf(c.self, c.named); got != c.want || err != nil {
+			t.Errorf("%s with %q, as the service %v: %q, %v, want %q", filepath.Base(c.self), c.named, c.service, got, err, c.want)
 		}
+	}
+
+	// It is not known whether this is the installed program, so no folder is a good answer.
+	started = false
+	if got, err := p.dataOf(filepath.Join(dir, "none"), "named"); err == nil {
+		t.Errorf("this program cannot be looked at: %q", got)
+	}
+	p.Program = "a name that no file can have\x00"
+	if got, err := p.dataOf(other, "named"); err == nil {
+		t.Errorf("the installed program cannot be looked at: %q", got)
 	}
 }

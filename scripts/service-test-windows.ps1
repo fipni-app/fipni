@@ -334,6 +334,15 @@ $env:FIPNI_DATA = "$public\another" # which an agent may have set
 Person invite bot
 Is 'invite, in the folder of the program' $code 0
 Is 'and nothing is made in the folder that a variable names' (Test-Path $env:FIPNI_DATA) False
+# The same where the drive of Windows cannot be found by its variable, or by a wrong one.
+$drive = $env:SystemDrive
+foreach ($wrong in 'Z:', $public, $null) {
+	$env:SystemDrive = $wrong
+	Person agents
+	$env:SystemDrive = $drive
+	Has "SystemDrive is `"$wrong`": it finds its data all the same" $out 'bot'
+	Is 'and nothing is made in the other folder' (Test-Path $env:FIPNI_DATA) False
+}
 $env:FIPNI_DATA = $null
 $stops = Stopped
 Run $New service install

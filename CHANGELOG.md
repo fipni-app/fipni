@@ -35,6 +35,8 @@ first; within a day, in the order they were made.
   is (`status`), and what to type as the administrator. Before, it said only what was wrong with the home folder.
 - On Windows, `fipni service ... --just-me` in the administrator's window says what is wrong with your home folder when that cannot
   be found. Before, it said to run it without `sudo`, which Windows does not have.
+- On Windows, the installed program finds its data folder whatever the variables of the window say. When it cannot tell, a command stops
+  with the reason, and `--data` says which folder you mean. Before, it went on in the folder that `FIPNI_DATA` names, or in your home folder.
 
 ### 2026-12-22
 
