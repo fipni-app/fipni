@@ -35,6 +35,8 @@ type mac struct {
 	idle    string // launchd's word for one that does not run
 	took    string // the service file, as it was when launchd took it
 	flaky   int    // how many times the list of users fails for no reason
+	shell   string // a variable that a person's services get from their login
+	spaces  bool   // launchd sets its lines in with spaces
 	records map[string]map[string]string
 }
 
@@ -201,9 +203,14 @@ func (m *mac) print() string {
 	if m.sub != "" || m.pid == 0 {
 		state, pid = m.idle, ""
 	}
-	return m.target() + " = {\n\tactive count = 1\n\tpath = " + m.s.File + "\n\ttype = LaunchDaemon\n\tstate = " + state +
-		"\n\n\tprogram = " + m.s.Program + "\n\targuments = {\n\t\t" + m.s.Program + "\n\t\tserve\n\t}\n\n\tenvironment = {\n\t\tXPC_SERVICE_NAME => " + Label +
+	out := m.target() + " = {\n\tactive count = 1\n\tpath = " + m.s.File + "\n\ttype = LaunchDaemon\n\tstate = " + state +
+		"\n\n\tprogram = " + m.s.Program + "\n\targuments = {\n\t\t" + m.s.Program + "\n\t\tserve\n\t}\n\n\tinherited environment = {\n\t\tSHELL => " + m.shell +
+		"\n\t}\n\n\tenvironment = {\n\t\tFIPNI_DATA => " + m.s.Data + "\n\t\tXPC_SERVICE_NAME => " + Label +
 		"\n\t}\n\n\truns = 1\n" + pid + "\tlast exit code = (never exited)\n\n\tresource coalition = {\n\t\tID = 1234\n\t\tstate = active\n\t\tpid = 77\n\t}\n}\n"
+	if m.spaces {
+		out = strings.ReplaceAll(out, "\t", "    ")
+	}
+	return out
 }
 
 const bootstrap, bootout = "launchctl bootstrap", "launchctl bootout"
@@ -250,6 +257,17 @@ func TestMacInstall(t *testing.T) {
 	}
 	if !strings.HasPrefix(m.takes(), bootstrap+" gui/"+strconv.Itoa(os.Getuid())+" ") {
 		t.Errorf("a person's own service belongs to their login: %s", m.takes())
+	}
+
+	// A brace in the folder's name does not hide that Fipni runs: launchd shows the name
+	// in an answer that has braces of its own.
+	for _, name := range []string{"my wiki {", "}", "{a}"} {
+		m = newMac(t, false)
+		m.s.limit = 2 * time.Second
+		folder := filepath.Join(m.dir, name)
+		if done, err := m.install(folder); err != nil || !slices.Equal(done.Listens, m.at) || m.s.Where().Data != folder {
+			t.Errorf("a folder called %q: %+v, %v", name, done, err)
+		}
 	}
 
 	// The last install was stopped right after it had made the folder, by somebody whose
@@ -764,6 +782,11 @@ func TestMacState(t *testing.T) {
 		{"it does not run", true, func(m *mac) { m.sub, m.idle = "gone", "not running" }, Stopped, WithComputer},
 		{"it was turned off", true, func(m *mac) { m.turned = "disabled" }, Running, Never},
 		{"its file was deleted", true, func(m *mac) { os.Remove(m.s.File) }, Running, Never},
+		{"a variable that ends as a block begins", false, func(m *mac) { m.shell = "a = {" }, Running, AtLogin},
+		{"a variable that is the end of a block", false, func(m *mac) { m.shell = "\n}" }, Running, AtLogin},
+		{"a variable like a line about the process", false, func(m *mac) { m.shell = "x\n\t\tpid = 5" }, Running, AtLogin},
+		{"launchd writes spaces", true, func(m *mac) { m.spaces = true }, Running, WithComputer},
+		{"launchd writes spaces, and it does not run", true, func(m *mac) { m.spaces, m.sub = true, "gone" }, Retrying, WithComputer},
 	} {
 		m := installedMac(t, c.own)
 		c.setUp(m)

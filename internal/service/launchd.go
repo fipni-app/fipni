@@ -311,17 +311,17 @@ func (l *launchd) job(ctx context.Context) (there bool, pid int, is string, err 
 		return false, 0, "", nil
 	}
 	// Only the service's own lines count: the blocks inside it are about other things,
-	// which have a state and a process too.
-	own, depth := map[string]string{}, 0
+	// which have a state and a process too. Its own lines are set in as far as the first
+	// of them, and those of a block further. The braces around a block do not tell: a
+	// folder or a variable that is shown in one may have a brace in its name.
+	own, margin := map[string]string{}, ""
 	for line := range strings.Lines(out) {
-		line = strings.TrimSpace(line)
-		name, value, ok := strings.Cut(line, " = ")
-		switch {
-		case strings.HasSuffix(line, "{"):
-			depth++
-		case line == "}":
-			depth--
-		case ok && depth == 1:
+		text := strings.TrimLeft(line, " \t")
+		in := line[:len(line)-len(text)]
+		if margin == "" {
+			margin = in
+		}
+		if name, value, ok := strings.Cut(strings.TrimSpace(text), " = "); ok && in != "" && in == margin {
 			own[name] = value
 		}
 	}

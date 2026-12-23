@@ -28,7 +28,9 @@ internal/service/launchd.go|s/return is == "disabled" \x7c\x7c is == "true", nil
 internal/service/launchd.go|s/return is == "disabled" \x7c\x7c is == "true", nil/return is == "disabled", nil/|nobody sees on an older Mac that the service was turned off
 internal/service/launchd.go|s/return file\["Disabled"\] == true, nil/return false \&\& file["Disabled"] == true, nil/|nobody sees that the service file itself turns the service off
 internal/service/launchd.go|s/\tif ctx.Err\(\) != nil \{\n\t\treturn false, 0, "", ctx.Err\(\)[^\n]*\n\t\}\n//|Ctrl+C while Fipni stops counts as stopped
-internal/service/launchd.go|s/case ok \&\& depth == 1:/case ok:/|another thing's process or state counts as Fipni's
+internal/service/launchd.go|s/; ok \&\& in != "" \&\& in == margin \{/; ok \&\& in != "" {/|another thing's process or state counts as Fipni's
+internal/service/launchd.go|s/in := line\[:len\(line\)-len\(text\)\]\n/in := line[:len(line)-len(text)]\n\t\tif strings.HasSuffix(strings.TrimSpace(text), " {") {\n\t\t\tmargin += "\\t"\n\t\t} else if strings.TrimSpace(text) == "}" {\n\t\t\tmargin = strings.TrimSuffix(margin, "\\t")\n\t\t}\n/|a brace in a folder's name hides that Fipni runs
+internal/service/launchd.go|s/if margin == "" \{\n\t\t\tmargin = in\n\t\t\}/margin = "\\t"/|nothing is known of Fipni once launchd sets its lines in with spaces
 internal/service/launchd.go|s/\} else if err != nil \{\n\t\t\treturn State\{\}, i18n.Err\("err_service_no_login"/} else if false {\n\t\t\treturn State{}, i18n.Err("err_service_no_login"/|without a login, everything goes on as if nothing were installed
 internal/service/launchd.go|s/Installed: loaded \x7c\x7c err == nil/Installed: false \&\& loaded \x7c\x7c err == nil/|a Fipni that runs without its service file is said not to be installed
 internal/service/launchd.go|s/strings.HasPrefix\(is, "spawn"\)/strings.HasPrefix(is, "-")/|a Fipni that waits for its next try is said to be stopped for good
