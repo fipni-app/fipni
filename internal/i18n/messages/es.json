@@ -1162,7 +1162,7 @@
   "err_service_no_login": "solo se puede llegar a tus propios servicios mientras tienes la sesión iniciada en la pantalla de este Mac, y no con sudo: %v",
   "err_service_top_open": "%s ya existe, y no es una carpeta que solo el administrador pueda cambiar. Quien pueda cambiarla podría poner otro programa en el lugar del de Fipni. No se ha cambiado nada",
   "err_service_other_program": "el archivo %s no es el programa que está en marcha: se ha sustituido o movido desde que lo iniciaste. No se ha cambiado nada. Vuelve a escribir el mismo comando",
-  "err_service_file_open": "el archivo de servicio %s tiene que ser solo de su dueño, o el ordenador no inicia Fipni con él. No se ha cambiado nada. Para arreglarlo: %s",
+  "err_service_file_open": "el archivo de servicio %s tiene que ser solo de su dueño, sin el grupo de nadie más y sin estar marcado como programa, o el ordenador no inicia Fipni con él. No se ha cambiado nada. Para arreglarlo: %s",
   "err_service_file_wrong": "el archivo de servicio %[1]s tiene un error, o no está escrito en XML: %[2]v. Puede que el ordenador no inicie Fipni con él. No se ha cambiado nada. Para encontrar un error: plutil -lint '%[1]s'. Para escribirlo en XML: plutil -convert xml1 '%[1]s'",
   "err_service_file_label": "el archivo de servicio %s es de otro servicio: su Label tiene que ser %s. No se ha cambiado nada",
   "err_not_plist": "no es una lista de propiedades con cada nombre una sola vez y solo los tipos de valor que launchd conoce",

@@ -8,7 +8,11 @@ internal/service/launchd.go|s/\t\treturn dict, nil\n\t\}\n\treturn nil, errNotPl
 internal/service/launchd.go|s/err != nil \&\& kind == "integer"/false \&\& err != nil/|a number with a mistake is taken
 internal/service/launchd.go|s/if kind != "array" \&\& kind != "dict" \&\& len\(e.In\) != 0 \{/if false {/|a value with other pieces in it is taken
 internal/service/launchd.go|s/if !info.Mode\(\).IsRegular\(\) \{\n\t\treturn i18n.Err\("err_not_ordinary_file", l.File\)/if false {\n\t\treturn i18n.Err("err_not_ordinary_file", l.File)/|a link in the service file's place is followed
-internal/service/launchd.go|s/if !mineAlone\(info\) \{/if false {/|Fipni is stopped for a service file that launchd refuses, as others may change it
+internal/service/launchd.go|s/if !ok \x7c\x7c !mineAlone\(info\) \x7c\x7c /if !ok \x7c\x7c /|Fipni is stopped for a service file that launchd refuses, as others may change it
+internal/service/launchd.go|s/info.Mode\(\).Perm\(\)\&0o111 != 0/info.Mode().Perm()\&0o100 != 0/|Fipni is stopped for a service file that launchd refuses, as others may run it
+internal/service/launchd.go|s/info.Mode\(\).Perm\(\)\&0o111 != 0/info.Mode().Perm()\&0o011 != 0/|Fipni is stopped for a service file that launchd refuses, as its owner may run it
+internal/service/launchd.go|s/ \x7c\x7c l.Own \&\& l.root \&\& st.Gid != 0 \{/ \x7c\x7c false \&\& st.Gid != 0 {/|Fipni is stopped for a service file that launchd refuses, as it has another group
+internal/service/launchd.go|s/l.Own \&\& l.root \&\& st.Gid != 0/l.root \&\& st.Gid != 0/|a person's own service file is refused for its group
 internal/service/launchd.go|s/if err != nil \{\n\t\treturn i18n.Err\("err_service_file_wrong"/if false {\n\t\treturn i18n.Err("err_service_file_wrong"/|a mistake in the service file is called something else
 internal/service/launchd.go|s/if file\["Label"\] != Label \{/if false \&\& file["Label"] != Label {/|Fipni is stopped for a service file that is for another service
 internal/service/launchd.go|s/if other \&\& program != l.Program \x7c\x7c /if false \&\& other \&\& program != l.Program \x7c\x7c /|a service file that runs another program is said to have Fipni's data folder

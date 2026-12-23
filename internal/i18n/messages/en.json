@@ -1162,7 +1162,7 @@
   "err_service_no_login": "your own services can be reached only while you are logged in at this Mac's screen, and not through sudo: %v",
   "err_service_top_open": "%s is there already, and is not a folder that only the administrator can change. Whoever can change it could put another program in the place of Fipni's. Nothing was changed",
   "err_service_other_program": "the file %s is not the program that is running: it was replaced or moved since you started it. Nothing was changed. Type the same command again",
-  "err_service_file_open": "the service file %s must belong to its owner alone, or the computer does not start Fipni with it. Nothing was changed. To put that right: %s",
+  "err_service_file_open": "the service file %s must belong to its owner alone, with nobody else's group and not marked as a program, or the computer does not start Fipni with it. Nothing was changed. To put that right: %s",
   "err_service_file_wrong": "the service file %[1]s has a mistake, or is not written as XML: %[2]v. The computer might not start Fipni with it. Nothing was changed. To find a mistake: plutil -lint '%[1]s'. To write it as XML: plutil -convert xml1 '%[1]s'",
   "err_service_file_label": "the service file %s is for another service: its Label must be %s. Nothing was changed",
   "err_not_plist": "it is not a property list with each name once, and only the kinds of value that launchd knows",

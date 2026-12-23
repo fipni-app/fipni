@@ -366,6 +366,16 @@ func TestMacRefusesFirst(t *testing.T) {
 		{"an empty service file", true, "", file(func(string) string { return "" }), "err_service_file_wrong"},
 		{"a service file for another service", true, "", replaced(Label+"</string>", "com.example.other</string>"), "err_service_file_label"},
 		{"a service file that others may change", true, "", func(m *mac) { m.ready(); os.Chmod(m.s.File, 0o666) }, "err_service_file_open"},
+		{"a service file that its owner may run", true, "", func(m *mac) { m.ready(); os.Chmod(m.s.File, 0o744) }, "err_service_file_open"},
+		{"a service file that a group may run", true, "", func(m *mac) { m.ready(); os.Chmod(m.s.File, 0o654) }, "err_service_file_open"},
+		{"a service file that everyone may run", false, "", func(m *mac) { m.ready(); os.Chmod(m.s.File, 0o645) }, "err_service_file_open"},
+		{"a service file of another group than the administrator's", true, "", func(m *mac) {
+			m.ready()
+			m.l.root = true
+			if err := os.Chown(m.s.File, -1, os.Getgid()); err != nil { // a Mac gives a file its folder's group
+				t.Fatal(err)
+			}
+		}, "err_service_file_open"},
 		{"a link in the service file's place", true, "", func(m *mac) { m.ready(); os.Rename(m.s.File, m.dir+"/x"); os.Symlink(m.dir+"/x", m.s.File) }, "err_not_ordinary_file"},
 	} {
 		m := newMac(t, c.own)
@@ -388,6 +398,23 @@ func TestMacRefusesFirst(t *testing.T) {
 			m.did(c.what + ", a restart")
 			if m.pid != pid || !m.loaded {
 				t.Errorf("%s: Fipni was stopped", c.what)
+			}
+		}
+	}
+}
+
+// What launchd takes is not refused: a file that only its owner may read, and for a
+// person's own service one of any group.
+func TestMacTakesItsServiceFile(t *testing.T) {
+	for _, own := range []bool{true, false} {
+		m := installedMac(t, own)
+		m.l.root = !own
+		for _, mode := range []fs.FileMode{0o644, 0o600, 0o444, 0o400} {
+			if err := os.Chmod(m.s.File, mode); err != nil {
+				t.Fatal(err)
+			}
+			if err := m.l.check(); err != nil {
+				t.Errorf("own user: %v, %v: %v", own, mode, err)
 			}
 		}
 	}

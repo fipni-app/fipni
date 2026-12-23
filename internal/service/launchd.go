@@ -39,6 +39,7 @@ type launchd struct {
 	*base
 	leave time.Duration // how long a Fipni that is stopped may take to end
 	retry time.Duration // how long to go on asking launchd to take the service
+	root  bool          // the administrator runs this
 	from  int64         // where in the file of messages the last start begins
 }
 
@@ -55,7 +56,7 @@ func newLaunchd(at *base) *installer {
 	// Not next to the service file: launchd reads the folder that one is in, and it
 	// is not written down that it leaves files with another ending alone.
 	at.aside = filepath.Dir(at.Log)
-	return &installer{at, &launchd{base: at, leave: 90 * time.Second, retry: 10 * time.Second}}
+	return &installer{at, &launchd{base: at, leave: 90 * time.Second, retry: 10 * time.Second, root: os.Geteuid() == 0}}
 }
 
 // noNumber is what a Mac says for a user that has no number: -2.
@@ -217,7 +218,10 @@ func (l *launchd) check() error {
 	if !info.Mode().IsRegular() {
 		return i18n.Err("err_not_ordinary_file", l.File)
 	}
-	if !mineAlone(info) {
+	// launchd refuses one that others may change or that is marked as a program, and for
+	// the whole computer one that is not the administrator's in its group too.
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || !mineAlone(info) || info.Mode().Perm()&0o111 != 0 || l.Own && l.root && st.Gid != 0 {
 		return i18n.Err("err_service_file_open", l.File, l.Mend)
 	}
 	text, err := os.ReadFile(l.File)
