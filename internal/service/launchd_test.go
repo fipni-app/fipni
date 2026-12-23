@@ -627,7 +627,12 @@ func TestMacRestartLooksAtItsFolder(t *testing.T) {
 // Between the old Fipni and the next there is none. Ctrl+C there must not leave it so.
 func TestMacRestartIsNotLeftHalfway(t *testing.T) {
 	stopped := 0
-	for look := 1; look <= 12; look++ { // Ctrl+C at each moment
+	// Ctrl+C at each moment, until a restart is over before it comes. How many moments
+	// there are is not the same each time: on a busy computer there are fewer.
+	for look := 1; ; look++ {
+		if look > 200 {
+			t.Fatal("a restart never comes to its end")
+		}
 		m := installedMac(t, true)
 		ctx, cancel := context.WithCancel(t.Context())
 		m.slow, m.refuse = 5, 1
@@ -637,11 +642,16 @@ func TestMacRestartIsNotLeftHalfway(t *testing.T) {
 				cancel()
 			}
 		}
-		if _, err := m.s.Restart(ctx); !errors.Is(err, context.Canceled) {
-			t.Errorf("Ctrl+C at look %d: %v", look, err)
-		}
+		_, err := m.s.Restart(ctx)
 		if ctx.Err() == nil {
-			t.Fatalf("look %d never came: this shows nothing", look)
+			cancel()
+			if err != nil {
+				t.Errorf("without Ctrl+C: %v", err)
+			}
+			break
+		}
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Ctrl+C at look %d: %v", look, err)
 		}
 		// The Mac goes on by itself: a Fipni that was told to stop does so.
 		for m.leaving > 0 {
