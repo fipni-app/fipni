@@ -77,3 +77,4 @@ internal/cli/agents.go|s/ \x7c\x7c !store\.ValidAgentName\(out\.Agent\)//|the na
 internal/cli/agents.go|s/, GotConn: func\(httptrace\.GotConnInfo\) \{ ready\.Store\(true\) \}\}/, GotConn: func(httptrace.GotConnInfo) {}}/|a code sent over a connection that was open is called not used
 internal/cli/agents.go|s/ConnectDone: func\(_, _ string, err error\) \{\n/ConnectDone: func(_, _ string, err error) {\n\t\tready.Store(err == nil)\n/|a code that was never sent, as the certificate was refused, is called used
 internal/cli/agents.go|s/i18n\.Err\("err_join_unknown", i18n\.Err\("err_join_reply", reply\.StatusCode, err\)\)/i18n.Err("err_join_reply", reply.StatusCode, err)/|an answer that breaks off does not say that the code may be used
+internal/i18n/messages/en.json|s/ If it is the key of another Fipni, leave it there and give --save another name\.//|a refused key of another Fipni is to be moved away, and that one's agent stops

@@ -44,6 +44,10 @@ mostrar el texto, también para una clave que conseguiste con `fipni join`. Así
 otro `--for`, o para ver si Fipni sigue respondiendo. Cuando Fipni rechaza algo, dice por qué, cosa que casi
 ningún programa de agentes muestra.
 
+**Con más de un Fipni,** cada uno tiene sus propias claves, pero dos pueden mostrar el mismo nombre de archivo para un
+agente. Da a `--save` un archivo en una carpeta distinta para cada uno, porque `fipni-cert.pem` también va ahí. `fipni connect`
+prueba la clave que encuentra en el archivo, así que se la enseña al Fipni que nombras.
+
 ## Darle una clave a un agente
 
 `fipni connect` hace también esta parte. Para conseguir solo la clave, cambia el código con `fipni join`:

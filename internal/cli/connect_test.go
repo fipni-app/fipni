@@ -544,7 +544,7 @@ func TestConnectSaysWhatIsRefused(t *testing.T) {
 		change func(*standIn)
 		want   []string
 	}{
-		"an old key": {func(s *standIn) { s.key = auth.NewKey() }, []string{"does not take the key in", "wrong or revoked", "fipni invite"}},
+		"an old key": {func(s *standIn) { s.key = auth.NewKey() }, []string{"does not take the key in", "wrong or revoked", "of another Fipni, leave it there", "fipni invite"}},
 		"stopped":    {func(s *standIn) { s.refuses["/api/v1/agents"] = 503 }, []string{"refuses it now (status 503)", "Not allowed."}},
 		"no MCP":     {func(s *standIn) { s.refuses["/mcp"] = 403 }, []string{"works for REST", "MCP is refused there (status 403)", "put the proxy in trusted_proxies"}},
 		"not Fipni":  {func(s *standIn) { s.plain = true }, []string{"it is not Fipni", "No code and no key was sent"}},

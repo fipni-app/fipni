@@ -916,7 +916,7 @@
   "err_connect_not_fipni": "algo responde en %s, pero no es Fipni (estado %d). Comprueba la dirección. No se ha enviado ningún código ni ninguna clave",
   "err_connect_odd_reply": "la clave está en %s, pero lo que responde en %s no contesta como Fipni. Ha recibido la clave: si no sabes qué hay ahí, retírala con fipni revoke",
   "err_connect_odd_mcp": "la clave está en %s y funciona para REST en %s, pero lo que responde allí en /mcp no es Fipni. Si hay un proxy delante de Fipni, también tiene que pasar /mcp (docs/es/reverse-proxy.md)",
-  "err_connect_old_key": "Fipni no acepta la clave de %s. Dice: %s Si se retiró o se sustituyó, aparta el archivo, pide un código nuevo con fipni invite y ejecuta esto otra vez",
+  "err_connect_old_key": "Fipni no acepta la clave de %s. Dice: %s Si es la clave de otro Fipni, déjala ahí y da a --save otro nombre. Si se retiró o se sustituyó, aparta el archivo, pide un código nuevo con fipni invite y ejecuta esto otra vez",
   "err_connect_refused": "la clave está en %s, pero Fipni la rechaza ahora (estado %d): %s",
   "err_connect_no_mcp": "la clave está en %s y funciona por REST en %s, pero allí se rechaza MCP (estado %d): %s",
   "err_redact_line": "--line admite números de línea, de 1 en adelante, no %q",

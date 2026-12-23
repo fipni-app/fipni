@@ -916,7 +916,7 @@
   "err_connect_not_fipni": "something answers at %s, but it is not Fipni (status %d). Check the address. No code and no key was sent",
   "err_connect_odd_reply": "the key is in %s, but what answers at %s does not answer it as Fipni does. It got the key: if you do not know what is there, end the key with fipni revoke",
   "err_connect_odd_mcp": "the key is in %s and works for REST at %s, but what answers there at /mcp is not Fipni. If a proxy stands in front of Fipni, it must pass on /mcp too (docs/reverse-proxy.md)",
-  "err_connect_old_key": "Fipni does not take the key in %s. It says: %s If the key was ended or replaced, move the file aside, get a new code with fipni invite, and run this again",
+  "err_connect_old_key": "Fipni does not take the key in %s. It says: %s If it is the key of another Fipni, leave it there and give --save another name. If the key was ended or replaced, move the file aside, get a new code with fipni invite, and run this again",
   "err_connect_refused": "the key is in %s, but Fipni refuses it now (status %d): %s",
   "err_connect_no_mcp": "the key is in %s and works for REST at %s, but MCP is refused there (status %d): %s",
   "err_redact_line": "--line takes line numbers, 1 or more, not %q",

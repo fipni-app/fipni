@@ -44,6 +44,10 @@ text once more, also for a key that you got with `fipni join`. So you can run it
 `--for`, or to see whether Fipni still answers. When Fipni refuses something, it says why, which most agent
 programs do not show.
 
+**With more than one Fipni,** each has keys of its own, but two of them can print the same file name for an agent. Give
+`--save` a file in a folder of its own for each, as `fipni-cert.pem` goes there too. `fipni connect` tries a key that it finds in
+the file, and so shows it to the Fipni that you name.
+
 ## Give an agent a key
 
 `fipni connect` does this part too. To get only the key, trade the code with `fipni join`:

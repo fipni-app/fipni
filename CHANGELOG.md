@@ -49,6 +49,15 @@ first; within a day, in the order they were made.
   never shows the key. For another computer, the command holds the certificate's fingerprint, so `cert.pem` no longer has to be copied:
   `fipni connect` fetches it, and refuses any other before it sends anything. `fipni cert` shows the fingerprint too. `fipni join` stays
   as it was. The guide: [Connecting an agent](docs/connect.md).
+- **On Windows, a new key file can be opened only by you, the administrators and Windows itself.** Before, `fipni join` and `fipni connect` left it
+  with the rights of its folder, so in a folder outside your own, others who use the computer could read the key. On every
+  system, both now warn when others can open the key file, and give the command that closes it.
+- Fixes to `fipni connect`: it says that an invite code may have been used when no answer to it came (it said "not used"); it takes
+  only Fipni for Fipni, over REST and MCP; it never follows a link to a key or a certificate, and refuses a `fipni-cert.pem` that holds
+  more than Fipni's certificate, and a key file that holds more than the key; an empty `--fingerprint` or `--ca` is an
+  error; in PowerShell the key no longer stays in the window; and it never shows a key or a code that comes back in an error.
+- `fipni invite` puts an IPv6 address in quotes, which zsh needs, and names `localhost` for another computer only when it is all there
+  is. `fipni connect` and `fipni join` take every address of this computer itself, such as `127.0.0.2`, without encryption.
 
 ### 2026-12-22
 
