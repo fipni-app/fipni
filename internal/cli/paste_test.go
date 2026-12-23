@@ -59,13 +59,18 @@ func TestPasteTexts(t *testing.T) {
 	windows := connection{address: "https://pc:8766", key: `C:\Users\it's\a.key`, cert: `C:\c.pem`}
 	for program, want := range map[string][2]string{
 		"claude": {`claude mcp add --transport http --scope user fipni 'https://pc:8766/mcp' --header 'Authorization: Bearer ${FIPNI_KEY}'`,
-			`$env:FIPNI_KEY = Get-Content -LiteralPath 'C:\Users\it''s\a.key'; $env:NODE_EXTRA_CA_CERTS = 'C:\c.pem'; claude`},
+			`& { $before = $env:FIPNI_KEY, $env:NODE_EXTRA_CA_CERTS; try { $env:FIPNI_KEY = Get-Content -LiteralPath 'C:\Users\it''s\a.key'; $env:NODE_EXTRA_CA_CERTS = 'C:\c.pem'; claude } finally { $env:FIPNI_KEY, $env:NODE_EXTRA_CA_CERTS = $before } }`},
 		"codex": {`codex mcp add fipni --url 'https://pc:8766/mcp' --bearer-token-env-var FIPNI_KEY`,
-			`$env:FIPNI_KEY = Get-Content -LiteralPath 'C:\Users\it''s\a.key'; $env:CODEX_CA_CERTIFICATE = 'C:\c.pem'; codex`},
+			`& { $before = $env:FIPNI_KEY, $env:CODEX_CA_CERTIFICATE; try { $env:FIPNI_KEY = Get-Content -LiteralPath 'C:\Users\it''s\a.key'; $env:CODEX_CA_CERTIFICATE = 'C:\c.pem'; codex } finally { $env:FIPNI_KEY, $env:CODEX_CA_CERTIFICATE = $before } }`},
 	} {
 		if p := pasteFor(program, windows, shell{windows: true}); p.once != want[0] || p.start != want[1] || p.reads {
 			t.Errorf("%s on Windows:\n%s\n%s", program, p.once, p.start)
 		}
+	}
+	windows.cert = ""
+	if got, want := pasteFor("grok", windows, shell{windows: true}).start,
+		`& { $before = $env:FIPNI_KEY; try { $env:FIPNI_KEY = Get-Content -LiteralPath 'C:\Users\it''s\a.key'; grok } finally { $env:FIPNI_KEY = $before } }`; got != want {
+		t.Errorf("Grok Build on Windows, without a certificate:\n%s", got)
 	}
 	for _, program := range programs {
 		if programNames[program] == "" || caVariable[program] == "" {
@@ -136,6 +141,31 @@ func TestPasteTextsInARealShell(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "bad")); err == nil {
 		t.Error("a part of the folder's name was run as a command")
+	}
+}
+
+// The same in a real PowerShell, on Windows: the program gets the key and the certificate, and
+// the window has neither afterwards, but what was there before.
+func TestStartInARealPowerShell(t *testing.T) {
+	if runtime.GOOS != "windows" || wine() {
+		t.Skip("this needs Windows")
+	}
+	folder := filepath.Join(t.TempDir(), "it's a [folder]")
+	if err := os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	key := filepath.Join(folder, "a.key")
+	if err := os.WriteFile(key, []byte("the-key\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	say := `cmd /c "echo in:%FIPNI_KEY%:%NODE_EXTRA_CA_CERTS%"`
+	start := shell{windows: true}.start(say, variable{name: "FIPNI_KEY", file: key}, variable{name: "NODE_EXTRA_CA_CERTS", text: "ours"})
+	command := `$env:NODE_EXTRA_CA_CERTS = 'theirs'; ` + start + `; "after:$(Test-Path Env:FIPNI_KEY):$env:NODE_EXTRA_CA_CERTS"`
+	ps := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", command)
+	ps.Env = slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "FIPNI_KEY=") })
+	out, err := ps.CombinedOutput()
+	if got := strings.Fields(string(out)); err != nil || !slices.Equal(got, []string{"in:the-key:ours", "after:False:theirs"}) {
+		t.Errorf("%v: %q", err, out)
 	}
 }
 

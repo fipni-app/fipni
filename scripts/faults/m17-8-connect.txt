@@ -25,7 +25,7 @@ internal/cli/paste.go|s/\(cat ` \+ s\.word\(at\.key\) \+ `\)/(cat ` + at.key + `
 internal/cli/paste.go|s/fipni " \+ s\.word\(jsonText/fipni " + (jsonText/|the shell takes Claude Code's text apart
 internal/cli/paste.go|s/`json:"oauth"` \/\/ off/`json:"-"` \/\/ off/|OpenCode opens the browser to log in
 internal/cli/paste.go|s/\tif at\.cert != "" \{\n\t\textra = append/\tif false {\n\t\textra = append/|the program is not told to trust the certificate
-internal/cli/paste.go|s/\$env:%s = Get-Content -LiteralPath %s; /\$env:%s = Get-Content %s; /|on Windows a \[ in the folder's name is a pattern
+internal/cli/paste.go|s/ = Get-Content -LiteralPath "/ = Get-Content "/|on Windows a \[ in the folder's name is a pattern
 internal/cli/paste.go|s/if certificate\.Covers\(name\) \{/if name != "" {/|the invite gives an address that the certificate does not cover
 internal/cli/paste.go|s/certificate, err := tlscert\.Look\(certificateDir\(dir\)\)/certificate, err := networkCertificate(dir, settings)/|an invite makes a certificate
 internal/cli/paste.go|s/ \+ " --fingerprint " \+ certificate\.Fingerprint\(\) \+ save/ + save/|the invite's command has no fingerprint
@@ -62,3 +62,4 @@ internal/cli/paste.go|s/return "chmod 600 " \+ s\.word\(file\)/return "chmod 600
 internal/cli/connect.go|s/case !fingerprint\.given:/case fingerprint.text == "":/|an empty --fingerprint counts as none, and any trusted certificate will do
 internal/cli/connect.go|s/ \x7c\x7c caFile\.empty\(\)//|an empty --ca is not refused by connect
 internal/cli/agents.go|s/ \x7c\x7c caFile\.empty\(\)//|an empty --ca is not refused by join
+internal/cli/paste.go|s/if s\.windows && len\(names\) > 0 \{/if false {/|in PowerShell the key stays in the window when the program has ended

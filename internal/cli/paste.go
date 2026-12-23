@@ -59,21 +59,30 @@ type variable struct{ name, text, file string }
 
 // start is a command that starts a program with these variables. A file is read when
 // the command runs, so what it holds is not in the command.
+//
+// Only that program gets them. PowerShell has no way to write that: a variable set there
+// is every later program's too, and the key would be in it for as long as the window is open.
+// So the command puts back what was there before, or nothing, however the program ends.
 func (s shell) start(program string, variables ...variable) string {
-	var b strings.Builder
+	var set, names []string
 	for _, v := range variables {
 		switch {
 		case s.windows && v.file != "":
-			fmt.Fprintf(&b, "$env:%s = Get-Content -LiteralPath %s; ", v.name, s.word(v.file))
+			set = append(set, "$env:"+v.name+" = Get-Content -LiteralPath "+s.word(v.file)+"; ")
 		case s.windows:
-			fmt.Fprintf(&b, "$env:%s = %s; ", v.name, s.word(v.text))
+			set = append(set, "$env:"+v.name+" = "+s.word(v.text)+"; ")
 		case v.file != "":
-			fmt.Fprintf(&b, `%s="$(cat %s)" `, v.name, s.word(v.file))
+			set = append(set, v.name+`="$(cat `+s.word(v.file)+`)" `)
 		default:
-			fmt.Fprintf(&b, "%s=%s ", v.name, s.word(v.text))
+			set = append(set, v.name+"="+s.word(v.text)+" ")
 		}
+		names = append(names, "$env:"+v.name)
 	}
-	return b.String() + program
+	command, all := strings.Join(set, "")+program, strings.Join(names, ", ")
+	if s.windows && len(names) > 0 {
+		return "& { $before = " + all + "; try { " + command + " } finally { " + all + " = $before } }"
+	}
+	return command
 }
 
 // caVariable is the variable in which each program looks for one more certificate to
