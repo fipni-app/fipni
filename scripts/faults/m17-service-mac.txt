@@ -81,6 +81,8 @@ internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\
 internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(true \x7c\x7c first != 0 \x7c\x7c time.Since(begun) >= s.grace)/|a start that takes launchd a moment counts as failed
 internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(time.Since(begun) >= s.grace)/|a Fipni that stopped may take launchd's time to start
 internal/service/unix.go|s/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr\{Setpgid: true\}\n/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr{}\n/|Ctrl+C stops the system's program in the middle
+internal/service/unix.go|s/if err := os.MkdirAll\(filepath.Dir\(kept\), 0o755\); err != nil \{/if false {\n\t\t\tvar err error/|uninstalling stops Fipni, and then fails as the folder for the changed service file is gone
+internal/service/unix.go|s/ \&\& ctx.Err\(\) == nil \&\& !s.Own/ \&\& !s.Own/|Ctrl+C while the system is asked means that Fipni is not installed
 internal/service/unix.go|s/if system == "darwin" \{/if false {/|on a Mac, the system's programs get a language that it does not have
 internal/service/unix.go|s/language := "C.UTF-8"/language := "C"/|on Linux, a name with an accent is unreadable in the system's answers
 internal/service/service.go|s/"sudo -H -u "/"sudo -u "/|on a Mac, the commands for the person look for the data in their own home folder

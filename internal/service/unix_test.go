@@ -212,6 +212,27 @@ func theRunningProgramIsInstalled(t *testing.T, fresh func(*testing.T, bool) *ma
 	}
 }
 
+// When the service file stays, uninstalling did not work, and says so.
+func TestUninstallThatLeavesTheFile(t *testing.T) {
+	for name, fresh := range machines {
+		m := fresh(t, true).ready()
+		folder := filepath.Dir(m.s.File)
+		if err := os.Chmod(folder, 0o500); err != nil {
+			t.Fatal(err)
+		}
+		_, err := m.s.Uninstall(t.Context())
+		if !m.there(m.s.File) {
+			t.Fatalf("%s: the file could be removed: this shows nothing", name)
+		}
+		if !errors.Is(err, fs.ErrPermission) {
+			t.Errorf("%s: the service file is still there, and nobody was told: %v", name, err)
+		}
+		if err := os.Chmod(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // The administrator reads the settings in a folder where Fipni's own user can put
 // anything. What is no ordinary file of that user's folder is refused, at once.
 func TestSettingsAreAnOrdinaryFile(t *testing.T) {

@@ -103,7 +103,7 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 			if err != nil {
 				return e.failed(err)
 			}
-			if !state.Installed {
+			if !state.Installed || state.NoFile {
 				folder = e.getenv("FIPNI_DATA")
 			}
 		}
@@ -124,7 +124,9 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 // service of their own. When there is none, it says what to type instead.
 func (e env) servicePersonal(ctx context.Context, word string, justMe bool, own, mine service.Service) int {
 	state, err := mine.State(ctx)
-	if err == nil && state.Installed {
+	// Without its file nobody knows which data folder it has. So there is nothing to
+	// upgrade, only something to stop.
+	if err == nil && state.Installed && !(state.NoFile && word == "install") {
 		return exitOK
 	}
 	if there, ownErr := own.State(ctx); !justMe && ownErr == nil && there.Installed {
@@ -198,6 +200,9 @@ func (e env) serviceFailed(ctx context.Context, s service.Service, start time.Ti
 
 func (e env) serviceUninstall(ctx context.Context, s service.Service) int {
 	where := s.Where() // the service file says where the data is, so before it goes
+	if state, err := s.State(ctx); err == nil && !folderKnown(where, state) {
+		where.Data = ""
+	}
 	kept, err := s.Uninstall(ctx)
 	if err != nil {
 		return e.failed(err)
@@ -214,6 +219,10 @@ func (e env) serviceUninstall(ctx context.Context, s service.Service) int {
 	}
 	return exitOK
 }
+
+// folderKnown says whether a service has its data where Places says. A person may have
+// chosen another folder for their own one, and only its service file knows.
+func folderKnown(where service.Places, state service.State) bool { return where.Own || !state.NoFile }
 
 // serviceStatus says how each installed service among these is. It succeeds only
 // when what is installed also runs, so that a script can ask.
@@ -245,7 +254,7 @@ func (e env) serviceStatus(ctx context.Context, none string, services ...service
 			code = exitFailed
 		}
 		fmt.Fprintln(e.stdout, "  "+e.serviceStarts(where, state))
-		if where.Data != "" {
+		if where.Data != "" && folderKnown(where, state) {
 			e.say("service_data", where.Data)
 		}
 		fmt.Fprintln(e.stdout, "  "+e.text.T("service_more_messages", where.Messages))

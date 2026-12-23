@@ -129,6 +129,7 @@ type State struct {
 	Is        string    // one of the words below
 	Since     time.Time // when it began to run; zero when it does not
 	Starts    string    // one of the words below
+	NoFile    bool      // its service file is not there; the system may still have the service
 	pid       int
 }
 

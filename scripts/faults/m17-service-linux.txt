@@ -3,7 +3,7 @@ internal/cli/cli.go|s/\tcase "service":\n\t\t\/\/ The one command/\tcase "-":\n\
 internal/cli/service.go|s/if administrator \&\& \*justMe \{/if false {/|sudo with --just-me makes a service that runs as the administrator
 internal/cli/service.go|s/if data.given \&\& !\*justMe \{/if false {/|--data for the one under its own user is ignored without a word
 internal/cli/service.go|s/if \*justMe \&\& !data.given \{/if !data.given {/|the FIPNI_DATA of a person's shell reaches the one under its own user
-internal/cli/service.go|s/if !state.Installed \{\n\t\t\t\tfolder/if true \x7c\x7c !state.Installed {\n\t\t\t\tfolder/|an upgrade is refused because FIPNI_DATA names another folder
+internal/cli/service.go|s/if !state.Installed \x7c\x7c state.NoFile \{/if true \x7c\x7c !state.Installed {/|an upgrade is refused because FIPNI_DATA names another folder
 internal/cli/service.go|s/if \*justMe \&\& !data.given \{/if *justMe {/|FIPNI_DATA overrules the folder that --data names
 internal/cli/service.go|s/if data.given \&\& data.text == "" \{/if false {/|an empty --data is taken for the usual folder
 internal/cli/service.go|s/if err != nil (\{\n\t\t\t\treturn e.failed\(err\)\n\t\t\t\}\n\t\t\tif !state)/if false \&\& err != nil $1/|a folder is guessed when nobody can say whether Fipni is installed
@@ -78,9 +78,18 @@ internal/service/unix.go|s/ \&\& \(first == 0 \x7c\x7c first == state.pid\):/:/|
 internal/service/unix.go|s/case state.Is != Starting \&\& \(/case false \&\& (/|a Fipni that stopped is waited for to the end
 internal/service/unix.go|s/if len\(at\) == 0 \{/if false {/|a Fipni that takes no connections counts as running
 internal/service/unix.go|s/\} else if state.pid != 0 \{/} else if false {/|the service file is removed while Fipni still runs
-internal/service/unix.go|s/err = os.Rename\(s.File, kept\)/err = os.Remove(s.File)/|uninstalling deletes a service file with lines of the person's own
+internal/service/unix.go|s/return os.Rename\(s.File, kept\)/return os.Remove(s.File)/|uninstalling deletes a service file with lines of the person's own
 internal/service/linux.go|s/"disable", "--now", unit/"disable", unit/|uninstalling leaves Fipni running
-internal/service/unix.go|s/; !s.Own \&\& errors.Is\(err, fs.ErrNotExist\) \{/; false \&\& errors.Is(err, fs.ErrNotExist) {/|without a login session, "not installed" becomes an error
+internal/service/linux.go|s/\t\t_, err = s.systemctl\(ctx, "stop", unit\)\n/\t\terr = nil\n/|with an older systemd, a Fipni whose service file was deleted cannot be stopped
+internal/service/linux.go|s/ \x7c\x7c state.Is != Stopped \&\& state.Is != Failed\n/\n/|a Fipni that runs after its service file was deleted is said not to be installed
+internal/service/unix.go|s/if !state.Installed \&\& state.NoFile \{/if state.NoFile {/|uninstalling leaves Fipni running when its service file was deleted
+internal/service/unix.go|s/if _, there := os.Lstat\(s.File\); !errors.Is\(there, fs.ErrNotExist\) \{/if false {/|uninstalling says that a service file is gone which is still there
+internal/service/unix.go|s/if _, there := os.Lstat\(s.File\); !errors.Is\(there, fs.ErrNotExist\) \{/if true {/|uninstalling fails after it worked, when systemd took the link away by itself
+internal/cli/service.go|s/if !state.Installed \x7c\x7c state.NoFile \{/if !state.Installed {/|FIPNI_DATA is ignored for a service whose file was deleted
+internal/cli/service.go|s/ \&\& !\(state.NoFile \&\& word == "install"\) \{/ {/|install takes the usual folder, without a choice, for a service whose file was deleted
+internal/cli/service.go|s/return where.Own \x7c\x7c !state.NoFile/return true \x7c\x7c !state.NoFile/|the usual folder is named for a service whose file was deleted, wherever its data is
+internal/cli/service.go|s/return where.Own \x7c\x7c !state.NoFile/return !state.NoFile/|the folder of Fipni's own user is not named once its service file was deleted
+internal/service/unix.go|s/ctx.Err\(\) == nil \&\& !s.Own \&\& state.NoFile \{/false \&\& !s.Own \&\& state.NoFile {/|without a login session, "not installed" becomes an error
 internal/service/linux.go|s/!s.Own \&\& !s.lingers\(ctx\)/false \&\& !s.lingers(ctx)/|a person's own one claims to start with the computer
 internal/service/unix.go|s/\t\t\tcmd.Env = \[\]string\{[^\n]*\n//|what the administrator runs gets the caller's surroundings
 internal/service/unix.go|s/exec.LookPath\(filepath.Join\(dir, name\)\)/exec.LookPath(cmp.Or(name, dir))/|the caller's PATH chooses what the administrator runs

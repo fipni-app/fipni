@@ -745,6 +745,50 @@ func TestMacUninstall(t *testing.T) {
 		}
 	}
 
+	// The service file was deleted, or is a link to nothing. launchd still has the service.
+	for _, own := range []bool{true, false} {
+		m := installedMac(t, own)
+		os.Remove(m.s.File)
+		if state, err := m.s.State(t.Context()); err != nil || !state.Installed || !state.NoFile || state.Is != Running {
+			t.Errorf("a deleted file: %+v, %v", state, err)
+		}
+		if kept, err := m.s.Uninstall(t.Context()); err != nil || kept != "" || m.loaded || m.pid != 0 {
+			t.Errorf("a deleted file: %q, %v; process %d", kept, err, m.pid)
+		}
+		m.did("a deleted file", m.drops())
+		if _, err := m.s.Uninstall(t.Context()); !errors.Is(err, ErrNotInstalled) {
+			t.Errorf("a deleted file, a second time: %v", err)
+		}
+		m = installedMac(t, own)
+		os.Remove(m.s.File)
+		os.Symlink("/nowhere/x", m.s.File)
+		if kept, err := m.s.Uninstall(t.Context()); err != nil || !m.there(kept) || m.there(m.s.File) || m.loaded {
+			t.Errorf("a link to nothing: %q, %v; process %d", kept, err, m.pid)
+		}
+
+		// So was the folder that a changed one is kept in.
+		m = installedMac(t, own)
+		m.write(m.s.File, "<plist>", 0o644)
+		folder := filepath.Dir(m.s.Log)
+		if err := os.RemoveAll(folder); err != nil {
+			t.Fatal(err)
+		}
+		if kept, err := m.s.Uninstall(t.Context()); err != nil || filepath.Dir(kept) != folder || m.read(kept) != "<plist>" || m.there(m.s.File) || m.loaded {
+			t.Errorf("no folder to keep it in: %q, %v; process %d", kept, err, m.pid)
+		}
+		// And it cannot be made again. Then Fipni goes on.
+		m = installedMac(t, own)
+		m.write(m.s.File, "<plist>", 0o644)
+		if err := os.RemoveAll(filepath.Dir(m.s.Log)); err != nil {
+			t.Fatal(err)
+		}
+		m.write(filepath.Dir(m.s.Log), "", 0o600)
+		if kept, err := m.s.Uninstall(t.Context()); err == nil || kept != "" || !m.there(m.s.File) || !m.loaded {
+			t.Errorf("a file in the folder's place: %q, %v; process %d", kept, err, m.pid)
+		}
+		m.did("a file in the folder's place")
+	}
+
 	// The file goes only once Fipni has stopped.
 	m := installedMac(t, true)
 	m.never, m.l.leave = true, 20*time.Millisecond
@@ -812,6 +856,9 @@ func TestMacState(t *testing.T) {
 	cancel()
 	if there, _, _, err := installedMac(t, true).l.job(ended); err == nil {
 		t.Errorf("nobody was asked, and the answer is %v", there)
+	}
+	if state, err := newMac(t, false).s.State(ended); err == nil {
+		t.Errorf("nobody was asked about a person's own, and the answer is %+v", state)
 	}
 	m := installedMac(t, false)
 	m.session = false

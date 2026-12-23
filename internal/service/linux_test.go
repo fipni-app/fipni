@@ -24,6 +24,7 @@ import (
 type linux struct {
 	*machine
 	known   bool // systemd has read the service file
+	older   bool // systemd turns off nothing that has no file
 	enabled bool
 	linger  string
 }
@@ -96,7 +97,15 @@ func (m *linux) run(_ context.Context, name string, args ...string) (string, err
 	case "systemctl enable fipni.service": // it reads the files again too
 		m.known, m.enabled = true, true
 	case "systemctl disable --now fipni.service":
+		if _, err := os.Stat(m.s.File); err != nil && m.older {
+			return "", errors.New("Failed to disable unit: Unit file fipni.service does not exist.")
+		}
+		if info, err := os.Lstat(m.s.File); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			os.Remove(m.s.File)
+		}
 		m.enabled, m.pid, m.sub = false, 0, ""
+	case "systemctl stop fipni.service":
+		m.pid, m.sub = 0, ""
 	case "systemctl restart fipni.service":
 		// It stops first. Then the real one refuses a sixth start within ten seconds.
 		if m.starts++; m.starts > 5 {
@@ -698,6 +707,43 @@ func TestUninstall(t *testing.T) {
 		m.fail = ""
 		if done, err := m.install(""); err != nil || !done.New {
 			t.Errorf("installed again: %+v, %v", done, err)
+		}
+	}
+
+	// The service file was deleted, or is a link to nothing. Fipni runs all the same, and
+	// nothing else would stop it. This is how systemd 255, 257 and 259 answer.
+	for _, own := range []bool{true, false} {
+		for _, older := range []bool{true, false} {
+			for what, change := range map[string]func(m *linux){
+				"deleted":                 func(m *linux) { os.Remove(m.s.File) },
+				"deleted, and read again": func(m *linux) { os.Remove(m.s.File); m.known = false },
+				"a link to nothing":       func(m *linux) { os.Remove(m.s.File); os.Symlink("/nowhere/x", m.s.File); m.known = false },
+			} {
+				what = fmt.Sprintf("%s, own user: %v, older systemd: %v", what, own, older)
+				m := installed(t, own)
+				m.older = older
+				change(m)
+				link := m.there(m.s.File)
+				if state, err := m.s.State(t.Context()); err != nil || !state.Installed || state.Is != Running || state.NoFile == link {
+					t.Errorf("%s: %+v, %v", what, state, err)
+				}
+				kept, err := m.s.Uninstall(t.Context())
+				if err != nil || m.pid != 0 || m.there(m.s.File) {
+					t.Errorf("%s: %v; process %d", what, err, m.pid)
+				}
+				// The older one leaves the link, which is not the file that Fipni writes.
+				if want := link && older; want != (kept != "") || want && !m.there(kept) {
+					t.Errorf("%s: kept as %q", what, kept)
+				}
+				want := stop
+				if older {
+					want = slices.Insert(slices.Clone(stop), 1, "systemctl stop fipni.service")
+				}
+				m.did(what, want...)
+				if _, err := m.s.Uninstall(t.Context()); !errors.Is(err, ErrNotInstalled) {
+					t.Errorf("%s, a second time: %v", what, err)
+				}
+			}
 		}
 	}
 

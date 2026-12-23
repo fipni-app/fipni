@@ -109,13 +109,16 @@ func (s *installer) Where() Places {
 }
 
 func (s *installer) State(ctx context.Context) (State, error) {
+	state, err := s.ask(ctx)
+	_, there := os.Lstat(s.File)
+	state.NoFile = errors.Is(there, fs.ErrNotExist)
 	// A person's own services can be asked for only from a session of theirs. Without
 	// one, such as for an agent that came in over the network, the file still says
 	// that there is none.
-	if _, err := os.Lstat(s.File); !s.Own && errors.Is(err, fs.ErrNotExist) {
-		return State{Is: Stopped, Starts: Never}, nil
+	if err != nil && ctx.Err() == nil && !s.Own && state.NoFile {
+		return State{Is: Stopped, Starts: Never, NoFile: true}, nil
 	}
-	return s.ask(ctx)
+	return state, err
 }
 
 func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Done, error) {
@@ -529,12 +532,25 @@ func (s *installer) up(ctx context.Context) ([]string, error) {
 }
 
 func (s *installer) Uninstall(ctx context.Context) (kept string, err error) {
-	text, err := os.ReadFile(s.File)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", ErrNotInstalled
-	}
+	// A service whose file was deleted goes on running, and only this stops it.
+	state, err := s.State(ctx)
 	if err != nil {
 		return "", err
+	}
+	if !state.Installed && state.NoFile {
+		return "", ErrNotInstalled
+	}
+	text, err := os.ReadFile(s.File)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) { // that one also for a link to nothing
+		return "", err
+	}
+	if !state.NoFile && s.changed(string(text)) {
+		kept = s.next(".old")
+		// Somebody may have deleted its folder. When it cannot be made again, that is
+		// better known while Fipni still runs.
+		if err := os.MkdirAll(filepath.Dir(kept), 0o755); err != nil {
+			return "", err
+		}
 	}
 	if err := s.stop(ctx); err != nil {
 		return "", err
@@ -544,17 +560,23 @@ func (s *installer) Uninstall(ctx context.Context) (kept string, err error) {
 	} else if state.pid != 0 {
 		return "", i18n.Err("err_service_still_running", state.pid)
 	}
-	if s.changed(string(text)) {
-		kept = s.next(".old")
-		err = os.Rename(s.File, kept)
-	} else {
-		err = os.Remove(s.File)
-	}
-	if err != nil {
-		return "", err
+	if err := s.putAway(kept); err != nil {
+		// A newer systemd has taken away a link in the file's place by itself.
+		if _, there := os.Lstat(s.File); !errors.Is(there, fs.ErrNotExist) {
+			return "", err
+		}
+		kept = ""
 	}
 	_ = os.Remove(s.unfinished())
 	return kept, s.forget(ctx)
+}
+
+// putAway removes the service file, or keeps it under another name.
+func (s *installer) putAway(kept string) error {
+	if kept == "" {
+		return os.Remove(s.File)
+	}
+	return os.Rename(s.File, kept)
 }
 
 // fromTop is a folder that a service file names, or "" when the name does not say where

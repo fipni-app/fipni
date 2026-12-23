@@ -184,7 +184,7 @@ func (s *systemd) ask(ctx context.Context) (State, error) {
 		name, value, _ := strings.Cut(strings.TrimSpace(line), "=")
 		is[name] = value
 	}
-	state := State{Installed: is["LoadState"] != "not-found", Starts: Never}
+	state := State{Starts: Never}
 	state.pid, _ = strconv.Atoi(is["MainPID"])
 	switch {
 	case is["ActiveState"] == "active" && state.pid != 0:
@@ -199,6 +199,8 @@ func (s *systemd) ask(ctx context.Context) (State, error) {
 	default:
 		state.Is = Stopped
 	}
+	// systemd says "not found" for a service whose file was deleted, also while it runs.
+	state.Installed = is["LoadState"] != "not-found" || state.Is != Stopped && state.Is != Failed
 	if is["UnitFileState"] == "enabled" {
 		state.Starts = WithComputer
 		if !s.Own && !s.lingers(ctx) {
@@ -255,6 +257,11 @@ func (s *systemd) start(ctx context.Context) error {
 
 func (s *systemd) stop(ctx context.Context) error {
 	_, err := s.systemctl(ctx, "disable", "--now", unit)
+	if _, there := os.Stat(s.File); err != nil && errors.Is(there, fs.ErrNotExist) {
+		// An older systemd does not turn off a service whose file was deleted, and
+		// then does not stop it either.
+		_, err = s.systemctl(ctx, "stop", unit)
+	}
 	return err
 }
 
