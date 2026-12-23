@@ -435,13 +435,13 @@ if ($code -ne 0) { Ok 'the agent cannot open it any more' } else { Bad 'the agen
 Remove-Item "$data\moved.txt"
 
 '== uninstall keeps the data'
-$held = Get-Service fipni
-$null = $held.ServiceHandle # as a window that shows the service
+# As a window that shows the service. ServiceHandle opens a new one each time it is asked for,
+# and only that one can be closed: closing what Get-Service gave leaves it open.
+$window = (Get-Service fipni).ServiceHandle
 Run $program service uninstall
 Is 'uninstall while a window looks at the service: fails' $code 1
 Has 'it says why' $out 'some window looks at it'
-$held.Close()
-$held.Dispose()
+$window.Dispose()
 Is 'it goes once the window is closed' (Until 20 { -not (Test-Path $key) }) True
 Has 'the changed one is written down' (Get-Content "$home_\fipni.old" -Raw) 'Restart=1m0s'
 Run $New service install
