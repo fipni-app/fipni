@@ -7,8 +7,8 @@ emergencia o editar directamente los datos de Fipni.** Así que en un ordenador 
 ejecutan comandos, Fipni debe funcionar con un usuario propio, y los comandos de la persona
 deben necesitar una contraseña que los agentes no tengan.
 
-Esta guía es para **Linux con systemd** (Fedora, Debian, Ubuntu y la mayoría de los demás) y para
-**macOS**. Los comandos que muestra son los de Linux; [En un Mac](#en-un-mac) dice qué escribir ahí.
+Esta guía es para **Linux con systemd** (Fedora, Debian, Ubuntu y la mayoría de los demás), para
+**macOS** y para **Windows**. Los comandos que muestra son los de Linux; [En un Mac](#en-un-mac) y [En Windows](#en-windows) dicen qué escribir ahí.
 Usa `sudo`, así que necesita la contraseña del administrador. Cada paso dice cómo se ve que ha
 funcionado. Donde ningún agente ejecuta comandos, hay una [manera más sencilla](#la-manera-sencilla-como-tú),
 sin ninguna de las dos cosas.
@@ -21,7 +21,7 @@ sin ninguna de las dos cosas.
 | Aprobar, rechazar, detener, reanudar, deshacer, cambiar de dueño las páginas de un agente (`fipni transfer-owner`), compartir una carpeta (`fipni share on`, `off`), invitar, revocar, tachar, todos los comandos `fipni secrets`, `fipni run`, y cambiar los paquetes de reglas (`fipni rules on`, `off`, `set`, `remove`) | solo quien puede convertirse en `fipni`: con `sudo` y la contraseña |
 | Reanudar agentes, cambiar ajustes, hacer o descargar una copia de seguridad y cambiar la contraseña web en la [página web](web.md) | quien tiene allí la sesión abierta y vuelve a escribir la contraseña web. Unos pocos ajustes de cada día, Descartar y Probar la conexión con la IA solo necesitan la sesión |
 | Desbloquear los secretos | Fipni, con `secrets.key`, que solo puede leer el usuario `fipni`; o tú, con la clave de recuperación que guardas en otro sitio |
-| Sustituir el programa Fipni | solo el administrador (está en `/usr/local/bin`; en un Mac, en `/Library/Fipni`) |
+| Sustituir el programa Fipni | solo el administrador (está en `/usr/local/bin`; en un Mac, en `/Library/Fipni`, en Windows en `C:\Program Files\Fipni`) |
 | Leer páginas y proponer cambios | los agentes, con sus claves, según las reglas |
 
 **Para que esto se sostenga, los agentes no deben tener permisos de administrador:** ni la
@@ -316,6 +316,84 @@ HOME`, y la respuesta es `/Library/Fipni/home`.
 GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad (Apple silicon) con cada envío (push) a
 `main`. No hemos probado un Mac con procesador Intel, ni a apagar un Mac y volver a encenderlo.
 
+## En Windows
+
+`fipni service` también funciona ahí, como un servicio de Windows con un usuario propio, que se llama `NT SERVICE\fipni`. Todo lo
+anterior vale, menos `--just-me`, que todavía no funciona en Windows. No hay `sudo`: abres una **ventana de PowerShell como
+administrador** (clic derecho en Inicio, y después "Terminal (Administrador)" o "Windows PowerShell (Administrador)") y la cierras al terminar.
+
+**Los agentes tienen que funcionar con una cuenta que no sea de administrador.** En la mayoría de los ordenadores con Windows, la cuenta de la
+persona lo es. Un agente que trabaja ahí puede pedirle a Windows los permisos de administrador, y un clic en "Sí" se lo da
+todo. Fipni se instala igualmente y te avisa cada vez. Para estar seguro, crea una segunda cuenta, normal, en la configuración de Windows,
+y ejecuta ahí los agentes.
+
+Compila Fipni en la carpeta con su código fuente. La última línea necesita la ventana del administrador, abierta en la misma carpeta:
+
+```powershell
+$env:CGO_ENABLED = 0
+go build -o fipni.exe ./cmd/fipni
+.\fipni.exe service install
+```
+
+Después escribe los comandos de la persona en la ventana del administrador, en la carpeta del programa instalado. Esa copia encuentra
+sus datos por sí sola:
+
+```powershell
+cd "C:\Program Files\Fipni"
+.\fipni setup questions
+.\fipni web password --user admin
+.\fipni invite bot-name
+.\fipni approvals
+```
+
+**Donde una guía muestra lo de la izquierda, escribe lo de la derecha:**
+
+| En Linux | En Windows, en esa carpeta |
+|---|---|
+| `sudo -u fipni /usr/local/bin/fipni ...` | `.\fipni ...` |
+| `sudo /usr/local/bin/fipni service ...` | `.\fipni service ...` |
+| `/var/lib/fipni` | `C:\ProgramData\Fipni` |
+| `/var/lib/fipni/.fipni` | `C:\ProgramData\Fipni\data` |
+| `sudo journalctl -u fipni` | `Get-Content "C:\ProgramData\Fipni\fipni.log" -Tail 50 -Encoding UTF8` (añade `-Wait` para seguirlos) |
+| `sudoedit -u fipni FILE` | `notepad FILE` |
+| `sudo systemctl stop fipni` | `Stop-Service fipni` |
+| `sudo systemctl start fipni` | `.\fipni service restart` |
+
+Comprueba que la protección es real, en una ventana normal **de la cuenta con la que funcionan los agentes**:
+
+| Comando | Cómo se ve que ha funcionado |
+|---|---|
+| `dir C:\ProgramData\Fipni` | acceso denegado |
+| `& "C:\Program Files\Fipni\fipni.exe" approvals` | un rechazo (acceso denegado) |
+| `whoami /groups \| findstr S-1-5-32-544` | nada. Una línea quiere decir que la cuenta es de administrador |
+
+- **No hagas clic en "Continuar"** cuando Windows diga que no tienes permiso para abrir `C:\ProgramData\Fipni`. No abre
+  la carpeta una vez: le da a tu cuenta un permiso sobre ella, para siempre. Para quitarlo, en la ventana del administrador:
+  `icacls C:\ProgramData\Fipni /remove:g $env:USERNAME /T`.
+- **Para mover aquí una instalación que ya existe**, copia su carpeta de datos, y no la muevas: un archivo que se mueve conserva los permisos de su
+  sitio anterior. Detén el Fipni antiguo, y después: `Stop-Service fipni`, `Rename-Item C:\ProgramData\Fipni\data data-empty`,
+  `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data`, y `.\fipni service restart`. Si lo usan otros ordenadores, borra
+  `C:\ProgramData\Fipni\data\tls` antes del último, y dales el `cert.pem` nuevo.
+- **Para actualizar,** guarda antes una copia del programa instalado y haz una copia de seguridad (`.\fipni backup`). Después compila el código fuente
+  nuevo, e instálalo como arriba. Windows no deja sustituir un programa que está en marcha, así que Fipni le da otro nombre al antiguo, inicia el
+  nuevo y borra el antiguo.
+- **El cortafuegos de Windows** puede dejar fuera a los otros ordenadores. Fipni no lo cambia. Cuando Fipni está en la red, `service install` y
+  `service restart` muestran el comando que los deja entrar.
+- **Las copias de seguridad en otro disco** necesitan una carpeta cerrada para los demás y abierta para Fipni:
+  `icacls D:\fipni-backups /inheritance:r /grant "NT SERVICE\fipni:(OI)(CI)M" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`.
+- **`fipni run` inicia su programa con los permisos de administrador** aquí, y no comprueba quién puede cambiar ese programa. Úsalo solo
+  para programas de `C:\Program Files` o `C:\Windows`.
+- **El idioma** es el inglés si no dices otra cosa. Para el español, escribe `$env:FIPNI_LANG = "es"` antes de instalar. Si ya está
+  instalado, desinstálalo antes: los datos se quedan.
+- **Los mensajes** van a un archivo que solo pueden leer Fipni y los administradores. Fipni lo vacía cuando pasa de un megabyte.
+- **Fipni está menos encerrado.** También puede escribir donde puede cualquier usuario. Lo que los agentes pueden hacerle a Fipni es lo mismo que en Linux.
+- **Después de `service uninstall`,** un servicio que habías cambiado queda escrito en `C:\ProgramData\Fipni\fipni.old`. El comando muestra
+  las líneas que borran el resto. Windows puede dejar una carpeta vacía del usuario de Fipni en `C:\Users`.
+
+GitHub instala, actualiza y quita Fipni de esta manera en Windows Server con cada envío (push) a `main`. **Nadie lo ha probado todavía en un
+PC normal con Windows 10 u 11:** iniciar sesión, apagar el ordenador y volver a encenderlo, y la pregunta con la que Windows pide al
+administrador.
+
 ## Contra qué no protege esto
 
 - **Un agente con permisos de administrador**, o uno que averigüe la contraseña.
@@ -340,4 +418,3 @@ GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad (
   que quisiera. Los agentes que comparten tu usuario ganan poco con eso; importa para un agente
   con un usuario propio. Mantén Fipni en marcha mientras los agentes lo usan. `fipni web` no crea
   ningún enlace mientras no hay ningún Fipni en marcha, por la misma razón.
-- **Windows** no lo cubre esta guía.

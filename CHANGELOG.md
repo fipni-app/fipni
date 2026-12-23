@@ -19,6 +19,12 @@ first; within a day, in the order they were made.
   as a Fipni that you ran yourself: "address already in use", with nothing there. A Mac holds an address for up to half
   a minute for the user who had it. `fipni serve` now goes on trying for 40 seconds there, and says so. On a Mac, an
   address that another program really has is therefore reported as an error only after that time.
+- **`fipni service` works on Windows:** in a window opened as the administrator, `.\fipni.exe service install` makes Fipni a
+  Windows service with a user of its own, so approvals are real there too. The program goes to `C:\Program Files\Fipni`, and the
+  data, the backups and the messages to `C:\ProgramData\Fipni`, a folder that is closed to everyone but Fipni and the administrators.
+  `status`, `restart`, `uninstall` and an upgrade work as on Linux. Agents must run under an account that is not an
+  administrator's, and the install says so. `--just-me` does not work on Windows yet. Not tried yet on an ordinary PC with Windows 10
+  or 11. The guide: [Running Fipni under its own user](docs/own-user.md#on-windows).
 - On Windows, `fipni serve` now says so when somebody other than the administrator can change its program, and so approvals are not
   protected. It said nothing before.
 

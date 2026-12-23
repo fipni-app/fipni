@@ -6,8 +6,8 @@ the kill switch, or edit Fipni's data directly.** So on a computer where agents 
 Fipni must run as a user of its own, and the person's commands must need a password agents do
 not have.
 
-This guide is for **Linux with systemd** (Fedora, Debian, Ubuntu and most others) and for **macOS**.
-The commands shown are the ones for Linux; [On a Mac](#on-a-mac) says what to type there instead. It uses
+This guide is for **Linux with systemd** (Fedora, Debian, Ubuntu and most others), for **macOS** and for **Windows**.
+The commands shown are the ones for Linux; [On a Mac](#on-a-mac) and [On Windows](#on-windows) say what to type there instead. It uses
 `sudo`, so it needs the administrator's password. Each step says what success looks like.
 Where no agent runs commands, there is a [simpler way](#the-simple-way-as-yourself) without either.
 
@@ -19,7 +19,7 @@ Where no agent runs commands, there is a [simpler way](#the-simple-way-as-yourse
 | Approve, deny, stop, resume, undo, give one agent's pages to another (`fipni transfer-owner`), share a folder (`fipni share on`, `off`), invite, revoke, redact, every `fipni secrets` command, `fipni run`, and changing rule packs (`fipni rules on`, `off`, `set`, `remove`) | only someone who can become `fipni`: with `sudo` and the password |
 | Unpause agents, change settings, make or download a backup and change the web password on the [web page](web.md) | someone logged in there who types the web password again. A few everyday settings, Dismiss and Test AI connection need only the login |
 | Unlock secrets | Fipni, with `secrets.key`, which only the `fipni` user can read; or you, with the recovery key you keep elsewhere |
-| Replace the Fipni program | only the administrator (it lives in `/usr/local/bin`, on a Mac in `/Library/Fipni`) |
+| Replace the Fipni program | only the administrator (it lives in `/usr/local/bin`, on a Mac in `/Library/Fipni`, on Windows in `C:\Program Files\Fipni`) |
 | Read pages and propose changes | agents, through their keys, under the rules |
 
 **For this to hold, agents must not have administrator rights:** no `sudo` password, no rule
@@ -303,6 +303,84 @@ HOME`, and the answer is `/Library/Fipni/home`.
 GitHub installs, upgrades and removes Fipni in both ways on a real Mac (Apple silicon) at every push to `main`. We
 have not tried a Mac with an Intel processor, nor turned a Mac off and on again.
 
+## On Windows
+
+`fipni service` works there too, as a Windows service with a user of its own, called `NT SERVICE\fipni`. Everything
+above holds, except `--just-me`, which does not work on Windows yet. There is no `sudo`: you open a **PowerShell window as
+the administrator** (right-click Start, then "Terminal (Admin)" or "Windows PowerShell (Admin)") and close it when you are done.
+
+**Agents must run under an account that is not an administrator's.** On most Windows computers the person's own
+account is one. An agent that works there can ask Windows for the administrator's rights, and one click on "Yes" gives it
+everything. Fipni installs all the same and warns you each time. To be safe, make a second, ordinary account in Windows' settings,
+and run the agents there.
+
+Build Fipni in the folder with its source. The last line needs the administrator's window, opened in the same folder:
+
+```powershell
+$env:CGO_ENABLED = 0
+go build -o fipni.exe ./cmd/fipni
+.\fipni.exe service install
+```
+
+Then type the person's commands in the administrator's window, in the folder of the installed program. That copy finds its
+data by itself:
+
+```powershell
+cd "C:\Program Files\Fipni"
+.\fipni setup questions
+.\fipni web password --user admin
+.\fipni invite bot-name
+.\fipni approvals
+```
+
+**Where a guide shows what is on the left, type what is on the right:**
+
+| On Linux | On Windows, in that folder |
+|---|---|
+| `sudo -u fipni /usr/local/bin/fipni ...` | `.\fipni ...` |
+| `sudo /usr/local/bin/fipni service ...` | `.\fipni service ...` |
+| `/var/lib/fipni` | `C:\ProgramData\Fipni` |
+| `/var/lib/fipni/.fipni` | `C:\ProgramData\Fipni\data` |
+| `sudo journalctl -u fipni` | `Get-Content "C:\ProgramData\Fipni\fipni.log" -Tail 50 -Encoding UTF8` (add `-Wait` to follow) |
+| `sudoedit -u fipni FILE` | `notepad FILE` |
+| `sudo systemctl stop fipni` | `Stop-Service fipni` |
+| `sudo systemctl start fipni` | `.\fipni service restart` |
+
+Check that the protection is real, in an ordinary window **of the account the agents run as**:
+
+| Command | Success looks like |
+|---|---|
+| `dir C:\ProgramData\Fipni` | access is denied |
+| `& "C:\Program Files\Fipni\fipni.exe" approvals` | a refusal (access is denied) |
+| `whoami /groups \| findstr S-1-5-32-544` | nothing. A line means that the account is an administrator's |
+
+- **Do not click "Continue"** when Windows says that you have no permission to open `C:\ProgramData\Fipni`. It does not open
+  the folder once: it gives your account a right to it, for good. To take that back, in the administrator's window:
+  `icacls C:\ProgramData\Fipni /remove:g $env:USERNAME /T`.
+- **To move an existing install** here, copy its data folder, and do not move it: a file that is moved keeps the rights of its old place.
+  Stop the old Fipni, then: `Stop-Service fipni`, `Rename-Item C:\ProgramData\Fipni\data data-empty`,
+  `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data`, and `.\fipni service restart`. If other computers use it, delete
+  `C:\ProgramData\Fipni\data\tls` before the last one, and give them the new `cert.pem`.
+- **To upgrade,** first keep a copy of the installed program and make a backup (`.\fipni backup`). Then build the newer source, and install it
+  as above. Windows does not let a program that runs be replaced, so Fipni gives the old one another name, starts the new
+  one and deletes the old one.
+- **Windows' firewall** may keep other computers out. Fipni does not change it. When Fipni is on the network, `service install` and
+  `service restart` show the command that lets them in.
+- **Backups on another drive** need a folder that is closed to others and open to Fipni:
+  `icacls D:\fipni-backups /inheritance:r /grant "NT SERVICE\fipni:(OI)(CI)M" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`.
+- **`fipni run` starts its program with the administrator's rights** here, and does not check who can change that program. Use it only
+  for programs in `C:\Program Files` or `C:\Windows`.
+- **The language** is English unless you say otherwise. For Spanish, type `$env:FIPNI_LANG = "es"` before the install. For one that is installed
+  already, uninstall it first: the data stays.
+- **The messages** go to a file that only Fipni and the administrators can read. Fipni empties it when it has grown past a megabyte.
+- **Fipni is less shut in.** It can also write where every user can. What agents can do to Fipni is the same as on Linux.
+- **After `service uninstall`,** a service that you had changed is written down in `C:\ProgramData\Fipni\fipni.old`. The command prints
+  the lines that delete the rest. Windows may leave an empty folder for Fipni's user in `C:\Users`.
+
+GitHub installs, upgrades and removes Fipni this way on Windows Server at every push to `main`. **Nobody has tried it yet on an
+ordinary PC with Windows 10 or 11:** logging in, turning the computer off and on, and the question with which Windows asks for the
+administrator.
+
 ## What this does not protect against
 
 - **An agent with administrator rights**, or one that learns the password.
@@ -325,4 +403,3 @@ have not tried a Mac with an Intel processor, nor turned a Mac off and on again.
   your user gain little from that; it matters for an agent kept under a user of its own. Keep
   Fipni running while agents use it. `fipni web` makes no link while no Fipni runs, for the same
   reason.
-- **Windows** is not covered by this guide.

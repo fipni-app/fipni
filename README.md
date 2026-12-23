@@ -55,7 +55,7 @@ curl -H @<(printf 'Authorization: Bearer %s' "$(cat data/me.key)") \
 
 That last form (in the bash shell) keeps the key off the command line and the screen. The reply shows the saved page at `"revision":1`. Press Ctrl+C in the first terminal to stop.
 
-**To keep it running**, on Linux or a Mac: `sudo ./fipni service install` gives Fipni a user of its own and starts it with the computer, with a new, empty wiki. [Running Fipni under its own user](docs/own-user.md) explains it, and has a simpler way without `sudo`.
+**To keep it running**, on Linux or a Mac: `sudo ./fipni service install` gives Fipni a user of its own and starts it with the computer, with a new, empty wiki. [Running Fipni under its own user](docs/own-user.md) explains it, and has a simpler way without `sudo`. [On Windows](docs/own-user.md#on-windows) it is `.\fipni.exe service install`, in a window opened as the administrator.
 
 ## Documentation
 

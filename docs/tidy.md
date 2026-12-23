@@ -65,7 +65,7 @@ counts as one of the 50.
 ## Running it
 
 On Fipni's computer, as the user Fipni runs as (with [its own user](own-user.md), put
-`sudo -u fipni /usr/local/bin/` in front of `fipni`; [on a Mac](own-user.md#on-a-mac) it is another line):
+`sudo -u fipni /usr/local/bin/` in front of `fipni`; [on a Mac](own-user.md#on-a-mac) and [on Windows](own-user.md#on-windows) it is another line):
 
 ```bash
 fipni tidy                 # at most 50 of each kind

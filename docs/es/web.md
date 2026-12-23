@@ -82,7 +82,7 @@ Hay dos formas de entrar: un enlace de un solo uso, y un nombre y una contraseñ
 
 ### Un enlace de un solo uso
 
-En el ordenador de Fipni, con el usuario con el que funciona Fipni ([en un Mac](own-user.md#en-un-mac)):
+En el ordenador de Fipni, con el usuario con el que funciona Fipni ([en un Mac](own-user.md#en-un-mac), [en Windows](own-user.md#en-windows)):
 
 ```bash
 sudo -u fipni /usr/local/bin/fipni web

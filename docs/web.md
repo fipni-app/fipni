@@ -75,7 +75,7 @@ There are two ways in: a one-time link, and a name and password.
 
 ### A one-time link
 
-On Fipni's computer, as the user Fipni runs as ([on a Mac](own-user.md#on-a-mac)):
+On Fipni's computer, as the user Fipni runs as ([on a Mac](own-user.md#on-a-mac), [on Windows](own-user.md#on-windows)):
 
 ```bash
 sudo -u fipni /usr/local/bin/fipni web

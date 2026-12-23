@@ -32,7 +32,7 @@ ReadWritePaths=/var/lib/fipni -/media/usb/fipni-backups
 ```
 
 El archivo es `/etc/systemd/system/fipni.service`. Actualizar con `fipni service install` conserva tu línea.
-Un Fipni instalado con `--just-me` no tiene ese límite, ni tampoco uno [en un Mac](own-user.md#en-un-mac).
+Un Fipni instalado con `--just-me` no tiene ese límite, ni tampoco uno [en un Mac](own-user.md#en-un-mac) o [en Windows](own-user.md#en-windows).
 
 Crea antes la carpeta, solo para el usuario de Fipni, y después recarga y reinicia:
 
@@ -131,7 +131,7 @@ cuando.
 4. `fipni restore --data ~/.fipni /ruta/completa/a/fipni-....zip`
 
 **Con Fipni como servicio y con su propio usuario** ([own-user.md](own-user.md)), los mismos pasos
-se escriben así, de uno en uno ([en un Mac](own-user.md#en-un-mac), con los comandos de ese sistema):
+se escriben así, de uno en uno ([en un Mac](own-user.md#en-un-mac), [en Windows](own-user.md#en-windows), con los comandos de ese sistema):
 
 ```bash
 sudo systemctl stop fipni
