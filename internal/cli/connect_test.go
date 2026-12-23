@@ -7,7 +7,9 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"io"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -314,9 +316,12 @@ func TestConnectNeverWritesOverAFile(t *testing.T) {
 	for name, c := range map[string]struct{ file, text, want string }{
 		"another certificate": {"fipni-cert.pem", string(tlscert.PEM(newStandInCertificate(t))), "holds another certificate"},
 		"no certificate":      {"fipni-cert.pem", "precious", "holds another certificate"},
-		"not a key":           {"k.key", "precious", "holds something else than a Fipni key"},
-		"an empty key file":   {"k.key", "", "holds something else than a Fipni key"},
-		"a long file":         {"k.key", fipni.key + strings.Repeat("\n", 5000), "holds something else than a Fipni key"},
+		// A program that is given this file would trust the second one as well.
+		"one more after it": {"fipni-cert.pem", string(tlscert.PEM(fipni.cert)) + string(tlscert.PEM(newStandInCertificate(t))), "holds another certificate, or more than this one"},
+		"words before it":   {"fipni-cert.pem", "a note\n" + string(tlscert.PEM(fipni.cert)), "holds another certificate, or more than this one"},
+		"not a key":         {"k.key", "precious", "holds something else than a Fipni key"},
+		"an empty key file": {"k.key", "", "holds something else than a Fipni key"},
+		"a long file":       {"k.key", fipni.key + strings.Repeat("\n", 70000), "holds something else than a Fipni key"},
 	} {
 		dir := t.TempDir()
 		file := filepath.Join(dir, c.file)
@@ -335,15 +340,30 @@ func TestConnectNeverWritesOverAFile(t *testing.T) {
 			t.Errorf("%s: files were made: %v", name, files)
 		}
 	}
-	// A folder, a missing folder and a link to nowhere have join's words, with this command's name.
-	dir := t.TempDir()
-	if err := os.Symlink(filepath.Join(dir, "nowhere"), filepath.Join(dir, "link.key")); err != nil && runtime.GOOS != "windows" {
-		t.Fatal(err)
+	// A folder and a missing folder have join's words, and a link its own, wherever it leads:
+	// also to a real key, or to the right certificate. The certificate's own name is refused in
+	// any letters, as a Mac and Windows take them for the same.
+	dir, linked := t.TempDir(), t.TempDir()
+	for name, text := range map[string]string{"real.key": fipni.key + "\n", "real.pem": string(tlscert.PEM(fipni.cert))} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	links := true
+	for link, to := range map[string]string{filepath.Join(dir, "nowhere.key"): "nowhere", filepath.Join(dir, "link.key"): "real.key",
+		filepath.Join(linked, "fipni-cert.pem"): "real.pem"} {
+		if err := os.Symlink(filepath.Join(dir, to), link); err != nil || wine() {
+			if runtime.GOOS != "windows" {
+				t.Fatal(err)
+			}
+			links = false // without the right to make them
+		}
 	}
 	for save, want := range map[string]string{dir: "is a folder", filepath.Join(dir, "no", "k.key"): "there is no folder",
-		filepath.Join(dir, "link.key"): "fipni connect never writes over a file"} {
-		if _, err := os.Lstat(save); err != nil && strings.HasSuffix(save, "link.key") {
-			continue // Windows without the right to make links
+		filepath.Join(dir, "nowhere.key"): "nowhere.key is a link", filepath.Join(dir, "link.key"): "link.key is a link",
+		filepath.Join(linked, "k.key"): "fipni-cert.pem is a link", filepath.Join(dir, "Fipni-Cert.pem"): "is the name that Fipni's certificate gets"} {
+		if strings.HasSuffix(want, "is a link") && !links {
+			continue
 		}
 		input := &watchedInput{text: strings.NewReader(fakeCode + "\n")}
 		if code, _, errs := runConnect("en", input, "--url", fipni.url, "--save", save, "--fingerprint", tlscert.Fingerprint(fipni.cert)); code != exitFailed || !strings.Contains(errs, want) || input.read {
@@ -353,6 +373,43 @@ func TestConnectNeverWritesOverAFile(t *testing.T) {
 	for _, r := range fipni.requests() {
 		if strings.Contains(r, "join") || strings.Contains(r, "key") {
 			t.Errorf("it sent %q", r)
+		}
+	}
+}
+
+// A file that is read is never read without end, and only an ordinary one is read at all.
+func TestReadSmall(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "f")
+	for size, fine := range map[int]bool{0: true, 64 << 10: true, 64<<10 + 1: false} {
+		if err := os.WriteFile(file, make([]byte, size), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if data, small, err := readSmall(file); err != nil || small != fine || fine && len(data) != size {
+			t.Errorf("%d bytes: small %v, %d read, %v", size, small, len(data), err)
+		}
+	}
+	if _, small, err := readSmall(filepath.Dir(file)); err != nil || small {
+		t.Errorf("a folder: %v, %v", small, err)
+	}
+	if _, _, err := readSmall(file + ".no"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("nothing there: %v", err)
+	}
+	// Another file has the name when this one is open, or a link that leads to it.
+	f, err := os.Open(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := os.WriteFile(file+".other", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{file: true, file + ".other": false}
+	if os.Symlink(file, file+".link") == nil && !wine() { // Windows may refuse it, and Wine shows none
+		names[file+".link"] = false
+	}
+	for name, want := range names {
+		if got, err := hasName(f, name); err != nil || got != want {
+			t.Errorf("%s: %v, %v", name, got, err)
 		}
 	}
 }

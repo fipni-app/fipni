@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -68,6 +69,11 @@ func (e env) connect(ctx context.Context, args []string) int {
 	if at.key, err = fullPath(save); err != nil {
 		return e.failed(err)
 	}
+	// The certificate gets this name in the same folder, and would be in the key's way when
+	// the code has been asked for. To a Mac and to Windows, capital letters are the same name.
+	if fingerprint != "" && strings.EqualFold(filepath.Base(at.key), certificateName) {
+		return e.failed(i18n.Err("err_connect_save_cert", at.key))
+	}
 	key, err := savedKey(at.key)
 	if err != nil {
 		return e.failed(err)
@@ -84,14 +90,11 @@ func (e env) connect(ctx context.Context, args []string) int {
 
 	had := key != ""
 	if !had {
-		agent, err := e.trade(ctx, client, at.address, "connect", at.key)
-		if err != nil {
+		var agent string
+		if agent, key, err = e.trade(ctx, client, at.address, "connect", at.key); err != nil {
 			return e.failed(err)
 		}
 		e.say("joined", agent, at.key)
-		if key, err = savedKey(at.key); err != nil {
-			return e.failed(err)
-		}
 	}
 	agent, err := tryKey(ctx, client, at, key)
 	if err != nil {
@@ -122,22 +125,60 @@ func fullPath(name string) (string, error) {
 	return filepath.Abs(name)
 }
 
+// readSmall reads a file that is there already, or says small is false when it is no
+// ordinary small file: a folder, or something that could go on without end.
+//
+// A link is refused, wherever it leads: whoever can write to the folder may have put it there.
+func readSmall(name string) (data []byte, small bool, err error) {
+	there, err := os.Lstat(name)
+	if err != nil {
+		return nil, false, err
+	}
+	if there.Mode()&fs.ModeSymlink != 0 {
+		return nil, false, i18n.Err("err_connect_link", name)
+	}
+	if !there.Mode().IsRegular() {
+		return nil, false, nil
+	}
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, false, err
+	}
+	defer f.Close()
+	// Something else may have got the name since the look.
+	if same, err := hasName(f, name); err != nil || !same {
+		return nil, false, err
+	}
+	const most = 64 << 10 // far more than a key or a certificate needs
+	data, err = io.ReadAll(io.LimitReader(f, most+1))
+	return data, len(data) <= most, err
+}
+
+// hasName says whether an open file is the one with this name, and not what a link of that
+// name leads to. The name is looked at after the opening: on Windows, Go finds out which file
+// an earlier look was about only when the two are compared, and by the name.
+func hasName(f *os.File, name string) (bool, error) {
+	opened, err := f.Stat()
+	if err != nil {
+		return false, err
+	}
+	there, err := os.Lstat(name)
+	return err == nil && os.SameFile(there, opened), err
+}
+
 // savedKey is the key in the file save, or nothing when there is no such file. A file
 // that holds something else is an error, and stays as it is.
 func savedKey(save string) (string, error) {
-	info, err := os.Stat(save)
+	info, err := os.Lstat(save)
 	if errors.Is(err, fs.ErrNotExist) || err == nil && info.IsDir() {
-		return "", nil // checkSave has the words for a folder, and for a link to nowhere
+		return "", nil // checkSave has the words for a folder
 	}
+	data, small, err := readSmall(save)
 	if err != nil {
 		return "", err
 	}
-	if !info.Mode().IsRegular() || info.Size() > 4096 {
+	if !small {
 		return "", i18n.Err("err_connect_not_a_key", save)
-	}
-	data, err := os.ReadFile(save)
-	if err != nil {
-		return "", err
 	}
 	key := strings.TrimSpace(string(data))
 	if !auth.LooksLikeKey(key) {
@@ -209,22 +250,23 @@ func trust(ctx context.Context, at connection, caFile, fingerprint string) (clie
 
 // keepCertificate saves the certificate in a new file. The same one may be there already;
 // another one stays, as some program may trust the Fipni that it belongs to.
+//
+// A file that is there must be the same byte for byte. A program trusts every certificate
+// that it finds in the file, and it may find more there than Go does.
 func keepCertificate(file string, certificate *x509.Certificate) error {
+	text := tlscert.PEM(certificate)
 	f, err := os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) // not secret
 	if errors.Is(err, fs.ErrExist) {
-		data, err := os.ReadFile(file)
-		if err != nil {
-			return err
-		}
-		if there, err := tlscert.Read(data); err != nil || !there.Equal(certificate) {
+		data, small, err := readSmall(file)
+		if err == nil && (!small || !bytes.Equal(data, text)) {
 			return i18n.Err("err_connect_other_file", file)
 		}
-		return nil
+		return err
 	}
 	if err != nil {
 		return err
 	}
-	_, err = f.Write(tlscert.PEM(certificate))
+	_, err = f.Write(text)
 	if err = errors.Join(err, f.Close()); err != nil {
 		os.Remove(file)
 	}

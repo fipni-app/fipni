@@ -1,5 +1,5 @@
 internal/cli/agents.go|s/\tif err := checkSave\("join", save\); err != nil \{\n\t\treturn e\.failed\(err\)\n\t\}\n//|--save is not checked before the code is asked for
-internal/cli/agents.go|s/return "", saveProblem\(command, save, err\)/return "", err/|a file that appears after the check gives the operating system's words
+internal/cli/agents.go|s/return "", "", saveProblem\(command, save, err\)/return "", "", err/|a file that appears after the check gives the operating system's words
 internal/cli/agents.go|s/_, err := os\.Lstat\(save\)\n/_, err := os.Stat(save)\n/|the check follows a link, so a link to nowhere is not caught before the code
 internal/cli/agents.go|s/if err == nil \{\n\t\treturn saveProblem\(command, save, fs\.ErrExist\)/if err == nil && false {\n\t\treturn saveProblem(command, save, fs.ErrExist)/|an existing file is not caught before the code
 internal/cli/agents.go|s/os\.Stat\(filepath\.Dir\(save\)\); errors\.Is/os.Stat(filepath.Dir(save)); err == nil && errors.Is/|a missing folder is not caught before the code

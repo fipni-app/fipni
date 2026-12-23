@@ -79,8 +79,8 @@ Así, en el propio ordenador de Fipni inicias `claude` como siempre. En Claude C
 conectado.
 
 - **En otro ordenador**, Claude Code tiene que confiar además en el certificado de Fipni, así que inícialo como
-  se muestra, con `NODE_EXTRA_CA_CERTS`. Si esa variable ya se usa para otra cosa, ese archivo necesita los dos
-  certificados.
+  se muestra, con `NODE_EXTRA_CA_CERTS`. Si esa variable ya se usa para otra cosa, haz para ella un archivo con los dos
+  certificados y deja `fipni-cert.pem` como está: `fipni connect` solo lo acepta con el certificado de Fipni y nada más.
 - **En Windows**, la clave se da en una variable, `FIPNI_KEY`, cada vez que inicias Claude Code. Allí aún no se
   ha probado.
 - **"MCP server fipni already exists"** (ya existe): `claude mcp remove --scope user fipni` quita el anterior. Así

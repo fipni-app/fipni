@@ -3,9 +3,9 @@ internal/cli/connect.go|s/\tif err := answers\(ctx, client, at\.address\); err !
 internal/cli/connect.go|s/client = caller\(pool\)\n\tif err := answers/client = first\n\tif err := answers/|the code and the key go over the connection without Go's own check
 internal/cli/connect.go|s/if key == "" \{\n\t\tif err := checkSave/if key == "none" {\n\t\tif err := checkSave/|--save is not checked before the code is asked for
 internal/cli/connect.go|s/os\.O_WRONLY\x7cos\.O_CREATE\x7cos\.O_EXCL, 0o644/os.O_WRONLY\x7cos.O_CREATE\x7cos.O_TRUNC, 0o644/|another certificate is written over
-internal/cli/connect.go|s/err != nil \x7c\x7c !there\.Equal\(certificate\)/err != nil \&\& !there.Equal(certificate)/|another certificate in the file is taken for this one
+internal/cli/connect.go|s/!small \x7c\x7c !bytes\.Equal\(data, text\)/!small/|another certificate in the file is taken for this one
 internal/cli/connect.go|s/if !auth\.LooksLikeKey\(key\) \{/if !auth.LooksLikeKey(key) \&\& false {/|a file that holds no key is sent to Fipni as one
-internal/cli/connect.go|s/ \x7c\x7c info\.Size\(\) > 4096//|a file of any length is read as a key
+internal/cli/connect.go|s/data, len\(data\) <= most, err/data, true, err/|a file of any length is read as a key
 internal/cli/connect.go|s/case refusal\(text\) == "":/case refusal(text) == "" \&\& status == 0:/|the code goes to a program that is not Fipni
 internal/cli/connect.go|s/address\+"\/api\/v1\/agents", "", ""\)/address+"\/api\/v1\/agents", "x", "")/|the first question already brings a key
 internal/cli/connect.go|s/if status != http\.StatusOK \{\n\t\treturn "", i18n\.Err\("err_connect_no_mcp"/if false {\n\t\treturn "", i18n.Err("err_connect_no_mcp"/|MCP that is refused is called working
@@ -44,3 +44,10 @@ internal/cli/paste.go|s/\t\tif onlyHere\(name\) \{/\t\tif false {/|the command f
 internal/cli/paste.go|s/names = append\(names, last\.\.\.\)/_ = last/|for a container, the command has the address that only the container has
 internal/cli/agents.go|s/ip != nil && ip\.IsLoopback\(\)\)/ip != nil \&\& ip.String() == "127.0.0.1")/|the command that an invite prints for 127.0.0.2 is refused
 internal/cli/agents.go|s/ip != nil && ip\.IsLoopback\(\)\)/(ip == nil \x7c\x7c ip.IsLoopback()))/|a code goes unencrypted to a name
+internal/cli/connect.go|s/!bytes\.Equal\(data, text\)/!bytes.HasPrefix(data, text)/|a second certificate in the file is trusted too
+internal/cli/connect.go|s/there\.Mode\(\)&fs\.ModeSymlink != 0/there.Mode()\&fs.ModeSymlink != 0 \&\& false/|a link is not called one
+internal/cli/connect.go|s/\tthere, err := os\.Lstat\(name\)/\tthere, err := os.Stat(name)/|a link is followed to a key or a certificate somewhere else
+internal/cli/connect.go|s/os\.SameFile\(there, opened\), err/there != opened, err/|another file that got the name since is read
+internal/cli/connect.go|s/there, err := os\.Lstat\(name\)\n\treturn/there, err := os.Stat(name)\n\treturn/|a link that got the name since is followed
+internal/cli/connect.go|s/if fingerprint != "" && strings\.EqualFold/if false \&\& strings.EqualFold/|the key gets the certificate's name, and the code is asked for in vain
+internal/cli/connect.go|s/strings\.EqualFold\(filepath\.Base\(at\.key\), certificateName\)/filepath.Base(at.key) == certificateName/|the same name in capital letters is let through

@@ -77,8 +77,8 @@ all your projects, with a small command that reads the key from its file each ti
 on Fipni's own computer you start `claude` as always. In Claude Code, `/mcp` shows `fipni` as connected.
 
 - **On another computer**, Claude Code must also trust Fipni's certificate, so start it as printed, with
-  `NODE_EXTRA_CA_CERTS`. If that variable is already set for something else, that file needs both
-  certificates.
+  `NODE_EXTRA_CA_CERTS`. If that variable is already set for something else, make one file with both
+  certificates for it, and leave `fipni-cert.pem` as it is: `fipni connect` takes it only with Fipni's certificate alone.
 - **On Windows**, the key is given in a variable instead, `FIPNI_KEY`, each time you start Claude Code. Not
   tried yet there.
 - **"MCP server fipni already exists"**: `claude mcp remove --scope user fipni` takes the old one out. That is

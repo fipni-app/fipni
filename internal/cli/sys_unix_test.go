@@ -297,3 +297,6 @@ func TestProgramCommand(t *testing.T) {
 		t.Errorf("starts %q as %q", cmd.Path, cmd.Args)
 	}
 }
+
+// wine is only ever so on Windows (wine_windows_test.go).
+func wine() bool { return false }

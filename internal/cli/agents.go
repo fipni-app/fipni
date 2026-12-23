@@ -376,7 +376,7 @@ func (e env) join(ctx context.Context, args []string) int {
 	if err := checkSave("join", save); err != nil {
 		return e.failed(err)
 	}
-	agent, err := e.trade(ctx, caller(pool), u.Scheme+"://"+u.Host, "join", save)
+	agent, _, err := e.trade(ctx, caller(pool), u.Scheme+"://"+u.Host, "join", save)
 	if err != nil {
 		return e.failed(err)
 	}
@@ -386,15 +386,15 @@ func (e env) join(ctx context.Context, args []string) int {
 
 // trade asks for an invite code, trades it at address for a key, and saves the key in a
 // new file, without showing it. command is what was typed, for the words of an error.
-func (e env) trade(ctx context.Context, client *http.Client, address, command, save string) (agent string, err error) {
+func (e env) trade(ctx context.Context, client *http.Client, address, command, save string) (agent, key string, err error) {
 	fmt.Fprintln(e.stderr, e.text.T("join_ask"))
 	line, err := bufio.NewReader(io.LimitReader(e.stdin, 4096)).ReadString('\n')
 	code := strings.TrimSpace(line)
 	if code == "" {
-		return "", errors.Join(i18n.Err("err_no_invite_code"), err)
+		return "", "", errors.Join(i18n.Err("err_no_invite_code"), err)
 	}
 	if !auth.LooksLikeInviteCode(code) {
-		return "", store.ErrBadInvite
+		return "", "", store.ErrBadInvite
 	}
 
 	// The file is made before the code is used up, so a key can never be
@@ -402,7 +402,7 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 	// This, not checkSave, is the real guard: a file could appear in between.
 	file, err := os.OpenFile(save, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return "", saveProblem(command, save, err)
+		return "", "", saveProblem(command, save, err)
 	}
 	saved := false
 	defer func() {
@@ -414,7 +414,7 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 
 	body, err := json.Marshal(map[string]string{"code": code})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	// Whether a connection was ever made: from then on, the code may have
 	// left this computer. A dial that fails or never finishes leaves it false.
@@ -426,15 +426,15 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 	}}
 	request, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), http.MethodPost, address+api.JoinPath, bytes.NewReader(body))
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	request.Header.Set("Content-Type", "application/json")
 	reply, err := client.Do(request)
 	if err != nil {
 		if neverConnected(err, connected.Load()) {
-			return "", i18n.Err("err_join_no_answer", address)
+			return "", "", i18n.Err("err_join_no_answer", address)
 		}
-		return "", err
+		return "", "", err
 	}
 	defer reply.Body.Close()
 	var out struct {
@@ -445,17 +445,17 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 		} `json:"error"`
 	}
 	if err := json.NewDecoder(io.LimitReader(reply.Body, 64<<10)).Decode(&out); err != nil {
-		return "", i18n.Err("err_join_reply", reply.StatusCode, err)
+		return "", "", i18n.Err("err_join_reply", reply.StatusCode, err)
 	}
 	if reply.StatusCode != http.StatusCreated || !auth.LooksLikeKey(out.Key) {
-		return "", i18n.Err("err_join_refused", reply.StatusCode, out.Error.Message)
+		return "", "", i18n.Err("err_join_refused", reply.StatusCode, out.Error.Message)
 	}
 	if _, err := file.WriteString(out.Key + "\n"); err != nil {
-		return "", err
+		return "", "", err
 	}
 	if err := errors.Join(file.Sync(), file.Close()); err != nil {
-		return "", err
+		return "", "", err
 	}
 	saved = true
-	return out.Agent, nil
+	return out.Agent, out.Key, nil
 }
