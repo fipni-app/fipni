@@ -605,6 +605,25 @@ func TestMacRestart(t *testing.T) {
 	}
 }
 
+// The folder with the program and the messages is the administrator's alone at a
+// restart too, not only when it is made.
+func TestMacRestartLooksAtItsFolder(t *testing.T) {
+	for what, change := range map[string]func(m *mac){
+		"a group may change it":  func(m *mac) { os.Chmod(m.s.Top, 0o775) },
+		"everyone may change it": func(m *mac) { os.Chmod(m.s.Top, 0o757) },
+		"it is a link":           func(m *mac) { os.Rename(m.s.Top, m.s.Top+"2"); os.Symlink(m.s.Top+"2", m.s.Top) },
+	} {
+		m := installedMac(t, true)
+		change(m)
+		os.Remove(m.s.Log)
+		pid := m.pid
+		if _, err := m.s.Restart(t.Context()); !isErr(err, "err_service_top_open") || m.pid != pid || m.there(m.s.Log) {
+			t.Errorf("%s: %v, process %d", what, err, m.pid)
+		}
+		m.did(what)
+	}
+}
+
 // Between the old Fipni and the next there is none. Ctrl+C there must not leave it so.
 func TestMacRestartIsNotLeftHalfway(t *testing.T) {
 	stopped := 0

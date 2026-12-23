@@ -212,6 +212,43 @@ func theRunningProgramIsInstalled(t *testing.T, fresh func(*testing.T, bool) *ma
 	}
 }
 
+// A link in the place of the folder of Fipni's own user is not that folder, wherever it
+// leads, and is found before anything is changed.
+func TestALinkIsNotFipnisFolder(t *testing.T) {
+	for name, fresh := range machines {
+		for what, c := range map[string]struct {
+			user bool
+			to   string // the folder next to it that the link leads to
+		}{
+			"to nothing":                        {false, "nothing"},
+			"to nothing, and the user there":    {true, "nothing"},
+			"to a folder of the user's":         {true, "real"},
+			"to a folder, and no user is there": {false, "real"},
+		} {
+			m := fresh(t, true)
+			next := filepath.Join(filepath.Dir(m.s.Home), "real")
+			if err := os.MkdirAll(next, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			os.Chmod(next, 0o700)
+			if err := os.Symlink(c.to, m.s.Home); err != nil {
+				t.Fatal(err)
+			}
+			if c.user {
+				m.user = m.me()
+			}
+			before := m.files()
+			if _, err := m.install(""); !isErr(err, "err_service_folder_taken") {
+				t.Errorf("%s, a link %s: %v", name, what, err)
+			}
+			m.did(name + ", a link " + what)
+			if after := m.files(); !slices.Equal(before, after) {
+				t.Errorf("%s, a link %s: files changed from\n  %q to\n  %q", name, what, before, after)
+			}
+		}
+	}
+}
+
 // When the service file stays, uninstalling did not work, and says so.
 func TestUninstallThatLeavesTheFile(t *testing.T) {
 	for name, fresh := range machines {

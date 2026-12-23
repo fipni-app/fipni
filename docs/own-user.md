@@ -90,6 +90,8 @@ is fine: Fipni uses the defaults.
 `service restart` reads the settings before it stops anything. With a mistake in them it says so, and
 the Fipni that runs goes on. As the administrator it reads them only from an ordinary file: it refuses a
 `config.json` that is a link, and a link in place of the data folder that leads out of `/var/lib/fipni`.
+`service install` refuses a link in place of `/var/lib/fipni` itself. To keep the data on another drive, mount
+the drive there.
 
 **The language** is not in `config.json`. For a Fipni that is installed already, it is the line
 `Environment=FIPNI_LANG=en` in its service file: `sudoedit /etc/systemd/system/fipni.service`, make it

@@ -95,6 +95,8 @@ cambio en una lista, y después del último, `Fipni está en marcha`. Para verlo
 `service restart` lee los ajustes antes de detener nada. Si tienen un error, lo dice, y el Fipni que
 está en marcha sigue. Como administrador solo los lee de un archivo normal: rechaza un `config.json` que
 sea un enlace, y un enlace en el lugar de la carpeta de datos que lleve fuera de `/var/lib/fipni`.
+`service install` rechaza un enlace en el lugar de la propia `/var/lib/fipni`. Para tener los datos en otra
+unidad, monta la unidad ahí.
 
 **El idioma** no está en `config.json`. Para un Fipni que ya está instalado, es la línea
 `Environment=FIPNI_LANG=en` de su archivo de servicio: `sudoedit /etc/systemd/system/fipni.service`, pon

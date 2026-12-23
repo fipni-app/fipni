@@ -62,8 +62,11 @@ internal/service/launchd.go|s/l.from = info.Size\(\)/l.from = 0/|a start that fa
 internal/service/launchd.go|s/if from > info.Size\(\) \{/if false {/|a start that failed shows nothing after Fipni emptied the file
 internal/service/launchd.go|s/os.O_RDONLY\x7csyscall.O_NOFOLLOW\x7c/os.O_RDONLY\x7c/|a link in the place of the messages is read
 internal/service/launchd.go|s/every \&\& kind == "IPv6"/every \&\& kind == "-"/|every IPv6 address is said to be every IPv4 address
-internal/service/unix.go|s/if err == nil \&\& \(!info.IsDir\(\) \x7c\x7c !mineAlone\(info\)\) \{/if false \&\& mineAlone(info) {/|the program is put in a folder that others can change
-internal/service/unix.go|s/\(!info.IsDir\(\) \x7c\x7c !mineAlone\(info\)\)/(!mineAlone(info))/|something else in the place of Fipni's folder is taken for it
+internal/service/unix.go|s/\tif err := s.topAlone\(\); err != nil \{\n\t\treturn false, false, err\n\t\}\n//|the program is put in a folder that others can change
+internal/service/unix.go|s/if !info.IsDir\(\) \x7c\x7c !mineAlone\(info\) \{/if !mineAlone(info) {/|something else in the place of Fipni's folder is taken for it
+internal/service/unix.go|s/if !info.IsDir\(\) \x7c\x7c !mineAlone\(info\) \{/if !info.IsDir() {/|a folder that others can change counts as the administrator's alone
+internal/service/unix.go|s/\tif err := s.topAlone\(\); err != nil \{\n\t\treturn nil, err\n\t\}\n//|a restart writes to a folder that others can change
+internal/service/unix.go|s/info, err := os.Lstat\(s.Home\)/info, err := os.Stat(s.Home)/|a link in the place of the folder of Fipni's user is followed
 internal/service/unix.go|s/\t\tif err := os.Chmod\(s.Top, 0o755\); err != nil \{\n\t\t\treturn err\n\t\t\}\n//|a folder that was closed by mistake keeps Fipni's user out
 internal/service/unix.go|s/info.Mode\(\).Perm\(\)\&0o022 == 0/info.Mode().Perm()\&0o002 == 0/|what a group can change counts as the administrator's alone
 internal/service/unix.go|s/if s.named\(s.text\(lang\)\) != s.Data \{/if false {/|a folder's name that the service file cannot hold becomes another one

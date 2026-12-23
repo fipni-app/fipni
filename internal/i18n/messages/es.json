@@ -1170,7 +1170,7 @@
   "err_service_no_number": "este Mac no tiene ningún número libre entre 400 y 499 para el usuario de Fipni",
   "err_service_command": "%s: %v",
   "err_service_no_user": "se ha creado el usuario %s, pero este ordenador aún no lo encuentra. Vuelve a escribir el mismo comando",
-  "err_service_folder_taken": "%s ya existe y no pertenece a un usuario llamado %s. No se ha cambiado nada. Si tiene los datos de un Fipni anterior, consulta docs/es/own-user.md, \"Mover una instalación que ya existe\"",
+  "err_service_folder_taken": "%s ya existe y no pertenece a un usuario llamado %s, o es un enlace. No se ha cambiado nada. Si tiene los datos de un Fipni anterior, consulta docs/es/own-user.md, \"Mover una instalación que ya existe\"",
   "err_service_user_taken": "ya hay un usuario llamado %s, cuya carpeta personal es %s y no %s, así que no es el que Fipni crea para sí mismo. No se ha cambiado nada",
   "err_service_address": "no se puede usar la dirección %s: %v. ¿Hay otro Fipni en marcha, a mano o instalado con --just-me? Detén ese primero. No se ha cambiado nada",
   "err_service_own_there": "Fipni ya está instalado aquí, con su propio usuario (%s). Un segundo se cruzaría en su camino. No se ha cambiado nada",

@@ -251,22 +251,14 @@ func (s *installer) next(ending string) string {
 // another user, is not taken over. closed says whether the folder is there and
 // nobody else can look into it.
 func (s *installer) ownPlace() (makeUser, closed bool, err error) {
-	if s.Top != "" {
-		// The administrator puts the program there, and the system writes to a file in
-		// it. Whoever else could change the folder would choose what and where.
-		info, err := os.Lstat(s.Top)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return false, false, err
-		}
-		if err == nil && (!info.IsDir() || !mineAlone(info)) {
-			return false, false, i18n.Err("err_service_top_open", s.Top)
-		}
+	if err := s.topAlone(); err != nil {
+		return false, false, err
 	}
 	account, err := s.account(Name)
 	if err != nil {
 		return false, false, err
 	}
-	info, err := os.Stat(s.Home)
+	info, err := os.Lstat(s.Home) // a link could lead to anybody's
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return false, false, err
 	}
@@ -288,6 +280,27 @@ func (s *installer) ownPlace() (makeUser, closed bool, err error) {
 	return false, info.Mode().Perm()&0o077 == 0, nil
 }
 
+// topAlone makes sure that nobody but the administrator can change the folder that
+// holds everything, where there is one. The administrator puts the program there, and
+// the system writes to a file in it: whoever else could change the folder would choose
+// what and where.
+func (s *installer) topAlone() error {
+	if s.Top == "" {
+		return nil
+	}
+	info, err := os.Lstat(s.Top)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || !mineAlone(info) {
+		return i18n.Err("err_service_top_open", s.Top)
+	}
+	return nil
+}
+
 // makePlace makes the user of Fipni's own and its folder, and closes the folder
 // to everyone else.
 func (s *installer) makePlace(ctx context.Context, makeUser bool, say Say) error {
@@ -307,7 +320,7 @@ func (s *installer) makePlace(ctx context.Context, makeUser bool, say Say) error
 		}
 		say("service_user_made", Name)
 	}
-	if _, err := os.Stat(s.Home); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Lstat(s.Home); errors.Is(err, fs.ErrNotExist) {
 		account, err := s.account(Name)
 		if err != nil {
 			return err
@@ -479,6 +492,9 @@ func (s *installer) Restart(ctx context.Context) ([]string, error) {
 		return nil, ErrNotInstalled
 	}
 	if err := s.check(); err != nil {
+		return nil, err
+	}
+	if err := s.topAlone(); err != nil {
 		return nil, err
 	}
 	if _, err := s.settings(); err != nil {

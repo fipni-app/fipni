@@ -623,7 +623,7 @@ func (l *launchd) Messages(context.Context, time.Time) []string {
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err != nil {
+	if err != nil || !info.Mode().IsRegular() {
 		return nil
 	}
 	from := l.from
