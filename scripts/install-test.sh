@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Installs a trial release for real on Linux or a Mac, as the guide says (docs/install.md):
+# the one-line command, then the commands that it prints, up to a Fipni that answers. The
+# files come from this computer itself, under the same addresses as on GitHub. GitHub runs
+# it at every push, on computers that are thrown away afterwards.
+#
+# ONLY FOR A COMPUTER THAT IS THROWN AWAY AFTERWARDS: it installs Fipni as a service, with a
+# user of its own, and leaves that user and the data there. So it starts only when
+# FIPNI_THROWAWAY=yes is set and no Fipni is installed.
+#
+# Usage: FIPNI_THROWAWAY=yes scripts/install-test.sh FOLDER VERSION
+#
+# FOLDER is what scripts/release.sh made for VERSION. It needs curl, python3, and a user (not
+# root) who may use sudo without a password. It is written for the Mac's own bash, an old one.
+set -uo pipefail
+
+files=${1:-/nothing} version=${2:-}
+if [ "${FIPNI_THROWAWAY:-}" != yes ] || [ ! -f "$files/SHA256SUMS" ] || [ -z "$version" ] || [ "$(id -u)" = 0 ]; then
+	sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//' >&2
+	exit 2
+fi
+program=/usr/local/bin/fipni
+[ "$(uname)" = Darwin ] && program=/Library/Fipni/fipni
+if id fipni >/dev/null 2>&1 || [ -e $program ]; then
+	echo "Fipni, or a part of it, is on this computer already. Nothing was done." >&2
+	exit 2
+fi
+work=$(mktemp -d)
+port=$((20000 + RANDOM % 20000))
+unset FIPNI_DATA FIPNI_VERSION
+export FIPNI_LANG=en
+fails=0
+ok() { echo "   ok: $1"; }
+bad() {
+	echo "   FAILED: $1"
+	[ -z "${2:-}" ] || echo "$2" | sed 's/^/      /' | head -30
+	fails=$((fails + 1))
+}
+has() { if [[ $2 == *"$3"* ]]; then ok "$1"; else bad "$1 (no \"$3\")" "$2"; fi; }
+is() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1: got \"$2\", want \"$3\""; fi; }
+
+# Two sites like GitHub's: one with the release as it is, and one where a byte of each
+# archive was changed on the way.
+for site in good bad; do
+	mkdir -p "$work/$site/latest" "$work/$site/download"
+	cp -R "$files" "$work/$site/latest/download"
+	cp -R "$files" "$work/$site/download/$version"
+done
+python3 - "$work/bad/download/$version" <<'P'
+import glob, sys
+found = glob.glob(sys.argv[1] + "/fipni-*")
+assert found, "no archives"
+for name in found:
+    with open(name, "r+b") as f:
+        f.seek(4000000)
+        byte = f.read(1)[0]
+        f.seek(4000000)
+        f.write(bytes([byte ^ 1]))
+P
+python3 -m http.server "$port" --bind 127.0.0.1 --directory "$work" >"$work/log" 2>&1 &
+server=$!
+trap 'kill $server 2>/dev/null; rm -rf "$work"' EXIT
+for _ in $(seq 50); do
+	curl -s -o /dev/null "http://127.0.0.1:$port/" && break
+	sleep 0.2
+done
+# one_line SITE: the line of the guide, with this computer in GitHub's place.
+one_line() {
+	export FIPNI_DOWNLOADS=http://127.0.0.1:$port/$1
+	out=$(curl -fsSL "$FIPNI_DOWNLOADS/latest/download/install.sh" 2>&1 | sh 2>&1)
+	code=$?
+}
+
+echo "== a download that was changed on the way"
+mkdir "$work/here" && cd "$work/here" || exit 1
+one_line bad
+is "it fails" "$code" 1
+has "it says why" "$out" "THE CHECKSUM IS WRONG"
+is "nothing is left" "$(ls -A)" ""
+
+echo "== the one line"
+one_line good
+is "it works" "$code" 0
+echo "$out" | sed 's/^/      /'
+is "one new folder" "$(ls -A)" "fipni-$version"
+is "the program and its version" "$("./fipni-$version/fipni" version 2>&1)" "Fipni version $version"
+for file in LICENSE NOTICES README.md docs/own-user.md docs/es/own-user.md; do
+	if [ -s "fipni-$version/$file" ]; then ok "it has $file"; else bad "it has no $file"; fi
+done
+
+echo "== the commands that it printed"
+# The two lines that are set in, typed as they stand.
+commands=$(echo "$out" | grep '^  ')
+is "there are two" "$(echo "$commands" | wc -l | tr -d ' ')" 2
+has "the second installs it" "$commands" "sudo ./fipni service install"
+echo "$commands" >"$work/typed"
+if out=$(sh -e "$work/typed" 2>&1 </dev/null); then ok "they work"; else bad "they do not work" "$out"; fi
+has "Fipni runs" "$out" "Fipni is running."
+is "the installed program" "$($program version 2>&1)" "Fipni version $version"
+is "it answers, and asks for a key" "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/v1/pages)" 401
+if out=$(sudo $program service uninstall 2>&1 </dev/null); then ok "it can be taken off"; else bad "it cannot be taken off" "$out"; fi
+
+if [ $fails -gt 0 ]; then
+	echo "$fails checks FAILED."
+	exit 1
+fi
+echo "All checks passed."

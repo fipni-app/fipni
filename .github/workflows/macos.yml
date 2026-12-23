@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # For a version's tag, release.yml runs all of this first.
+  workflow_call:
 
 # The workflow only reads the code: it cannot change anything in the repository.
 permissions:

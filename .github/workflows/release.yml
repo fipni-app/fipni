@@ -1,0 +1,194 @@
+# Builds the files of a release (scripts/release.sh) and installs them with the real install
+# scripts on Linux, a Mac and Windows (scripts/install-test.sh and .ps1).
+#
+# At every push to main, and by hand from the Actions tab ("Run workflow"), that is a trial:
+# the version is v0.0.0-trial, and NOTHING IS PUBLISHED. The files are kept for a day with the
+# run, where one job hands them to the next.
+#
+# When a tag such as v0.1.0 is pushed, the same happens with that version, all the other checks
+# run too, and only when every one of them has passed, the last jobs publish: the container image
+# on ghcr.io and the files as a release. A tag with "-" in it, such as v0.1.0-rc.1, is a
+# rehearsal: a "pre-release", which neither the one-line command nor "latest" leads to.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+# Every job only reads the code. The two that publish say what more they may do.
+permissions:
+  contents: read
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # All of it, to see below whether the tag is on main.
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          # The newest Go 1.26, for its security fixes, as in the other workflows.
+          go-version: '1.26.x'
+          check-latest: true
+      - id: version
+        run: |
+          version=v0.0.0-trial
+          case $GITHUB_REF in
+          refs/tags/*)
+            version=$GITHUB_REF_NAME
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "The tag $version is not on main. Nothing is built." >&2
+              exit 1
+            fi
+            ;;
+          esac
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - run: ./scripts/release.sh "$VERSION" "$RUNNER_TEMP/release"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 1
+
+  install:
+    needs: files
+    strategy:
+      # One system failing does not hide the answer of the others.
+      fail-fast: false
+      matrix:
+        # The kinds of computer that there is an archive for. All cost nothing for a public
+        # repository but macos-latest-xlarge, for the reason that macos.yml gives.
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest-xlarge, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.files.outputs.version }}
+      FIPNI_THROWAWAY: 'yes'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      # Fipni warns when others can change a folder on the way to its program. Should
+      # GitHub leave one open on this computer, that says nothing about Fipni.
+      - if: runner.os == 'Linux'
+        run: sudo chmod go-w / /usr /usr/local /usr/local/bin
+      - if: runner.os != 'Windows'
+        run: ./scripts/install-test.sh release "$VERSION"
+      - if: runner.os == 'Windows'
+        run: pwsh -NoProfile -File scripts/install-test.ps1 release "$env:VERSION"
+
+  # For a tag, everything that runs at a push to main, once more, for that very commit.
+  linux:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/linux.yml
+  macos:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/macos.yml
+  windows:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/windows.yml
+  docker:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/docker.yml
+
+  # First the image and then the release, so that a release always has its image. GitHub makes
+  # a new package private: after the very first one, a person has to make it public, once.
+  image:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [files, install, linux, macos, windows, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.files.outputs.version }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Docker's own, so that no command here has to handle the key.
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # Go builds for both kinds of processor by itself, so nothing has to play the other one.
+      - run: |
+          tags=(--tag "$IMAGE:$VERSION")
+          case $VERSION in
+          *-*) ;; # a rehearsal: whoever takes "latest" does not get it
+          *) tags+=(--tag "$IMAGE:latest") ;;
+          esac
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 --build-arg "VERSION=$VERSION" --provenance=false "${tags[@]}" --push .
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [files, install, linux, macos, windows, docker, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.files.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - run: |
+          (cd release && sha256sum --check --strict SHA256SUMS)
+          page=https://github.com/$GITHUB_REPOSITORY/blob/$VERSION
+          cat >notes <<END
+          How to install Fipni, and which file is for which computer: [the guide]($page/docs/install.md).
+          What changed: [the changelog]($page/CHANGELOG.md).
+
+          Cómo instalar Fipni, y qué archivo es para cada ordenador: [la guía]($page/docs/es/install.md).
+          END
+          case $VERSION in
+          *-*) kind=(--prerelease --latest=false) ;;
+          *) kind=(--latest) ;;
+          esac
+          gh release create "$VERSION" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Fipni $VERSION" --notes-file notes "${kind[@]}"
+
+  # The first time that anybody gets it from GitHub itself.
+  published:
+    needs: [files, publish]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      # The script takes this version, also when it is a rehearsal and not the newest.
+      FIPNI_VERSION: ${{ needs.files.outputs.version }}
+      FROM: https://github.com/${{ github.repository }}/releases/download/${{ needs.files.outputs.version }}
+    steps:
+      - if: runner.os != 'Windows'
+        run: |
+          curl -fsSL "$FROM/install.sh" | sh
+          "./fipni-$FIPNI_VERSION/fipni" version
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          irm "$env:FROM/install.ps1" | iex
+          & ".\fipni-$env:FIPNI_VERSION\fipni.exe" version
