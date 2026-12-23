@@ -18,6 +18,9 @@ import (
 // This is the part of Windows that starts and watches its services, which Microsoft calls
 // the Service Control Manager. It has no service files: it keeps a list. It is built on
 // every system, so that its tests run there too; only windows.go uses it.
+//
+// Fipni as one person is no service on Windows but a task, which is an entry in another list
+// of Windows' and is treated the same way here. What is different about it is in task.go.
 
 // Where the service keeps its things on Windows, below the folders for programs and for
 // what programs keep, and the user that Windows has for a service of this name.
@@ -36,6 +39,7 @@ type entry struct {
 	Restart string   // what happens after an error: again, or in the words of whoever changed it
 	After   []string // the services that have to run before it
 	Set     []string // the variables that only Fipni gets, such as "FIPNI_LANG=en"
+	Other   []string // what else a task says, each as a name, "=" and a value
 
 	starts uint32 // one of the numbers below; when it starts is a choice, not a change
 }
@@ -83,9 +87,21 @@ type serviceList interface {
 	since(pid int) time.Time
 }
 
+// kind is what is not the same for the service and for a person's own task.
+type kind struct {
+	user    string // the one that Fipni runs as
+	word    string // what the program is told
+	restart string
+	other   []string
+	// end ends a Fipni that does not react to a wish to stop, at once. nil for the service:
+	// that belongs to another user, and the person is told.
+	end func(pid int) error
+}
+
 // scm is the service on Windows.
 type scm struct {
 	*base
+	kind
 	list  serviceList
 	leave time.Duration // how long a Fipni that is stopped may take to end
 	retry time.Duration // how long to wait for what others may hold on to for a moment
@@ -94,7 +110,11 @@ type scm struct {
 
 func newSCM(at *base, list serviceList) *installer {
 	at.aside = at.Home
-	return &installer{at, &scm{base: at, list: list, leave: 90 * time.Second, retry: 10 * time.Second}}
+	return inList(at, list, kind{user: windowsUser, word: "serve", restart: again})
+}
+
+func inList(at *base, list serviceList, is kind) *installer {
+	return &installer{at, &scm{base: at, kind: is, list: list, leave: 90 * time.Second, retry: 10 * time.Second}}
 }
 
 // windowsOwn are the places, below Windows' folder for programs and its folder for what
@@ -126,13 +146,17 @@ func (e entry) String() string {
 	line("Restart", e.Restart)
 	line("After", e.After...)
 	line("Environment", e.Set...)
+	for _, other := range e.Other {
+		b.WriteString(other + "\n")
+	}
 	return b.String()
 }
 
 // entryOf reads such a text.
 func entryOf(text string) (e entry) {
 	for line := range strings.Lines(text) {
-		name, value, _ := strings.Cut(strings.TrimRight(line, "\r\n"), "=")
+		line = strings.TrimRight(line, "\r\n")
+		name, value, _ := strings.Cut(line, "=")
 		switch name {
 		case "Command":
 			e.Command = value
@@ -144,6 +168,8 @@ func entryOf(text string) (e entry) {
 			e.After = append(e.After, value)
 		case "Environment":
 			e.Set = append(e.Set, value)
+		default:
+			e.Other = append(e.Other, line)
 		}
 	}
 	return e
@@ -164,12 +190,12 @@ func (e *entry) drop(name string) (value string) {
 }
 
 func (w *scm) text(lang string) string {
-	return entry{Command: w.command(), User: windowsUser, Restart: again, Set: []string{"FIPNI_DATA=" + w.Data, "FIPNI_LANG=" + lang}}.String()
+	return entry{Command: w.command(), User: w.user, Restart: w.restart, Set: []string{"FIPNI_DATA=" + w.Data, "FIPNI_LANG=" + lang}, Other: w.other}.String()
 }
 
 // command starts the installed Fipni. The quotes matter: without them Windows would first
 // look for a program at C:\Program.
-func (w *scm) command() string { return `"` + w.Program + `" serve` }
+func (w *scm) command() string { return `"` + w.Program + `" ` + w.word }
 
 func (w *scm) there() error {
 	_, err := w.list.find()
@@ -217,26 +243,54 @@ func (w *scm) putAway(kept string) error {
 // errLeaving says that Windows was told to drop the service, and still has it.
 var errLeaving = i18n.Err("err_service_leaving")
 
-// check has nothing to look for: Windows takes no mistake into its list.
-func (w *scm) check() error { return nil }
+// check has nothing to look for when it is the service: Windows takes no mistake into its
+// list, and only the administrator changes what is there. A person's own task is another
+// matter: whatever runs as the person can change it, and somebody else can make one of that
+// name. One that starts another program, or as another user, is not started from here.
+func (w *scm) check() error {
+	if w.Own {
+		return nil
+	}
+	e, err := w.list.find()
+	if err == nil && (e.Command != w.command() || !strings.EqualFold(e.User, w.user)) {
+		return i18n.Err("err_service_task_other", w.File)
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return ErrNotInstalled // it was deleted while Fipni ran
+	}
+	return err
+}
 
 func (w *scm) changed(text string) bool {
 	theirs, mine := entryOf(text), entryOf(w.text("en"))
 	for _, e := range []*entry{&theirs, &mine} {
 		e.drop("FIPNI_LANG") // chosen when it was written
+		if !w.Own {
+			e.drop("FIPNI_DATA") // and so is a person's folder
+		}
 		e.User = strings.ToLower(e.User)
 	}
 	return !reflect.DeepEqual(theirs, mine)
 }
 
 func (w *scm) named(text string) string {
+	if !w.plain(text) {
+		return ""
+	}
 	e := entryOf(text)
 	return e.drop("FIPNI_DATA")
 }
 
+// plain says whether everything in an entry stands for itself. In a task, Windows puts
+// other text in the place of %TEMP% and $(Arg0), and there is no way to write those two so
+// that it does not. A folder can have such a name.
+func (w *scm) plain(text string) bool {
+	return w.Own || !strings.Contains(text, "%") && !strings.Contains(text, "$(")
+}
+
 func (w *scm) folder(text string) string {
 	// Another command may choose another folder, and another user may not get into this one.
-	if e := entryOf(text); e.Command != w.command() || !strings.EqualFold(e.User, windowsUser) {
+	if e := entryOf(text); e.Command != w.command() || !strings.EqualFold(e.User, w.user) || !w.plain(text) {
 		return ""
 	}
 	return fromTop(cmp.Or(w.named(text), w.Data)) // without a name, see InstalledData
@@ -247,16 +301,18 @@ func (w *scm) ask(ctx context.Context) (State, error) {
 		return State{}, err
 	}
 	e, err := w.list.find()
-	if errors.Is(err, fs.ErrNotExist) {
+	gone := errors.Is(err, fs.ErrNotExist)
+	if err != nil && !gone {
+		return State{}, err
+	}
+	now, err := w.list.now()
+	if gone && (errors.Is(err, fs.ErrNotExist) || err == nil && now.pid == 0) {
 		return State{Is: Stopped, Starts: Never}, nil
 	}
 	if err != nil {
 		return State{}, err
 	}
-	now, err := w.list.now()
-	if err != nil {
-		return State{}, err
-	}
+	// A task can be deleted while Fipni runs, which goes on running.
 	state := State{Installed: true, Is: Stopped, Starts: Never, pid: now.pid}
 	switch {
 	case now.is == isStarting:
@@ -271,7 +327,10 @@ func (w *scm) ask(ctx context.Context) (State, error) {
 		state.Is = Retrying
 	}
 	if e.starts == withComputer {
-		state.Starts = WithComputer
+		state.Starts = AtLogin
+		if w.Own {
+			state.Starts = WithComputer
+		}
 	}
 	return state, nil
 }
@@ -315,19 +374,22 @@ func (w *scm) start(ctx context.Context) error {
 // stop stops Fipni for good. It is turned off first: one that ended with an error would
 // be started again in the middle of this.
 func (w *scm) stop(ctx context.Context) error {
-	if _, err := w.list.find(); errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err := w.list.starts(turnedOff); err != nil {
+	if err := w.list.starts(turnedOff); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	return w.halt(ctx)
+	if err := w.halt(ctx); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil // it is not in the list, and nothing of it runs
 }
 
-// halt asks Fipni to stop, and waits until it has.
+// halt asks Fipni to stop, and waits until it has. It lets a request that is running finish,
+// which may take a minute. One that has not stopped after that never will by itself. systemd
+// and launchd end it then, and so does this where nothing else would.
 func (w *scm) halt(ctx context.Context) error {
 	var said error
-	for end := time.Now().Add(w.leave); ; wait(ctx, w.look) {
+	end := w.end
+	for last := time.Now().Add(w.leave); ; wait(ctx, w.look) {
 		now, err := w.list.now()
 		if err != nil || now.is == isStopped {
 			return err
@@ -335,8 +397,15 @@ func (w *scm) halt(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if time.Now().After(end) {
-			return cmp.Or(said, i18n.Err("err_service_still_running", now.pid))
+		if time.Now().After(last) {
+			if end == nil {
+				return cmp.Or(said, i18n.Err("err_service_still_running", now.pid))
+			}
+			if said = end(now.pid); said != nil {
+				return said
+			}
+			end, last = nil, time.Now().Add(w.retry)
+			continue
 		}
 		if now.is == isRunning { // one that is starting takes no wishes yet
 			said = w.list.stop()

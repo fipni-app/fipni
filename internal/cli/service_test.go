@@ -558,10 +558,9 @@ func TestServiceOnAnotherSystem(t *testing.T) {
 			}
 		}
 	}
-	want := map[string]error{"linux": nil, "darwin": nil, "windows": service.ErrNoJustMe}
-	if err, ok := want[runtime.GOOS]; ok {
-		if _, got := service.JustMe(os.Getenv); !errors.Is(got, err) {
-			t.Errorf("the person's own here: %v", got)
+	if slices.Contains([]string{"linux", "darwin", "windows"}, runtime.GOOS) {
+		if _, err := service.JustMe(os.Getenv); err != nil {
+			t.Errorf("the person's own here: %v", err)
 		}
 		return
 	}
@@ -573,7 +572,7 @@ func TestServiceOnAnotherSystem(t *testing.T) {
 	}
 }
 
-// onWindows is a computer with Windows, which has only the service under Fipni's own user.
+// onWindows is a computer with Windows, where an administrator's window is the person's too.
 func onWindows(t *testing.T, root bool, lang string) *services {
 	t.Helper()
 	s := fakeServices(t, root)
@@ -582,46 +581,87 @@ func onWindows(t *testing.T, root bool, lang string) *services {
 	s.own.where = service.Places{Own: true, Program: program + `\fipni.exe`, File: "fipni", Home: home, Data: home + `\data`, Log: home + `\fipni.log`, Top: program,
 		Commands: service.Commands{Messages: "Get-Content fipni.log", TurnOn: `.\fipni service install`, Delete: "  Remove-Item fipni", Firewall: "netsh localport=",
 			Warning: "service_agents_windows", Words: "_windows"}}
-	justMeService = func(func(string) string) (service.Service, error) { return nil, service.ErrNoJustMe }
+	const mine = `C:\Users\it's me\AppData\Local\Programs\Fipni`
+	s.mine.where = service.Places{Program: mine + `\fipni.exe`, File: "Fipni-S-1-5-21-1", Data: s.mine.where.Data, Log: `C:\fipni.log`, Top: mine,
+		Commands: service.Commands{Messages: "Get-Content mine.log", TurnOn: "& 'mine' service install --just-me", Firewall: "netsh mine localport=", Words: "_windows_task", Stays: true}}
 	return s
 }
 
-// On Windows there is no sudo, no service file and, so far, no --just-me.
+// On Windows there is no sudo and no service file. An administrator's window has both kinds
+// at hand, and an ordinary one only the person's own.
 func TestServiceOnWindows(t *testing.T) {
 	const root, person = true, false
+	const none, own, mine, both = "", "own", "mine", "own mine"
 	for _, c := range []struct {
 		administrator bool
 		args          string
-		installed     bool
+		installed     string
 		code          int
-		did           string
+		own, mine     string // what each of them is told to do
 		says          string
 	}{
-		{root, "install", false, exitOK, "install en []", "setup questions"},
-		{root, "install", true, exitOK, "install en []", "WARNING: approvals are protected only from agents that run under an ordinary account."},
-		{root, "restart", true, exitOK, "restart", "takes connections at 127.0.0.1:8765, 192.168.1.20:8766"},
-		{root, "uninstall", true, exitOK, "uninstall", `The service "fipni" is removed.`},
-		{root, "status", true, exitOK, "", "under its own user fipni"},
-		{root, "status", false, exitFailed, "", "To install it: fipni service install"},
-		{person, "status", true, exitOK, "", "under its own user fipni"},
-		{person, "status", false, exitFailed, "", "To install it: fipni service install"},
-		{person, "install", false, exitFailed, "", "This needs the administrator. Open a PowerShell window as the administrator"},
-		{person, "restart", true, exitFailed, "", "This needs the administrator."},
-		{person, "uninstall", true, exitFailed, "", "This needs the administrator."},
-		{person, "uninstall", false, exitFailed, "", "This needs the administrator."},
-		{person, "install --data /d", false, exitFailed, "", `Under its own user, Fipni keeps its data in C:\ProgramData\Fipni`},
-		{root, "install --just-me", false, exitFailed, "", "--just-me does not work on Windows yet"},
-		{person, "install --just-me", false, exitFailed, "", "--just-me does not work on Windows yet"},
-		{person, "status --just-me", true, exitFailed, "", "--just-me does not work on Windows yet"},
+		{root, "install", none, exitOK, "install en []", "", "setup questions"},
+		{root, "install", own, exitOK, "install en []", "", "WARNING: approvals are protected only from agents that run under an ordinary account."},
+		{root, "install", mine, exitOK, "install en []", "", "setup questions"},
+		{root, "install --just-me", none, exitOK, "", "install en []", "WARNING: approvals are not protected."},
+		{root, "install --just-me", mine, exitOK, "", "install en []", "WARNING: approvals are not protected."},
+		{root, "install --just-me --data /d", none, exitOK, "", "install en [/d]", "setup questions"},
+		{root, "install --data /d", none, exitFailed, "", "", `Under its own user, Fipni keeps its data in C:\ProgramData\Fipni`},
+		{root, "restart", own, exitOK, "restart", "", "takes connections at 127.0.0.1:8765, 192.168.1.20:8766"},
+		{root, "restart", mine, exitOK, "", "restart", "takes connections at"},
+		{root, "restart", both, exitOK, "restart", "", "takes connections at"},
+		{root, "restart --just-me", both, exitOK, "", "restart", "takes connections at"},
+		{root, "restart", none, exitFailed, "", "", "not installed as a service"},
+		{root, "restart --just-me", own, exitFailed, "", "", "not installed as a service"},
+		{root, "uninstall", own, exitOK, "uninstall", "", `The service "fipni" is removed.`},
+		{root, "uninstall", mine, exitOK, "", "uninstall", `The task "Fipni-S-1-5-21-1" is removed.`},
+		{root, "uninstall", both, exitOK, "uninstall", "", `The service "fipni" is removed.`},
+		{root, "uninstall --just-me", both, exitOK, "", "uninstall", `The task "Fipni-S-1-5-21-1" is removed.`},
+		{root, "uninstall --just-me", own, exitFailed, "", "", "not installed as a service"},
+		{root, "status", own, exitOK, "", "", "under its own user fipni"},
+		{root, "status", mine, exitOK, "", "", "run as you (--just-me)"},
+		{root, "status --just-me", own, exitFailed, "", "", "To install it: fipni service install"},
+		{root, "status", none, exitFailed, "", "", "To install it: fipni service install"},
+
+		{person, "status", own, exitOK, "", "", "under its own user fipni"},
+		{person, "status", mine, exitOK, "", "", "run as you (--just-me)"},
+		{person, "status", none, exitFailed, "", "", "To install it: fipni service install"},
+		{person, "install --just-me", none, exitOK, "", "install en []", "WARNING: approvals are not protected."},
+		{person, "install", none, exitFailed, "", "", "There are two ways to install, and nothing was changed yet."},
+		{person, "install", mine, exitOK, "", "install en []", "WARNING: approvals are not protected."},
+		{person, "install", own, exitFailed, "", "", "so this needs the administrator. Open a PowerShell window as the administrator"},
+		{person, "restart", own, exitFailed, "", "", "so this needs the administrator."},
+		{person, "restart", mine, exitOK, "", "restart", "takes connections at"},
+		{person, "uninstall", own, exitFailed, "", "", "so this needs the administrator."},
+		{person, "uninstall", mine, exitOK, "", "uninstall", `The task "Fipni-S-1-5-21-1" is removed.`},
+		{person, "uninstall", none, exitFailed, "", "", "not installed as a service"},
+		{person, "install --data /d", none, exitFailed, "", "", `Under its own user, Fipni keeps its data in C:\ProgramData\Fipni`},
 	} {
 		s := onWindows(t, c.administrator, "en")
-		if c.installed {
+		if strings.Contains(c.installed, own) {
 			s.own.install()
 		}
-		code, out, errs := s.run(strings.Fields(c.args)...)
-		if code != c.code || !strings.Contains(out+errs, c.says) || strings.Join(s.own.did, ", ") != c.did {
-			t.Errorf("fipni service %s (administrator %v, installed %v): exit %d, %q:\n%s%s", c.args, c.administrator, c.installed, code, s.own.did, out, errs)
+		if strings.Contains(c.installed, mine) {
+			s.mine.install()
 		}
+		code, out, errs := s.run(strings.Fields(c.args)...)
+		if code != c.code || !strings.Contains(out+errs, c.says) || strings.Join(s.own.did, ", ") != c.own || strings.Join(s.mine.did, ", ") != c.mine {
+			t.Errorf("fipni service %s (administrator %v, installed %q): exit %d, %q, %q:\n%s%s", c.args, c.administrator, c.installed, code, s.own.did, s.mine.did, out, errs)
+		}
+	}
+	// Both are there, and neither hides the other.
+	s := onWindows(t, root, "en")
+	s.own.install()
+	s.mine.install()
+	if code, out, _ := s.run("status"); code != exitOK || !strings.Contains(out, "under its own user fipni") || !strings.Contains(out, "run as you (--just-me)") {
+		t.Errorf("both: exit %d\n%s", code, out)
+	}
+	// When it is not known whether the first is there, the second is not taken for it.
+	s = onWindows(t, root, "en")
+	s.mine.install()
+	s.own.stateErr = errors.New("no answer")
+	if code, _, errs := s.run("uninstall"); code != exitFailed || !strings.Contains(errs, "no answer") || s.own.did != nil || s.mine.did != nil {
+		t.Errorf("no answer about the first: exit %d, %q, %q, %s", code, s.own.did, s.mine.did, errs)
 	}
 
 	for _, lang := range []string{"en", "es"} {
@@ -639,20 +679,46 @@ func TestServiceOnWindows(t *testing.T) {
 		s := onWindows(t, root, lang)
 		says(s, "install", `cd "C:\Program Files\Fipni"`+"\n", ".\\fipni setup questions\n", ".\\fipni service restart\n", ".\\fipni web password --user admin\n", `C:\ProgramData\Fipni\data.`)
 		s.own.kept = "x.old"
+		says(s, "uninstall --just-me")
+		s.own.install()
 		says(s, "uninstall", `"fipni"`, " x.old.\n", ".\\fipni service install\n", ":\n  Remove-Item fipni\n", `C:\ProgramData\Fipni,`)
 		// Another computer may not get through. Fipni does not change that by itself.
 		says(s, "restart", ":\n  netsh localport=8766\n")
-		says(onWindows(t, person, lang), "uninstall", ": "+typedInFull(s.own.where.Program)+" service uninstall\n")
-		// Nothing is installed yet, so the program to type is the one that says this.
-		says(onWindows(t, person, lang), "install", ": "+thisProgram()+" service install\n")
-		for _, other := range []string{"sudo", "%!", "journalctl", "service file", "archivo de servicio", "service_"} {
+		s = onWindows(t, person, lang)
+		s.own.install()
+		says(s, "uninstall", ": & 'C:\\Program Files\\Fipni\\fipni.exe' service uninstall\n")
+		// The program to put there is the one that says this.
+		says(s, "install", ": "+thisProgram()+" service install\n")
+		says(onWindows(t, person, lang), "install", "\n  "+thisProgram()+" service install\n", "\n  "+thisProgram()+" service install --just-me\n")
+
+		// A person's own, in their own words. Their name can have a quote in it.
+		name := map[string]string{"en": "NAME", "es": "NOMBRE"}[lang]
+		const program = `& 'C:\Users\it''s me\AppData\Local\Programs\Fipni\fipni.exe'`
+		s = onWindows(t, person, lang)
+		says(s, "install --just-me", `cd 'C:\Users\it''s me\AppData\Local\Programs\Fipni'`+"\n", ".\\fipni setup questions\n", ".\\fipni service restart\n", ".\\fipni web password --user admin\n", ".\\fipni invite "+name+"\n", `"Fipni-S-1-5-21-1"`)
+		s.mine.install()
+		says(s, "restart", ":\n  netsh mine localport=8766\n")
+		s.mine.kept = "y.old"
+		says(s, "uninstall", `"Fipni-S-1-5-21-1"`, " y.old.\n", ` C:\Users\it's me\AppData\Local\Programs\Fipni\fipni.exe`+"\n", ": "+program+" service install --just-me\n")
+		s.mine.where.Data = `D:\it's mine`
+		s.mine.done.New = true
+		says(s, "install --just-me", ".\\fipni setup questions --data 'D:\\it''s mine'\n", ".\\fipni invite --data 'D:\\it''s mine' "+name+"\n")
+		says(s, "uninstall", ": "+program+" service install --just-me --data 'D:\\it''s mine'\n")
+		s.mine.state.Starts, s.mine.state.Is = service.Never, service.Retrying
+		says(s, "status", ": & 'mine' service install --just-me\n", ": Get-Content mine.log\n", map[string]string{"en": "tries again every minute", "es": "cada minuto"}[lang])
+		s.mine.state.NoFile = true // the task was deleted while Fipni runs
+		says(s, "status", ": & 'mine' service install --just-me\n")
+		s.mine.err = service.ErrStopped
+		says(s, "restart", map[string]string{"en": "goes on trying, every minute", "es": "cada minuto"}[lang])
+		s.mine.err = nil
+		for _, other := range []string{"sudo", "%!", "journalctl", "service file", "archivo de servicio", "service_", "few seconds", "pocos segundos"} {
 			if strings.Contains(all, other) {
 				t.Errorf("%s: %q in what Windows says:\n%s", lang, other, all)
 			}
 		}
 	}
 	// Only this computer can connect: there is nothing for the firewall to let in.
-	s := onWindows(t, root, "en")
+	s = onWindows(t, root, "en")
 	if _, out, _ := s.run("install"); strings.Contains(out, "netsh") {
 		t.Errorf("the firewall's command for this computer alone:\n%s", out)
 	}

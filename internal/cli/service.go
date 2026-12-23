@@ -29,8 +29,11 @@ var (
 
 // serviceCommand is "fipni service": it makes Fipni start by itself. With sudo
 // it is about the service under Fipni's own user, and without it about the
-// person's own (--just-me). Windows has only the first kind yet, and for sudo a window
-// that is opened as the administrator.
+// person's own (--just-me).
+//
+// Windows has no sudo, but windows that are opened as the administrator. Such a window is
+// still the same person's, so there both kinds are at hand: the person's own with
+// --just-me, or when it is the only one that is installed.
 //
 // It is the one command the administrator may run (see Run), because only the
 // administrator can make a user and a service for the whole computer. As the
@@ -58,11 +61,9 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 	}
 
 	mine, noneMine := justMeService(e.getenv)
-	if *justMe && errors.Is(noneMine, service.ErrNoJustMe) {
-		return e.failed(noneMine)
-	}
 	administrator := administrator()
-	if administrator && *justMe {
+	both := administrator && noneMine == nil && mine.Where().Stays
+	if administrator && *justMe && !both {
 		// It would be a service of the administrator's, with every power there is.
 		return e.failed(i18n.Err("err_service_just_me_root"))
 	}
@@ -77,33 +78,30 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 		// Such as --data "$WIKI" with nothing in WIKI: not a wish for the usual folder.
 		return e.failed(i18n.Err("err_service_data_empty"))
 	}
-	if errors.Is(noneMine, service.ErrNoJustMe) {
-		if word == "status" {
-			return e.serviceStatus(ctx, "service_none", own)
-		}
-		if !administrator {
-			program := typedInFull(own.Where().Program)
-			if word == "install" { // the program to put there is this one
-				program = thisProgram()
-			}
-			fmt.Fprintln(e.stderr, e.text.T("service_use_administrator", program+" service "+word))
-			return exitFailed
-		}
-	} else if noneMine != nil && !administrator {
+	if noneMine != nil && !administrator {
 		return e.failed(noneMine)
 	}
 
 	if word == "status" {
 		switch {
-		case administrator:
-			return e.serviceStatus(ctx, "service_none_own", own)
 		case *justMe:
 			return e.serviceStatus(ctx, "service_none", mine)
+		case administrator && !both:
+			return e.serviceStatus(ctx, "service_none_own", own)
 		}
 		return e.serviceStatus(ctx, "service_none", own, mine)
 	}
 	s := own
-	if !administrator {
+	if both && !*justMe && word != "install" {
+		there, err := own.State(ctx)
+		if err != nil {
+			return e.failed(err)
+		}
+		if !there.Installed {
+			*justMe = true
+		}
+	}
+	if !administrator || *justMe {
 		s = mine
 		if !*justMe || word != "install" {
 			if code := e.servicePersonal(ctx, word, *justMe, own, mine); code != exitOK {
@@ -147,17 +145,21 @@ func (e env) servicePersonal(ctx context.Context, word string, justMe bool, own,
 	if err == nil && state.Installed && !(state.NoFile && word == "install") {
 		return exitOK
 	}
+	words := mine.Where().Words
 	if there, ownErr := own.State(ctx); !justMe && ownErr == nil && there.Installed {
-		program := own.Where().Program
+		program := installedProgram(own.Where())
 		if word == "install" { // the program to put there is this one
 			program = thisProgram()
 		}
-		fmt.Fprintln(e.stderr, e.text.T("service_use_sudo", "sudo "+program+" service "+word))
+		if words == "" {
+			program = "sudo " + program
+		}
+		fmt.Fprintln(e.stderr, e.text.T(e.text.Pick("service_use_sudo", words), program+" service "+word))
 		return exitFailed
 	}
 	switch {
 	case word == "install":
-		fmt.Fprintln(e.stderr, e.text.T("service_choose", thisProgram()))
+		fmt.Fprintln(e.stderr, e.text.T(e.text.Pick("service_choose", words), thisProgram()))
 		return exitFailed
 	case err != nil:
 		return e.failed(err)
@@ -198,7 +200,7 @@ func (e env) serviceInstall(ctx context.Context, s service.Service, data string)
 		if where.Own {
 			e.say(e.text.Pick("service_next_own", where.Words), where.Program, where.Data, where.AsOwn, where.Top)
 		} else {
-			e.say("service_next_me", shellWord(where.Program), where.Data, dataOption(where.Data))
+			e.say(e.text.Pick("service_next_me", where.Words), installedProgram(where), where.Data, dataOption(where), service.PowerShell(where.Top))
 		}
 	}
 	return exitOK
@@ -219,8 +221,14 @@ func (e env) serviceUp(where service.Places, listens []string) {
 // serviceFailed says why an install or a restart did not work. When Fipni was
 // started and did not stay up, the reason is in what it wrote.
 func (e env) serviceFailed(ctx context.Context, s service.Service, start time.Time, err error) int {
-	e.failed(err)
-	if !errors.Is(err, service.ErrStopped) && !errors.Is(err, service.ErrSlow) {
+	stopped := errors.Is(err, service.ErrStopped)
+	if stopped {
+		// How soon the computer tries again is not the same everywhere.
+		fmt.Fprintln(e.stderr, e.text.T("failed", e.text.T(e.text.Pick("err_service_stopped", s.Where().Words))))
+	} else {
+		e.failed(err)
+	}
+	if !stopped && !errors.Is(err, service.ErrSlow) {
 		return exitFailed
 	}
 	if lines := s.Messages(ctx, start); len(lines) > 0 {
@@ -250,7 +258,7 @@ func (e env) serviceUninstall(ctx context.Context, s service.Service) int {
 	if where.Own {
 		e.say(e.text.Pick("service_left_own", where.Words), where.Program, service.Name, where.Home, where.Delete)
 	} else {
-		e.say("service_left_me", shellWord(where.Program), cmp.Or(where.Data, "?"), dataOption(where.Data))
+		e.say(e.text.Pick("service_left_me", where.Words), installedProgram(where), cmp.Or(where.Data, "?"), dataOption(where), where.Program)
 	}
 	return exitOK
 }
@@ -285,7 +293,7 @@ func (e env) serviceStatus(ctx context.Context, none string, services ...service
 		if state.Is == service.Running {
 			e.say("service_is_running", e.when(state.Since))
 		} else {
-			e.say("service_is_" + state.Is)
+			e.say(e.text.Pick("service_is_"+state.Is, where.Words))
 			code = exitFailed
 		}
 		fmt.Fprintln(e.stdout, "  "+e.serviceStarts(where, state))
@@ -311,7 +319,7 @@ func (e env) serviceStatus(ctx context.Context, none string, services ...service
 // when it does not.
 func (e env) serviceStarts(where service.Places, state service.State) string {
 	switch {
-	case state.NoFile: // there is nothing to turn on until it is written again
+	case state.NoFile && where.Words == "": // there is nothing to turn on until it is written again
 		install := shellWord(where.Program) + " service install"
 		if where.Own {
 			return e.text.T("service_never", "sudo "+install)
@@ -325,13 +333,24 @@ func (e env) serviceStarts(where service.Places, state service.State) string {
 	return e.text.T("service_" + state.Starts)
 }
 
-// dataOption is what a person's commands need to find a data folder: nothing
+// dataOption is what a person's commands need to find the data folder: nothing
 // for the usual one.
-func dataOption(data string) string {
-	if home, err := os.UserHomeDir(); data == "" || err == nil && data == filepath.Join(home, ".fipni") {
+func dataOption(where service.Places) string {
+	if home, err := os.UserHomeDir(); where.Data == "" || err == nil && where.Data == filepath.Join(home, ".fipni") {
 		return ""
 	}
-	return " --data " + shellWord(data)
+	if where.Words != "" {
+		return " --data " + service.PowerShell(where.Data)
+	}
+	return " --data " + shellWord(where.Data)
+}
+
+// installedProgram is the installed program as it is typed in the shell of its system.
+func installedProgram(where service.Places) string {
+	if where.Words != "" {
+		return powerShell(where.Program)
+	}
+	return shellWord(where.Program)
 }
 
 // thisProgram is the program running now, as it is typed in a shell.
@@ -352,11 +371,8 @@ func typedInFull(program string) string {
 }
 
 // powerShell is a program as it is typed in Windows' shell. In quotes it is only a text
-// there, and the sign before it has it started. That shell takes four signs for the same
-// quote.
-func powerShell(program string) string {
-	return "& '" + strings.NewReplacer("'", "''", "‘", "‘‘", "’", "’’", "‚", "‚‚", "‛", "‛‛").Replace(program) + "'"
-}
+// there, and the sign before it has it started.
+func powerShell(program string) string { return "& " + service.PowerShell(program) }
 
 // shellWord is text as one word of a command: in quotes when a shell would take
 // something in it for more than itself.

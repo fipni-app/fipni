@@ -6,15 +6,21 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 	"syscall"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 )
 
-// Main runs Fipni until it is done: as the service when Windows started it as that, and
-// otherwise as a program that somebody typed.
+// Main runs Fipni until it is done: as the service when Windows started it as that, as a
+// person's own task when it was started as one, and otherwise as a program that somebody
+// typed.
 func Main(run func(context.Context) int) int {
+	if len(os.Args) > 1 && os.Args[1] == taskWord {
+		return asTask(run, os.Args[2:])
+	}
 	if as, err := svc.IsWindowsService(); err != nil || !as {
 		return byHand(run)
 	}
@@ -31,6 +37,61 @@ func Main(run func(context.Context) int) int {
 	return 0
 }
 
+// asTask runs Fipni as a person's own task, which gets its variables here.
+func asTask(run func(context.Context) int, set []string) int {
+	who, err := me()
+	if err != nil {
+		return failedWith(err)
+	}
+	// First of all, as "fipni service" finds this one by it.
+	wish, err := newWish(who)
+	if err != nil {
+		return failedWith(err)
+	}
+	defer windows.CloseHandle(wish)
+	// Windows opens a window for a program like this one. Whoever closed it would end Fipni.
+	windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole").Call()
+	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	if err != nil {
+		return failedWith(err)
+	}
+	log := windowsMine(local, "", "").Log
+	if err := os.MkdirAll(filepath.Dir(log), 0o700); err != nil {
+		return failedWith(err)
+	}
+	if err := messagesTo(log); err != nil {
+		return failedWith(err)
+	}
+	for _, one := range set {
+		if name, value, ok := strings.Cut(one, "="); ok {
+			if err := os.Setenv(name, value); err != nil {
+				return failedWith(err)
+			}
+		}
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	go func() {
+		// When it cannot be waited for, nobody could stop this Fipni any more, so it stops.
+		_, _ = windows.WaitForSingleObject(wish, windows.INFINITE)
+		stop()
+	}()
+	os.Args = []string{os.Args[0], "serve"}
+	code := run(ctx)
+	if ctx.Err() != nil {
+		return 0 // as it was asked to, so nothing is wrong
+	}
+	return code
+}
+
+// failedWith is the number to end with when there is nowhere to say why. Windows keeps it,
+// and has words for it.
+func failedWith(err error) int {
+	var number syscall.Errno
+	errors.As(err, &number)
+	return cmp.Or(int(number), 1)
+}
+
 // told is a Fipni that does what Windows tells a service: there is no window to press
 // Ctrl+C in, and no signal.
 type told struct {
@@ -42,10 +103,7 @@ type told struct {
 // Windows remembers: with any but 0 it starts Fipni again.
 func (f *told) Execute(_ []string, asked <-chan svc.ChangeRequest, say chan<- svc.Status) (bool, uint32) {
 	if err := messagesTo(f.log); err != nil {
-		// There is nowhere to say why. Windows keeps the number, and has words for it.
-		var number syscall.Errno
-		errors.As(err, &number)
-		return false, cmp.Or(uint32(number), 1)
+		return false, uint32(failedWith(err))
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()

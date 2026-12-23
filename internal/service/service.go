@@ -9,8 +9,9 @@
 // Linux with systemd has it, macOS with launchd, and Windows. What must hold on every
 // system is in installer.go, what the first two have in common in unix.go, what only
 // systemd does in linux.go, and what only launchd does in launchd.go. What Windows' own
-// starter of services does is in scm.go, who may do what with a file there in access.go,
-// and how Windows is asked in windows.go. How Fipni runs as a service is in run.go.
+// starter of services does is in scm.go, its list of tasks for JustMe in task.go, who may do
+// what with a file there in access.go, and how Windows is asked in windows.go and
+// task_windows.go. How Fipni runs as a service is in run.go.
 package service
 
 import (
@@ -64,7 +65,6 @@ var (
 	ErrNotInstalled = i18n.Err("err_service_not_installed")
 	ErrStopped      = i18n.Err("err_service_stopped") // Fipni was started, and stopped again
 	ErrSlow         = i18n.Err("err_service_slow")    // Fipni runs, but does not answer yet
-	ErrNoJustMe     = i18n.Err("err_service_no_just_me")
 )
 
 // Service is Fipni as a service of one kind, on this computer.
@@ -94,7 +94,7 @@ type Places struct {
 	Home    string // the own user's folder, which holds the data folder and the backups
 	Data    string // the data folder; "" when a changed service file does not say
 	Log     string // the file that Fipni's messages go to; "" where the system keeps them
-	Top     string // the folder that holds all of these; "" where they are apart
+	Top     string // the folder that holds all of these, or on Windows the program; "" where they are apart
 
 	Commands
 }
@@ -110,6 +110,7 @@ type Commands struct {
 	Firewall string // has the system let other computers in, before the port; "" where that is not needed
 	Warning  string // the name of a message: what this system does not hold back; "" for nothing
 	Words    string // see the function of that name
+	Stays    bool   // the administrator's window is still the person's, who can have this one from there too
 }
 
 // On Linux, sudo gives the command the home folder of the user it runs as. On a Mac

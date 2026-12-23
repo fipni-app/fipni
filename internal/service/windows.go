@@ -25,7 +25,8 @@ import (
 )
 
 // This is what only Windows has: lists of who may do what with a file (access.go), a list
-// of services (scm.go), and its own ways to ask about a program that runs.
+// of services (scm.go), and its own ways to ask about a program that runs. How its list of
+// tasks is asked is in task_windows.go.
 
 // windowsPlaces are the places on this computer. Windows itself is asked where they are:
 // the variables with the same answer can be set by whoever starts this program.
@@ -55,6 +56,36 @@ func OwnUser() (Service, error) {
 	return newSCM(&base{places, here(self)}, windowsList{}), nil
 }
 
+// JustMe is the task that runs Fipni as the person who types this. An administrator's window
+// is that person's too, so there it is the same one.
+func JustMe(func(string) string) (Service, error) {
+	who, err := me()
+	if err != nil {
+		return nil, err
+	}
+	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	if err != nil {
+		return nil, err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	places := windowsMine(local, home, who.String())
+	list := taskList{places.File, who}
+	at := here(self)
+	at.grace = 15 * time.Second // Windows may take a moment until it starts a task
+	at.own, at.ownThere = windowsUser, func(string) bool {
+		_, err := windowsList{}.find()
+		return !errors.Is(err, fs.ErrNotExist)
+	}
+	return newTask(&base{places, at}, list, who.String(), list.end), nil
+}
+
 // here is this computer.
 func here(self string) computer {
 	return computer{
@@ -67,9 +98,6 @@ func here(self string) computer {
 		limit:   time.Minute,
 	}
 }
-
-// JustMe cannot be had on Windows yet.
-func JustMe(func(string) string) (Service, error) { return nil, ErrNoJustMe }
 
 // Administrator says whether this program may do what an administrator may. Windows gives
 // that to a program only when the person said so, whoever they are.
@@ -156,10 +184,43 @@ func (s *installer) ownPlace() (makeUser, closed bool, err error) {
 	return false, !a.lets(mayAnything, fipni), nil
 }
 
+// known are the users who may change the installed program, next to the administrators: for
+// a person's own Fipni that person, and nobody for the service.
+func (s *installer) known() ([]string, error) {
+	if s.Own {
+		return nil, nil
+	}
+	who, err := me()
+	if err != nil {
+		return nil, err
+	}
+	return []string{who.String()}, nil
+}
+
 // topAlone makes sure that nobody but the administrators can change the folder of the
 // program: whoever else could would choose what runs. And that nobody else can open what is
 // in Fipni's own folder.
+//
+// A person's own Fipni is in folders that this person can change, and nobody else. The
+// second one is for its messages. A link in the place of one is refused: an administrator's
+// window would write to wherever it leads.
 func (s *installer) topAlone() error {
+	if !s.Own {
+		known, err := s.known()
+		if err != nil {
+			return err
+		}
+		for _, folder := range []string{s.Top, s.aside} {
+			a, is, err := folderAccess(folder)
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			if err == nil && (!is || a.lets(mayChange, known...)) {
+				return i18n.Err("err_service_mine_open", folder)
+			}
+		}
+		return nil
+	}
 	a, folder, err := folderAccess(s.Top)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
@@ -253,13 +314,17 @@ func closeInside(folder string) error {
 }
 
 // unchangeable says whether the installed program is an ordinary file that nobody but the
-// administrators can change.
+// administrators can change, and the person whose own Fipni it is.
 func (s *installer) unchangeable(info fs.FileInfo) bool {
 	if !info.Mode().IsRegular() {
 		return false
 	}
+	known, err := s.known()
+	if err != nil {
+		return false
+	}
 	a, err := accessOf(s.Program)
-	return err == nil && !a.lets(mayChange)
+	return err == nil && !a.lets(mayChange, known...)
 }
 
 // ---- a program that runs

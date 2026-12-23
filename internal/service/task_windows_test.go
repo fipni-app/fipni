@@ -1,0 +1,352 @@
+package service
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+// The whole life of a person's own is tried with the real program, in
+// scripts/service-test-windows.ps1. This is what can be tried without leaving something on
+// the computer.
+
+func wine() bool {
+	return windows.NewLazySystemDLL("ntdll.dll").NewProc("wine_get_version").Find() == nil
+}
+
+func ourselves(t *testing.T) *windows.SID {
+	t.Helper()
+	who, err := me()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return who
+}
+
+// The list of tasks takes what Fipni writes, gives it back so that it counts as the same, and
+// lets it go again.
+func TestAskWindowsForATask(t *testing.T) {
+	who := ourselves(t)
+	list := taskList{fmt.Sprintf("Fipni-test-%d", os.Getpid()), who}
+	// Nothing can start this one, as there is no such program.
+	s := newTask(&base{Places: windowsMine(`C:\no such folder`, `C:\a home & more`, who.String())}, list, who.String(), list.end)
+	w := s.system.(*scm)
+	if _, err := list.find(); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("before it is there: %v", err)
+	}
+	if _, err := list.now(); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("how it is, before it is there: %v", err)
+	}
+	if state, err := s.State(t.Context()); err != nil || state.Installed || !state.NoFile {
+		t.Errorf("before it is there: %+v, %v", state, err)
+	}
+	if err := w.write(s.text("es")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = list.remove() })
+	e, err := list.find()
+	if wine() { // which gives back a task with nothing in it
+		if err != nil || !strings.Contains(e.String(), "Settings/Priority=5\n") {
+			t.Errorf("%v:\n%s", err, e)
+		}
+	} else if err != nil || s.changed(e.String()) || e.starts != withComputer || w.folder(e.String()) != s.Data {
+		t.Errorf("it was changed on the way, %v:\n%s\nwant\n%s", err, e, s.text("es"))
+	}
+	if err := s.check(); err != nil && !wine() {
+		t.Errorf("it is not Fipni's: %v", err)
+	}
+	if err := w.write(s.text("en")); err == nil {
+		t.Error("a second one of the same name")
+	}
+	if !wine() { // which only pretends to do these
+		// A new minute may have begun since, and with it a start that finds no program.
+		if now, err := list.now(); err != nil || now.is != isStopped || now.pid != 0 || now.ended != neverRan && now.ended != 0x80070002 {
+			t.Errorf("one that never ran: %+v, %v", now, err)
+		}
+		for _, when := range []uint32{turnedOff, withComputer} {
+			if err := list.starts(when); err != nil {
+				t.Errorf("turned to %d: %v", when, err)
+			}
+			if e, err := list.find(); err != nil || e.starts != when || s.changed(e.String()) {
+				t.Errorf("turned to %d: it is %d, changed %v, %v", when, e.starts, s.changed(e.String()), err)
+			}
+		}
+		// Nothing is started, and that is not taken for a Fipni that runs.
+		if err := list.start(); err == nil {
+			time.Sleep(time.Second)
+		}
+		if now, err := list.now(); err != nil || now.pid != 0 {
+			t.Errorf("started without a program: %+v, %v", now, err)
+		}
+	}
+	if err := s.putAway(""); err != nil {
+		t.Error(err)
+	}
+	if _, err := list.find(); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("after it was removed: %v", err)
+	}
+}
+
+// The wish to stop is found by the process that it is for, and is gone with it.
+func TestTheWishToStop(t *testing.T) {
+	list := taskList{"Fipni-none", ourselves(t)}
+	if pid, _ := list.process(); pid != 0 {
+		t.Skipf("a person's own Fipni runs here (process %d)", pid)
+	}
+	if err := list.stop(); err != nil {
+		t.Errorf("nobody is there to stop: %v", err)
+	}
+	wish, err := newWish(list.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if now, err := list.now(); err != nil || now != (moment{is: isRunning, pid: os.Getpid()}) {
+		t.Errorf("it runs: %+v, %v", now, err)
+	}
+	if again, err := newWish(list.user); err == nil {
+		windows.CloseHandle(again)
+		t.Error("one that somebody else made before is taken for its own")
+	}
+	if is, _ := windows.WaitForSingleObject(wish, 0); is == windows.WAIT_OBJECT_0 {
+		t.Error("it is raised, and nobody has asked")
+	}
+	if err := list.stop(); err != nil {
+		t.Error(err)
+	}
+	if is, _ := windows.WaitForSingleObject(wish, 5000); is != windows.WAIT_OBJECT_0 {
+		t.Error("it does not come through")
+	}
+	if now, err := list.now(); err != nil || now != (moment{is: isStopping, pid: os.Getpid()}) {
+		t.Errorf("it was asked to stop: %+v, %v", now, err)
+	}
+	windows.CloseHandle(wish)
+	if pid, _ := list.process(); pid != 0 {
+		t.Errorf("it is over, and process %d is still taken for Fipni", pid)
+	}
+	// Who else may raise it. Under Wine everybody may.
+	if wish, err = newWish(list.user); err != nil {
+		t.Fatal(err)
+	}
+	defer windows.CloseHandle(wish)
+	if !wine() {
+		sd, err := windows.GetSecurityInfo(wish, windows.SE_KERNEL_OBJECT, windows.DACL_SECURITY_INFORMATION)
+		if err != nil {
+			t.Fatal(err)
+		}
+		list := sd.String()
+		if strings.Count(list, "(") != 3 || !strings.HasPrefix(list, "D:P") {
+			t.Errorf("others may raise it: %s", list)
+		}
+	}
+}
+
+// Everybody can make an event with the name of somebody else's Fipni, and so have any process
+// taken for it. Only the person's own counts.
+func TestAnEventThatSomebodyElseMade(t *testing.T) {
+	me := ourselves(t)
+	somebody, err := windows.StringToSid("S-1-5-21-1-2-3-4242")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []*windows.SID{me, somebody} {
+		list := taskList{"Fipni-none", name}
+		if pid, _ := list.process(); pid != 0 {
+			t.Skipf("a person's own Fipni runs here (process %d)", pid)
+		}
+		sd, err := windows.SecurityDescriptorFromString("O:" + me.String() + "D:(A;;GA;;;WD)")
+		if err != nil {
+			t.Fatal(err)
+		}
+		with := windows.SecurityAttributes{SecurityDescriptor: sd}
+		with.Length = uint32(unsafe.Sizeof(with))
+		event, err := windows.CreateEvent(&with, 1, 0, wishFor(name, os.Getpid()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		pid, _ := list.process()
+		windows.CloseHandle(event)
+		want := 0
+		if name == me {
+			want = os.Getpid()
+		}
+		if pid != want {
+			t.Errorf("an event of %s for the Fipni of %s: process %d counts as that, want %d", me, name, pid, want)
+		}
+	}
+}
+
+// TestWishes is no test: TestEndAFipniThatDoesNotStop starts this program again with it.
+func TestWishes(t *testing.T) {
+	switch os.Getenv("FIPNI_TEST_WISHES") {
+	case "":
+		t.Skip("only for another test")
+	case "yes":
+		if _, err := newWish(ourselves(t)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fmt.Println("ready")
+	time.Sleep(time.Minute)
+}
+
+// Only Fipni itself is ended: not another program that has got its number since.
+func TestEndAFipniThatDoesNotStop(t *testing.T) {
+	list := taskList{"Fipni-none", ourselves(t)}
+	if pid, _ := list.process(); pid != 0 {
+		t.Skipf("a person's own Fipni runs here (process %d)", pid)
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	child := func(wishes string) (*exec.Cmd, chan error) {
+		c := exec.Command(self, "-test.run=^TestWishes$")
+		c.Env = append(os.Environ(), "FIPNI_TEST_WISHES="+wishes)
+		out, err := c.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Start(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = c.Process.Kill() })
+		ready, ended := make(chan bool, 1), make(chan error, 1)
+		go func() {
+			said := make([]byte, 5)
+			_, err := out.Read(said)
+			ready <- err == nil
+			ended <- c.Wait()
+		}()
+		if !soon(t, "the other program starts", ready) {
+			t.Fatal("the other program did not start")
+		}
+		return c, ended
+	}
+	fipni, ended := child("yes")
+	if pid, stopping := list.process(); pid != fipni.Process.Pid || stopping {
+		t.Fatalf("Fipni is process %d, and %d was found", fipni.Process.Pid, pid)
+	}
+	other, otherEnded := child("no")
+	if err := list.end(other.Process.Pid); err != nil {
+		t.Errorf("another program: %v", err)
+	}
+	select {
+	case err := <-otherEnded:
+		t.Errorf("another program was ended: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+	if err := list.end(fipni.Process.Pid); err != nil {
+		t.Error(err)
+	}
+	soon(t, "it is ended", ended)
+	if pid, _ := list.process(); pid != 0 {
+		t.Errorf("it has ended, and process %d is still taken for Fipni", pid)
+	}
+	if err := list.end(fipni.Process.Pid); err != nil {
+		t.Errorf("one that has ended already: %v", err)
+	}
+}
+
+func TestAnswers(t *testing.T) {
+	for code, want := range map[uintptr]error{
+		0: nil, 1: nil, 0x41303: nil,
+		0x80070002: windows.ERROR_FILE_NOT_FOUND, 0x80070005: windows.ERROR_ACCESS_DENIED, 0xffffffff_80070005: windows.ERROR_ACCESS_DENIED,
+		0x80041320: syscall.Errno(0x80041320),
+	} {
+		if got := answer(code); got != want {
+			t.Errorf("%x: %v, want %v", code, got, want)
+		}
+	}
+}
+
+func TestLoggedIn(t *testing.T) {
+	name, there := taskList{user: ourselves(t)}.loggedIn()
+	if name == "" {
+		t.Error("the person has no name")
+	}
+	t.Logf("%s is logged in: %v", name, there)
+	system, err := windows.StringToSid("S-1-5-18") // Windows itself, which never logs in
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name, there := (taskList{user: system}).loggedIn(); there && !wine() {
+		t.Errorf("%s is said to be logged in", name)
+	}
+	if number := numberOf("S-1-5-18"); number != "S-1-5-18" {
+		t.Error(number)
+	}
+	if number := numberOf("no such user, for sure"); number != "no such user, for sure" {
+		t.Error(number)
+	}
+	if name, domain, _, err := ourselves(t).LookupAccount(""); err != nil || numberOf(domain+`\`+name) != ourselves(t).String() {
+		t.Errorf(`%s\%s, %v, is %s`, domain, name, err, numberOf(domain+`\`+name))
+	}
+}
+
+// A person's own program is in a folder of theirs. Whoever else could change that would
+// choose what runs as them, and a link would lead an administrator's window elsewhere.
+func TestTheFoldersOfOnePerson(t *testing.T) {
+	realWindows(t)
+	who := ourselves(t).String()
+	fresh := func() *installer {
+		local := filepath.Join(t.TempDir(), "Local")
+		// As Windows has it for a person: they, the administrators and Windows itself.
+		if err := makeFolder(local, "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;"+who+")"); err != nil {
+			t.Fatal(err)
+		}
+		return newTask(&base{Places: windowsMine(local, local, who)}, nil, who, nil)
+	}
+	s := fresh()
+	if err := s.topAlone(); err != nil {
+		t.Errorf("nothing is there: %v", err)
+	}
+	for _, name := range []string{s.Program, s.unfinished()} {
+		if err := replace(name, strings.NewReader("x"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.topAlone(); err != nil {
+		t.Errorf("as Fipni makes them: %v", err)
+	}
+	info, err := os.Lstat(s.Program)
+	if err != nil || !s.unchangeable(info) {
+		t.Errorf("the person's own program counts as one that others may change: %v", err)
+	}
+	const users = "*S-1-5-32-545"
+	if out, err := exec.Command("icacls", s.Program, "/grant", users+":M").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if s.unchangeable(info) {
+		t.Error("every user may change the program")
+	}
+	for _, which := range []func(*installer) string{func(s *installer) string { return s.Top }, func(s *installer) string { return s.aside }} {
+		s := fresh()
+		folder := which(s)
+		mkdir(t, folder)
+		if out, err := exec.Command("icacls", folder, "/grant", users+":(OI)(CI)M").CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		if err := s.topAlone(); !isErr(err, "err_service_mine_open") || !strings.Contains(err.Error(), folder) {
+			t.Errorf("every user may change %s: %v", folder, err)
+		}
+		s = fresh()
+		folder = which(s)
+		mkdir(t, filepath.Dir(folder))
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", folder, t.TempDir()).CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		if err := s.topAlone(); !isErr(err, "err_service_mine_open") {
+			t.Errorf("%s is a link: %v", folder, err)
+		}
+	}
+}

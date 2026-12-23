@@ -16,7 +16,8 @@ import (
 	"time"
 )
 
-// pc plays a computer with Windows: its list of services. What the entry for Fipni says is
+// pc plays a computer with Windows: its list of services, and its list of tasks for a
+// person's own Fipni. What the entry for Fipni says is
 // in the file m.s.File, so that the tests for every system can change it as on the others.
 // Who may do what with a file is asked in Linux's way here (windows_test.go has the other).
 type pc struct {
@@ -44,13 +45,16 @@ func newPC(t *testing.T, own bool) *pc {
 	dir := t.TempDir()
 	m := &pc{machine: &machine{t: t, dir: dir, at: []string{"127.0.0.1:8765"}, asked: func() {}}, is: isStopped, ended: neverRan}
 	p := windowsOwn(filepath.Join(dir, "Program Files"), filepath.Join(dir, "ProgramData"))
-	p.Own, p.File = own, filepath.Join(dir, "list", Name)
-	for _, name := range []string{filepath.Dir(p.Top), filepath.Dir(p.Home)} {
-		if err := os.Mkdir(name, 0o755); err != nil {
+	if !own {
+		p = windowsMine(filepath.Join(dir, "Local"), filepath.Join(dir, "home"), somebody)
+	}
+	p.File = filepath.Join(dir, "list", p.File)
+	for _, name := range []string{filepath.Dir(p.Top), filepath.Dir(filepath.Dir(p.Data))} {
+		if err := os.MkdirAll(name, 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	m.s = newSCM(&base{p, computer{
+	at := &base{p, computer{
 		// Linux's part of an install asks for the user first, and has it made.
 		account: func(string) (*user.User, error) {
 			if m.user == nil {
@@ -74,7 +78,10 @@ func newPC(t *testing.T, own bool) *pc {
 		runs: m.runs,
 		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own"), ownThere: fileThere,
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
-	}}, m)
+	}}
+	if m.s = newSCM(at, m); !own {
+		m.s = newTask(at, m, somebody, m.end)
+	}
 	m.w = m.s.system.(*scm)
 	m.w.leave, m.w.retry = 2*time.Second, 2*time.Second
 	m.elsewhere = func(folder string) string { return strings.Replace(m.s.text("en"), m.s.Data, folder, 1) }
@@ -82,9 +89,14 @@ func newPC(t *testing.T, own bool) *pc {
 	return m
 }
 
-func installedPC(t *testing.T) *pc {
+// somebody is the number of the person whose computer it is.
+const somebody = "S-1-5-21-1-2-3-1001"
+
+func installedPC(t *testing.T) *pc { return readyPC(t, true) }
+
+func readyPC(t *testing.T, own bool) *pc {
 	t.Helper()
-	m := newPC(t, true)
+	m := newPC(t, own)
 	m.ready()
 	return m
 }
@@ -113,7 +125,24 @@ func (m *pc) now() (moment, error) {
 			m.stopped(0)
 		}
 	}
+	// Fipni goes on running when its task is deleted, and once it has ended, nothing is left
+	// of the two. A service stays in the list until it has stopped.
+	if !m.there(m.s.File) && (m.s.Own || m.pid == 0) {
+		return moment{}, fs.ErrNotExist
+	}
 	return moment{m.is, m.pid, m.ended}, nil
+}
+
+// end is how Windows ends a program at once.
+func (m *pc) end(pid int) error {
+	if err := m.called("end"); err != nil {
+		return err
+	}
+	if pid != m.pid {
+		m.t.Errorf("process %d was ended; Fipni is %d", pid, m.pid)
+	}
+	m.stopped(1)
+	return nil
 }
 
 // stopped is a Fipni that ended, with this number.
@@ -135,11 +164,20 @@ func (m *pc) add(e entry) error {
 		m.t.Error("a service that is there was added again")
 	}
 	m.when = e.starts
+	if !m.s.Own { // as Windows gives it back
+		var err error
+		if e, err = taskEntry(taskText(e), func(user string) string { return user }); err != nil {
+			return err
+		}
+	}
 	m.write(m.s.File, e.String(), 0o644)
 	return nil
 }
 
 func (m *pc) starts(when uint32) error {
+	if !m.there(m.s.File) {
+		return fs.ErrNotExist
+	}
 	name := map[uint32]string{withComputer: "with the computer", turnedOff: "turn off"}[when]
 	if err := m.called(name); err != nil {
 		return err
@@ -638,5 +676,217 @@ func TestWindowsSweep(t *testing.T) {
 	}
 	if _, err := os.Stat(m.s.File); errors.Is(err, fs.ErrNotExist) {
 		t.Error(err)
+	}
+}
+
+// ---- a person's own, which is a task
+
+func TestTaskInstall(t *testing.T) {
+	m := newPC(t, false)
+	data := filepath.Join(m.dir, "my wiki")
+	done, err := m.install(data)
+	if err != nil || !done.New || done.Same || !slices.Equal(done.Listens, m.at) {
+		t.Fatalf("%+v, %v", done, err)
+	}
+	m.did("install", "add", "start")
+	m.told("install", "service_program_put", "service_file_put", "service_starting")
+	if m.read(m.s.Program) != "program 1" || m.program != "program 1" || m.when != withComputer {
+		t.Error("not the program, or not one that starts with the login")
+	}
+	if text := m.read(m.s.File); text != entryOf(m.s.text("en")).String() || !strings.HasPrefix(text, `Command="`+m.s.Program+`" as-task`+"\nUser="+somebody+"\nRestart=PT1M\nEnvironment=FIPNI_DATA="+data+"\nEnvironment=FIPNI_LANG=en\n") {
+		t.Errorf("the list says\n%s", text)
+	}
+	if got := m.s.Where().Data; got != data {
+		t.Errorf("the data folder: %q", got)
+	}
+	if left := filepath.Join(filepath.Dir(m.s.Log), filepath.Base(m.s.File)+".unfinished"); m.s.unfinished() != left || m.there(left) {
+		t.Errorf("%q, or it is still there", m.s.unfinished())
+	}
+	if state, err := m.s.State(t.Context()); err != nil || !state.Installed || state.Is != Running || state.Starts != AtLogin {
+		t.Errorf("%+v, %v", state, err)
+	}
+
+	// The same command once more, and a newer program.
+	if done, err := m.install(""); err != nil || !done.Same {
+		t.Errorf("once more: %+v, %v", done, err)
+	}
+	m.did("once more")
+	m.write(m.s.self, "program 2", 0o755)
+	if done, err := m.install(""); err != nil || done.New || done.Same || m.program != "program 2" {
+		t.Errorf("a newer program: %+v, %v", done, err)
+	}
+	m.did("a newer program", "stop", "start")
+	m.told("a newer program", "service_program_put", "service_starting")
+	if got := m.s.Where().Data; got != data {
+		t.Errorf("the data folder after an upgrade: %q", got)
+	}
+	if _, err := m.install(filepath.Join(m.dir, "another")); !isErr(err, "err_service_other_data") {
+		t.Errorf("another data folder: %v", err)
+	}
+	m.did("another data folder")
+}
+
+// What must stop an install before anything is changed.
+func TestTaskInstallRefuses(t *testing.T) {
+	for _, c := range []struct {
+		what, data string
+		setUp      func(*pc)
+		want       string
+	}{
+		{"the service under its own user is there", "", func(m *pc) { m.write(m.s.own, "", 0o644) }, "err_service_own_there"},
+		// Windows would put something else in the place of these two.
+		{"a folder with a variable in its name", "/wiki %TEMP%", func(*pc) {}, "err_service_folder_name"},
+		{"a folder with another one", "/wiki $(Arg0)", func(*pc) {}, "err_service_folder_name"},
+		{"a folder with a line break", "/wi\nki", func(*pc) {}, "err_service_folder_name"},
+		{"the address is in use", "", func(m *pc) { m.s.free = func(string) error { return syscall.EADDRINUSE } }, "err_service_address"},
+		{"others can change the program's folder", "", func(m *pc) { os.MkdirAll(m.s.Top, 0o755); os.Chmod(m.s.Top, 0o777) }, "err_service_top_open"},
+		{"a link in its place", "", func(m *pc) {
+			os.MkdirAll(filepath.Dir(m.s.Top), 0o755)
+			os.Symlink(m.dir, m.s.Top)
+		}, "err_service_top_open"},
+		{"a mistake in the settings", "", func(m *pc) { m.write(filepath.Join(m.s.Data, "config.json"), `{"listenn":""}`, 0o600) }, "err_service_settings"},
+	} {
+		m := newPC(t, false)
+		c.setUp(m)
+		before := m.files()
+		if _, err := m.install(c.data); !isErr(err, c.want) {
+			t.Errorf("%s: %v, want %s", c.what, err, c.want)
+		}
+		m.did(c.what)
+		if after := m.files(); !slices.Equal(before, after) {
+			t.Errorf("%s: files changed from\n  %q to\n  %q", c.what, before, after)
+		}
+	}
+}
+
+// A task that starts something else is nobody's Fipni. It is not started or upgraded, and
+// can only be removed.
+func TestTaskOfSomebodyElse(t *testing.T) {
+	for what, change := range map[string][2]string{
+		"another program": {"fipni.exe", "other.exe"},
+		"another word":    {"as-task", "as-task --data /other"},
+		"another user":    {somebody, "S-1-5-18"},
+	} {
+		m := readyPC(t, false)
+		m.write(m.s.self, "program 2", 0o755)
+		m.change(change[0], change[1])
+		for name, do := range map[string]func() error{
+			"install": func() error { _, err := m.install(""); return err },
+			"restart": func() error { _, err := m.s.Restart(t.Context()); return err },
+		} {
+			if err := do(); !isErr(err, "err_service_task_other") || m.program != "program 1" || m.read(m.s.Program) != "program 1" {
+				t.Errorf("%s, %s: %v", what, name, err)
+			}
+			m.did(what + ", " + name)
+		}
+		if got := m.s.Where().Data; got != "" {
+			t.Errorf("%s: its data folder is said to be %q", what, got)
+		}
+		text := m.read(m.s.File)
+		kept, err := m.s.Uninstall(t.Context())
+		if err != nil || kept != filepath.Join(filepath.Dir(m.s.Log), filepath.Base(m.s.File)+".old") || m.read(kept) != text || m.there(m.s.File) {
+			t.Errorf("%s, uninstall: %q, %v", what, kept, err)
+		}
+	}
+}
+
+// Nobody else ends a person's own Fipni that does not stop, as systemd and launchd do.
+func TestTaskThatDoesNotStop(t *testing.T) {
+	// Fipni itself gives a request that runs a minute to finish, and systemd gives Fipni 75 seconds.
+	if leave := ownTask(t).system.(*scm).leave; leave < 75*time.Second {
+		t.Errorf("one that lets a request finish is ended after %v", leave)
+	}
+	for word, want := range map[string][]string{
+		"restart":   {"stop", "end", "start"},
+		"uninstall": {"turn off", "stop", "end", "remove"},
+	} {
+		do := func(m *pc) error {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			if word == "restart" {
+				_, err := m.s.Restart(ctx)
+				return err
+			}
+			_, err := m.s.Uninstall(ctx)
+			return err
+		}
+		m := readyPC(t, false)
+		pid := m.pid
+		m.never, m.w.leave = true, 20*time.Millisecond
+		if err := do(m); err != nil || m.pid == pid {
+			t.Errorf("%s: %v, process %d", word, err, m.pid)
+		}
+		m.did(word, want...)
+
+		// One that stops in time is never ended.
+		m = readyPC(t, false)
+		m.slow = 20
+		if err := do(m); err != nil || slices.Contains(m.calls, "end") {
+			t.Errorf("%s, and it takes a while: %v, %q", word, err, m.calls)
+		}
+
+		// And one that cannot be ended is told of, and left as it is.
+		m = readyPC(t, false)
+		m.never, m.w.leave, m.fail = true, 20*time.Millisecond, "end"
+		if err := do(m); err == nil || !strings.Contains(err.Error(), "does not work") || m.pid == 0 || !m.there(m.s.File) || slices.Contains(m.calls, "start") {
+			t.Errorf("%s, and it cannot be ended: %v, %q", word, err, m.calls)
+		}
+
+		// Ended, and still there: said after a while, and not waited for without end.
+		m = readyPC(t, false)
+		m.never, m.w.leave, m.w.retry = true, 300*time.Millisecond, time.Millisecond // a restart takes twice the first at most
+		m.w.kind.end = func(int) error { return nil }
+		if err := do(m); !isErr(err, "err_service_still_running") || !m.there(m.s.File) {
+			t.Errorf("%s, and it is still there: %v", word, err)
+		}
+	}
+}
+
+// A task can be deleted in Windows' own window, and Fipni runs on. It is still found.
+func TestTaskDeletedWhileItRuns(t *testing.T) {
+	gone := func() *pc {
+		m := readyPC(t, false)
+		os.Remove(m.s.File)
+		return m
+	}
+	m := gone()
+	if state, err := m.s.State(t.Context()); err != nil || !state.Installed || !state.NoFile || state.Is != Running || state.Starts != Never {
+		t.Errorf("%+v, %v", state, err)
+	}
+	if _, err := m.s.Restart(t.Context()); !errors.Is(err, ErrNotInstalled) || m.pid == 0 {
+		t.Errorf("restart: %v", err)
+	}
+	if kept, err := m.s.Uninstall(t.Context()); err != nil || kept != "" || m.pid != 0 {
+		t.Errorf("uninstall: %q, %v, process %d", kept, err, m.pid)
+	}
+	if state, err := m.s.State(t.Context()); err != nil || state.Installed {
+		t.Errorf("after that: %+v, %v", state, err)
+	}
+	m = gone()
+	if done, err := m.install(""); err != nil || !m.there(m.s.File) || m.pid == 0 {
+		t.Errorf("install: %+v, %v", done, err)
+	}
+	m.did("install", "add", "stop", "start")
+}
+
+func TestTaskState(t *testing.T) {
+	for what, c := range map[string]struct {
+		change func(*pc)
+		is     string
+		starts string
+	}{
+		"it runs":                      {func(*pc) {}, Running, AtLogin},
+		"it is turned off":             {func(m *pc) { m.when = turnedOff }, Running, Never},
+		"nothing starts it":            {func(m *pc) { m.when = byItself }, Running, Never},
+		"it ended with an error":       {func(m *pc) { m.stopped(1) }, Retrying, AtLogin},
+		"and nothing starts it again":  {func(m *pc) { m.change("PT1M", never); m.stopped(1) }, Failed, AtLogin},
+		"it was not started yet":       {func(m *pc) { m.stopped(neverRan) }, Stopped, AtLogin},
+		"Windows is about to start it": {func(m *pc) { m.is, m.pid = isStarting, 0 }, Starting, AtLogin},
+	} {
+		m := readyPC(t, false)
+		c.change(m)
+		if state, err := m.s.State(t.Context()); err != nil || !state.Installed || state.NoFile || state.Is != c.is || state.Starts != c.starts {
+			t.Errorf("%s: %+v, %v", what, state, err)
+		}
 	}
 }

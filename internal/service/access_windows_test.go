@@ -14,7 +14,7 @@ import (
 // ordinary user, who cannot give a folder to the administrators.
 func realWindows(t *testing.T) {
 	t.Helper()
-	if windows.NewLazySystemDLL("ntdll.dll").NewProc("wine_get_version").Find() == nil {
+	if wine() {
 		t.Skip("this is Wine")
 	}
 	if !windows.GetCurrentProcessToken().IsElevated() {
