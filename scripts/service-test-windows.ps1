@@ -85,6 +85,9 @@ function Agent($line) {
 	}
 	$script:out = Get-Content "$at.out" -Raw -Encoding utf8 -ErrorAction Ignore
 }
+# Opens is a line for the agent that opens one file. Not cmd's own "type": that looks for the
+# name in the folder first, so it fails in a closed folder also when the file is open to all.
+function Opens($path) { "curl.exe -q -sS -o NUL file:///$($path.Replace('\', '/'))" }
 # Service is what Windows says about it, and not Fipni.
 function Service { Get-CimInstance Win32_Service -Filter "Name='fipni'" }
 function ServicePid { $s = Service; if ($s -and $s.ProcessId) { $s.ProcessId } else { '' } }
@@ -232,7 +235,7 @@ HasNot 'approvals are protected' (Log) 'not protected'
 Is 'the backups are next to the data' (Test-Path "$home_\data-backups") True
 
 '== what the agent can and cannot do'
-foreach ($line in "dir $home_", "type $log", "dir $data", "type $data\fipni.db", "echo x >>`"$program`"", "ren `"$program`" x.exe", "del /f `"$program`"",
+foreach ($line in "dir $home_", (Opens $log), "dir $data", (Opens "$data\fipni.db"), "echo x >>`"$program`"", "ren `"$program`" x.exe", "del /f `"$program`"",
 	"echo x >`"$top\x.dll`"", "echo x >$home_\x", "ren $home_ x", "icacls $home_ /grant ${agent}:F", 'sc stop fipni', 'sc config fipni start= disabled', 'sc delete fipni',
 	"sc config fipni binPath= C:\x.exe", "taskkill /f /pid $(ServicePid)") {
 	Agent "($line)"
@@ -403,12 +406,14 @@ Has 'the data folder is still known' $out "Its data folder: $data"
 
 '== its folder was opened to others'
 Run icacls.exe $home_ /grant "${agent}:(OI)(CI)RX" # what is in it gets this from the folder
-Agent "type $log"
+Agent (Opens $log)
 Is 'the agent can look into it' $code 0
 Run $New service install
 Is 'install closes it' $code 0
-Agent "type $log"
-if ($code -ne 0) { Ok 'the agent cannot look into it any more' } else { Bad 'the agent still can' $out }
+foreach ($path in $log, "$data\fipni.db") {
+	Agent (Opens $path)
+	if ($code -ne 0) { Ok "the agent cannot open $path any more" } else { Bad "the agent still can open $path" }
+}
 Run icacls.exe $home_ /grant "${agent}:(OI)(CI)F" /T
 Run $New service install
 Has 'others can change it: refused' $out 'somebody other than the administrators made it or can change it'
@@ -418,7 +423,7 @@ Run $New service install
 Is 'and then install works' $code 0
 Set-Content "$public\moved.txt" 'x' # a file keeps the rights of the place it is moved from
 Move-Item "$public\moved.txt" "$data\moved.txt"
-Agent "type $data\moved.txt"
+Agent (Opens "$data\moved.txt")
 Is 'the agent can open a file that was moved there' $code 0
 $is = ServicePid
 Person service restart
@@ -430,7 +435,7 @@ $line = "$out" -replace '(?s)^.*in this window: ', ''
 if ($line.StartsWith('icacls ')) { Invoke-Expression $line | Out-Null }
 Person service restart
 Is 'and then a restart does' $code 0
-Agent "type $data\moved.txt"
+Agent (Opens "$data\moved.txt")
 if ($code -ne 0) { Ok 'the agent cannot open it any more' } else { Bad 'the agent still can' $out }
 Remove-Item "$data\moved.txt"
 
