@@ -37,7 +37,7 @@ func ourselves(t *testing.T) *windows.SID {
 // lets it go again.
 func TestAskWindowsForATask(t *testing.T) {
 	who := ourselves(t)
-	list := taskList{fmt.Sprintf("Fipni-test-%d", os.Getpid()), who}
+	list := taskList{fmt.Sprintf("Fipni-test-%d", os.Getpid()), who, ""}
 	// Nothing can start this one, as there is no such program.
 	s := newTask(&base{Places: windowsMine(`C:\no such folder`, `C:\a home & more`, who.String())}, list, who.String(), list.end)
 	w := s.system.(*scm)
@@ -99,7 +99,7 @@ func TestAskWindowsForATask(t *testing.T) {
 
 // The wish to stop is found by the process that it is for, and is gone with it.
 func TestTheWishToStop(t *testing.T) {
-	list := taskList{"Fipni-none", ourselves(t)}
+	list := taskList{"Fipni-none", ourselves(t), ""}
 	if pid, _ := list.process(); pid != 0 {
 		t.Skipf("a person's own Fipni runs here (process %d)", pid)
 	}
@@ -159,7 +159,7 @@ func TestAnEventThatSomebodyElseMade(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []*windows.SID{me, somebody} {
-		list := taskList{"Fipni-none", name}
+		list := taskList{"Fipni-none", name, ""}
 		if pid, _ := list.process(); pid != 0 {
 			t.Skipf("a person's own Fipni runs here (process %d)", pid)
 		}
@@ -201,16 +201,16 @@ func TestWishes(t *testing.T) {
 
 // Only Fipni itself is ended: not another program that has got its number since.
 func TestEndAFipniThatDoesNotStop(t *testing.T) {
-	list := taskList{"Fipni-none", ourselves(t)}
-	if pid, _ := list.process(); pid != 0 {
-		t.Skipf("a person's own Fipni runs here (process %d)", pid)
-	}
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	child := func(wishes string) (*exec.Cmd, chan error) {
-		c := exec.Command(self, "-test.run=^TestWishes$")
+	list := taskList{"Fipni-none", ourselves(t), self}
+	if pid, _ := list.process(); pid != 0 {
+		t.Skipf("a person's own Fipni runs here (process %d)", pid)
+	}
+	child := func(program, wishes string) (*exec.Cmd, chan error) {
+		c := exec.Command(program, "-test.run=^TestWishes$")
 		c.Env = append(os.Environ(), "FIPNI_TEST_WISHES="+wishes)
 		out, err := c.StdoutPipe()
 		if err != nil {
@@ -232,11 +232,11 @@ func TestEndAFipniThatDoesNotStop(t *testing.T) {
 		}
 		return c, ended
 	}
-	fipni, ended := child("yes")
+	fipni, ended := child(self, "yes")
 	if pid, stopping := list.process(); pid != fipni.Process.Pid || stopping {
 		t.Fatalf("Fipni is process %d, and %d was found", fipni.Process.Pid, pid)
 	}
-	other, otherEnded := child("no")
+	other, otherEnded := child(self, "no")
 	if err := list.end(other.Process.Pid); err != nil {
 		t.Errorf("another program: %v", err)
 	}
@@ -245,6 +245,23 @@ func TestEndAFipniThatDoesNotStop(t *testing.T) {
 		t.Errorf("another program was ended: %v", err)
 	case <-time.After(300 * time.Millisecond):
 	}
+	// Nor one that takes wishes as Fipni does, and is not the installed program.
+	installed := filepath.Join(t.TempDir(), "fipni.exe")
+	for _, what := range []string{"there is no installed program", "another one is installed"} {
+		list.program = installed
+		if err := list.end(fipni.Process.Pid); err != nil {
+			t.Errorf("%s: %v", what, err)
+		}
+		select {
+		case err := <-ended:
+			t.Fatalf("%s, and the process was ended: %v", what, err)
+		case <-time.After(300 * time.Millisecond):
+		}
+		if err := os.WriteFile(installed, []byte("a program"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list.program = self
 	if err := list.end(fipni.Process.Pid); err != nil {
 		t.Error(err)
 	}
@@ -255,6 +272,36 @@ func TestEndAFipniThatDoesNotStop(t *testing.T) {
 	if err := list.end(fipni.Process.Pid); err != nil {
 		t.Errorf("one that has ended already: %v", err)
 	}
+
+	// An upgrade puts the newer program in the place of the one that runs, and then has that
+	// one stop.
+	text, err := os.ReadFile(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(installed, text, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	list.program = installed
+	fipni, ended = child(installed, "yes")
+	if err := replace(installed, strings.NewReader("a newer one"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := list.end(fipni.Process.Pid); err != nil {
+		t.Error(err)
+	}
+	soon(t, "the one from before an upgrade is ended", ended)
+
+	// For that one Windows may say the name from before, as above, or the one it has since.
+	was := filepath.Join(filepath.Dir(installed), aside+"1.exe")
+	if err := os.WriteFile(was, text, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fipni, ended = child(was, "yes")
+	if err := list.end(fipni.Process.Pid); err != nil {
+		t.Error(err)
+	}
+	soon(t, "one that Windows calls by its new name is ended", ended)
 }
 
 func TestAnswers(t *testing.T) {

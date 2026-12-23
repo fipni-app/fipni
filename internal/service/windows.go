@@ -83,7 +83,7 @@ func JustMe(func(string) string) (Service, error) {
 		return nil, err
 	}
 	places := windowsMine(local, home, who.String())
-	list := taskList{places.File, who}
+	list := taskList{places.File, who, places.Program}
 	at := here(self)
 	at.grace = 15 * time.Second // Windows may take a moment until it starts a task
 	at.own, at.ownThere = windowsUser, func(string) bool {

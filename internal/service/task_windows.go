@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
 	"strings"
 	"syscall"
@@ -85,8 +86,9 @@ func madeBy(event windows.Handle, user *windows.SID) bool {
 
 // taskList is Windows' own list of tasks, for one of them.
 type taskList struct {
-	name string
-	user *windows.SID
+	name    string
+	user    *windows.SID
+	program string // the installed one
 }
 
 // process is the Fipni of this person's that was started as a task, or 0, and whether it was
@@ -140,10 +142,23 @@ func (l taskList) end(pid int) error {
 	defer windows.CloseHandle(process)
 	// Windows gives the number of a process that has ended to another one, but not while it
 	// is open here. So this is asked now, and not before.
-	if now, _ := l.process(); now != pid {
-		return nil
+	if now, _ := l.process(); now != pid || !l.runs(pid) {
+		return nil // and whoever asked for it sees that it is still there
 	}
 	return failed("TerminateProcess", windows.TerminateProcess(process, 1))
+}
+
+// runs says whether a process was started from the installed program, or from one that was
+// there before an upgrade and is set aside now. What process found is good enough to ask it to
+// stop. To end it, which is not a question, it has to be Fipni's program too: an
+// administrator's window may end every process there is.
+func (l taskList) runs(pid int) bool {
+	for _, program := range append(setAside(l.program), l.program) {
+		if info, err := os.Stat(program); err == nil && startedFrom(pid, info) {
+			return true
+		}
+	}
+	return false
 }
 
 func (taskList) since(pid int) time.Time { return startedAt(pid) }
