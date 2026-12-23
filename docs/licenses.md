@@ -11,6 +11,9 @@ from the downloaded modules; the type was identified from their text or from the
 **Result:** the compiled-in code is MIT, BSD, Apache-2.0 or public domain. Nothing found
 prevents releasing Fipni under its license, provided releases ship the notices.
 
+**Added 2026-12-23:** the releases also have a program for Macs with an Intel processor (darwin/amd64). It
+has the same libraries as the one for Apple silicon. Every archive of a release has `LICENSE` and `NOTICES` in it.
+
 | Compiled in | License |
 |---|---|
 | `github.com/modelcontextprotocol/go-sdk` | Apache-2.0 and MIT (changing from MIT) |
