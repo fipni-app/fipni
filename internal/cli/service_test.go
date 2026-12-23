@@ -338,14 +338,16 @@ func TestServiceFolderFromTheEnvironment(t *testing.T) {
 	if s, code, said := gone("uninstall"); code != exitOK || !slices.Equal(s.mine.did, []string{"uninstall"}) || !strings.Contains(said, "the data folder: ?,") {
 		t.Errorf("no service file, uninstall: exit %d, %q\n%s", code, s.mine.did, said)
 	}
-	if _, code, said := gone("status"); code != exitOK || !strings.Contains(said, "It is running") || strings.Contains(said, "Its data folder") {
+	if _, code, said := gone("status"); code != exitOK || !strings.Contains(said, "It is running") || strings.Contains(said, "Its data folder") ||
+		!strings.Contains(said, "It does not start by itself. To change that: /home/me/.local/bin/fipni service install --just-me\n") {
 		t.Errorf("no service file, status: exit %d\n%s", code, said)
 	}
 	// Under its own user, the folder is always the same one.
 	own := fakeServices(t, root)
 	own.own.install()
 	own.own.state.NoFile = true
-	if _, out, _ := own.run("status"); !strings.Contains(out, "Its data folder: /var/lib/fipni/.fipni") {
+	if _, out, _ := own.run("status"); !strings.Contains(out, "Its data folder: /var/lib/fipni/.fipni") ||
+		!strings.Contains(out, "To change that: sudo /usr/local/bin/fipni service install\n") {
 		t.Errorf("no service file, status under its own user:\n%s", out)
 	}
 	// Whether there is one cannot be asked: then nothing is guessed.

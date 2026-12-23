@@ -276,6 +276,12 @@ func (e env) serviceStatus(ctx context.Context, none string, services ...service
 // when it does not.
 func (e env) serviceStarts(where service.Places, state service.State) string {
 	switch {
+	case state.NoFile: // there is nothing to turn on until it is written again
+		install := shellWord(where.Program) + " service install"
+		if where.Own {
+			return e.text.T("service_never", "sudo "+install)
+		}
+		return e.text.T("service_never", install+" --just-me")
 	case state.Starts == service.Never:
 		return e.text.T("service_never", where.TurnOn)
 	case state.Starts == service.AtLogin && where.Always != "":

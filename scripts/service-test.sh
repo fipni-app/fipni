@@ -232,9 +232,11 @@ run sudo $program service install
 is "installed again" "$code" 0
 has "with the data from before" "$(person agents 2>&1)" bot
 sudo rm $file
+run $program service status
+has "its service file was deleted: status says that it does not start by itself" "$out" "To change that: sudo $program service install"
 sudo systemctl daemon-reload
 run $program service status
-has "its service file was deleted: status still shows that it runs" "$out" "It is running"
+has "and still shows that it runs" "$out" "It is running"
 run sudo $program service uninstall
 is "and uninstall works" "$code" 0
 is "it is stopped" "$(prop ActiveState)" inactive

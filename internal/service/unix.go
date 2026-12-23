@@ -118,6 +118,9 @@ func (s *installer) State(ctx context.Context) (State, error) {
 	if err != nil && ctx.Err() == nil && !s.Own && state.NoFile {
 		return State{Is: Stopped, Starts: Never, NoFile: true}, nil
 	}
+	if state.NoFile {
+		state.Starts = Never // whatever the system remembers until it looks again
+	}
 	return state, err
 }
 

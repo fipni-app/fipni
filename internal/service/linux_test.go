@@ -724,7 +724,7 @@ func TestUninstall(t *testing.T) {
 				m.older = older
 				change(m)
 				link := m.there(m.s.File)
-				if state, err := m.s.State(t.Context()); err != nil || !state.Installed || state.Is != Running || state.NoFile == link {
+				if state, err := m.s.State(t.Context()); err != nil || !state.Installed || state.Is != Running || state.NoFile == link || !link && state.Starts != Never {
 					t.Errorf("%s: %+v, %v", what, state, err)
 				}
 				kept, err := m.s.Uninstall(t.Context())

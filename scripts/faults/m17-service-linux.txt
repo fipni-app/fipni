@@ -85,6 +85,8 @@ internal/service/linux.go|s/ \x7c\x7c state.Is != Stopped \&\& state.Is != Faile
 internal/service/unix.go|s/if !state.Installed \&\& state.NoFile \{/if state.NoFile {/|uninstalling leaves Fipni running when its service file was deleted
 internal/service/unix.go|s/if _, there := os.Lstat\(s.File\); !errors.Is\(there, fs.ErrNotExist\) \{/if false {/|uninstalling says that a service file is gone which is still there
 internal/service/unix.go|s/if _, there := os.Lstat\(s.File\); !errors.Is\(there, fs.ErrNotExist\) \{/if true {/|uninstalling fails after it worked, when systemd took the link away by itself
+internal/service/unix.go|s/\tif state.NoFile \{\n\t\tstate.Starts = Never/\tif false {\n\t\tstate.Starts = Never/|a Fipni whose service file was deleted is said to start with the computer
+internal/cli/service.go|s/\tcase state.NoFile: /\tcase false \&\& state.NoFile: /|status gives a command that cannot turn on a service whose file was deleted
 internal/cli/service.go|s/if !state.Installed \x7c\x7c state.NoFile \{/if !state.Installed {/|FIPNI_DATA is ignored for a service whose file was deleted
 internal/cli/service.go|s/ \&\& !\(state.NoFile \&\& word == "install"\) \{/ {/|install takes the usual folder, without a choice, for a service whose file was deleted
 internal/cli/service.go|s/return where.Own \x7c\x7c !state.NoFile/return true \x7c\x7c !state.NoFile/|the usual folder is named for a service whose file was deleted, wherever its data is
