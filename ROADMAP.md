@@ -16,7 +16,8 @@ stays read-only until a later, opt-in change. What changed, day by day, is in
 
 - Pre-built binaries and installers for Mac, Windows, and Linux.
 - A desktop tray or menu-bar app.
-- A simpler one-step `fipni connect` onboarding flow.
+- A simpler one-step `fipni connect` onboarding flow. (On `main` since 2026-12-23:
+  [the guide](docs/connect.md).)
 
 ## After v0.1.0 (toward v1.0)
 

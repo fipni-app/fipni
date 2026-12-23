@@ -1,0 +1,40 @@
+internal/cli/connect.go|s/if tlscert\.Fingerprint\(state\.PeerCertificates\[0\]\) != want \{/if tlscert.Fingerprint(state.PeerCertificates[0]) != want \&\& false {/|any certificate is taken, whatever the fingerprint says
+internal/cli/connect.go|s/\tif err := answers\(ctx, client, at\.address\); err != nil \{\n\t\treturn nil, "", err\n\t\}\n//|the name in the certificate is not checked before the code is asked for
+internal/cli/connect.go|s/client = caller\(pool\)\n\tif err := answers/client = first\n\tif err := answers/|the code and the key go over the connection without Go's own check
+internal/cli/connect.go|s/if key == "" \{\n\t\tif err := checkSave/if key == "none" {\n\t\tif err := checkSave/|--save is not checked before the code is asked for
+internal/cli/connect.go|s/os\.O_WRONLY\x7cos\.O_CREATE\x7cos\.O_EXCL, 0o644/os.O_WRONLY\x7cos.O_CREATE\x7cos.O_TRUNC, 0o644/|another certificate is written over
+internal/cli/connect.go|s/err != nil \x7c\x7c !there\.Equal\(certificate\)/err != nil \&\& !there.Equal(certificate)/|another certificate in the file is taken for this one
+internal/cli/connect.go|s/if !auth\.LooksLikeKey\(key\) \{/if !auth.LooksLikeKey(key) \&\& false {/|a file that holds no key is sent to Fipni as one
+internal/cli/connect.go|s/ \x7c\x7c info\.Size\(\) > 4096//|a file of any length is read as a key
+internal/cli/connect.go|s/case refusal\(text\) == "":/case refusal(text) == "" \&\& status == 0:/|the code goes to a program that is not Fipni
+internal/cli/connect.go|s/address\+"\/api\/v1\/agents", "", ""\)/address+"\/api\/v1\/agents", "x", "")/|the first question already brings a key
+internal/cli/connect.go|s/if status != http\.StatusOK \{\n\t\treturn "", i18n\.Err\("err_connect_no_mcp"/if false {\n\t\treturn "", i18n.Err("err_connect_no_mcp"/|MCP that is refused is called working
+internal/cli/connect.go|s/i18n\.Err\("err_connect_no_mcp", at\.key, at\.address, status, refusal\(text\)\)/i18n.Err("err_connect_no_mcp", at.key, at.address, status, "")/|why MCP is refused is not said
+internal/cli/connect.go|s/return visible\(strings\.TrimSpace\(out\.Error\.Message \+ " " \+ out\.Error\.Detail\)\)/return strings.TrimSpace(out.Error.Message + " " + out.Error.Detail)/|control codes in a refusal reach the terminal
+internal/cli/connect.go|s/i18n\.Err\("err_connect_odd_reply", at\.key, at\.address\)/i18n.Err("err_connect_not_fipni", at.address, status)/|it says that no key was sent when it was
+internal/cli/connect.go|s/case status == http\.StatusUnauthorized:/case status == http.StatusTeapot:/|an ended key is not explained
+internal/cli/connect.go|s/ \x7c\x7c caFile != "" && fingerprint != ""//|--ca and --fingerprint together, and one of them is ignored
+internal/cli/connect.go|s/if u\.Scheme == "http" && \(/if false \&\& (/|--fingerprint is ignored without a word at a plain address
+internal/cli/connect.go|s/if program != "" && !slices\.Contains\(programs, program\) \{/if program == "none" \&\& !slices.Contains(programs, program) {/|an unknown program gets another one's text
+internal/cli/connect.go|s/name = filepath\.Join\(home, name\[2:\]\)/name = filepath.Join(home[:0], name[2:])/|a ~ that the shell left is not the home folder
+internal/cli/connect.go|s/\t\te\.say\("connect_had_key", at\.key, agent\)\n/\t\te.say("connect_had_key", key, agent)\n/|the key is printed
+internal/cli/connect.go|s/e\.sayPaste\(program, at, thisShell\)/e.sayPaste("", at, thisShell)/|--for is ignored
+internal/cli/paste.go|s/key := variable\{name: "FIPNI_KEY", file: at\.key\}/key := variable{name: "FIPNI_KEY", text: at.key}/|the variable gets the file's name in place of the key
+internal/cli/paste.go|s/"codex": "CODEX_CA_CERTIFICATE"/"codex": "SSL_CERT_FILE"/|Codex stops trusting every other certificate
+internal/cli/paste.go|s/\(cat ` \+ s\.word\(at\.key\) \+ `\)/(cat ` + at.key + `)/|a space or a quote in the folder's name breaks what Claude Code runs
+internal/cli/paste.go|s/fipni " \+ s\.word\(jsonText/fipni " + (jsonText/|the shell takes Claude Code's text apart
+internal/cli/paste.go|s/`json:"oauth"` \/\/ off/`json:"-"` \/\/ off/|OpenCode opens the browser to log in
+internal/cli/paste.go|s/\tif at\.cert != "" \{\n\t\textra = append/\tif false {\n\t\textra = append/|the program is not told to trust the certificate
+internal/cli/paste.go|s/\$env:%s = Get-Content -LiteralPath %s; /\$env:%s = Get-Content %s; /|on Windows a \[ in the folder's name is a pattern
+internal/cli/paste.go|s/if certificate\.Covers\(name\) \{/if name != "" {/|the invite gives an address that the certificate does not cover
+internal/cli/paste.go|s/certificate, err := tlscert\.Look\(certificateDir\(dir\)\)/certificate, err := networkCertificate(dir, settings)/|an invite makes a certificate
+internal/cli/paste.go|s/ \+ " --fingerprint " \+ certificate\.Fingerprint\(\) \+ save/ + save/|the invite's command has no fingerprint
+internal/cli/paste.go|s/\t\te\.failed\(err\) \/\/ the invite holds[^\n]*\n//|settings that cannot be read are not mentioned
+internal/tlscert/tlscert.go|s/err != nil \x7c\x7c len\(bytes\) != sha256\.Size \{/err != nil \x7c\x7c len(bytes) == 0 {/|a part of a fingerprint is taken for one
+internal/tlscert/tlscert.go|s/block == nil \x7c\x7c block\.Type != "CERTIFICATE"/block == nil/|a file with a private key is called a damaged certificate
+internal/tlscert/tlscert.go|s/fmt\.Sprintf\("%x", sha256\.Sum256\(certificate\.Raw\)\)/fmt.Sprintf("%x", sha256.Sum256(certificate.RawSubjectPublicKeyInfo))/|the fingerprint is not the one that other tools show
+internal/cli/cli.go|s/\tcase "connect":\n\t\treturn e\.connect\(ctx, rest\)\n//|there is no command connect
+internal/cli/cert.go|s/e\.when\(certificate\.Expires\(\)\), certificate\.Fingerprint\(\)\)/e.when(certificate.Expires()), "")/|fipni cert does not show the fingerprint
+internal/i18n/messages/es.json|s/("err_connect_other_cert": "[^"]*?), así que no se ha enviado ningún código ni ninguna clave/$1/|the Spanish message does not say that nothing was sent
+docs/es/connect.md|s/--for grok`/--for claude`/|the Spanish guide does not say what --for takes for a program
+docs/connect.md|s/"oauth": false,\n//|the text for OpenCode in the guide is not the one that is printed

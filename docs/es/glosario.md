@@ -23,6 +23,7 @@ variantes de la última columna en los mensajes y en los textos incluidos.
 | dismiss (a tidy-up warning) | descartar; *undismiss*: volver a mostrar | |
 | embedding model | modelo de embeddings | |
 | fact written twice | dato escrito dos veces | |
+| fingerprint (of the certificate) | huella (del certificado) | |
 | folder | carpeta | |
 | handoff | traspaso | |
 | health page | página de estado (en la web: *Estado*) | |

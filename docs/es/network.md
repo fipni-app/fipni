@@ -90,6 +90,27 @@ error de certificado, mientras que los nombres y las demás direcciones siguen f
   tienen una pública. Un programa que encuentra las dos con un mismo nombre pasa a IPv4 por su cuenta. Para
   IPv6, da una dirección privada, como `[fd00::5]:8766`.
 
+## La manera rápida: una sola orden
+
+Con el programa `fipni` en el otro ordenador, `fipni connect` hace los pasos 2 a 5:
+
+1. En el ordenador de Fipni: `fipni invite bot-name`. Debajo del código muestra la orden para otro ordenador:
+
+   ```bash
+   fipni connect --url https://HOST-NAME:8766 --fingerprint 64-SIGNOS --save ~/bot-name.key
+   ```
+
+2. Escríbela en el otro ordenador, y pega el código cuando te lo pida. Guarda el certificado y la clave, los
+   prueba y muestra lo que hay que darle al programa del agente
+   ([connect.md](connect.md#con-una-sola-orden)).
+
+**La huella** representa al certificado: ningún otro tiene la misma. `fipni connect` descarga el certificado de
+la dirección y rechaza cualquier otro, antes de enviar nada, así que no hay que copiar nada. La huella no es
+secreta, pero, como el código, tiene que venir de tu propio Fipni: envía las dos cosas por un camino de confianza.
+`fipni cert` también la muestra.
+
+Los pasos de abajo hacen lo mismo a mano, para un ordenador sin el programa `fipni`, o si algo no funciona.
+
 ## 2. Dale el certificado al otro ordenador
 
 Copia `cert.pem` de la carpeta `tls` de la carpeta de datos, por ejemplo como `fipni-cert.pem`.
@@ -127,7 +148,8 @@ ordenador. Así sabe Fipni quién hizo qué.
 En el ordenador de Fipni: `fipni invite bot-name` (añade `--data CARPETA` antes del nombre si
 hace falta). El código sirve una vez, durante 24 horas.
 
-En el otro ordenador, **con el programa `fipni`**:
+En el otro ordenador, **con el programa `fipni`** ([una sola orden](#la-manera-rápida-una-sola-orden) lo hace
+todo; esta consigue solo la clave):
 
 ```bash
 fipni join --url https://HOST-NAME:8766 --ca fipni-cert.pem --save bot-name.key
@@ -174,6 +196,8 @@ y avisa al arrancar cuando quedan menos de 90 días.
 Fipni, saca la carpeta `tls` de la carpeta de datos, inicia Fipni y da a cada ordenador el
 `cert.pem` nuevo. Los agentes conservan sus claves; un programa que esté en marcha tiene que
 iniciarse de nuevo para leer el archivo nuevo.
+Con `fipni connect`: en el ordenador del agente, aparta el `fipni-cert.pem` antiguo y ejecútalo otra vez con la
+huella nueva, que muestra `fipni cert`. No pide ningún código.
 
 **Las copias de seguridad no incluyen el certificado ni su clave.** Después de restaurar, Fipni
 crea uno nuevo, y cada agente lo necesita, junto con una invitación nueva.
@@ -234,11 +258,14 @@ nombre. Las conexiones desde una dirección pública, hacia una dirección públ
 la privada (como cuando un router las pasa) se cortaron todas sin respuesta ni certificado. Cuando el
 ordenador pasó a otra red, el mismo certificado funcionó por nombre.
 
+El 2026-12-23, **`fipni connect` en un solo ordenador**, con la huella: Claude Code 2.1.357, Codex 0.179.0, Grok
+Build 1.0.116 y OpenCode 2.6.6 se conectaron con lo que mostró, y sin el certificado rechazaron el servidor.
+`fipni connect` rechazó un servidor con otro certificado, y no le envió nada.
+
 **Los programas del propio Mac** se prueban en el Mac de GitHub con cada envío (push) a `main`: su
 `python3` y su `openssl` tienen que aceptar el certificado de ahora y rechazar uno antiguo, y su
 `curl` tiene que aceptar los dos.
 [Los resultados están aquí](https://github.com/fipni-app/fipni/actions/workflows/macos.yml): abre una
 ejecución, luego "check" y luego el paso "the Mac's own programs and the certificate".
 
-**Todavía sin probar:** MCP desde otro ordenador; otras aplicaciones de agentes; Safari; clientes de
-Windows.
+**Todavía sin probar:** MCP, y `fipni connect`, desde otro ordenador; Safari; clientes de Windows.

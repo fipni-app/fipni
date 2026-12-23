@@ -109,8 +109,8 @@ func (e env) invite(args []string) int {
 	} else {
 		e.say("invite_rights", strings.Join(rights, ","))
 	}
-	fmt.Fprintf(e.stdout, "\n    %s\n\n", invite)
-	e.say("invite_next")
+	e.sayText(invite)
+	e.sayHowToConnect(dir, rest[0])
 	return exitOK
 }
 

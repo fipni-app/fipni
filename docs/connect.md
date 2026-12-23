@@ -3,67 +3,119 @@
 Each agent has **its own key**. Agents on Fipni's own computer connect to
 `http://127.0.0.1:8765/mcp` (MCP over HTTP). Agents on other computers use the encrypted
 address: see [network.md](network.md), or [reverse-proxy.md](reverse-proxy.md) if a proxy stands in
-front of Fipni. Every request carries the key:
+front of Fipni. **`fipni connect` sets this up.** Every request carries the key:
 
     Authorization: Bearer <key>
 
-## Give an agent a key
+## In one command
 
-While `fipni serve` runs, in another terminal:
+`fipni connect` goes the whole way: it trades an invite code for a key, tries the key, and prints what
+to paste into the agent's program. While `fipni serve` runs, in another terminal:
 
 1. `fipni invite claude-pc` (add `--data FOLDER` before the name if your data is not in
-   `~/.fipni`). It prints a code that works once, for 24 hours. Add `--rights LIST` before the
-   name to give a key less than everything, such as `--rights pages-read`
-   ([the rights](secrets.md#rights-on-keys)).
-2. Trade the code for a key, saved in a file that only you can read:
+   `~/.fipni`). It prints a code that works once, for 24 hours, and under it the `fipni connect`
+   command to type. Add `--rights LIST` before the name to give a key less than everything, such as
+   `--rights pages-read` ([the rights](secrets.md#rights-on-keys)).
+2. Type that command on the agent's computer, with the program added at the end if it is one of
+   `claude`, `codex`, `grok` or `opencode`:
 
    ```bash
-   fipni join --url http://127.0.0.1:8765 --save ~/claude-pc.key
+   fipni connect --url http://127.0.0.1:8765 --save ~/claude-pc.key --for claude
    ```
 
-   Paste the code when asked. The key is not shown.
+   Paste the code when asked. The key goes into the file, which only you can read, and is not shown.
+3. Paste what it prints, as the text beside it says. Then ask the agent: *Call Fipni's start_session and
+   tell me what it says.*
+
+**Fipni changes no other program's settings**; you paste them yourself. No text that it prints holds the
+key, only the file where it is. Without `--for`, it prints what any program needs, and what an agent
+without MCP needs for [REST](rest-guide.md).
+
+**For an agent on another computer**, `fipni invite` prints a second command, with `https://` and
+`--fingerprint`. The fingerprint tells Fipni's certificate from every other one: `fipni connect` fetches the
+certificate, refuses any other, and saves it next to the key as `fipni-cert.pem`. See
+[network.md](network.md). **Only run a command that came from your own Fipni's `fipni invite`**, by a way
+that you trust: it says where the code and the key are sent.
+
+**The same command again** asks for no code when the key file is there. It tries the key and prints the
+text once more, also for a key that you got with `fipni join`. So you can run it later with another
+`--for`, or to see whether Fipni still answers. When Fipni refuses something, it says why, which most agent
+programs do not show.
+
+## Give an agent a key
+
+`fipni connect` does this part too. To get only the key, trade the code with `fipni join`:
+
+```bash
+fipni join --url http://127.0.0.1:8765 --save ~/claude-pc.key
+```
 
 `fipni agents` lists agents. `fipni revoke NAME` ends access at once, and that name cannot be
-used again. If a key is lost: `fipni invite --replace NAME`, then join again; the new key keeps
-the agent's rights. The old key works until that join.
+used again. If a key is lost: `fipni invite --replace NAME`, then connect again; the new key keeps
+the agent's rights. The old key works until then.
 
-**If the old key file is still there,** move it aside before joining again, or give `--save` another
-name: `fipni join` never writes over a file. It says so before it asks for the code, as it does when
-`--save` names a folder or a file in a folder that does not exist, and the code is not used up.
+**If the old key file is still there,** move it aside first, or give `--save` another
+name: `fipni connect` and `fipni join` never write over a file. They say so before they ask for the code,
+as they do when `--save` names a folder or a file in a folder that does not exist, and the code is not
+used up. **`fipni connect` uses the key that is there for as long as Fipni takes it**, and then asks for no
+code: when you replace a key that others may have seen, the old file must be out of the way, or the old key goes on working.
 Once the new key is saved, delete the old file. After a restore, every old key is already dead
 ([backups.md](backups.md#restoring)).
 
-## Claude Code
-
-Tested on 2026-12-01 with Claude Code 2.1.333, and on 2026-12-22 with 2.1.355 over the encrypted
-address.
-
-1. Make a file `fipni-mcp.json` with this text. It holds the **name** of a variable, not the key:
-
-   ```json
-   {"mcpServers":{"fipni":{"type":"http","url":"http://127.0.0.1:8765/mcp",
-     "headers":{"Authorization":"Bearer ${FIPNI_KEY}"}}}}
-   ```
-
-2. Start Claude Code with the key in that variable (bash shell):
-
-   ```bash
-   FIPNI_KEY="$(cat ~/claude-pc.key)" claude --mcp-config ~/fipni-mcp.json
-   ```
-
-3. Type `/mcp`. `fipni` should show as connected.
-
-From another computer, use the `https://` address in the file and also set
-`NODE_EXTRA_CA_CERTS` to the full path of `fipni-cert.pem` when starting Claude Code. If that
-variable is already set for something else, that file needs both certificates. For other programs
-on a Mac, see [network.md](network.md#on-a-mac).
-
 Do not paste a key into a chat or a config file.
 
-**What this does not protect:** commands the agent runs in that session may be able to see the
-variable. An agent running as the same user as Fipni can also change Fipni's data directly, or
-run `fipni invite` for itself. Agents that run as the same user can read each other's key
-files, so for secrets they count as one ([secrets.md](secrets.md#what-this-protects-and-what-it-does-not)).
+**What this does not protect:** commands the agent runs may be able to see its key: in the variable that
+the program was started with, or in the file. An agent running as the same user as Fipni can also change
+Fipni's data directly, or run `fipni invite` for itself. Agents that run as the same user can read each
+other's key files, so for secrets they count as one
+([secrets.md](secrets.md#what-this-protects-and-what-it-does-not)).
+
+## Claude Code
+
+`fipni connect ... --for claude` prints a `claude mcp add-json` command. Paste it once. It adds Fipni for
+all your projects, with a small command that reads the key from its file each time Claude Code connects. So
+on Fipni's own computer you start `claude` as always. In Claude Code, `/mcp` shows `fipni` as connected.
+
+- **On another computer**, Claude Code must also trust Fipni's certificate, so start it as printed, with
+  `NODE_EXTRA_CA_CERTS`. If that variable is already set for something else, that file needs both
+  certificates.
+- **On Windows**, the key is given in a variable instead, `FIPNI_KEY`, each time you start Claude Code. Not
+  tried yet there.
+- **"MCP server fipni already exists"**: `claude mcp remove --scope user fipni` takes the old one out. That is
+  also how to undo it all.
+
+**For one session only**, without changing Claude Code's settings: make a file `fipni-mcp.json` with this
+text. It holds the **name** of a variable, not the key:
+
+```json
+{"mcpServers":{"fipni":{"type":"http","url":"http://127.0.0.1:8765/mcp",
+  "headers":{"Authorization":"Bearer ${FIPNI_KEY}"}}}}
+```
+
+Then start Claude Code with the key in that variable (bash shell):
+
+```bash
+FIPNI_KEY="$(cat ~/claude-pc.key)" claude --mcp-config ~/fipni-mcp.json
+```
+
+## Codex
+
+`fipni connect ... --for codex` prints a `codex mcp add` command to paste once, and how to start Codex from
+then on: with the key in the variable `FIPNI_KEY`, and on another computer with the certificate in
+`CODEX_CA_CERTIFICATE`. `codex mcp remove fipni` undoes it.
+
+Do not use `SSL_CERT_FILE` for the certificate: it takes the place of all the others that Codex trusts, OpenAI's
+included.
+
+## Grok Build
+
+`fipni connect ... --for grok` prints a `grok mcp add` command to paste once, and how to start Grok Build
+from then on: with the key in `FIPNI_KEY`, and on another computer with the certificate in
+`GROK_EXTRA_CA_BUNDLE`. `grok mcp doctor fipni` tries it, and `grok mcp remove --scope user fipni` undoes it.
+
+> ⚠️ **Grok Build also reads Claude Code's settings.** If Claude Code has Fipni and Grok Build does not, Grok
+> Build uses Fipni **with Claude Code's key**, and Fipni writes down its work under Claude Code's name. Give
+> Grok Build an invite and a key of its own.
 
 ## OpenCode
 
@@ -73,8 +125,9 @@ read-only or scoped key is enough, such as `--rights pages-read` or
 
 ### Over MCP
 
-Put this in `~/.config/opencode/opencode.json`. It holds the **name** of a variable, not the
-key. `"oauth": false` is needed because Fipni uses that key, not a sign-in in the browser:
+`fipni connect ... --for opencode` prints this, with your address, for `~/.config/opencode/opencode.json`. It
+holds the **name** of a variable, not the key. `"oauth": false` is needed because Fipni uses that key,
+not a sign-in in the browser:
 
 ```json
 {
@@ -93,21 +146,19 @@ key. `"oauth": false` is needed because Fipni uses that key, not a sign-in in th
 }
 ```
 
-Start OpenCode with the key in that variable (bash shell):
+If the file has settings already, add only what is new. Then start OpenCode with the key in that variable
+(bash shell):
 
 ```bash
 FIPNI_KEY="$(cat ~/opencode.key)" opencode
 ```
 
-From another computer, use the `https://` address. OpenCode must then trust `fipni-cert.pem`.
-On Linux, set `NODE_EXTRA_CA_CERTS` to the full path of that file. When OpenCode is started
-from a desktop launcher, put this in `~/.bashrc`:
+From another computer, OpenCode must also trust `fipni-cert.pem`, with `NODE_EXTRA_CA_CERTS`, as the printed
+command does. When OpenCode is started from a desktop launcher, put this in `~/.bashrc`:
 
 ```bash
-export NODE_EXTRA_CA_CERTS=/path/to/cert.pem
+export NODE_EXTRA_CA_CERTS=/path/to/fipni-cert.pem
 ```
-
-Do not paste a key into a chat or a config file.
 
 ### Over REST
 
@@ -129,8 +180,25 @@ over REST than over MCP. Other apps may differ. REST is also for agents that can
 **An app that runs in a browser cannot use MCP here.** Fipni refuses every MCP request with an `Origin` header
 (`403`), which browsers add to what a web page sends.
 
-Only Claude Code has been tested over MCP. Apps that can only start a local MCP program
-("stdio") cannot connect in this version.
+Apps that can only start a local MCP program ("stdio") cannot connect in this version.
+
+## Tested
+
+On 2026-12-23, on one computer with Linux, the texts that `fipni connect` prints were pasted unchanged, at the
+plain and at the encrypted address, with the key in a folder with a space and a quote in its name:
+
+| Program | What was seen |
+|---|---|
+| Claude Code 2.1.357 | connected; real sessions called `start_session` at both addresses |
+| Codex 0.179.0 | connected; no session with a model was run |
+| Grok Build 1.0.116 | connected, and listed Fipni's tools; no session with a model was run |
+| OpenCode 2.6.6 | connected; no session with a model was run |
+
+With a wrong key, all four failed to connect, and without the certificate all four refused the encrypted address.
+Newer versions may want another text: if one does not work, use what `fipni connect` prints without `--for`,
+and the program's own guide.
+
+**Not tried yet:** these programs on a Mac or on Windows, and from another computer.
 
 ## Tools
 

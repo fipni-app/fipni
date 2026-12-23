@@ -87,6 +87,26 @@ the other addresses go on working. To cover it, [replace the certificate](#the-c
   program that finds both under one name goes on to IPv4 by itself. For IPv6, give one private
   address, such as `[fd00::5]:8766`.
 
+## The quick way: one command
+
+With the `fipni` program on the other computer, `fipni connect` does steps 2 to 5:
+
+1. On Fipni's computer: `fipni invite bot-name`. Under the code it prints the command for another computer:
+
+   ```bash
+   fipni connect --url https://HOST-NAME:8766 --fingerprint 64-SIGNS --save ~/bot-name.key
+   ```
+
+2. Type it on the other computer, and paste the code when asked. It saves the certificate and the key, tries
+   them, and prints what to give to the agent's program ([connect.md](connect.md#in-one-command)).
+
+**The fingerprint** stands for the certificate: no other one has the same. `fipni connect` fetches the
+certificate from the address and refuses every other, before it sends anything, so nothing has to be copied. The
+fingerprint is not secret, but like the code it must come from your own Fipni: send both by a way that you trust.
+`fipni cert` shows it too.
+
+The steps below do the same by hand, for a computer without the `fipni` program, or if something does not work.
+
 ## 2. Give the other computer the certificate
 
 Copy `cert.pem` from the `tls` folder in the data folder, for example as `fipni-cert.pem`. It
@@ -123,7 +143,8 @@ how Fipni knows who did what.
 On Fipni's computer: `fipni invite bot-name` (add `--data FOLDER` before the name if needed).
 The code works once, for 24 hours.
 
-On the other computer, **with the `fipni` program**:
+On the other computer, **with the `fipni` program** ([one command](#the-quick-way-one-command) does it all; this
+gets only the key):
 
 ```bash
 fipni join --url https://HOST-NAME:8766 --ca fipni-cert.pem --save bot-name.key
@@ -167,6 +188,8 @@ start when fewer than 90 days remain.
 **To replace it** (new names or address, expiry, or a leaked `key.pem`): stop Fipni, move the
 `tls` folder out of the data folder, start Fipni, and give every computer the new `cert.pem`.
 The agents keep their keys; a program that is running has to be started again to read the new file.
+With `fipni connect`: on the agent's computer, move the old `fipni-cert.pem` aside and run it again with the new
+fingerprint, which `fipni cert` shows. It asks for no code.
 
 **Backups do not include the certificate or its key.** After restoring, Fipni makes a new one,
 and every agent needs it, along with a new invite.
@@ -223,9 +246,13 @@ Connections from a public address, to a public address, and from a public addres
 when a router passes them on) were all reset without an answer or a certificate. After the computer
 moved to another network, the same certificate worked by name.
 
+On 2026-12-23, **`fipni connect` on one computer**, with the fingerprint: Claude Code 2.1.357, Codex 0.179.0,
+Grok Build 1.0.116 and OpenCode 2.6.6 connected with what it printed, and refused the server without the
+certificate. `fipni connect` refused a server with another certificate, and sent it nothing.
+
 **The Mac's own programs** are asked on GitHub's Mac at every push to `main`: its `python3` and
 `openssl` must take the certificate made now and refuse an old one, and its `curl` must take both.
 [The results are here](https://github.com/fipni-app/fipni/actions/workflows/macos.yml): open a
 run, then "check", then the step "the Mac's own programs and the certificate".
 
-**Not tested yet:** MCP from another computer; other agent apps; Safari; Windows clients.
+**Not tested yet:** MCP, and `fipni connect`, from another computer; Safari; Windows clients.

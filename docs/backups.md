@@ -147,10 +147,10 @@ come back. Agents, page owners and the activity log are kept: run `fipni invite 
 agent again, `fipni web` for a new link, and `fipni web password --user NAME` to set the web
 password again. Each new invite keeps the rights that agent had (the invite says so: "the same rights
 as before"); to give other rights, add `--rights`. **On the agent's side, the old key file is still
-there, and its key no longer works.** Delete it before `fipni join`, or give `--save` another name:
-`fipni join` never writes over a file, and says so before it asks for the invite code, which is
+there, and its key no longer works.** Delete it before `fipni connect` or `fipni join`, or give `--save`
+another name: neither writes over a file, and both say so before they ask for the invite code, which is
 not used up. If other computers connect, Fipni makes a **new certificate**; give them the new
-`cert.pem`.
+`cert.pem`, or delete the old `fipni-cert.pem` there and let `fipni connect` fetch the new one.
 
 **Secrets come back locked**, because the backup has no unlock key. Unlock them with your
 recovery key: `fipni secrets recover`. **Without the recovery key they are lost.** See

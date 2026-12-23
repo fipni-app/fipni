@@ -157,10 +157,10 @@ nuevo para cada agente, `fipni web` para un enlace nuevo, y `fipni web password 
 para volver a poner la contraseña web. Cada invitación
 nueva conserva los permisos que tenía ese agente (la invitación lo dice: "los mismos permisos que
 antes"); para dar otros, añade `--rights`. **En el lado del agente, el archivo de la clave antigua
-sigue ahí, y esa clave ya no funciona.** Bórralo antes de `fipni join`, o da otro nombre a `--save`:
-`fipni join` nunca escribe encima de un archivo, y lo dice antes de pedir el código de
-invitación, que no se gasta. Si se conectan otros ordenadores, Fipni crea un
-**certificado nuevo**; dales el `cert.pem` nuevo.
+sigue ahí, y esa clave ya no funciona.** Bórralo antes de `fipni connect` o `fipni join`, o da otro
+nombre a `--save`: ninguno de los dos escribe encima de un archivo, y los dos lo dicen antes de pedir el código de
+invitación, que no se gasta. Si se conectan otros ordenadores, Fipni crea un **certificado nuevo**; dales el
+`cert.pem` nuevo, o borra allí el `fipni-cert.pem` antiguo y deja que `fipni connect` descargue el nuevo.
 
 **Los secretos vuelven bloqueados**, porque la copia no tiene clave de desbloqueo.
 Desbloquéalos con tu clave de recuperación: `fipni secrets recover`. **Sin la clave de

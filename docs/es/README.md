@@ -55,6 +55,8 @@ curl -H @<(printf 'Authorization: Bearer %s' "$(cat data/me.key)") \
 
 Esa última forma (en la shell bash) mantiene la clave fuera de la línea de comandos y de la pantalla. La respuesta muestra la página guardada con `"revision":1`. Pulsa Ctrl+C en la primera terminal para detenerlo.
 
+**Para conectar un agente**, como Claude Code, Codex, Grok Build u OpenCode: `./fipni invite --data ./data mi-agente` crea un código de invitación y muestra la orden `fipni connect` que lo usa. Esa orden guarda la clave, la prueba y muestra lo que hay que pegar en el programa del agente. No cambia los ajustes de otros programas. [La guía](connect.md) tiene el resto, también para un agente en otro ordenador.
+
 **Para que siga en marcha**, en Linux o en un Mac: `sudo ./fipni service install` le da a Fipni un usuario propio y lo inicia con el ordenador, con una wiki nueva y vacía. [Ejecutar Fipni con su propio usuario](own-user.md) lo explica, y tiene una manera más sencilla, sin `sudo`. [En Windows](own-user.md#en-windows) es `.\fipni.exe service install`, en una ventana abierta como administrador.
 
 Para que Fipni hable en español, define `FIPNI_LANG=es` (por ejemplo, `FIPNI_LANG=es ./fipni serve --data ./data`).
@@ -67,7 +69,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 
 - [Configurar charlando](setup.md): el asistente de configuración, `fipni setup`, que un agente ejecuta contigo en un chat (copias de seguridad, otros ordenadores y más; nunca los ajustes de seguridad)
 - [Copias de seguridad, restauración y exportación](backups.md)
-- [Conectar un agente (MCP)](connect.md)
+- [Conectar un agente (MCP)](connect.md): una sola orden, `fipni connect`, con un texto para pegar en Claude Code, Codex, Grok Build y OpenCode
 - [Agentes en otros ordenadores](network.md)
 - [En Docker o Podman](docker.md): Fipni en un contenedor, al que se llega solo por conexión cifrada, y quién puede aprobar ahí
 - [Detrás de un proxy inverso](reverse-proxy.md): Nginx, Caddy o Tailscale Serve delante de Fipni

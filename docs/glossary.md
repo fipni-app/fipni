@@ -33,6 +33,7 @@ short on purpose, and grows as words come up. Which Spanish word goes with each 
 | **tidy-up check** | lists what may need care, such as orphan pages. It changes nothing |
 | **dismiss** | to hide a tidy-up warning that is fine |
 | **any IP** | `network_listen` set to `0.0.0.0`: Fipni listens on every IPv4 address its computer has, and hangs up on public ones |
+| **fingerprint** (of the certificate) | 64 signs that stand for Fipni's certificate: no other one has the same. With it, `fipni connect` takes the certificate from the network and refuses every other. Not secret |
 | **AI helper** | the optional part that finds pages by meaning. Off unless a person turns it on |
 | **service** | Fipni started by the computer itself (`fipni service`): under its own user, where approvals are real, or as you (`--just-me`) |
 | **own user** | the account `fipni` on the computer, which only Fipni uses. Not a person, and not an agent |

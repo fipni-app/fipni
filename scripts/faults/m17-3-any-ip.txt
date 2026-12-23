@@ -20,7 +20,7 @@ internal/tlscert/tlscert.go|s/\tif len\(names\) == 0 \{\n\t\treturn i18n/\tif fa
 internal/tlscert/tlscert.go|s/return slices\.ContainsFunc\(c\.pair\.Leaf\.IPAddresses, ip\.Equal\)/return true/|every address counts as covered
 internal/cli/cert.go|s/\tif len\(also\) == 0 \x26\x26 len\(settings\.NetworkNames\) == 0 \{/\tif false {/|without a network, a certificate for this computer alone is made and never replaced
 internal/cli/cert.go|s/append\(also, thisComputersOwn\(\)\.\.\.\)/also/|the certificate for any IP does not cover this computer itself
-internal/cli/cert.go|s/(certificate\.Expires\(\)\)\)\n)\te\.sayUncovered\(settings, certificate\)\n/$1/|fipni cert does not say which address is not covered
+internal/cli/cert.go|s/(certificate\.Fingerprint\(\)\)\n)\te\.sayUncovered\(settings, certificate\)\n/$1/|fipni cert does not say which address is not covered
 internal/cli/data.go|s/\t\te\.sayUncovered\(settings, certificate\)\n//|fipni serve does not say which address is not covered
 internal/cli/data.go|s/server\.ListenWhenFree\(ctx, settings\.NetworkListen, logger, held\)/net.Listen("tcp", settings.NetworkListen)/|fipni serve opens any IP without the check
 internal/cli/addresses.go|s/if a\.ip\.To4\(\) != nil \x26\x26 !slices/if !slices/|IPv6 addresses, where any IP does not listen, are given as places to connect to

@@ -43,6 +43,12 @@ first; within a day, in the order they were made.
   that runs also keeps the data folder where it is until it has ended.
 - On Windows, `fipni service uninstall` stops before it changes anything when others can change the folder where it would write down a
   service or a task that you had changed.
+- **`fipni connect` connects an agent with one command.** `fipni invite` now prints it, ready to type, for an agent on Fipni's
+  computer and for one on another. It trades the code for a key, tries the key over REST and MCP, and prints what to paste into
+  Claude Code, Codex, Grok Build or OpenCode (`--for`), or what any other program needs. It changes no other program's settings and
+  never shows the key. For another computer, the command holds the certificate's fingerprint, so `cert.pem` no longer has to be copied:
+  `fipni connect` fetches it, and refuses any other before it sends anything. `fipni cert` shows the fingerprint too. `fipni join` stays
+  as it was. The guide: [Connecting an agent](docs/connect.md).
 
 ### 2026-12-22
 

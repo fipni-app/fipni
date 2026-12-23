@@ -77,8 +77,13 @@ docker exec -it fipni fipni invite bot-name
 ```
 
 La página web está en `https://localhost:8766/web/login`. La primera vez, el navegador avisa sobre el certificado propio
-de Fipni; es lo esperado. Los agentes usan `https://localhost:8766` como dirección, con `fipni-cert.pem`:
-[network.md](network.md#4-invita-a-cada-agente), desde el paso 4, y [connect.md](connect.md).
+de Fipni; es lo esperado.
+
+**Un agente en este ordenador:** si aquí también está el programa `fipni`, escribe la segunda orden que muestra la
+invitación, la que tiene `https://` y `--fingerprint` ([connect.md](connect.md#con-una-sola-orden)). La primera solo sirve
+dentro del contenedor. En otro ordenador, pon el nombre o la dirección que hayas dado para él en lugar de `localhost`. Sin
+el programa, los agentes usan `https://localhost:8766` con `fipni-cert.pem`:
+[network.md](network.md#4-invita-a-cada-agente), desde el paso 4.
 
 **De las direcciones que muestra Fipni, usa las que tienen `https://` y un nombre que hayas dado tú.**
 `http://127.0.0.1:8765` y la dirección del propio contenedor, como `172.18.0.2`, solo sirven dentro.

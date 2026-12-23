@@ -55,6 +55,8 @@ curl -H @<(printf 'Authorization: Bearer %s' "$(cat data/me.key)") \
 
 That last form (in the bash shell) keeps the key off the command line and the screen. The reply shows the saved page at `"revision":1`. Press Ctrl+C in the first terminal to stop.
 
+**To connect an agent**, such as Claude Code, Codex, Grok Build or OpenCode: `./fipni invite --data ./data my-agent` makes an invite code and prints the `fipni connect` command that uses it. That command saves the key, tries it, and prints what to paste into the agent's program. It changes no other program's settings. [The guide](docs/connect.md) has the rest, also for an agent on another computer.
+
 **To keep it running**, on Linux or a Mac: `sudo ./fipni service install` gives Fipni a user of its own and starts it with the computer, with a new, empty wiki. [Running Fipni under its own user](docs/own-user.md) explains it, and has a simpler way without `sudo`. [On Windows](docs/own-user.md#on-windows) it is `.\fipni.exe service install`, in a window opened as the administrator.
 
 ## Documentation
@@ -63,7 +65,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 
 - [Setting up by chatting](docs/setup.md): the setup wizard, `fipni setup`, which an agent runs with you in a chat (backups, other computers and more; never the safety settings)
 - [Backups, restore and export](docs/backups.md)
-- [Connect an agent (MCP)](docs/connect.md)
+- [Connect an agent (MCP)](docs/connect.md): one command, `fipni connect`, with a text to paste for Claude Code, Codex, Grok Build and OpenCode
 - [Agents on other computers](docs/network.md)
 - [In Docker or Podman](docs/docker.md): Fipni in a container, reached only encrypted, and who can approve there
 - [Behind a reverse proxy](docs/reverse-proxy.md): Nginx, Caddy or Tailscale Serve in front of Fipni

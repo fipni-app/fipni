@@ -94,7 +94,7 @@ func (e env) cert(args []string) int {
 	if err != nil {
 		return e.failed(err)
 	}
-	e.say("cert_ready", tlscert.File(certificateDir(dir)), strings.Join(certificate.Names(), ", "), e.when(certificate.Expires()))
+	e.say("cert_ready", tlscert.File(certificateDir(dir)), strings.Join(certificate.Names(), ", "), e.when(certificate.Expires()), certificate.Fingerprint())
 	e.sayUncovered(settings, certificate)
 	if certificate.EndsSoon(time.Now()) {
 		e.say("cert_ends_soon", e.when(certificate.Expires()))

@@ -115,6 +115,8 @@ func Run(ctx context.Context, args []string, getenv func(string) string, stdin i
 		return e.run(ctx, rest)
 	case "join":
 		return e.join(ctx, rest)
+	case "connect":
+		return e.connect(ctx, rest)
 	case "backup":
 		return e.backupNow(ctx, rest)
 	case "backups":

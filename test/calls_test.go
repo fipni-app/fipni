@@ -12,10 +12,10 @@ import (
 
 // Fipni makes no network calls except the ones the person turned on (a rule
 // of the project). Only these files may open a connection to another program:
-// the AI helper, which sends only when ai_url is set (M11), and "fipni join",
-// which a person runs to reach a Fipni server. A new one fails this test until
-// it is added here on purpose.
-var mayCallOut = []string{"internal/ai/ai.go", "internal/cli/agents.go"}
+// the AI helper, which sends only when ai_url is set (M11), and "fipni join" and
+// "fipni connect", which a person runs to reach a Fipni server. A new one fails
+// this test until it is added here on purpose.
+var mayCallOut = []string{"internal/ai/ai.go", "internal/cli/agents.go", "internal/cli/connect.go"}
 
 var callsOut = regexp.MustCompile(`http\.(Client|Get|Post|PostForm|Head|DefaultClient|DefaultTransport|Transport)\b|` +
 	`\bnet\.Dial|\btls\.Dial|\.DialContext\(|\bnet\.Resolver\b|\bnet\.Lookup`)
