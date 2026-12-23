@@ -31,6 +31,8 @@ first; within a day, in the order they were made.
   [As yourself on Windows](docs/own-user.md#as-yourself-on-windows).
 - On Windows, `fipni serve` now says so when somebody other than the administrator can change its program, and so approvals are not
   protected. It said nothing before.
+- `fipni service` tells you about the Fipni of the whole computer also when your own home folder cannot be found: how it
+  is (`status`), and what to type as the administrator. Before, it said only what was wrong with the home folder.
 
 ### 2026-12-22
 

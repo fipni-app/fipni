@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -244,6 +245,60 @@ func TestServiceWithoutASession(t *testing.T) {
 	}
 	if s.mine.did != nil || s.own.did != nil {
 		t.Errorf("done all the same: %q, %q", s.mine.did, s.own.did)
+	}
+}
+
+// Nor may it be known where a person's own would be, such as when Windows cannot get into the
+// home folder that a program was started with. Whoever only asks how the one for the whole
+// computer is, or has to be told to open the administrator's window, needs none of that.
+func TestServiceWithoutAHomeFolder(t *testing.T) {
+	const root, person = true, false
+	for _, c := range []struct {
+		administrator bool
+		args          string
+		own           bool // whether that one is installed
+		code          int
+		windows       string // what is said there
+		linux         string
+	}{
+		{person, "status", true, exitOK, "under its own user fipni", "under its own user fipni"},
+		{person, "restart", true, exitFailed, `type there: & 'C:\Program Files\Fipni\fipni.exe' service restart`, "administrator: sudo /usr/local/bin/fipni service restart"},
+		{person, "uninstall", true, exitFailed, `type there: & 'C:\Program Files\Fipni\fipni.exe' service uninstall`, "administrator: sudo /usr/local/bin/fipni service uninstall"},
+		{person, "install", true, exitFailed, "type there: " + thisProgram() + " service install", "administrator: sudo " + thisProgram() + " service install"},
+		{person, "install", false, exitFailed, "Open a PowerShell window as the administrator", "It asks for the administrator's password"},
+		// Here it is about the person's own, and so the reason is told.
+		{person, "status", false, exitFailed, "no home folder", "no home folder"},
+		{person, "restart", false, exitFailed, "no home folder", "no home folder"},
+		{person, "uninstall", false, exitFailed, "no home folder", "no home folder"},
+		{person, "status --just-me", true, exitFailed, "no home folder", "no home folder"},
+		{person, "install --just-me", false, exitFailed, "no home folder", "no home folder"},
+		{person, "install --just-me --data /d", true, exitFailed, "no home folder", "no home folder"},
+		{person, "restart --just-me", true, exitFailed, "no home folder", "no home folder"},
+		{person, "uninstall --just-me", true, exitFailed, "no home folder", "no home folder"},
+
+		{root, "status", true, exitOK, "under its own user fipni", "under its own user fipni"},
+		{root, "install", false, exitOK, "setup questions", "setup questions"},
+	} {
+		for system, says := range map[string]string{"Windows": c.windows, "Linux": c.linux} {
+			s := fakeServices(t, c.administrator)
+			if system == "Windows" {
+				s = onWindows(t, c.administrator, "en")
+			}
+			justMeService = func(func(string) string) (service.Service, error) { return nil, errors.New("no home folder") }
+			if c.own {
+				s.own.install()
+			}
+			code, out, errs := s.run(strings.Fields(c.args)...)
+			if code != c.code || !strings.Contains(out+errs, says) {
+				t.Errorf("%s, fipni service %s (administrator %v, own %v): exit %d, want %d and %q:\n%s%s", system, c.args, c.administrator, c.own, code, c.code, says, out, errs)
+			}
+			if strings.Contains(out+errs, "no home folder") != (says == "no home folder") {
+				t.Errorf("%s, fipni service %s (administrator %v, own %v): the reason has nothing to do with it, or is the only one:\n%s%s", system, c.args, c.administrator, c.own, out, errs)
+			}
+			if !c.administrator && s.own.did != nil {
+				t.Errorf("%s, fipni service %s: done all the same: %q", system, c.args, s.own.did)
+			}
+		}
 	}
 }
 
@@ -549,14 +604,18 @@ func TestServiceOnAMac(t *testing.T) {
 // Where there is no such service yet, every form says so, for whoever asks.
 func TestServiceOnAnotherSystem(t *testing.T) {
 	for _, administrator := range []bool{true, false} {
-		s := fakeServices(t, administrator)
-		ownService = func() (service.Service, error) { return nil, service.ErrNotHere }
-		justMeService = func(func(string) string) (service.Service, error) { return nil, service.ErrNotHere }
-		for _, word := range []string{"install", "status", "restart", "uninstall"} {
-			if code, out, errs := s.run(word); code != exitFailed || out != "" || !strings.Contains(errs, "works only on Linux, macOS and Windows so far") {
-				t.Errorf("%s: exit %d, %q, %q", word, code, out, errs)
+		// Each in a test of its own: fakeServices sets the home folder to one of the test's, and
+		// the real JustMe below has to get this computer's again.
+		t.Run(fmt.Sprintf("administrator %v", administrator), func(t *testing.T) {
+			s := fakeServices(t, administrator)
+			ownService = func() (service.Service, error) { return nil, service.ErrNotHere }
+			justMeService = func(func(string) string) (service.Service, error) { return nil, service.ErrNotHere }
+			for _, word := range []string{"install", "status", "restart", "uninstall"} {
+				if code, out, errs := s.run(word); code != exitFailed || out != "" || !strings.Contains(errs, "works only on Linux, macOS and Windows so far") {
+					t.Errorf("%s: exit %d, %q, %q", word, code, out, errs)
+				}
 			}
-		}
+		})
 	}
 	if slices.Contains([]string{"linux", "darwin", "windows"}, runtime.GOOS) {
 		if _, err := service.JustMe(os.Getenv); err != nil {

@@ -78,8 +78,11 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 		// Such as --data "$WIKI" with nothing in WIKI: not a wish for the usual folder.
 		return e.failed(i18n.Err("err_service_data_empty"))
 	}
-	if noneMine != nil && !administrator {
-		return e.failed(noneMine)
+	if noneMine != nil {
+		if *justMe {
+			return e.failed(noneMine)
+		}
+		mine = notKnown{words: own.Where().Words, why: noneMine}
 	}
 
 	if word == "status" {
@@ -135,6 +138,21 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 	}
 	return e.serviceUninstall(ctx, s)
 }
+
+// notKnown is a person's own service when nobody can say where it would be, such as without a
+// home folder. That does not hide the one for the whole computer. This one is asked how it is
+// like any other, and answers why that is not known, so nothing goes on to change it.
+type notKnown struct {
+	service.Service // none: only the two below are asked
+	words           string
+	why             error
+}
+
+func (n notKnown) Where() service.Places {
+	return service.Places{Commands: service.Commands{Words: n.words}}
+}
+
+func (n notKnown) State(context.Context) (service.State, error) { return service.State{}, n.why }
 
 // servicePersonal makes sure that what a person types without sudo is about a
 // service of their own. When there is none, it says what to type instead.
