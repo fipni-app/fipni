@@ -72,7 +72,25 @@ function Bad($title, $text) {
 	"   FAILED: $title"
 	if (-not $text -and $code -ne 0) { $text = "the last command ended with $code and said:`n$out" }
 	if ($text) { ("$text" -split "`r?`n" | Select-Object -First 30 | ForEach-Object { "      $_" }) -join "`n" }
+	foreach ($file in $log, $mineLog) {
+		$crash = Crash $file
+		if ($crash) { "      The last crash in $file, from its beginning:`n$crash" }
+	}
 	$script:fails++
+}
+# Crash is the beginning of the last crash in Fipni's messages, or nothing. Go says there what was
+# wrong; the hundreds of lines after it only say what else went on. "fipni service" shows the end.
+function Crash($file) {
+	if (-not (Test-Path $file)) { return }
+	$lines = @((Log $file) -split "`r?`n")
+	$at = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -cmatch '^(fatal error: |panic: |Exception 0x)' })
+	if ($at.Count) { ($lines[[Math]::Max(0, $at[-1] - 2)..($at[-1] + 25)] | ForEach-Object { "      $_" }) -join "`n" }
+}
+# NoCrash looks for one that no other check saw: Windows starts Fipni again within a minute.
+function NoCrash($title, $file) {
+	if (-not (Test-Path $file)) { Bad "${title}: there are no messages in $file" }
+	elseif (Crash $file) { Bad "${title}: Fipni crashed" }
+	else { Ok "${title}: Fipni never crashed" }
 }
 # Has TITLE TEXT PART: PART must be in TEXT. HasNot: it must not. Is TITLE GOT WANT: they must be equal.
 function Has($title, $text, $part) { if ("$text".Contains($part)) { Ok $title } else { Bad "$title (no `"$part`")" $text } }
@@ -453,6 +471,7 @@ Is 'back by itself, once the mistake is gone' (Until 45 { (Asked) -eq 401 }) Tru
 
 '== the messages'
 Halt
+NoCrash 'up to here' $log
 Remove-Item $log
 Person service restart
 Is 'a restart after the file was deleted' $code 0
@@ -592,6 +611,8 @@ Has 'it says so' $out 'and stopped again'
 Has 'it says why' $out 'Its last messages:'
 Run $program service uninstall
 Is 'uninstall works all the same' $code 0
+
+NoCrash 'since then' $log
 
 '== deleting the rest, with the lines that uninstalling gave'
 $rest
@@ -873,6 +894,7 @@ Is 'uninstall' $code 0
 Is 'the task is gone' ([bool](Task $agentTask)) False
 
 '== the end'
+NoCrash 'for one person' $mineLog
 Remove-Item -Recurse -Force $mineTop, $mineKeeps, $mineData, "$mineData-backups" -ErrorAction Ignore
 NothingOfMine 'after deleting the rest'
 'what is in the folder for users:'
