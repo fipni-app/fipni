@@ -1,0 +1,75 @@
+internal/service/scm.go|s/again = "10s"/again = "1h0m0s"/|a Fipni that failed waits an hour
+internal/service/scm.go|s/User: windowsUser, Restart/User: "LocalSystem", Restart/|the service runs with every right there is
+internal/service/scm.go|s/return `"` \+ w.Program \+ `" serve`/return w.Program + " serve"/|Windows could start another program, at C:\\Program
+internal/service/scm.go|s/"FIPNI_DATA=" \+ w.Data, //|the service does not say which data folder it has
+internal/service/scm.go|s/\te.starts = withComputer\n/\te.starts = byItself\n/|a new service does not start with the computer
+internal/service/scm.go|s/\tif err := w.list.remove\(\); err != nil \{\n\t\treturn err\n\t\}/\t_ = w.list.remove()/|a service that could not be removed keeps the person waiting, and says something else
+internal/service/scm.go|s/if err := replace\(kept, strings.NewReader\(text\), 0o644\); err != nil/if err := error(nil); err != nil \&\& text != ""/|what a person changed is lost with the service
+internal/service/scm.go|s/return errLeaving\n/return nil\n/|the service is still in the list, and nobody is told
+internal/service/scm.go|s/if time.Now\(\).After\(end\) \{\n\t\t\treturn errLeaving/if _ = end; true {\n\t\t\treturn errLeaving/|a service that leaves the list a moment later counts as one that stays
+internal/service/scm.go|s/\t\te.drop\("FIPNI_LANG"\)[^\n]*\n//|a service in Spanish counts as one that a person changed
+internal/service/scm.go|s/\t\te.User = strings.ToLower\(e.User\)\n//|the user in other letters counts as a change
+internal/service/scm.go|s/if !strings.EqualFold\(is, name\)/if is != name/|a variable in other letters is overlooked
+internal/service/scm.go|s/e.Command != w.command\(\) \x7c\x7c //|another command is thought to have the same data folder
+internal/service/scm.go|s/ \x7c\x7c !strings.EqualFold\(e.User, windowsUser\)//|another user is thought to have the same data folder
+internal/service/scm.go|s/return fromTop\(cmp.Or\(w.named\(text\), w.Data\)\)/return cmp.Or(w.named(text), w.Data)/|settings are read in a folder where the command is typed
+internal/service/scm.go|s/cmp.Or\(w.named\(text\), w.Data\)/w.named(text)/|without the variable nobody knows the data folder
+internal/service/scm.go|s/\tif err := ctx.Err\(\); err != nil \{\n\t\treturn State\{\}, err\n\t\}\n//|Ctrl+C does not stop the questions
+internal/service/scm.go|s/case now.is == isStarting:/case false:/|a Fipni that is starting counts as running
+internal/service/scm.go|s/ \x7c\x7c now.ended == neverRan:/:/|one that never ran counts as one that failed
+internal/service/scm.go|s/case e.Restart == never \x7c\x7c e.starts == turnedOff:/case e.Restart == never:/|one that was turned off is said to be tried again
+internal/service/scm.go|s/case e.Restart == never \x7c\x7c e.starts == turnedOff:/case e.starts == turnedOff:/|one that Windows does not start again is said to be tried again
+internal/service/scm.go|s/\tif e.starts == withComputer \{\n\t\tstate.Starts/\tif e.starts != turnedOff {\n\t\tstate.Starts/|one that is started by hand is said to start with the computer
+internal/service/scm.go|s/if err != nil \x7c\x7c e.starts == withComputer \{\n\t\treturn err/if err != nil \x7c\x7c e.starts < 99 {\n\t\treturn err/|install does not turn the service on again
+internal/service/scm.go|s/if e.starts == turnedOff \{\n\t\treturn i18n/if e.starts == turnedOff \&\& false {\n\t\treturn i18n/|Fipni is stopped, and cannot be started as the service is turned off
+internal/service/scm.go|s/\t\tw.from = info.Size\(\)\n/\t\t_ = info\n/|messages of an earlier start are shown for this one
+internal/service/scm.go|s/\tif err := ctx.Err\(\); err != nil \{\n\t\treturn err\n\t\}\n\t\/\/ Between/\t\/\/ Between/|Ctrl+C before the stop is not heard
+internal/service/scm.go|s/context.WithTimeout\(context.WithoutCancel\(ctx\), 2\*w.leave\)/context.WithTimeout(ctx, 2*w.leave)/|Ctrl+C leaves no Fipni running
+internal/service/scm.go|s/\tw.sweep\(ctx\)\n//|the old programs stay for ever, and each install starts Fipni again
+internal/service/scm.go|s/\tif err := w.list.starts\(turnedOff\); err != nil \{\n\t\treturn err\n\t\}\n//|Windows starts a failed Fipni again in the middle of uninstalling
+internal/service/scm.go|s/if err != nil \x7c\x7c now.is == isStopped \{/if err != nil \x7c\x7c now.is != isRunning {/|one that is still stopping counts as stopped
+internal/service/scm.go|s/if now.is == isRunning \{/if now.is != isStopped {/|one that is stopping is asked over and over
+internal/service/scm.go|s/return cmp.Or\(said, (i18n[^\n]*)\)\n/return cmp.Or($1, said)\n/|why Fipni does not stop is not told
+internal/service/scm.go|s/if time.Now\(\).After\(end\) \{\n\t\t\treturn cmp/if time.Now().After(end) \&\& false {\n\t\t\treturn cmp/|one that does not stop is waited for much longer
+internal/service/scm.go|s/if len\(old\) == 0 \x7c\x7c time.Now\(\).After\(end\) \x7c\x7c/if len(old) == 0 \x7c\x7c time.Now().After(end) \&\& false \x7c\x7c/|a program that cannot be removed is waited for much longer
+internal/service/scm.go|s/if info, err := os.Lstat\(w.Log\); err != nil \x7c\x7c !info/if info, err := os.Stat(w.Log); err != nil \x7c\x7c !info/|a link in the place of the messages shows the administrator another file
+internal/service/scm.go|s/return lastLines\(f, w.from\)/return lastLines(f, 0)/|old messages are shown as the last ones
+internal/service/scm.go|s/at.aside = at.Home/at.aside = ""/|what is kept goes into the folder that the command is typed in
+internal/service/installer.go|s/ \&\& len\(setAside\(program\)\) == 0//|a program that was set aside counts as the newer one
+internal/service/installer.go|s/if strings.HasPrefix\(e.Name\(\), aside\) \{/if strings.HasPrefix(e.Name(), "") {/|the installed program is removed too
+internal/service/access.go|s/if a.none \{/if false {/|a folder without a list counts as closed
+internal/service/access.go|s/return line.may\&may != 0 \&\& /return line.may\&may == may \&\& /|only who may do all of it counts
+internal/service/access.go|s/ \x7c\x7c !slices.Contains\(known, a.owner\) .*//|a folder of somebody else's counts as closed
+internal/service/access.go|s/return line.below \}\)/return !line.below })/|the wrong lines are left out for a folder on the way
+internal/service/access.go|s/slices.DeleteFunc\(slices.Clone\(a.lines\)/slices.DeleteFunc(a.lines/|looking at a list changes it
+internal/service/access.go|s/ \&\& !line.below \&\& line.may\&mayChange == 0/ \&\& line.may\&mayChange == 0/|a line for what is below holds the owner
+internal/service/access.go|s/ \&\& !line.below \&\& line.may\&mayChange == 0/ \&\& !line.below/|an owner who may change the list counts as held
+internal/service/access.go|s/mayChange = 0x2 \x7c 0x4 \x7c/mayChange = 0x2 \x7c/|somebody who may add folders counts as harmless
+internal/service/access.go|s/0x10 \x7c 0x100 \x7c mayReplace/0x100 \x7c mayReplace/|somebody who may note things about a file counts as harmless
+internal/service/access.go|s/mayReplace = 0x40 \x7c/mayReplace =/|somebody who may delete what is in a folder counts as harmless
+internal/service/access.go|s/0x10000 \x7c 0x40000 \x7c 0x80000/0x10000 \x7c 0x80000/|somebody who may change the list counts as harmless
+internal/service/access.go|s/\(A;;0x1201bf;;;/(A;;0x1301bf;;;/|Fipni may delete its own folder, and put a link there
+internal/service/access.go|s/"D:P\(A;OICI;FA;;;"/"D:(A;OICI;FA;;;"/|the folder gets the rights that everybody has in the one above
+internal/service/access.go|s/\)\(A;OICI;RC;;;" \+ whoeverOwnsIt \+ "\)"/)"/|whoever makes a file there may open it to others
+internal/service/access.go|s/strings.ToUpper\(name\)/name/|the folder is opened to a user that does not exist
+internal/service/access.go|s/binary.LittleEndian.Uint32\(part\)/binary.BigEndian.Uint32(part)/|the number of Fipni's user is wrong
+internal/service/run.go|s/return started \x7c\x7c getenv/return getenv/|the messages on Windows grow without end
+internal/service/run.go|s/getenv\("XPC_SERVICE_NAME"\) == Label/getenv("XPC_SERVICE_NAME") != ""/|Fipni empties a file of the person's
+internal/service/run.go|s/ \x7c\x7c !os.SameFile\(mine, installed\)/ \x7c\x7c false \&\& os.SameFile(mine, installed)/|a program that is not the installed one looks into the service's folder
+internal/service/run.go|s/if started \&\& named != ""/if named != ""/|an agent chooses the folder that the administrator approves in, by a variable
+internal/service/run.go|s/if started \&\& named != ""/if false \&\& started \&\& named != ""/|the service does not use the folder that its list says
+internal/cli/data.go|s/cmp.Or\(installedData\(e.getenv\), e.getenv\("FIPNI_DATA"\)\)/cmp.Or(e.getenv("FIPNI_DATA"), installedData(e.getenv))/|an agent chooses the folder that the administrator approves in
+internal/cli/service.go|s/if \*justMe \&\& errors.Is\(noneMine, service.ErrNoJustMe\) \{/if false {/|--just-me on Windows gets the wrong answer
+internal/cli/service.go|s/\t\tif !administrator \{\n\t\t\tprogram := typedInFull/\t\tif false {\n\t\t\tprogram := typedInFull/|an ordinary user on Windows gets past the refusal
+internal/cli/service.go|s/program = thisProgram\(\)\n\t\t\t\}\n\t\t\tfmt/_ = thisProgram()\n\t\t\t}\n\t\t\tfmt/|an ordinary user is told to install a program that is not there
+internal/cli/service.go|s/ \&\& !to.Addr\(\).IsLoopback\(\)//|the firewall is opened for nobody
+internal/cli/service.go|s/ \&\& where.Firewall != ""//|Linux gets half a command for a firewall
+internal/cli/service.go|s/if where.Warning != "" \{/if false {/|nobody is warned about agents of an administrator
+internal/cli/service.go|s/e.say\(e.text.Pick\(key, where.Words\), args...\)/e.say(key, args...)/|an install on Windows speaks of a service file
+internal/cli/service.go|s/where.AsOwn, where.Top\)/where.AsOwn, "")/|the next steps name no folder
+internal/cli/service.go|s/e.say\(e.text.Pick\("service_left_own", where.Words\)/e.say(e.text.Pick("service_left_own", "")/|uninstalling on Windows tells the person to type sudo
+internal/cli/service.go|s/return "\& '" \+/return "'" +/|PowerShell prints the command instead of running it
+internal/cli/service.go|s/"’", "’’", //|a name with such a quote ends the command early
+internal/i18n/i18n.go|s/\t\treturn key \+ words\n/\t\treturn key\n/|Windows gets the words for Linux
+internal/i18n/messages/es.json|s/  "service_removed_windows"[^\n]*\n//|a message for Windows is only in English
+docs/es/own-user.md|s/## En Windows\n/## Windows\n/|links to the Spanish part about Windows lead nowhere
