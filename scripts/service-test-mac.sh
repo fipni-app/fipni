@@ -59,6 +59,15 @@ user_of() { ps -o user= -p "$1" | tr -d ' '; }
 owner() { sudo stat -f '%Su:%Sg %Lp' "$1"; }
 person() { sudo -H -u fipni $program "$@"; }
 asked() { curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/v1/pages || true; }
+# hung_up asks for something and waits until whoever answers hangs up. A Mac then goes
+# on holding the address for the user of that program, for 30 seconds: another user is
+# told that it is in use, also after the program has ended, and the administrator is not.
+hung_up() {
+	python3 -c 'import socket
+s = socket.create_connection(("127.0.0.1", 8765), 5)
+s.sendall(b"GET / HTTP/1.0\r\n\r\n")
+while s.recv(4096): pass'
+}
 loaded() { launchctl print "$1/$label" >/dev/null 2>&1; }
 nothing_made() {
 	if there; then
@@ -103,6 +112,7 @@ run sudo "$old" service install
 is "an address in use: fails" "$code" 1
 has "an address in use: says so" "$out" "127.0.0.1:8765 cannot be used"
 nothing_made "an address in use"
+hung_up # the install below comes right after it, as when a person stops their own Fipni first
 kill $other
 wait $other 2>/dev/null
 sudo mkdir -m 777 $top
@@ -119,6 +129,9 @@ if [ "$code" != 0 ]; then
 	echo "$out"
 	sudo launchctl print system/$label
 	sudo tail -n 40 $log
+	echo "who has the address:"
+	sudo lsof -nP -iTCP:8765
+	netstat -an -p tcp | grep '[.]8765 '
 	exit 1
 fi
 has "it says where it listens" "$out" "127.0.0.1:8765"
@@ -141,6 +154,7 @@ if [ "$code" = 0 ]; then bad "the user can log in with an empty password"; else 
 is "it asks for a key" "$(asked)" 401
 logs=$(sudo cat $log)
 has "its messages can be read" "$logs" "Fipni is running at"
+has "it waited for the address of a program that had just stopped" "$logs" "127.0.0.1:8765 is in use. A Mac also says so"
 if [[ $logs == *"not protected"* ]]; then bad "approvals are not protected" "$logs"; else ok "approvals are protected"; fi
 
 echo "== what the agents' user can and cannot do"
