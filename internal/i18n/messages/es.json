@@ -901,6 +901,7 @@
   "err_connect_program": "no hay un texto para %q. Da a --for uno de estos: %s. Sin --for, obtienes lo que necesita cualquier programa",
   "err_connect_plain": "una dirección con http:// no tiene certificado: quita --ca y --fingerprint, o da la dirección con https://",
   "err_connect_not_a_key": "%s contiene otra cosa que no es una clave de Fipni, y fipni connect nunca escribe encima de un archivo. Da otro nombre a --save",
+  "err_connect_key_and_more": "%s contiene algo alrededor de la clave, como un espacio o el final de línea que escribe Windows. Los programas lo enviarían junto con la clave. Esto deja solo la clave en el archivo, y no muestra nada:\n\n    %s\n",
   "err_connect_fingerprint": "%q no es una huella entera, que tiene 64 signos, de 0 a 9 y de a a f. En el ordenador de Fipni, fipni invite y fipni cert la muestran",
   "err_connect_other_file": "%s contiene otro certificado, o algo más que este, y fipni connect nunca escribe encima de un archivo. Si Fipni tiene un certificado nuevo, aparta el archivo antiguo y ejecuta esto otra vez. Si el archivo es de otro Fipni, da a --save un archivo en otra carpeta. Ningún código de invitación se ha gastado",
   "err_connect_link": "%s es un enlace, y fipni connect solo usa el archivo mismo, porque otra persona podría cambiar adónde lleva un enlace. Apártalo o da a --save otro archivo. Ningún código de invitación se ha gastado",

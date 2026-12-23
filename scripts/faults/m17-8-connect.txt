@@ -51,3 +51,6 @@ internal/cli/connect.go|s/os\.SameFile\(there, opened\), err/there != opened, er
 internal/cli/connect.go|s/there, err := os\.Lstat\(name\)\n\treturn/there, err := os.Stat(name)\n\treturn/|a link that got the name since is followed
 internal/cli/connect.go|s/if fingerprint != "" && strings\.EqualFold/if false \&\& strings.EqualFold/|the key gets the certificate's name, and the code is asked for in vain
 internal/cli/connect.go|s/strings\.EqualFold\(filepath\.Base\(at\.key\), certificateName\)/filepath.Base(at.key) == certificateName/|the same name in capital letters is let through
+internal/cli/connect.go|s/text != key && text != key\+"\\n"/text == ""/|a key with the end of a line of Windows' is called working, and the program is refused
+internal/cli/paste.go|s/tr -d '\[:space:\]' <` \+ name/tr -d '[:space:]' <` + file/|the command that puts a key file right breaks on a space in the folder's name
+internal/cli/paste.go|s/&& printf '%s\\n' "\$key" >` \+ name \+ `\)`/\&\& printf '%s\\n' "\$key")`/|that command shows the key, and leaves the file as it was

@@ -59,7 +59,8 @@ name: `fipni connect` and `fipni join` never write over a file. They say so befo
 as they do when `--save` names a folder or a file in a folder that does not exist, and the code is not
 used up. **`fipni connect` uses the key that is there for as long as Fipni takes it**, and then asks for no
 code: when you replace a key that others may have seen, the old file must be out of the way, or the old key goes on working.
-Once the new key is saved, delete the old file. After a restore, every old key is already dead
+Once the new key is saved, delete the old file. The file must hold the key alone, as Fipni writes it: `fipni connect`
+says how to put it right if an editor has added something. After a restore, every old key is already dead
 ([backups.md](backups.md#restoring)).
 
 Do not paste a key into a chat or a config file.

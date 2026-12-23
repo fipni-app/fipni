@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -169,7 +170,7 @@ func TestConnectFromACodeToAWorkingKey(t *testing.T) {
 func TestConnectAgainAsksForNoCode(t *testing.T) {
 	fipni, dir := newStandIn(t, true), t.TempDir()
 	save := filepath.Join(dir, "k.key")
-	if err := os.WriteFile(save, []byte(fipni.key+"\r\n"), 0o600); err != nil {
+	if err := os.WriteFile(save, []byte(fipni.key), 0o600); err != nil { // no end of a line: also fine
 		t.Fatal(err)
 	}
 	for range 2 { // the second time the certificate is there too
@@ -182,8 +183,53 @@ func TestConnectAgainAsksForNoCode(t *testing.T) {
 	if slices.Contains(fipni.requests(), "POST /api/v1/join") {
 		t.Error("it joined again")
 	}
-	if data, _ := os.ReadFile(save); string(data) != fipni.key+"\r\n" {
+	if data, _ := os.ReadFile(save); string(data) != fipni.key {
 		t.Error("the key file was changed")
+	}
+}
+
+// A key file that a program would read as more than the key is refused, or "connect" would say
+// that the key works and the program would be refused with it. The command that it gives puts
+// that right, in a real shell, and leaves the file's rights as they are.
+func TestConnectWantsTheKeyAlone(t *testing.T) {
+	fipni, folder := newStandIn(t, false), filepath.Join(t.TempDir(), "it's a [folder]")
+	if err := os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	save := filepath.Join(folder, "k.key")
+	run := func(command string) ([]byte, error) { return exec.Command("sh", "-c", command).CombinedOutput() }
+	if thisShell.windows {
+		run = func(command string) ([]byte, error) {
+			return exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", command).CombinedOutput()
+		}
+	}
+	for name, text := range map[string]string{"Windows' end of a line": "%\r\n", "two ends": "%\n\n", "a space after it": "% \n", "a space before it": " %\n"} {
+		text = strings.Replace(text, "%", fipni.key, 1)
+		if err := os.WriteFile(save, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		args := []string{"--url", fipni.url, "--save", save}
+		for lang, want := range map[string]string{"en": save + " holds something around the key", "es": save + " contiene algo alrededor de la clave"} {
+			code, out, errs := runConnect(lang, strings.NewReader(""), args...)
+			if code != exitFailed || out != "" || !strings.Contains(errs, want) || !strings.Contains(errs, "\n    "+thisShell.keyAlone(save)+"\n") || strings.Contains(errs, fipni.key) {
+				t.Errorf("%s, %s: exit %d: %s%s", name, lang, code, out, errs)
+			}
+		}
+		if len(fipni.requests()) != 0 {
+			t.Fatalf("%s: it sent %q", name, fipni.requests())
+		}
+		if wine() {
+			continue
+		}
+		if said, err := run(thisShell.keyAlone(save)); err != nil || len(said) != 0 {
+			t.Fatalf("%s: %v %s", name, err, said)
+		}
+		if key, err := savedKey(save); err != nil || key != fipni.key {
+			t.Errorf("%s, after the command: %v", name, err)
+		}
+		if info, err := os.Stat(save); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+			t.Errorf("%s: the file's rights: %v, %v", name, info.Mode(), err)
+		}
 	}
 }
 

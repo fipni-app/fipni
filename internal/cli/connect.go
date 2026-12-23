@@ -168,6 +168,10 @@ func hasName(f *os.File, name string) (bool, error) {
 
 // savedKey is the key in the file save, or nothing when there is no such file. A file
 // that holds something else is an error, and stays as it is.
+//
+// So is one with a space around the key, or the end of a line as Windows writes it. What is
+// pasted, here and in docs/rest-guide.md, gives a program the file's text as the shell reads
+// it, and that would go along with the key. Fipni itself ends the line with "\n".
 func savedKey(save string) (string, error) {
 	info, err := os.Lstat(save)
 	if errors.Is(err, fs.ErrNotExist) || err == nil && info.IsDir() {
@@ -183,6 +187,9 @@ func savedKey(save string) (string, error) {
 	key := strings.TrimSpace(string(data))
 	if !auth.LooksLikeKey(key) {
 		return "", i18n.Err("err_connect_not_a_key", save)
+	}
+	if text := string(data); text != key && text != key+"\n" {
+		return "", i18n.Err("err_connect_key_and_more", save, thisShell.keyAlone(save))
 	}
 	return key, nil
 }

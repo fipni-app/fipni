@@ -36,6 +36,16 @@ func (s shell) word(text string) string {
 	return shellWord(text)
 }
 
+// keyAlone is a command that takes everything around the key out of its file. It writes in
+// the file that is there, so who may open that stays as it is, and it shows no key.
+func (s shell) keyAlone(file string) string {
+	name := s.word(file)
+	if s.windows {
+		return "Set-Content -NoNewline -LiteralPath " + name + " -Value (Get-Content -Raw -LiteralPath " + name + ").Trim()"
+	}
+	return `(key="$(tr -d '[:space:]' <` + name + `)" && printf '%s\n' "$key" >` + name + `)`
+}
+
 // variable is one that a program is started with: a text, or what a file holds.
 type variable struct{ name, text, file string }
 

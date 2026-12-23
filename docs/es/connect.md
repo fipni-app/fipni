@@ -60,7 +60,8 @@ a `--save`: `fipni connect` y `fipni join` nunca escriben encima de un archivo. 
 código, como cuando `--save` nombra una carpeta o un archivo en una carpeta que no existe, y el código no se
 gasta. **`fipni connect` usa la clave que está ahí mientras Fipni la acepte**, y entonces no pide ningún código:
 cuando sustituyas una clave que otros puedan haber visto, el archivo antiguo no debe estar ahí, o la clave antigua
-seguirá funcionando. Cuando la clave nueva esté guardada, borra el archivo antiguo. Después de una restauración, ninguna clave antigua funciona ya
+seguirá funcionando. Cuando la clave nueva esté guardada, borra el archivo antiguo. El archivo debe contener solo la clave, como lo escribe
+Fipni: `fipni connect` dice cómo arreglarlo si un editor ha añadido algo. Después de una restauración, ninguna clave antigua funciona ya
 ([backups.md](backups.md#restaurar)).
 
 No pegues una clave en un chat ni en un archivo de configuración.
