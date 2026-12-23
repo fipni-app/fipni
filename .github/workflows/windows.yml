@@ -1,6 +1,10 @@
 # Runs Fipni's tests on Windows, and go vet, and uses "fipni service" there. It starts
-# on every push to main, and by hand from the Actions tab ("Run workflow"). The
-# standard runners cost nothing for a public repository.
+# on every push to main, and by hand from the Actions tab ("Run workflow").
+#
+# "win-8core" is a larger runner of this organization's: Windows Server 2025, 8 cores and
+# 32 GB. It is paid for by the minute, also for a public repository. A copy of the
+# repository somewhere else has no runner of that name and would wait for one: put
+# windows-latest there, which costs nothing, and -p 2 for the tests.
 #
 # Not ./scripts/check.sh, as on Linux and the Mac: that is a bash script, and its
 # race detector needs a C compiler. The formatting, staticcheck, govulncheck and
@@ -18,7 +22,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: windows-latest
+    runs-on: win-8core
     # A test that hangs is stopped after this long, not after GitHub's default
     # of 6 hours.
     timeout-minutes: 30
@@ -41,12 +45,14 @@ jobs:
       - name: common mistakes (go vet)
         run: go vet ./...
       - name: tests
-        # -count=1 runs the tests again instead of reusing an earlier result.
-        run: go test -count=1 -p 2 -timeout 20m ./...
+        # -count=1 runs the tests again instead of reusing an earlier result. -p 4 tests four
+        # packages at once, not eight: they wait for the disk more than for the processor, and
+        # one that waits too long fails.
+        run: go test -count=1 -p 4 -timeout 20m ./...
 
   # Uses "fipni service" for real, as the administrator: this computer is thrown away.
   service:
-    runs-on: windows-latest
+    runs-on: win-8core
     timeout-minutes: 20
     steps:
       - run: git config --global core.autocrlf false

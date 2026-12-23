@@ -2,7 +2,7 @@
 # the Mac's own programs whether they trust Fipni's certificate, and installs Fipni as
 # a service for real with scripts/service-test-mac.sh.
 # It starts on every push to main, and by hand from the Actions tab
-# ("Run workflow"). The standard runners cost nothing for a public repository.
+# ("Run workflow").
 name: macOS
 
 on:
@@ -16,8 +16,10 @@ permissions:
 
 jobs:
   check:
-    # The standard Mac runner. The "-large" and "-xlarge" ones are paid for.
-    runs-on: macos-latest
+    # A larger runner, paid for by the minute, also for a public repository. The standard
+    # one, macos-latest, costs nothing, but several times GitHub had none free and dropped
+    # the job after 15 minutes. That is the one to put here in a copy of the repository.
+    runs-on: macos-latest-xlarge
     # A test that hangs is stopped after this long, not after GitHub's default
     # of 6 hours.
     timeout-minutes: 30
