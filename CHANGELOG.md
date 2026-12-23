@@ -8,6 +8,12 @@ All notable changes to Fipni are recorded here. The format follows
 Nothing is released yet. Each day below is when its changes landed on `main`, newest day
 first; within a day, in the order they were made.
 
+### 2026-12-23
+
+- On a Mac, the file with the messages of `fipni service` also stays small when a mistake in the service file stops
+  Fipni before its server starts, such as a wrong command word. Before, the same message was added every 10 seconds,
+  without end.
+
 ### 2026-12-22
 
 - Encrypted connections: the certificate that Fipni makes no longer has a "Key Usage" line, because

@@ -59,6 +59,8 @@ func asService(name string) func(string) string {
 // On a Mac, the file with the service's messages is emptied when it is large, by a
 // Fipni that starts as well as by one that has run for a year. Nobody else's is.
 func TestServiceLogStaysSmall(t *testing.T) {
+	old := geteuid
+	t.Cleanup(func() { geteuid = old })
 	large := strings.Repeat("an old message\n", mostLog/15+1)
 	for _, c := range []struct {
 		what, name, before string
@@ -73,13 +75,18 @@ func TestServiceLogStaysSmall(t *testing.T) {
 	} {
 		for _, start := range []struct {
 			what string
-			args []string // after "serve"; none is a data folder that it cannot use
+			args []string // LOG is the file with the messages
+			user int
 			code int
 			says string
 		}{
-			{"a folder it cannot use", nil, exitFailed, "Fipni could not do that"},
-			// Such as in a service file that a person changed: launchd tries it for ever.
-			{"an option that it does not have", []string{"--port", "1"}, exitUsage, "flag provided but not defined"},
+			{"a folder it cannot use", []string{"serve", "--data", filepath.Join("LOG", "data")}, 501, exitFailed, "Fipni could not do that"},
+			// The others are mistakes in a service file that a person changed: launchd
+			// tries it for ever, and Fipni stops before it is a server.
+			{"an option that it does not have", []string{"serve", "--port", "1"}, 501, exitUsage, "flag provided but not defined"},
+			{"a command that it does not have", []string{"srve"}, 501, exitUsage, "Unknown command"},
+			{"no command", nil, 501, exitUsage, "Usage: fipni"},
+			{"the administrator, as no user is named", []string{"serve"}, 0, exitFailed, "Do not run fipni as the administrator"},
 		} {
 			what := c.what + ", " + start.what
 			path := filepath.Join(t.TempDir(), "fipni.log")
@@ -87,11 +94,12 @@ func TestServiceLogStaysSmall(t *testing.T) {
 				t.Fatal(err)
 			}
 			stdout, stderr := openLog(t, path, c.flags)
-			args := start.args
-			if args == nil {
-				args = []string{"--data", filepath.Join(path, "data")}
+			var args []string
+			for _, arg := range start.args {
+				args = append(args, strings.Replace(arg, "LOG", path, 1))
 			}
-			if code := Run(context.Background(), append([]string{"serve"}, args...), asService(c.name), strings.NewReader(""), stdout, stderr); code != start.code {
+			geteuid = func() int { return start.user }
+			if code := Run(context.Background(), args, asService(c.name), strings.NewReader(""), stdout, stderr); code != start.code {
 				t.Errorf("%s: exit %d", what, code)
 			}
 			after, err := os.ReadFile(path)

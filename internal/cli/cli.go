@@ -26,6 +26,10 @@ var geteuid = os.Geteuid
 // can supply their own. Cancelling ctx stops the server.
 func Run(ctx context.Context, args []string, getenv func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
 	text := i18n.New(i18n.Detect(getenv))
+	// Before anything can be said: a service that cannot start says why every 10 seconds,
+	// also when it does not get as far as "serve".
+	e := env{getenv: getenv, text: text, stdin: stdin, stdout: stdout, stderr: stderr}.keepSmall()
+	stdout, stderr = e.stdout, e.stderr
 
 	if len(args) == 0 {
 		fmt.Fprintln(stderr, text.T("usage"))
@@ -33,7 +37,6 @@ func Run(ctx context.Context, args []string, getenv func(string) string, stdin i
 	}
 
 	command, rest := args[0], args[1:]
-	e := env{getenv: getenv, text: text, stdin: stdin, stdout: stdout, stderr: stderr}
 	if asksForHelp(rest) {
 		fmt.Fprintln(stdout, text.T("usage"))
 		return exitOK

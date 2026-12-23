@@ -100,8 +100,9 @@ internal/cli/servicelog.go|s/if e.getenv\("XPC_SERVICE_NAME"\) != service.Label 
 internal/cli/servicelog.go|s/err == nil \&\& info.Size\(\) > mostLog \&\& /false \&\& err == nil \&\& info.Size() > 0 \&\& /|the file with the messages grows for ever
 internal/cli/servicelog.go|s/info.Size\(\) > mostLog/info.Size() > 0/|every message deletes the one before
 internal/cli/servicelog.go|s/\t\t_, _ = l.file.Seek\(0, io.SeekStart\)[^\n]*\n/\t\t_ = io.SeekStart\n/|an emptied file begins with a megabyte of nothing
-internal/cli/data.go|s/\te = e.keepSmall\(\)\n/\t_ = e.keepSmall()\n/|"fipni serve" does not look after the file with its messages
-internal/cli/data.go|s/\te = e.keepSmall\(\)\n(.*?)\n\tlogger := slog/$1\n\te = e.keepSmall()\n\tlogger := slog/s|a mistake in the command of the service file fills the disk with the same message
+internal/cli/cli.go|s/stderr: stderr\}.keepSmall\(\)/stderr: stderr}/|Fipni does not look after the file with its messages
+internal/cli/cli.go|s/\tstdout, stderr = e.stdout, e.stderr\n//|a wrong command word in the service file fills the disk with the same message
+internal/cli/cli.go|s/\tstdout, stderr = e.stdout, e.stderr\n(.*?)\n\tcommand, rest := /$1\n\tstdout, stderr = e.stdout, e.stderr\n\tcommand, rest := /s|a service file without a command fills the disk with the same message
 internal/cli/servicelog.go|s/if log == nil \x7c\x7c !os.SameFile\(its, info\) \{/if true \x7c\x7c !os.SameFile(its, info) {/|what goes wrong is written far behind the end of a file that was emptied
 internal/cli/servicelog.go|s/if log == nil \x7c\x7c !os.SameFile/if log == nil \x7c\x7c false \&\& !os.SameFile/|what goes wrong lands in the file for what is said, where there are two
 internal/cli/servicelog.go|s/\tl.turn.Lock\(\)\n\tdefer l.turn.Unlock\(\)\n//|two messages at once cut each other off
