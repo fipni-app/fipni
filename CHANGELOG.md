@@ -19,6 +19,8 @@ first; within a day, in the order they were made.
   as a Fipni that you ran yourself: "address already in use", with nothing there. A Mac holds an address for up to half
   a minute for the user who had it. `fipni serve` now goes on trying for 40 seconds there, and says so. On a Mac, an
   address that another program really has is therefore reported as an error only after that time.
+- On Windows, `fipni serve` now says so when somebody other than the administrator can change its program, and so approvals are not
+  protected. It said nothing before.
 
 ### 2026-12-22
 

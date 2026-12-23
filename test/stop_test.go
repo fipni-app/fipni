@@ -1,7 +1,6 @@
 package test
 
 import (
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -45,7 +44,7 @@ func TestKillSwitchWhileServing(t *testing.T) {
 		!strings.Contains(out, "Approvals: an agent's change to another agent's page waits for you") ||
 		!strings.Contains(out, "Runaway brake: an agent may make at most 60 changes in 10m") ||
 		// This test's copy of fipni is in a folder of the user running the test.
-		(runtime.GOOS != "windows" && !strings.Contains(out, "WARNING: approvals are not protected")) {
+		!strings.Contains(out, "WARNING: approvals are not protected") {
 		t.Errorf("start-up text:\n%s", out)
 	}
 }

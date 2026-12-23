@@ -203,11 +203,10 @@ func TestNoMessageHasAWrittenOutLineBreak(t *testing.T) {
 // (Err) from the start. Found at M10: about 180 had been written in English.
 var englishAllowed = map[string][]string{
 	// Cannot happen unless the code itself is wrong.
-	"internal/core/approvals.go":  {`"request %d: unknown action %q"`},
-	"internal/store/todos.go":     {`"unknown to-do state %q"`},
-	"internal/backup/backup.go":   {`"unknown kind of backup %q"`},
-	"internal/core/secrets.go":    {`"the unlock key saved is not the one made"`},
-	"internal/cli/sys_windows.go": {`"not checked on Windows"`},
+	"internal/core/approvals.go": {`"request %d: unknown action %q"`},
+	"internal/store/todos.go":    {`"unknown to-do state %q"`},
+	"internal/backup/backup.go":  {`"unknown kind of backup %q"`},
+	"internal/core/secrets.go":   {`"the unlock key saved is not the one made"`},
 	// Inside the secrets lock, below anything a person does.
 	"internal/secrets/secrets.go": {`"a value must be locked to at least one recipient"`, `"a recipient cannot be read: %w"`,
 		`"an identity cannot be read"`, `"the unlocked value is larger than any Fipni keeps"`},
