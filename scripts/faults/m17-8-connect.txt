@@ -6,11 +6,11 @@ internal/cli/connect.go|s/newPrivate\(file\) \/\/ not secret/os.Create(file) \/\
 internal/cli/connect.go|s/!small \x7c\x7c !bytes\.Equal\(data, text\)/!small/|another certificate in the file is taken for this one
 internal/cli/connect.go|s/if !auth\.LooksLikeKey\(key\) \{/if !auth.LooksLikeKey(key) \&\& false {/|a file that holds no key is sent to Fipni as one
 internal/cli/connect.go|s/data, len\(data\) <= most, err/data, true, err/|a file of any length is read as a key
-internal/cli/connect.go|s/case refusal\(text\) == "":/case refusal(text) == "" \&\& status == 0:/|the code goes to a program that is not Fipni
+internal/cli/connect.go|s/case status != http\.StatusUnauthorized \x7c\x7c code != "unauthorized":/case code == "":/|the code goes to a program that is not Fipni
 internal/cli/connect.go|s/address\+"\/api\/v1\/agents", "", ""\)/address+"\/api\/v1\/agents", "x", "")/|the first question already brings a key
-internal/cli/connect.go|s/if status != http\.StatusOK \{\n\t\treturn "", i18n\.Err\("err_connect_no_mcp"/if false {\n\t\treturn "", i18n.Err("err_connect_no_mcp"/|MCP that is refused is called working
-internal/cli/connect.go|s/i18n\.Err\("err_connect_no_mcp", at\.key, at\.address, status, refusal\(text\)\)/i18n.Err("err_connect_no_mcp", at.key, at.address, status, "")/|why MCP is refused is not said
-internal/cli/connect.go|s/return visible\(strings\.TrimSpace\(out\.Error\.Message \+ " " \+ out\.Error\.Detail\)\)/return strings.TrimSpace(out.Error.Message + " " + out.Error.Detail)/|control codes in a refusal reach the terminal
+internal/cli/connect.go|s/if status != http\.StatusOK \{\n\t\t_, words/if false {\n\t\t_, words/|MCP that is refused is called working
+internal/cli/connect.go|s/"err_connect_no_mcp", at\.key, at\.address, status, words\)/"err_connect_no_mcp", at.key, at.address, status, "")/|why MCP is refused is not said
+internal/cli/connect.go|s/\treturn visible\(text\)\n/\treturn text\n/|control codes in a refusal reach the terminal
 internal/cli/connect.go|s/i18n\.Err\("err_connect_odd_reply", at\.key, at\.address\)/i18n.Err("err_connect_not_fipni", at.address, status)/|it says that no key was sent when it was
 internal/cli/connect.go|s/case status == http\.StatusUnauthorized:/case status == http.StatusTeapot:/|an ended key is not explained
 internal/cli/connect.go|s/ \x7c\x7c caFile\.given && fingerprint\.given//|--ca and --fingerprint together, and one of them is ignored
@@ -63,3 +63,14 @@ internal/cli/connect.go|s/case !fingerprint\.given:/case fingerprint.text == "":
 internal/cli/connect.go|s/ \x7c\x7c caFile\.empty\(\)//|an empty --ca is not refused by connect
 internal/cli/agents.go|s/ \x7c\x7c caFile\.empty\(\)//|an empty --ca is not refused by join
 internal/cli/paste.go|s/if s\.windows && len\(names\) > 0 \{/if false {/|in PowerShell the key stays in the window when the program has ended
+internal/cli/connect.go|s/status != http\.StatusUnauthorized \x7c\x7c code != /code != /|the code goes to a program that says "unauthorized" with another status
+internal/cli/connect.go|s/if !isMCP\(text\) \{/if false {/|any page at /mcp is called Fipni's MCP
+internal/cli/connect.go|s/ &&\n\t\t\(out\.Result\.ServerInfo\.Name == "fipni"[^\n]*/ \/\/ any name/|another program's MCP is called Fipni's
+internal/cli/connect.go|s/ \x7c\x7c out\.Result\.ServerInfo\.Name == "fifi"\)/)/|a Fipni from before the new name is refused
+internal/cli/connect.go|s/text = strings\.ReplaceAll\(text, secret, "\*\*\*"\)/_ = secret/|a key that comes back in a refusal is shown
+internal/cli/connect.go|s/refusal\(text, key\)\n\tswitch/refusal(text, "")\n\tswitch/|the same when REST refuses it
+internal/cli/connect.go|s/_, words = refusal\(text, key\)/_, words = refusal(text, "")/|the same when MCP refuses it
+internal/cli/connect.go|s/!store\.ValidAgentName\(out\.You\)/out.You == ""/|any text is taken for the agent's name, and shown
+internal/cli/agents.go|s/theirWords\(out\.Error\.Message, code\)/theirWords(out.Error.Message)/|a code that comes back in a refusal is shown
+internal/cli/agents.go|s/theirWords\(out\.Error\.Message, code\)/out.Error.Message/|the words of a refused join reach the terminal as they are
+internal/cli/agents.go|s/ \x7c\x7c !store\.ValidAgentName\(out\.Agent\)//|the name that a join gives reaches the terminal as it is

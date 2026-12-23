@@ -462,8 +462,11 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 	if err := json.NewDecoder(io.LimitReader(reply.Body, 64<<10)).Decode(&out); err != nil {
 		return "", "", i18n.Err("err_join_reply", reply.StatusCode, err)
 	}
-	if reply.StatusCode != http.StatusCreated || !auth.LooksLikeKey(out.Key) {
-		return "", "", i18n.Err("err_join_refused", reply.StatusCode, out.Error.Message)
+	if reply.StatusCode != http.StatusCreated {
+		return "", "", i18n.Err("err_join_refused", reply.StatusCode, theirWords(out.Error.Message, code))
+	}
+	if !auth.LooksLikeKey(out.Key) || !store.ValidAgentName(out.Agent) {
+		return "", "", i18n.Err("err_join_odd_reply", address)
 	}
 	if _, err := file.WriteString(out.Key + "\n"); err != nil {
 		return "", "", err

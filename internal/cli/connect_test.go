@@ -40,6 +40,16 @@ type standIn struct {
 	refuses map[string]int
 	plain   bool // answers like some other program
 	odd     bool // answers like Fipni, until it has a key
+	// instead answers one kind of request, written as in seen, in another way
+	instead map[string]func(http.ResponseWriter)
+}
+
+// mcpReply is what Fipni's MCP answers to "initialize", without its long instructions.
+const mcpReply = `{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"tools":{}},"protocolVersion":"2025-06-18","serverInfo":{"name":"fipni","version":"dev"}}}`
+
+// saying is an answer with this status and text.
+func saying(status int, text string) func(http.ResponseWriter) {
+	return func(w http.ResponseWriter) { w.WriteHeader(status); io.WriteString(w, text) }
 }
 
 func (s *standIn) requests() []string {
@@ -56,8 +66,12 @@ func (s *standIn) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		line += " key"
 	}
 	s.seen = append(s.seen, line)
-	refuse, plain := s.refuses[r.URL.Path], s.plain
+	refuse, plain, instead := s.refuses[r.URL.Path], s.plain, s.instead[line]
 	s.mu.Unlock()
+	if instead != nil {
+		instead(w)
+		return
+	}
 	say := func(status int, v any) { w.WriteHeader(status); json.NewEncoder(w).Encode(v) }
 	problem := func(status int, code, message, detail string) {
 		say(status, map[string]any{"error": map[string]string{"code": code, "message": message, "detail": detail}})
@@ -80,7 +94,7 @@ func (s *standIn) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/api/v1/agents":
 		say(200, map[string]any{"you": "tester", "agents": []string{"tester"}})
 	case r.URL.Path == "/mcp" && strings.Contains(string(body), `"initialize"`):
-		say(200, map[string]any{"jsonrpc": "2.0", "id": 1, "result": map[string]any{}})
+		io.WriteString(w, mcpReply)
 	default:
 		problem(404, "not_found", "Nothing here.", "")
 	}
@@ -555,6 +569,121 @@ func TestConnectSaysWhatIsRefused(t *testing.T) {
 		}
 		if name == "not Fipni" && slices.ContainsFunc(fipni.requests(), func(r string) bool { return strings.HasSuffix(r, " key") }) {
 			t.Error("the key went to a program that is not Fipni")
+		}
+	}
+}
+
+// Something else that refuses in a similar form is not taken for Fipni: it gets no code and no
+// key. Fipni refuses a request without a key in one way only.
+func TestConnectKnowsFipniByItsRefusal(t *testing.T) {
+	for name, answer := range map[string]func(http.ResponseWriter){
+		"another code":      saying(401, `{"error":{"code":"invalid_api_key","message":"You did not provide an API key."}}`),
+		"another status":    saying(403, `{"error":{"code":"unauthorized","message":"No."}}`),
+		"no refusal at all": saying(200, `{"error":{"code":"unauthorized","message":"No."}}`),
+		"a page":            saying(401, `<html>Log in</html>`),
+	} {
+		fipni, dir := newStandIn(t, false), t.TempDir()
+		fipni.instead = map[string]func(http.ResponseWriter){"GET /api/v1/agents": answer}
+		there := filepath.Join(dir, "there.key")
+		if err := os.WriteFile(there, []byte(fipni.key+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, save := range []string{there, filepath.Join(dir, "new.key")} {
+			input := &watchedInput{text: strings.NewReader(fakeCode + "\n")}
+			code, out, errs := runConnect("en", input, "--url", fipni.url, "--save", save)
+			if code != exitFailed || out != "" || input.read || !strings.Contains(errs, "it is not Fipni") {
+				t.Errorf("%s: exit %d, asked %v: %s%s", name, code, input.read, out, errs)
+			}
+		}
+		if seen := fipni.requests(); !slices.Equal(seen, []string{"GET /api/v1/agents", "GET /api/v1/agents"}) {
+			t.Errorf("%s: it sent %q", name, seen)
+		}
+	}
+}
+
+// "It works for MCP" is said only when Fipni's MCP has answered. A proxy may show a page of its
+// own there, with status 200, or lead to another program's MCP.
+func TestConnectWantsFipnisMCP(t *testing.T) {
+	for name, text := range map[string]string{
+		"a page":            "<html>Welcome</html>",
+		"an error":          `{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"no"}}`,
+		"nothing in it":     `{"jsonrpc":"2.0","id":1,"result":{}}`,
+		"another program's": strings.Replace(mcpReply, `"name":"fipni"`, `"name":"weather"`, 1),
+		"another version":   strings.Replace(mcpReply, `"jsonrpc":"2.0"`, `"jsonrpc":"1.0"`, 1),
+		"another question":  strings.Replace(mcpReply, `"id":1`, `"id":2`, 1),
+		"no version":        strings.Replace(mcpReply, `"2025-06-18"`, `""`, 1),
+	} {
+		fipni, save := newStandIn(t, false), filepath.Join(t.TempDir(), "k.key")
+		fipni.instead = map[string]func(http.ResponseWriter){"POST /mcp key": saying(200, text)}
+		for lang, want := range map[string]string{"en": "what answers there at /mcp is not Fipni", "es": "lo que responde allí en /mcp no es Fipni"} {
+			code, out, errs := runConnect(lang, strings.NewReader(fakeCode+"\n"), "--url", fipni.url, "--save", save, "--for", "claude")
+			if code != exitFailed || strings.Contains(out, "claude mcp") || !strings.Contains(errs, want) || !strings.Contains(errs, save) {
+				t.Errorf("%s, %s: exit %d: %s%s", name, lang, code, out, errs)
+			}
+		}
+	}
+	for _, name := range []string{"fipni", "fifi"} { // also a Fipni from before it got this name
+		if !isMCP([]byte(strings.Replace(mcpReply, `"name":"fipni"`, `"name":"`+name+`"`, 1))) {
+			t.Errorf("%s is not taken for Fipni", name)
+		}
+	}
+}
+
+// What answers can put anything in its words. None of it may reach the terminal as a control
+// code, and the code and the key are not shown when they come back.
+func TestTheirWordsAreShownSafely(t *testing.T) {
+	const evil = `\u001b[2J`
+	for name, c := range map[string]struct {
+		request, want string
+		answer        func(key string) func(http.ResponseWriter)
+		had           bool // the key is there already
+	}{
+		"a refused code": {"POST /api/v1/join", "joining was refused (status 403): no *** here", func(string) func(http.ResponseWriter) {
+			return saying(403, `{"error":{"code":"x","message":"no `+fakeCode+` here`+evil+`"}}`)
+		}, false},
+		"a name with a control code": {"POST /api/v1/join", "took the invite code, but does not answer as Fipni does", func(key string) func(http.ResponseWriter) {
+			return saying(201, `{"agent":"bot`+evil+`","key":"`+key+`"}`)
+		}, false},
+		"no key in it": {"POST /api/v1/join", "took the invite code, but does not answer as Fipni does", func(string) func(http.ResponseWriter) {
+			return saying(201, `{"agent":"bot","key":"none"}`)
+		}, false},
+		"a refused key": {"GET /api/v1/agents key", "It says: bad: ***", func(key string) func(http.ResponseWriter) {
+			return saying(401, `{"error":{"code":"unauthorized","message":"bad: `+key+evil+`"}}`)
+		}, true},
+		"REST refused": {"GET /api/v1/agents key", "(status 500): Bearer ***", func(key string) func(http.ResponseWriter) {
+			return saying(500, `{"error":{"code":"x","message":"Bearer `+key+`","detail":"`+evil+`"}}`)
+		}, true},
+		"MCP refused": {"POST /mcp key", "(status 502): *** ***", func(key string) func(http.ResponseWriter) {
+			return saying(502, `{"error":{"code":"x","message":"`+key+`","detail":"`+key+evil+`"}}`)
+		}, true},
+		"another name for the key": {"GET /api/v1/agents key", "does not answer it as Fipni does", func(key string) func(http.ResponseWriter) {
+			return saying(200, `{"you":"`+key+`"}`)
+		}, true},
+	} {
+		fipni, save := newStandIn(t, false), filepath.Join(t.TempDir(), "k.key")
+		fipni.instead = map[string]func(http.ResponseWriter){c.request: c.answer(fipni.key)}
+		if c.had {
+			if err := os.WriteFile(save, []byte(fipni.key+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		runs := []func() (int, string, string){func() (int, string, string) {
+			return runConnect("en", strings.NewReader(fakeCode+"\n"), "--url", fipni.url, "--save", save)
+		}}
+		if !c.had {
+			runs = append(runs, func() (int, string, string) {
+				return runJoin("en", strings.NewReader(fakeCode+"\n"), "--url", fipni.url, "--save", save)
+			})
+		}
+		for _, run := range runs {
+			code, out, errs := run()
+			if all := out + errs; code != exitFailed || !strings.Contains(errs, c.want) || strings.Contains(all, "\x1b") ||
+				strings.Contains(all, fipni.key) || strings.Contains(all, fakeCode) {
+				t.Errorf("%s: exit %d: %q %q", name, code, out, errs)
+			}
+			if _, err := os.Stat(save); err == nil && !c.had {
+				t.Errorf("%s: a key file was left behind", name)
+			}
 		}
 	}
 }

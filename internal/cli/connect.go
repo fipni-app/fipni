@@ -19,6 +19,7 @@ import (
 
 	"github.com/fipni-app/fipni/internal/auth"
 	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/store"
 	"github.com/fipni-app/fipni/internal/tlscert"
 )
 
@@ -307,22 +308,36 @@ func ask(ctx context.Context, client *http.Client, method, url, key, body string
 	return reply.StatusCode, text, err
 }
 
-// refusal is what Fipni says when it refuses a request, or nothing when the text is not
-// Fipni's.
-func refusal(text []byte) string {
+// theirWords is a text from whatever answers at the address, as it can be shown: with nothing in
+// it that the terminal would obey, and without the code or the key that was sent there, which
+// some programs repeat when they refuse a request.
+func theirWords(text string, sent ...string) string {
+	for _, secret := range sent {
+		if secret != "" {
+			text = strings.ReplaceAll(text, secret, "***")
+		}
+	}
+	return visible(text)
+}
+
+// refusal is what Fipni says when it refuses a request that brought this key: a code for
+// programs, and words for people. Both are empty when the text is not Fipni's.
+func refusal(text []byte, key string) (code, words string) {
 	var out struct {
 		Error struct{ Code, Message, Detail string }
 	}
 	if json.Unmarshal(text, &out) != nil || out.Error.Code == "" {
-		return ""
+		return "", ""
 	}
-	return visible(strings.TrimSpace(out.Error.Message + " " + out.Error.Detail))
+	return out.Error.Code, theirWords(strings.TrimSpace(out.Error.Message+" "+out.Error.Detail), key)
 }
 
-// answers says whether Fipni answers at this address, asked without a key: what it then
-// says is a refusal, which no other program words like this.
+// answers says whether Fipni answers at this address, asked without a key. Then Fipni always
+// refuses, in one way: internal/server looks at the key before anything else. Many other
+// programs refuse in a similar form, but with another status or code.
 func answers(ctx context.Context, client *http.Client, address string) error {
 	status, text, err := ask(ctx, client, http.MethodGet, address+"/api/v1/agents", "", "")
+	code, _ := refusal(text, "")
 	var unknown *tls.CertificateVerificationError
 	switch {
 	case errors.Is(err, errOtherCertificate):
@@ -335,7 +350,7 @@ func answers(ctx context.Context, client *http.Client, address string) error {
 		return i18n.Err("err_connect_no_answer", address)
 	case err != nil:
 		return err
-	case refusal(text) == "":
+	case status != http.StatusUnauthorized || code != "unauthorized":
 		return i18n.Err("err_connect_not_fipni", address, status)
 	}
 	return nil
@@ -350,12 +365,13 @@ func tryKey(ctx context.Context, client *http.Client, at connection, key string)
 		return "", err
 	}
 	var out struct{ You string }
+	_, words := refusal(text, key)
 	switch {
 	case status == http.StatusUnauthorized:
-		return "", i18n.Err("err_connect_old_key", at.key, refusal(text))
+		return "", i18n.Err("err_connect_old_key", at.key, words)
 	case status != http.StatusOK:
-		return "", i18n.Err("err_connect_refused", at.key, status, refusal(text))
-	case json.Unmarshal(text, &out) != nil || out.You == "":
+		return "", i18n.Err("err_connect_refused", at.key, status, words)
+	case json.Unmarshal(text, &out) != nil || !store.ValidAgentName(out.You):
 		return "", i18n.Err("err_connect_odd_reply", at.key, at.address)
 	}
 	status, text, err = ask(ctx, client, http.MethodPost, at.address+"/mcp", key,
@@ -365,7 +381,26 @@ func tryKey(ctx context.Context, client *http.Client, at connection, key string)
 		return "", err
 	}
 	if status != http.StatusOK {
-		return "", i18n.Err("err_connect_no_mcp", at.key, at.address, status, refusal(text))
+		_, words = refusal(text, key)
+		return "", i18n.Err("err_connect_no_mcp", at.key, at.address, status, words)
 	}
-	return visible(out.You), nil
+	if !isMCP(text) {
+		return "", i18n.Err("err_connect_odd_mcp", at.key, at.address)
+	}
+	return out.You, nil
+}
+
+// isMCP says whether this is how Fipni's MCP answers "initialize". Status 200 alone is not
+// enough: a proxy that knows only Fipni's other addresses may show a page of its own at /mcp.
+func isMCP(text []byte) bool {
+	var out struct {
+		JSONRPC string
+		ID      int
+		Result  struct {
+			ProtocolVersion string
+			ServerInfo      struct{ Name string }
+		}
+	}
+	return json.Unmarshal(text, &out) == nil && out.JSONRPC == "2.0" && out.ID == 1 && out.Result.ProtocolVersion != "" &&
+		(out.Result.ServerInfo.Name == "fipni" || out.Result.ServerInfo.Name == "fifi") // its name before, as in auth.oldKeyPrefix
 }
