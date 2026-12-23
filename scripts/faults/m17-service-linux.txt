@@ -1,6 +1,6 @@
 internal/cli/cli.go|s/\tcase "service":\n\t\t\/\/ The one command/\tcase "service", "invite":\n\t\t\/\/ The one command/|the administrator may run another command than "fipni service"
 internal/cli/cli.go|s/\tcase "service":\n\t\t\/\/ The one command/\tcase "-":\n\t\t\/\/ The one command/|the administrator may not run "fipni service"
-internal/cli/service.go|s/if administrator \&\& \*justMe \&\& !both \{/if false \&\& !both {/|sudo with --just-me makes a service that runs as the administrator
+internal/cli/service.go|s/if administrator \&\& \*justMe \&\& !both \&\& !lost \{/if false \&\& !both \&\& !lost {/|sudo with --just-me makes a service that runs as the administrator
 internal/cli/service.go|s/if data.given \&\& !\*justMe \{/if false {/|--data for the one under its own user is ignored without a word
 internal/cli/service.go|s/if \*justMe \&\& !data.given \{/if !data.given {/|the FIPNI_DATA of a person's shell reaches the one under its own user
 internal/cli/service.go|s/if !state.Installed \x7c\x7c state.NoFile \{/if true \x7c\x7c !state.Installed {/|an upgrade is refused because FIPNI_DATA names another folder

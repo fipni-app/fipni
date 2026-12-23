@@ -63,11 +63,14 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 	mine, noneMine := justMeService(e.getenv)
 	administrator := administrator()
 	both := administrator && noneMine == nil && mine.Where().Stays
-	if administrator && *justMe && !both {
+	own, err := ownService()
+	// In a window of Windows' the administrator is still the person, whose folders were not
+	// found. That is the reason then, and it is told below.
+	lost := err == nil && own.Where().Words != "" && noneMine != nil
+	if administrator && *justMe && !both && !lost {
 		// It would be a service of the administrator's, with every power there is.
 		return e.failed(i18n.Err("err_service_just_me_root"))
 	}
-	own, err := ownService()
 	if err != nil {
 		return e.failed(err)
 	}

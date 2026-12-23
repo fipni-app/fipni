@@ -276,6 +276,12 @@ func TestServiceWithoutAHomeFolder(t *testing.T) {
 		{person, "restart --just-me", true, exitFailed, "no home folder", "no home folder"},
 		{person, "uninstall --just-me", true, exitFailed, "no home folder", "no home folder"},
 
+		// sudo makes somebody else of a person, and the administrator's window on Windows does not.
+		{root, "status --just-me", true, exitFailed, "no home folder", "run it without sudo"},
+		{root, "install --just-me", false, exitFailed, "no home folder", "run it without sudo"},
+		{root, "restart --just-me", true, exitFailed, "no home folder", "run it without sudo"},
+		{root, "uninstall --just-me", true, exitFailed, "no home folder", "run it without sudo"},
+
 		{root, "status", true, exitOK, "under its own user fipni", "under its own user fipni"},
 		{root, "install", false, exitOK, "setup questions", "setup questions"},
 	} {
@@ -295,7 +301,7 @@ func TestServiceWithoutAHomeFolder(t *testing.T) {
 			if strings.Contains(out+errs, "no home folder") != (says == "no home folder") {
 				t.Errorf("%s, fipni service %s (administrator %v, own %v): the reason has nothing to do with it, or is the only one:\n%s%s", system, c.args, c.administrator, c.own, out, errs)
 			}
-			if !c.administrator && s.own.did != nil {
+			if (!c.administrator || strings.Contains(c.args, "--just-me")) && s.own.did != nil {
 				t.Errorf("%s, fipni service %s: done all the same: %q", system, c.args, s.own.did)
 			}
 		}

@@ -47,7 +47,7 @@ internal/service/scm.go|s/leave: 90 \* time.Second/leave: 9 * time.Second/|a req
 internal/service/scm.go|s/!errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn err\n\t\}\n\treturn nil/true {\n\t\treturn err\n\t}\n\treturn nil/|the uninstall of a deleted task fails
 internal/service/installer.go|s/\t\terr = s.topAlone\(\)\n/\t\terr = nil\n/|a person's own goes into a folder that others can change
 internal/i18n/i18n.go|s/words = words\[:max\(0, strings.LastIndex\(words, "_"\)\)\]/words = words[:0*strings.LastIndex(words, "_")]/|a message for all of Windows is not used for a task
-internal/cli/service.go|s/if administrator \&\& \*justMe \&\& !both \{/if administrator \&\& *justMe {/|--just-me does not work in an administrator's window
+internal/cli/service.go|s/if administrator \&\& \*justMe \&\& !both \&\& !lost \{/if administrator \&\& *justMe \&\& !lost {/|--just-me does not work in an administrator's window
 internal/cli/service.go|s/noneMine == nil \&\& mine.Where\(\).Stays/noneMine == nil/|sudo with --just-me makes one that runs as the administrator
 internal/cli/service.go|s/if !there.Installed \{\n\t\t\t\*justMe = true/if _ = there; true {\n\t\t\t*justMe = true/|the administrator restarts the wrong one
 internal/cli/service.go|s/if both \&\& !\*justMe \&\& word != "install" \{/if false \&\& word != "install" {/|in an administrator's window a person's own is not found
@@ -62,6 +62,8 @@ internal/cli/service.go|s/e.text.Pick\("service_left_me", where.Words\)/"service
 internal/cli/service.go|s/e.text.Pick\("service_choose", words\)/"service_choose"/|the choice of the two ways is told in the words of Linux
 internal/cli/service.go|s/service.PowerShell\(where.Top\)\)/where.Top)/|the way to the program's folder breaks at a space
 internal/cli/service.go|s/if noneMine != nil \{\n/if noneMine != nil \&\& !administrator {\n\t\treturn e.failed(noneMine)\n\t}\n\tif noneMine != nil {\n/|without a home folder nobody hears of the Fipni of the whole computer
+internal/cli/service.go|s/ \&\& !both \&\& !lost \{/ \&\& !both \&\& (true \x7c\x7c lost) {/|in the administrator's window on Windows, a home folder that was not found is said to be about sudo
+internal/cli/service.go|s/own.Where\(\).Words != "" \&\& noneMine != nil/noneMine != nil/|with sudo, --just-me is not told that it is for the person
 internal/cli/service.go|s/if noneMine != nil \{\n\t\tif \*justMe \{/if noneMine != nil {\n\t\tif false {/|--just-me goes on without knowing where
 internal/cli/service.go|s/words: own.Where\(\).Words, why/words: own.Where().Words[:0], why/|somebody on Windows without a home folder is told to type sudo
 internal/cli/service.go|s/return service.State\{\}, n.why/return service.State{}, nil/|a person's own that cannot be looked for counts as not installed

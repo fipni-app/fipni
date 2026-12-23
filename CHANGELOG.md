@@ -33,6 +33,8 @@ first; within a day, in the order they were made.
   protected. It said nothing before.
 - `fipni service` tells you about the Fipni of the whole computer also when your own home folder cannot be found: how it
   is (`status`), and what to type as the administrator. Before, it said only what was wrong with the home folder.
+- On Windows, `fipni service ... --just-me` in the administrator's window says what is wrong with your home folder when that cannot
+  be found. Before, it said to run it without `sudo`, which Windows does not have.
 
 ### 2026-12-22
 
