@@ -12,7 +12,7 @@ for f in "$goroot/LICENSE" /usr/share/licenses/golang/LICENSE; do
 done
 [ -n "$golicense" ] || { echo "Cannot find Go's license file" >&2; exit 1; }
 
-modules=$(for target in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
+modules=$(for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64; do
 	CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go list -deps \
 		-f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./cmd/fipni
 done | sed '/^$/d' | sort -u)
