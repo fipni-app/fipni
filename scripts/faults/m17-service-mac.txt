@@ -108,4 +108,5 @@ internal/cli/servicelog.go|s/if log == nil \x7c\x7c !os.SameFile/if log == nil \
 internal/cli/servicelog.go|s/\tl.turn.Lock\(\)\n\tdefer l.turn.Unlock\(\)\n//|two messages at once cut each other off
 internal/i18n/messages/es.json|s/sudo %s service restart, o sin sudo/sudo systemctl restart fipni%.0s, o sin sudo/|the Spanish next steps restart Fipni with a command that a Mac does not have
 internal/i18n/messages/es.json|s/el administrador: consulta docs\/es\/own-user.md/el administrador: consulta docs\/own-user.md/|a Spanish warning leads to the English guide
+internal/i18n/messages/es.json|s/certificado %s \(consulta docs\/es\/network.md\)/certificado %s (consulta docs\/network.md)/|the Spanish line about other computers leads to the English guide
 docs/es/own-user.md|s/\(#en-un-mac\)/(#en-mac)/|the Spanish guide leads to a part that is not there

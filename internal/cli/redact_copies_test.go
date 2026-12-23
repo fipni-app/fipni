@@ -51,7 +51,7 @@ Fipni does not delete them. Deleting one takes away that way back to the older F
 Estas copias de la base de datos, de antes de actualizar, también están en la carpeta de datos. Pueden conservar texto que se tachó:
   fipni.db.before-upgrade-from-9, con fecha 2026-01-02 03:04
   fipni.db.before-upgrade-from-12, con fecha 2026-02-03 04:05
-Fipni no las borra. Si borras una, pierdes esa forma de volver al Fipni anterior: consulta docs/backups.md.
+Fipni no las borra. Si borras una, pierdes esa forma de volver al Fipni anterior: consulta docs/es/backups.md.
 `
 	if code, out, _ := in.fipni("en", "redact", "ops/two"); code != exitOK || strings.Contains(out, named) {
 		t.Errorf("a dry run: exit %d\n%s", code, out)

@@ -13,6 +13,8 @@ first; within a day, in the order they were made.
 - On a Mac, the file with the messages of `fipni service` also stays small when a mistake in the service file stops
   Fipni before its server starts, such as a wrong command word. Before, the same message was added every 10 seconds,
   without end.
+- In Spanish, every message that sends you to a guide now names the Spanish one (`docs/es/...`). 25 of them named the
+  English guide.
 
 ### 2026-12-22
 

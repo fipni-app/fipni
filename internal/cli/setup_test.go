@@ -684,7 +684,7 @@ func TestSetupKeepingEveryDefault(t *testing.T) {
 		"en": {"If none differs and there is no config.json yet, still give one answer as it is, such as ",
 			"\n  4. See the safety settings with fipni setup show, and change them, if you want to, on the web page's Settings page or by hand in config.json (docs/safety.md).\n"},
 		"es": {"Si ninguna es distinta y aún no hay config.json, da igualmente una respuesta tal como está, como ",
-			"\n  4. Mira los ajustes de seguridad con fipni setup show, y cámbialos, si quieres, en la página de Ajustes de la página web o a mano en config.json (docs/safety.md).\n"},
+			"\n  4. Mira los ajustes de seguridad con fipni setup show, y cámbialos, si quieres, en la página de Ajustes de la página web o a mano en config.json (docs/es/safety.md).\n"},
 	} {
 		dir := filepath.Join(t.TempDir(), "data")
 		_, out, _ := setup(t, lang, dir, "questions")
@@ -771,7 +771,7 @@ func TestSetupShow(t *testing.T) {
 		"  listen               127.0.0.1:9000\n", "  ai_url               http://127.0.0.1:1234\n",
 		"  ai_model             text-embedding-nomic-embed-text-v1.5\n",
 		"  trusted_proxies      127.0.0.1, 10.0.0.0/8\n",
-		"Ayudante de IA: activado. Mientras Fipni funcione con estos ajustes, el texto de cada página en uso y las palabras de cada búsqueda se envían al modelo en http://127.0.0.1:1234 (docs/ai.md).",
+		"Ayudante de IA: activado. Mientras Fipni funcione con estos ajustes, el texto de cada página en uso y las palabras de cada búsqueda se envían al modelo en http://127.0.0.1:1234 (docs/es/ai.md).",
 		"Idioma: es")
 	if strings.Contains(out, "Atención:") {
 		t.Errorf("warned that text leaves this computer for 127.0.0.1:\n%s", out)
