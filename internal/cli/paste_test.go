@@ -208,6 +208,8 @@ func TestInvitePrintsTheCommand(t *testing.T) {
 		"a name that is not covered yet": {`{"network_listen":"100.64.0.1:8766","network_names":["new"]}`, []string{"100.64.0.1"}, "100.64.0.1:8766"},
 		"any IP":                         {`{"network_listen":"0.0.0.0:8766"}`, []string{"100.64.0.1", "127.0.0.1"}, "100.64.0.1:8766"},
 		"any IP, by name":                {`{"network_listen":"0.0.0.0:8766","network_names":["my-pc"]}`, []string{"my-pc"}, "my-pc:8766"},
+		"localhost and others":           {`{"network_listen":"0.0.0.0:8766","network_names":["localhost","127.0.0.1","my-pc","other"]}`, []string{"localhost", "127.0.0.1", "my-pc", "other", "100.64.0.1"}, "my-pc:8766"},
+		"only localhost, a container":    {`{"network_listen":"0.0.0.0:8766","network_names":["localhost"]}`, []string{"localhost", "100.64.0.1"}, "localhost:8766"},
 		"IPv6":                           {`{"network_listen":"[fd00::5]:8766"}`, []string{"fd00::5"}, "[fd00::5]:8766"},
 		"IPv6 on this computer":          {`{"listen":"[::1]:8765"}`, nil, ""},
 		"no certificate yet":             {`{"network_listen":"100.64.0.1:8766"}`, nil, "none"},

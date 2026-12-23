@@ -197,16 +197,28 @@ func (e env) sayHowToConnect(dir, agent string) {
 // networkAddress is where another computer finds Fipni, with the port: by name if it has
 // one, as a name goes on working when an address changes. It is one that the certificate
 // covers, or nothing.
+//
+// Of network_names, one like localhost comes last: on another computer it is that computer.
+// It still comes before the addresses, because it is in network_names for a container, whose
+// own address nobody outside can reach.
 func networkAddress(settings config.Config, certificate *tlscert.Certificate) string {
 	host, port, err := net.SplitHostPort(settings.NetworkListen)
 	if err != nil || certificate == nil {
 		return ""
 	}
-	names := settings.NetworkNames
+	var names, last []string
+	for _, name := range settings.NetworkNames {
+		if onlyHere(name) {
+			last = append(last, name)
+		} else {
+			names = append(names, name)
+		}
+	}
+	names = append(names, last...)
 	if config.AnyIP(settings.NetworkListen) {
-		names = append(names[:len(names):len(names)], anyIPAddresses()...)
+		names = append(names, anyIPAddresses()...)
 	} else {
-		names = append(names[:len(names):len(names)], host)
+		names = append(names, host)
 	}
 	for _, name := range names {
 		if certificate.Covers(name) {

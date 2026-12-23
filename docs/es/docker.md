@@ -81,8 +81,8 @@ de Fipni; es lo esperado.
 
 **Un agente en este ordenador:** si aquí también está el programa `fipni`, escribe la segunda orden que muestra la
 invitación, la que tiene `https://` y `--fingerprint` ([connect.md](connect.md#con-una-sola-orden)). La primera solo sirve
-dentro del contenedor. En otro ordenador, pon el nombre o la dirección que hayas dado para él en lugar de `localhost`. Sin
-el programa, los agentes usan `https://localhost:8766` con `fipni-cert.pem`:
+dentro del contenedor. La segunda lleva el primer nombre que hayas dado además de `localhost`, para otro ordenador: en
+este, pon `localhost` en su lugar. Sin el programa, los agentes usan `https://localhost:8766` con `fipni-cert.pem`:
 [network.md](network.md#4-invita-a-cada-agente), desde el paso 4.
 
 **De las direcciones que muestra Fipni, usa las que tienen `https://` y un nombre que hayas dado tú.**

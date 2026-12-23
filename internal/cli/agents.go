@@ -254,8 +254,10 @@ func safeURL(raw string) (*url.URL, error) {
 	if err != nil || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" {
 		return nil, i18n.Err("err_join_address", raw)
 	}
-	local := u.Hostname() == "127.0.0.1" || u.Hostname() == "::1"
-	if u.Scheme != "https" && !(u.Scheme == "http" && local) {
+	// All of 127.x.x.x is this computer, and "listen" takes each of them (config.CheckLocal).
+	// The name localhost is not enough: a name can lead elsewhere.
+	ip := net.ParseIP(u.Hostname())
+	if u.Scheme != "https" && !(u.Scheme == "http" && ip != nil && ip.IsLoopback()) {
 		return nil, i18n.Err("err_join_https")
 	}
 	return u, nil

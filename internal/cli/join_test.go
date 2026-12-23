@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/fipni-app/fipni/internal/auth"
+	"github.com/fipni-app/fipni/internal/config"
 )
 
 // fakeCode has the form of an invite code, and is not one.
@@ -325,5 +326,27 @@ func TestJoinWhenTheReplyTimesOut(t *testing.T) {
 	}
 	if requests.Load() != 2 {
 		t.Errorf("%d requests reached Fipni, want 2", requests.Load())
+	}
+}
+
+// Without encryption, a code and a key go only to this computer: to every address of its own
+// that "listen" takes, and to no name, as a name can lead elsewhere.
+func TestPlainAddressesAreThisComputersOwn(t *testing.T) {
+	for address, fine := range map[string]bool{
+		"http://127.0.0.1:8765": true, "http://127.0.0.2:8765": true, "http://127.255.0.1:8765/": true, "http://[::1]:8765": true,
+		"https://192.168.1.2:8766": true, "https://my-pc:8766": true,
+		"http://192.168.1.2:8765": false, "http://128.0.0.1:8765": false, "http://0.0.0.0:8765": false, "http://[fd00::5]:8765": false,
+		"http://localhost:8765": false, "http://127.0.0.1.example.com": false, "http://my-pc:8765": false,
+		"http://127.0.0.1@example.com": false, "ftp://127.0.0.1": false,
+	} {
+		if _, err := safeURL(address); (err == nil) != fine {
+			t.Errorf("%s: %v", address, err)
+		}
+		// What "listen" takes, a command must take too, or the one under an invite is refused.
+		if host, ok := strings.CutPrefix(address, "http://"); ok && fine {
+			if err := config.CheckLocal(strings.TrimSuffix(host, "/")); err != nil {
+				t.Errorf("listen: %v", err)
+			}
+		}
 	}
 }

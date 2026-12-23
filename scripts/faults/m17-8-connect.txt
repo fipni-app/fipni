@@ -40,3 +40,7 @@ docs/es/connect.md|s/--for grok`/--for claude`/|the Spanish guide does not say w
 docs/connect.md|s/"oauth": false,\n//|the text for OpenCode in the guide is not the one that is printed
 internal/cli/paste.go|s/shellWord\("http:\/\/"\+settings\.Listen\)/"http:\/\/"+settings.Listen/|zsh takes an IPv6 address of this computer for a pattern, and runs nothing
 internal/cli/paste.go|s/shellWord\("https:\/\/"\+address\)/"https:\/\/"+address/|the same for an address on the network
+internal/cli/paste.go|s/\t\tif onlyHere\(name\) \{/\t\tif false {/|the command for another computer says localhost
+internal/cli/paste.go|s/names = append\(names, last\.\.\.\)/_ = last/|for a container, the command has the address that only the container has
+internal/cli/agents.go|s/ip != nil && ip\.IsLoopback\(\)\)/ip != nil \&\& ip.String() == "127.0.0.1")/|the command that an invite prints for 127.0.0.2 is refused
+internal/cli/agents.go|s/ip != nil && ip\.IsLoopback\(\)\)/(ip == nil \x7c\x7c ip.IsLoopback()))/|a code goes unencrypted to a name

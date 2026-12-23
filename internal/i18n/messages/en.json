@@ -888,7 +888,7 @@
   "err_no_data": "not a Fipni data folder (no pages folder)",
   "err_backup_dir_inside": "backup_dir %s is inside the data folder; losing one would lose both",
   "err_join_address": "give an address like https://name:8766, not %q",
-  "err_join_https": "the address must start with https:// (http:// only for 127.0.0.1)",
+  "err_join_https": "the address must start with https:// (http:// only for this computer's own address, such as 127.0.0.1)",
   "err_join_no_cert": "%s does not hold a certificate",
   "err_no_invite_code": "no invite code was given",
   "err_join_reply": "unexpected reply (status %d): %v",

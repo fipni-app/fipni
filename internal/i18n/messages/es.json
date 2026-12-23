@@ -888,7 +888,7 @@
   "err_no_data": "no es una carpeta de datos de Fipni (no tiene carpeta de páginas)",
   "err_backup_dir_inside": "backup_dir %s está dentro de la carpeta de datos; perder una sería perder las dos",
   "err_join_address": "indica una dirección como https://nombre:8766, no %q",
-  "err_join_https": "la dirección debe empezar por https:// (http:// solo para 127.0.0.1)",
+  "err_join_https": "la dirección debe empezar por https:// (http:// solo para la dirección propia de este ordenador, como 127.0.0.1)",
   "err_join_no_cert": "%s no contiene ningún certificado",
   "err_no_invite_code": "no se dio ningún código de invitación",
   "err_join_reply": "respuesta inesperada (código %d): %v",
