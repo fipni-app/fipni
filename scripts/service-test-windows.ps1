@@ -46,8 +46,11 @@ $script:out = ''
 $script:code = 0
 $script:asked = 0
 function Ok($title) { "   ok: $title" }
+# Bad says what is wrong. When the last command failed, what it said is the reason most of the
+# time. What one said that worked is not shown: it may be an agent's code, and GitHub's logs are public.
 function Bad($title, $text) {
 	"   FAILED: $title"
+	if (-not $text -and $code -ne 0) { $text = "the last command ended with $code and said:`n$out" }
 	if ($text) { ("$text" -split "`r?`n" | Select-Object -First 30 | ForEach-Object { "      $_" }) -join "`n" }
 	$script:fails++
 }
@@ -269,7 +272,6 @@ $env:FIPNI_DATA = $null
 $stops = Stopped
 Run $New service install
 Is 'a newer program' $code 0
-if ($code -ne 0) { $out }
 Is 'it is in place' (& $program version) (& $New version)
 if ((ServicePid) -eq $is) { Bad 'still the old process' } else { Ok 'started again' }
 Is 'the old one ended cleanly' (Stopped) ($stops + 1)
@@ -451,7 +453,6 @@ Is 'it goes once the window is closed' (Until 20 { -not (Test-Path $key) }) True
 Has 'the changed one is written down' (Get-Content "$home_\fipni.old" -Raw) 'Restart=1m0s'
 Run $New service install
 Is 'installed again' $code 0
-if ($code -ne 0) { $out }
 Person agents
 Has 'with the data from before' $out 'bot'
 Run $program service uninstall
