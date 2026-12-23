@@ -358,7 +358,8 @@ Check that the protection is real, in an ordinary window **of the account the ag
 
 - **Do not click "Continue"** when Windows says that you have no permission to open `C:\ProgramData\Fipni`. It does not open
   the folder once: it gives your account a right to it, for good. To take that back, in the administrator's window:
-  `icacls C:\ProgramData\Fipni /remove:g $env:USERNAME /T`.
+  `icacls C:\ProgramData\Fipni /remove:g $env:USERNAME /T`. `service install` closes the folder too. As long as others can look into it,
+  or can change Fipni's program, `service restart` refuses and says what to type.
 - **To move an existing install** here, copy its data folder, and do not move it: a file that is moved keeps the rights of its old place.
   Stop the old Fipni, then: `Stop-Service fipni`, `Rename-Item C:\ProgramData\Fipni\data data-empty`,
   `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data`, and `.\fipni service restart`. If other computers use it, delete

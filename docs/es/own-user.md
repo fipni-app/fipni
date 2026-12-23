@@ -371,7 +371,8 @@ Comprueba que la protección es real, en una ventana normal **de la cuenta con l
 
 - **No hagas clic en "Continuar"** cuando Windows diga que no tienes permiso para abrir `C:\ProgramData\Fipni`. No abre
   la carpeta una vez: le da a tu cuenta un permiso sobre ella, para siempre. Para quitarlo, en la ventana del administrador:
-  `icacls C:\ProgramData\Fipni /remove:g $env:USERNAME /T`.
+  `icacls C:\ProgramData\Fipni /remove:g $env:USERNAME /T`. `service install` también cierra la carpeta. Mientras otros puedan ver lo que hay dentro,
+  o cambiar el programa de Fipni, `service restart` se niega y dice qué escribir.
 - **Para mover aquí una instalación que ya existe**, copia su carpeta de datos, y no la muevas: un archivo que se mueve conserva los permisos de su
   sitio anterior. Detén el Fipni antiguo, y después: `Stop-Service fipni`, `Rename-Item C:\ProgramData\Fipni\data data-empty`,
   `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data`, y `.\fipni service restart`. Si lo usan otros ordenadores, borra

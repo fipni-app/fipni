@@ -37,6 +37,8 @@ first; within a day, in the order they were made.
   be found. Before, it said to run it without `sudo`, which Windows does not have.
 - On Windows, the installed program finds its data folder whatever the variables of the window say. When it cannot tell, a command stops
   with the reason, and `--data` says which folder you mean. Before, it went on in the folder that `FIPNI_DATA` names, or in your home folder.
+- On Windows, `fipni service restart` stops when others can look into Fipni's folder or change its program, and gives the command that puts
+  it right. Before, only an install looked at these two.
 
 ### 2026-12-22
 

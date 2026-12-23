@@ -270,6 +270,36 @@ func (s *installer) topAlone() error {
 	return nil
 }
 
+// asInstalled makes sure before a restart that everything is still as an install leaves it.
+// An install closes a folder that others can look into, and puts its own program in the
+// place of one that others can change. A restart does neither, so it stops there and says
+// what does.
+func (s *installer) asInstalled() error {
+	again := `.\fipni.exe service install`
+	if s.Own {
+		_, closed, err := s.ownPlace()
+		if err != nil {
+			return err
+		}
+		if !closed { // and nobody has looked at what is in it
+			return i18n.Err("err_service_home_open", s.Home, "& "+PowerShell(s.Program)+" service install")
+		}
+	} else {
+		again += " --just-me"
+		if err := s.topAlone(); err != nil {
+			return err
+		}
+	}
+	info, err := os.Lstat(s.Program)
+	if err != nil {
+		return err
+	}
+	if !s.unchangeable(info) {
+		return i18n.Err("err_service_program_open", s.Program, again)
+	}
+	return nil
+}
+
 // openInside gives the first file or folder that others can open, of Fipni's folder and
 // what is in it, or "". On Windows a closed folder does not close what is in it: whoever
 // knows the name of a file gets to it by the file's own list. One that was moved there still

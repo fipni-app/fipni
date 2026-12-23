@@ -110,13 +110,13 @@ func TestTheFoldersOnWindows(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(filepath.Dir(s.Home), "x"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.topAlone(); err != nil {
+	if err := s.asInstalled(); err != nil {
 		t.Errorf("before a file was moved there: %v", err)
 	}
 	if err := os.Rename(filepath.Join(filepath.Dir(s.Home), "x"), moved); err != nil {
 		t.Fatal(err)
 	}
-	for what, look := range map[string]func() error{"an install": func() error { _, _, err := s.ownPlace(); return err }, "a restart": s.topAlone} {
+	for what, look := range map[string]func() error{"an install": func() error { _, _, err := s.ownPlace(); return err }, "a restart": s.asInstalled} {
 		if err := look(); !isErr(err, "err_service_inside_open") || !strings.Contains(err.Error(), moved) {
 			t.Errorf("%s, and a file was moved there: %v", what, err)
 		}
@@ -124,7 +124,7 @@ func TestTheFoldersOnWindows(t *testing.T) {
 	if out, err := exec.Command("icacls", filepath.Join(s.Home, "*"), "/reset", "/T").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	if err := s.topAlone(); err != nil {
+	if err := s.asInstalled(); err != nil {
 		t.Errorf("after the command that closes it: %v", err)
 	}
 
@@ -148,13 +148,33 @@ func TestTheFoldersOnWindows(t *testing.T) {
 	if _, closed, err := s.ownPlace(); closed || err != nil {
 		t.Errorf("others may look into it: closed %v, %v", closed, err)
 	}
+	if err := s.asInstalled(); !isErr(err, "err_service_home_open") || !strings.Contains(err.Error(), s.Home) {
+		t.Errorf("others may look into it, and a restart says: %v", err)
+	}
 	if err := s.makePlace(t.Context(), false, nil); err != nil {
 		t.Fatal(err)
+	}
+	if err := s.asInstalled(); err != nil {
+		t.Errorf("a restart after it was closed again: %v", err)
 	}
 	for _, path := range []string{message, own, inOwn} {
 		if a, err := accessOf(path); err != nil || a.lets(mayAnything, fipni) || !a.lets(mayChange) {
 			t.Errorf("%s stays open, or is closed to Fipni too: %+v, %v", path, a, err)
 		}
+	}
+
+	// A restart does not replace the program, as an install does.
+	if out, err := exec.Command("icacls", program, "/grant", "*"+users+":M").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if err := s.asInstalled(); !isErr(err, "err_service_program_open") || !strings.Contains(err.Error(), program) {
+		t.Errorf("others may change the program, and a restart says: %v", err)
+	}
+	if err := os.Remove(program); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.asInstalled(); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("there is no program, and a restart says: %v", err)
 	}
 
 	// A folder that others can change is not taken over, whoever it is that can. These two are
@@ -176,6 +196,9 @@ func TestTheFoldersOnWindows(t *testing.T) {
 		give(t, s.Home, list)
 		if _, _, err := s.ownPlace(); !isErr(err, "err_service_folder_open") {
 			t.Errorf("Fipni's folder, %s: %v", what, err)
+		}
+		if err := s.asInstalled(); !isErr(err, "err_service_folder_open") {
+			t.Errorf("Fipni's folder, %s, and a restart says: %v", what, err)
 		}
 		give(t, s.Home, onlyThese(mayWrite(fipni)))
 		give(t, s.Top, list)

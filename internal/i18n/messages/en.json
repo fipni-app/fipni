@@ -1196,6 +1196,8 @@
   "err_service_no_user": "the user %s was made, but this computer does not find it yet. Type the same command again",
   "err_service_folder_taken": "%s is there already and does not belong to a user called %s, or it is a link. Nothing was changed. If it holds an earlier Fipni's data, see docs/own-user.md, \"Moving an existing install\"",
   "err_service_folder_open": "%s is there already, and somebody other than the administrators made it or can change it, or it is a link. Nothing was changed. If it holds an earlier Fipni's data, see docs/own-user.md, \"On Windows\"",
+  "err_service_home_open": "%s is not there, or somebody other than Fipni and the administrators can look into it. Fipni was left as it is. To close the folder and everything in it, in this window: %s",
+  "err_service_program_open": "somebody else can change %s, or it is not an ordinary file. So it may not be Fipni's program any more. Fipni was left as it is. To put a good one in its place, open the folder with the fipni.exe that you built or downloaded, and type there: %s",
   "err_service_inside_open": "somebody other than Fipni and the administrators can open %s, although its folder is closed to them. That is so for a file that was moved there: it keeps the rights of its old place. Fipni was left as it is. To close everything in the folder, in this window: %s",
   "err_service_user_taken": "there is a user called %s already, whose home folder is %s and not %s, so it is not the one Fipni makes for itself. Nothing was changed",
   "err_service_address": "the address %s cannot be used: %v. Is another Fipni running, by hand or installed with --just-me? Stop that one first (on a Mac, then wait half a minute). Nothing was changed",

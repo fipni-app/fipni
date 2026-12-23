@@ -361,6 +361,11 @@ Run $Old service install
 if ((ServicePid) -eq $is) { Bad 'the program was put there, and the one from before still runs' $out } else { Ok 'an upgrade that was stopped halfway goes on' }
 Is 'and leaves nothing' (Get-ChildItem $top -Force).Count 1
 icacls.exe $program /grant '*S-1-5-32-545:M' | Out-Null
+$is = ServicePid
+Person service restart
+Is 'a program that others can change, and a restart: fails' $code 1
+Has 'it says so' $out "somebody else can change $program"
+Is 'and Fipni goes on running' (ServicePid) $is
 Run $Old service install
 Is 'a program that others can change' $code 0
 HasNot 'is replaced' (Lists $program) ';;;BU)'
@@ -486,8 +491,15 @@ Has 'the data folder is still known' $out "Its data folder: $data"
 Run icacls.exe $home_ /grant "${agent}:(OI)(CI)RX" # what is in it gets this from the folder
 Agent (Opens $log)
 Is 'the agent can look into it' $code 0
-Run $New service install
-Is 'install closes it' $code 0
+$is = ServicePid
+Person service restart
+Is 'a restart: refused' $code 1
+Has 'it says so' $out 'somebody other than Fipni and the administrators can look into it'
+Is 'and Fipni goes on running' (ServicePid) $is
+$line = "$out" -replace '(?s)^.*in this window: ', ''
+"      $line"
+if ($line.StartsWith('& ')) { $null = Invoke-Expression $line }
+Is 'the command that it gives works' $LASTEXITCODE 0
 foreach ($path in $log, "$data\fipni.db") {
 	Agent (Opens $path)
 	if ($code -ne 0) { Ok "the agent cannot open $path any more" } else { Bad "the agent still can open $path" }
@@ -679,6 +691,15 @@ foreach ($n in 1..3) {
 	Is 'a restart right after another' $code 0
 }
 Is 'each ended cleanly' (MineStopped) ($stops + 4)
+$is = MinePid
+icacls.exe $mineProgram /grant '*S-1-5-32-545:M' | Out-Null
+Mine service restart
+Is 'a program that others can change, and a restart: fails' $code 1
+Has 'it says so' $out '.\fipni.exe service install --just-me'
+Is 'and Fipni goes on running' (MinePid) $is
+Run $New service install --just-me
+Is 'an install replaces it' $code 0
+HasNot 'nobody else can change it now' (Lists $mineProgram) ';;;BU)'
 $is = MinePid
 $hash = (Get-FileHash $mineProgram).Hash
 foreach ($line in "schtasks /end /tn $task", "schtasks /change /tn $task /disable", "schtasks /delete /tn $task /f", "taskkill /f /pid $is", "echo x >>`"$mineProgram`"") {

@@ -99,6 +99,9 @@ func (s *installer) topAlone() error {
 	return nil
 }
 
+// asInstalled is what a restart looks at before anything.
+func (s *installer) asInstalled() error { return s.topAlone() }
+
 // makePlace makes the user of Fipni's own and its folder, and closes the folder
 // to everyone else.
 func (s *installer) makePlace(ctx context.Context, makeUser bool, say Say) error {

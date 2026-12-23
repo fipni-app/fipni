@@ -415,7 +415,7 @@ func (s *installer) Restart(ctx context.Context) ([]string, error) {
 	if err := s.check(); err != nil {
 		return nil, err
 	}
-	if err := s.topAlone(); err != nil {
+	if err := s.asInstalled(); err != nil {
 		return nil, err
 	}
 	if _, err := s.settings(); err != nil {
