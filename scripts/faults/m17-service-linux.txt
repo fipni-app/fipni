@@ -1,6 +1,6 @@
 internal/cli/cli.go|s/\tcase "service":\n\t\t\/\/ The one command/\tcase "service", "invite":\n\t\t\/\/ The one command/|the administrator may run another command than "fipni service"
 internal/cli/cli.go|s/\tcase "service":\n\t\t\/\/ The one command/\tcase "-":\n\t\t\/\/ The one command/|the administrator may not run "fipni service"
-internal/cli/service.go|s/if administrator \&\& \*justMe \{/if false {/|sudo with --just-me makes a service that runs as the administrator
+internal/cli/service.go|s/if administrator \&\& \*justMe \&\& !both \{/if false \&\& !both {/|sudo with --just-me makes a service that runs as the administrator
 internal/cli/service.go|s/if data.given \&\& !\*justMe \{/if false {/|--data for the one under its own user is ignored without a word
 internal/cli/service.go|s/if \*justMe \&\& !data.given \{/if !data.given {/|the FIPNI_DATA of a person's shell reaches the one under its own user
 internal/cli/service.go|s/if !state.Installed \x7c\x7c state.NoFile \{/if true \x7c\x7c !state.Installed {/|an upgrade is refused because FIPNI_DATA names another folder
@@ -12,9 +12,9 @@ internal/cli/service.go|s/!justMe \&\& ownErr == nil \&\& there.Installed \{/fal
 internal/cli/service.go|s/\t\te.say\("service_just_me_warning"\)\n//|installing with --just-me does not warn that approvals are not protected
 internal/cli/service.go|s/\t\t\tfmt.Fprintln\(e.stdout, "  "\+e.text.T\("service_just_me_warning"\)\)\n//|status does not warn that approvals are not protected with --just-me
 internal/cli/service.go|s/ err == nil \&\& path != "" \{/ false \&\& err == nil {/|no warning when others can change the program under its own user
-internal/cli/service.go|s/(e.say\("service_is_" \+ state.Is\)\n)\t\t\tcode = exitFailed\n/$1/|status succeeds for a Fipni that does not run
+internal/cli/service.go|s/(e.say\(e.text.Pick\("service_is_"\+state.Is, where.Words\)\)\n)\t\t\tcode = exitFailed\n/$1/|status succeeds for a Fipni that does not run
 internal/cli/service.go|s/"  "\+visible\(line\)/"  "+line/|Fipni's messages can send control characters to the terminal
-internal/cli/service.go|s/if !errors.Is\(err, service.ErrStopped\) \&\& /if true \x7c\x7c !errors.Is(err, service.ErrStopped) \&\& /|a start that failed does not show why
+internal/cli/service.go|s/if !stopped \&\& !errors.Is/if true \x7c\x7c !stopped \&\& !errors.Is/|a start that failed does not show why
 internal/cli/service.go|s/strings.ReplaceAll\(text, "'", `'\\''`\)/text/|a quote in a folder's name ends the word in a command that is shown
 internal/service/service.go|s/langLine\+lang\+"\\n", 1\)/langLine+"en\\n", 1)/|the one under its own user speaks English whatever was chosen
 internal/service/service.go|s/, `%`, `%%`\)\n\tunescaped/)\n\tunescaped/|a % in a folder's name is taken for a sign of systemd's own
@@ -28,7 +28,7 @@ internal/service/fipni.service|s/ProtectSystem=strict\n//|the service may write 
 internal/service/fipni.service|s/TimeoutStopSec=75s/TimeoutStopSec=45s/|the one under its own user is cut off while it finishes a request
 internal/service/just-me.service|s/TimeoutStopSec=75s/TimeoutStopSec=45s/|the person's own one is cut off while it finishes a request
 internal/service/just-me.service|s/FIPNI_DATA=\@DATA\@/FIPNI_DATA=%h\/.fipni/|--just-me ignores the folder the person named
-internal/service/installer.go|s/!s.Own \&\& err == nil \{\n\t\treturn Done/false \&\& err == nil {\n\t\treturn Done/|--just-me is installed next to the one under its own user
+internal/service/installer.go|s/if !s.Own \&\& s.ownThere\(s.own\) \{/if false \&\& s.ownThere(s.own) {/|--just-me is installed next to the one under its own user
 internal/service/installer.go|s/if err := s.free\(address\); err != nil \{/if err := s.free(address); false \&\& err != nil {/|an address in use is found only after everything was installed
 internal/service/installer.go|s/settings.Listen, settings.NetworkListen\}/settings.Listen}/|the address for other computers is not tried before an install
 internal/service/installer.go|s/data != "" \&\& !fresh \&\& was != s.Data \{/false \&\& was != s.Data {/|another folder for an installed Fipni is ignored without a word
@@ -86,7 +86,7 @@ internal/service/installer.go|s/if !state.Installed \&\& state.NoFile \{/if stat
 internal/service/installer.go|s/if !errors.Is\(s.system.there\(\), fs.ErrNotExist\) \{/if false {/|uninstalling says that a service file is gone which is still there
 internal/service/installer.go|s/if !errors.Is\(s.system.there\(\), fs.ErrNotExist\) \{/if true {/|uninstalling fails after it worked, when systemd took the link away by itself
 internal/service/installer.go|s/\tif state.NoFile \{\n\t\tstate.Starts = Never/\tif false {\n\t\tstate.Starts = Never/|a Fipni whose service file was deleted is said to start with the computer
-internal/cli/service.go|s/\tcase state.NoFile: /\tcase false \&\& state.NoFile: /|status gives a command that cannot turn on a service whose file was deleted
+internal/cli/service.go|s/\tcase state.NoFile \&\& /\tcase false \&\& state.NoFile \&\& /|status gives a command that cannot turn on a service whose file was deleted
 internal/cli/service.go|s/if !state.Installed \x7c\x7c state.NoFile \{/if !state.Installed {/|FIPNI_DATA is ignored for a service whose file was deleted
 internal/cli/service.go|s/ \&\& !\(state.NoFile \&\& word == "install"\) \{/ {/|install takes the usual folder, without a choice, for a service whose file was deleted
 internal/cli/service.go|s/return where.Own \x7c\x7c !state.NoFile/return true \x7c\x7c !state.NoFile/|the usual folder is named for a service whose file was deleted, wherever its data is

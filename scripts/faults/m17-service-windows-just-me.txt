@@ -1,0 +1,62 @@
+internal/service/task.go|s/"as-task"/"as-a-task"/|the tasks that are there cannot start the next Fipni
+internal/service/task.go|s/File: taskName \+ user/File: taskName/|two people on one computer have one task between them
+internal/service/task.go|s/everyMinute = "PT1M"/everyMinute = "PT1H"/|after an error there is no Fipni for an hour
+internal/service/task.go|s/filepath.Dir\(at.Log\)\n/at.Home\n/|what is kept from a task has no folder
+internal/service/task.go|s/Words:    taskWords/Words:    windowsWords/|the messages about a task speak of a service
+internal/service/task.go|s/Stays:    true/Stays:    false/|--just-me is refused in an administrator's window
+internal/service/task.go|s/action=allow program=` \+ PowerShell\(program\)/action=allow program=` + program/|the command for the firewall breaks at a space
+internal/service/task.go|s/_ = xml.EscapeText\(\&b, \[\]byte\(text\)\)/_, _ = b.WriteString(text)/|a folder's name can write into the task
+internal/service/task.go|s/    <LogonTrigger>.*?<\/LogonTrigger>\n//s|Fipni does not start with the login
+internal/service/task.go|s/<Interval>` \+ in\(e.Restart\)/<Interval>` + in("PT1H")/|what the task says about starting again is not what was asked
+internal/service/task.go|s/<LogonType>InteractiveToken/<LogonType>Password/|Windows wants the person's password
+internal/service/task.go|s/<RunLevel>LeastPrivilege/<RunLevel>HighestAvailable/|a person's own Fipni runs with the administrator's rights
+internal/service/task.go|s/<MultipleInstancesPolicy>IgnoreNew/<MultipleInstancesPolicy>Parallel/|every minute there is one Fipni more
+internal/service/task.go|s/<DisallowStartIfOnBatteries>false/<DisallowStartIfOnBatteries>true/|a laptop on its battery starts no Fipni
+internal/service/task.go|s/<StopIfGoingOnBatteries>false/<StopIfGoingOnBatteries>true/|Fipni is ended when a laptop is unplugged
+internal/service/task.go|s/    <ExecutionTimeLimit>PT0S<\/ExecutionTimeLimit>\n//|Windows ends Fipni after three days
+internal/service/task.go|s/    <Priority>5<\/Priority>\n//|Fipni waits behind everything else
+internal/service/task.go|s/more := one\[len\(strings.TrimRight\(one, `\\`\)\):\]/more := one[len(one):]/|a folder that ends in a backslash takes the rest of the command with it
+internal/service/task.go|s/return word, set, strings.TrimSpace\([^\n]*\) == args/return word, set, true/|something added to the command of a task is not seen
+internal/service/task.go|s/case usual\[name\] == is \&\& is != "":/case usual[name] != "":/|a setting that somebody changed is not seen
+internal/service/task.go|s/case usual\[name\] == is \&\& is != "":/case false \&\& usual[name] == is:/|what Windows adds by itself counts as a change of the person's
+internal/service/task.go|s/if is != "true" \{/if false \&\& is != "true" {/|a task that is turned off looks as if it starts
+internal/service/task.go|s/if on == 0 \&\& e.starts/if false \&\& on == 0 \&\& e.starts/|a task that nothing starts looks as if it starts
+internal/service/task.go|s/\t\t\t\ton--\n/\t\t\t\ton -= 0\n/|a trigger that is turned off counts as one that starts Fipni
+internal/service/task.go|s/e.User = number\(is\)/e.User = is/|a task that names the person by name counts as somebody else's
+internal/service/task.go|s/name\+"="\+number\(is\)/name+"="+is/|a trigger that names the person by name counts as changed
+internal/service/task.go|s/strings.HasPrefix\(name, "RegistrationInfo\/"\), //|who made the task counts as a change of it
+internal/service/task.go|s/slices.Sort\(e.Other\)/slices.Sort(e.Other[:0])/|the same task in another order counts as changed
+internal/service/task.go|s/return in, nil \}/return nil, io.EOF }/|a task as Windows gives it back cannot be read
+internal/service/task.go|s/is.other = e.Other\n/is.other = e.Other[:0]\n/|every task counts as changed
+internal/service/scm.go|s/e.Command != w.command\(\) \x7c\x7c !strings.EqualFold\(e.User, w.user\)\) \{\n\t\treturn i18n/!strings.EqualFold(e.User, w.user)) {\n\t\treturn i18n/|a task that starts another program is started from here
+internal/service/scm.go|s/e.Command != w.command\(\) \x7c\x7c !strings.EqualFold\(e.User, w.user\)\) \{\n\t\treturn i18n/e.Command != w.command()) {\n\t\treturn i18n/|a task that runs as another user is started from here
+internal/service/scm.go|s/return ErrNotInstalled \/\/ it was/return nil \/\/ it was/|the restart of a deleted task gives a strange error, or none
+internal/service/scm.go|s/\t\tif !w.Own \{\n\t\t\te.drop\("FIPNI_DATA"\)[^\n]*\n\t\t\}\n//|a folder that the person chose counts as a change of the task
+internal/service/scm.go|s/if !w.plain\(text\) \{/if false \&\& !w.plain(text) {/|an install takes a folder that Windows would change the name of
+internal/service/scm.go|s/!strings.Contains\(text, "%"\) \&\& //|the same with a variable
+internal/service/scm.go|s/ \&\& !strings.Contains\(text, "\$\("\)//|the same with a parameter
+internal/service/scm.go|s/ \x7c\x7c !w.plain\(text\) \{\n\t\treturn ""/ {\n\t\treturn ""/|another folder is named than the one that Windows gives Fipni
+internal/service/scm.go|s/if gone \&\& \(errors.Is\(err, fs.ErrNotExist\) \x7c\x7c err == nil \&\& now.pid == 0\) \{/if gone {/|a Fipni whose task was deleted is not seen, and nothing can stop it
+internal/service/scm.go|s/state.Starts = AtLogin\n\t\tif w.Own \{/state.Starts = AtLogin\n\t\tif true {/|a task is said to start with the computer
+internal/service/scm.go|s/if end == nil \{/if end == nil \x7c\x7c true {/|a person's own that is stuck can never be replaced
+internal/service/scm.go|s/if said = end\(now.pid\); said != nil \{/if said = end(now.pid); false {/|one that cannot be ended is not told of at once
+internal/service/scm.go|s/leave: 90 \* time.Second/leave: 9 * time.Second/|a request that takes a while is cut off
+internal/service/scm.go|s/!errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn err\n\t\}\n\treturn nil/true {\n\t\treturn err\n\t}\n\treturn nil/|the uninstall of a deleted task fails
+internal/service/installer.go|s/\t\terr = s.topAlone\(\)\n/\t\terr = nil\n/|a person's own goes into a folder that others can change
+internal/i18n/i18n.go|s/words = words\[:max\(0, strings.LastIndex\(words, "_"\)\)\]/words = words[:0*strings.LastIndex(words, "_")]/|a message for all of Windows is not used for a task
+internal/cli/service.go|s/if administrator \&\& \*justMe \&\& !both \{/if administrator \&\& *justMe {/|--just-me does not work in an administrator's window
+internal/cli/service.go|s/noneMine == nil \&\& mine.Where\(\).Stays/noneMine == nil/|sudo with --just-me makes one that runs as the administrator
+internal/cli/service.go|s/if !there.Installed \{\n\t\t\t\*justMe = true/if _ = there; true {\n\t\t\t*justMe = true/|the administrator restarts the wrong one
+internal/cli/service.go|s/if both \&\& !\*justMe \&\& word != "install" \{/if false \&\& word != "install" {/|in an administrator's window a person's own is not found
+internal/cli/service.go|s/if both \&\& !\*justMe \&\& word != "install" \{/if both \&\& !*justMe {/|an administrator who installs gets one without real approvals
+internal/cli/service.go|s/case administrator \&\& !both:/case administrator:/|status in an administrator's window hides the person's own
+internal/cli/service.go|s/e.text.T\(e.text.Pick\("err_service_stopped", s.Where\(\).Words\)\)/e.text.T("err_service_stopped")/|a task that failed is said to start again in seconds
+internal/cli/service.go|s/if where.Words != "" \{\n\t\treturn powerShell/if false {\n\t\treturn powerShell/|the next commands are not for PowerShell
+internal/cli/service.go|s/if where.Words != "" \{\n\t\treturn " --data/if false {\n\t\treturn " --data/|the folder in the next commands is not in quotes for PowerShell
+internal/cli/service.go|s/if words == "" \{\n\t\t\tprogram = "sudo/if true {\n\t\t\tprogram = "sudo/|somebody on Windows is told to type sudo
+internal/cli/service.go|s/e.text.Pick\("service_next_me", where.Words\)/"service_next_me"/|the next steps on Windows are those of Linux
+internal/cli/service.go|s/e.text.Pick\("service_left_me", where.Words\)/"service_left_me"/|how to delete the rest is said in the words of Linux
+internal/cli/service.go|s/e.text.Pick\("service_choose", words\)/"service_choose"/|the choice of the two ways is told in the words of Linux
+internal/cli/service.go|s/service.PowerShell\(where.Top\)\)/where.Top)/|the way to the program's folder breaks at a space
+internal/i18n/messages/es.json|s/  "err_service_task_other"[^\n]*\n//|a message about a task is only in English
+docs/es/own-user.md|s/### Como tú en Windows\n/### Como tú\n/|links to the Spanish part about a task lead nowhere
