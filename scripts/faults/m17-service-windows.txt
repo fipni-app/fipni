@@ -45,7 +45,7 @@ internal/service/access.go|s/slices.DeleteFunc\(slices.Clone\(a.lines\)/slices.D
 internal/service/access.go|s/line.who != whoeverOwnsIt \x7c\x7c line.below \{/line.who != whoeverOwnsIt {/|a line for what is below holds the owner
 internal/service/access.go|s/if line.may\&\^little != 0 \{/if line.may\&mayChange != 0 {/|an owner who may read a file of Fipni's counts as held
 internal/service/access.go|s/if line.may\&\^little != 0 \{\n\t\t\treturn a\n/if line.may\&^little != 0 {\n\t\t\tcontinue\n/|one line about the owner hides another that allows more
-internal/service/access.go|s/\tif holds \{/\tif true {/|an owner whom no line holds counts as held
+internal/service/access.go|s/\tif holds \{/\tif holds \x7c\x7c true {/|an owner whom no line holds counts as held
 internal/service/access.go|s/0x20000 \x7c 0x100000 \/\//0x20000 \/\//|Fipni's own files count as open when a program noted that one may wait for them
 internal/service/access.go|s/mayChange = 0x2 \x7c 0x4 \x7c/mayChange = 0x2 \x7c/|somebody who may add folders counts as harmless
 internal/service/access.go|s/0x10 \x7c 0x100 \x7c mayReplace/0x100 \x7c mayReplace/|somebody who may note things about a file counts as harmless
@@ -62,7 +62,7 @@ internal/service/run.go|s/if !os.SameFile\(mine, installed\) \{/if false {/|a pr
 internal/service/run.go|s/if started \&\& named != ""/if named != ""/|an agent chooses the folder that the administrator approves in, by a variable
 internal/service/run.go|s/if started \&\& named != ""/if false \&\& started \&\& named != ""/|the service does not use the folder that its list says
 internal/service/run.go|s/mine, err := os.Stat\(self\)\n\tif err != nil \{\n\t\treturn "", err/mine, err := os.Stat(self)\n\tif err != nil {\n\t\treturn "", nil/|a program that cannot be looked at counts as another one than the installed one
-internal/service/run.go|s/if errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn "", nil/if err != nil {\n\t\treturn "", nil/|an installed program that cannot be looked at counts as not there
+internal/service/run.go|s/if errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn "", nil/if err != nil \x7c\x7c errors.Is(err, fs.ErrNotExist) {\n\t\treturn "", nil/|an installed program that cannot be looked at counts as not there
 internal/service/run.go|s/if errors.Is\(err, fs.ErrNotExist\) \{\n\t\treturn "", nil/if errors.Is(err, fs.ErrNotExist) {\n\t\treturn "", err/|no command works on Windows before Fipni is installed there
 internal/cli/data.go|s/cmp.Or\(installed, e.getenv\("FIPNI_DATA"\)\)/cmp.Or(e.getenv("FIPNI_DATA"), installed)/|an agent chooses the folder that the administrator approves in
 internal/cli/data.go|s/if err != nil \{ \/\/ and not the folder/if false { \/\/ and not the folder/|the administrator goes on in the folder of a variable when nobody knows which program this is
@@ -80,8 +80,8 @@ internal/service/task.go|s/"’", "’’", //|a name with such a quote ends the
 internal/i18n/i18n.go|s/\t\treturn key \+ words\n/\t\treturn key\n/|Windows gets the words for Linux
 internal/i18n/messages/es.json|s/  "service_removed_windows"[^\n]*\n//|a message for Windows is only in English
 docs/es/own-user.md|s/## En Windows\n/## Windows\n/|links to the Spanish part about Windows lead nowhere
-internal/service/hold.go|s/if !info.IsDir\(\) \{/if false {/|the message about a link in the place of the data folder is another one
-internal/service/hold.go|s/if len\(entries\) == 0 \{/if false {/|a data folder that has to be empty gets a file
+internal/service/hold.go|s/if !info.IsDir\(\) \{/if false && !info.IsDir() {/|the message about a link in the place of the data folder is another one
+internal/service/hold.go|s/if len\(entries\) == 0 \{/if false && len(entries) == 0 {/|a data folder that has to be empty gets a file
 internal/service/hold.go|s/if errors.Is\(err, fs.ErrNotExist\) \{/if false {/|no command works before Fipni's folder is there
 internal/service/hold.go|s/os.O_RDWR\x7cos.O_CREATE/os.O_RDWR/|a command fails when Fipni has not opened the folder yet
 internal/service/hold.go|s/root.OpenFile\(lock, /os.OpenFile(filepath.Join(home, lock), /|a file is made where a link leads
