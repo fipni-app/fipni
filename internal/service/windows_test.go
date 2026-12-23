@@ -110,15 +110,30 @@ func TestTheFoldersOnWindows(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// One folder in it has a list of its own, which Windows does not change with the list of
+	// the folder above. That stands for everything that Windows leaves out without a word.
+	own := filepath.Join(s.Home, "data", "own")
+	give(own, both+mayRead(users))
+	inOwn := filepath.Join(own, "x")
+	if err := replace(inOwn, strings.NewReader("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	give(s.Home, both+mayRead(users))
+	for _, path := range []string{message, own, inOwn} {
+		if a, err := accessOf(path); err != nil || !a.lets(mayAnything, fipni) {
+			t.Errorf("%s is not open, so that it is closed would show nothing: %+v, %v", path, a, err)
+		}
+	}
 	if _, closed, err := s.ownPlace(); closed || err != nil {
 		t.Errorf("others may look into it: closed %v, %v", closed, err)
 	}
 	if err := s.makePlace(t.Context(), false, nil); err != nil {
 		t.Fatal(err)
 	}
-	if a, err := accessOf(message); err != nil || a.lets(mayAnything, fipni) {
-		t.Errorf("what is in it stays open: %+v, %v", a, err)
+	for _, path := range []string{message, own, inOwn} {
+		if a, err := accessOf(path); err != nil || a.lets(mayAnything, fipni) || !a.lets(mayChange) {
+			t.Errorf("%s stays open, or is closed to Fipni too: %+v, %v", path, a, err)
+		}
 	}
 
 	// A folder that others can change is not taken over, whoever it is that can. These two are

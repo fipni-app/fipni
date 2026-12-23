@@ -199,22 +199,52 @@ func openInside(folder string) (open string, err error) {
 
 // makePlace makes the two folders, and closes Fipni's own to everyone else.
 func (s *installer) makePlace(context.Context, bool, Say) error {
-	if err := makeFolder(s.Top, onlyThese(mayRead(everyone))); err != nil {
+	// Once more: somebody may have made the folder since Install looked.
+	_, closed, err := s.ownPlace()
+	if err != nil {
 		return err
 	}
-	// Somebody may have made it since ownPlace looked, and it would then be there.
-	fresh := false
-	if _, err := os.Lstat(s.Home); errors.Is(err, fs.ErrNotExist) {
-		fresh = true
+	if err := makeFolder(s.Top, onlyThese(mayRead(everyone))); err != nil {
+		return err
 	}
 	if err := makeFolder(s.Home, onlyThese(mayWrite(serviceUser(Name)))); err != nil {
 		return err
 	}
-	if !fresh { // what was open with the folder is closed with it by now, and nothing else is
-		return s.topAlone()
+	if !closed {
+		if err := closeInside(s.Home); err != nil {
+			return err
+		}
 	}
-	_, _, err := s.ownPlace()
+	_, _, err = s.ownPlace()
 	return err
+}
+
+// closeInside gives everything in a folder the list that follows from the folder's own, as
+// the command in err_service_inside_open does. Windows hands a folder's new list down by
+// itself, but leaves out what has a list of its own and what it cannot open at that moment,
+// and does not say so. So each file and folder is told by itself.
+//
+// One that cannot be closed is no error here: ownPlace looks at everything after this, and
+// names what is still open.
+func closeInside(folder string) error {
+	sd, err := windows.SecurityDescriptorFromString("D:") // no line of its own, only the folder's
+	if err != nil {
+		return err
+	}
+	none, _, err := sd.DACL()
+	if err != nil {
+		return err
+	}
+	if none == nil { // no list at all would open it to everybody
+		return windows.ERROR_INVALID_ACL
+	}
+	const what = windows.DACL_SECURITY_INFORMATION | windows.UNPROTECTED_DACL_SECURITY_INFORMATION
+	return filepath.WalkDir(folder, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && path != folder && (d.IsDir() || d.Type().IsRegular()) { // a link leads out of here
+			_ = windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, what, nil, nil, none, nil)
+		}
+		return nil
+	})
 }
 
 // unchangeable says whether the installed program is an ordinary file that nobody but the
