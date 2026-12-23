@@ -425,6 +425,7 @@ Remove-Item $log
 Person service restart
 Is 'a restart after the file was deleted' $code 0
 Is 'it is made again, and closed' ([regex]::Matches((Lists $log), '\(').Count) 4
+Lists $log
 Halt
 [IO.File]::AppendAllText($log, 'x' * 2MB)
 Person service restart
@@ -506,6 +507,17 @@ Is 'and then a restart does' $code 0
 Agent (Opens "$data\moved.txt")
 if ($code -ne 0) { Ok 'the agent cannot open it any more' } else { Bad 'the agent still can' $out }
 Remove-Item "$data\moved.txt"
+# The folder's list has a line that holds whoever owns a file there. Another one can allow more.
+Set-Content "$data\owned.txt" 'x'
+Run icacls.exe "$data\owned.txt" /setowner $agent
+Run icacls.exe "$data\owned.txt" /grant '*S-1-3-4:R'
+Lists "$data\owned.txt"
+Agent (Opens "$data\owned.txt")
+Is 'the agent can open a file that is its own' $code 0
+Person service restart
+Is 'a restart: refused' $code 1
+Has 'it says which file' $out "can open $data\owned.txt"
+Remove-Item "$data\owned.txt"
 
 '== uninstall keeps the data'
 # As a window that shows the service. ServiceHandle opens a new one each time it is asked for,

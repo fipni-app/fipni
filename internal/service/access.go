@@ -71,8 +71,23 @@ func (a access) itself() access {
 // held is the list for something in a folder of Fipni's, whoever made it: a line for the
 // owner holds the owner to it. It does not count for the folder itself, as somebody who made
 // that may have opened it before there was a list.
+//
+// The owner may do what all such lines allow together. So none of them may allow more than
+// the one in onlyThese, which is to read who may do what. Some of Windows' programs add to
+// every line that one may wait for the file, and that is no harm.
 func (a access) held() access {
-	if slices.ContainsFunc(a.lines, func(line allowed) bool { return line.who == whoeverOwnsIt && !line.below && line.may&mayChange == 0 }) {
+	const little = 0x20000 | 0x100000 // READ_CONTROL, which is "RC" in onlyThese, and SYNCHRONIZE
+	holds := false
+	for _, line := range a.lines {
+		if line.who != whoeverOwnsIt || line.below {
+			continue
+		}
+		if line.may&^little != 0 {
+			return a
+		}
+		holds = true
+	}
+	if holds {
 		a.owner = administrators
 	}
 	return a

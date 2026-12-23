@@ -42,8 +42,11 @@ internal/service/access.go|s/return line.may\&may != 0 \&\& /return line.may\&ma
 internal/service/access.go|s/ \x7c\x7c !slices.Contains\(known, a.owner\) .*//|a folder of somebody else's counts as closed
 internal/service/access.go|s/return line.below \}\)/return !line.below })/|the wrong lines are left out for a folder on the way
 internal/service/access.go|s/slices.DeleteFunc\(slices.Clone\(a.lines\)/slices.DeleteFunc(a.lines/|looking at a list changes it
-internal/service/access.go|s/ \&\& !line.below \&\& line.may\&mayChange == 0/ \&\& line.may\&mayChange == 0/|a line for what is below holds the owner
-internal/service/access.go|s/ \&\& !line.below \&\& line.may\&mayChange == 0/ \&\& !line.below/|an owner who may change the list counts as held
+internal/service/access.go|s/line.who != whoeverOwnsIt \x7c\x7c line.below \{/line.who != whoeverOwnsIt {/|a line for what is below holds the owner
+internal/service/access.go|s/if line.may\&\^little != 0 \{/if line.may\&mayChange != 0 {/|an owner who may read a file of Fipni's counts as held
+internal/service/access.go|s/if line.may\&\^little != 0 \{\n\t\t\treturn a\n/if line.may\&^little != 0 {\n\t\t\tcontinue\n/|one line about the owner hides another that allows more
+internal/service/access.go|s/\tif holds \{/\tif true {/|an owner whom no line holds counts as held
+internal/service/access.go|s/0x20000 \x7c 0x100000 \/\//0x20000 \/\//|Fipni's own files count as open when a program noted that one may wait for them
 internal/service/access.go|s/mayChange = 0x2 \x7c 0x4 \x7c/mayChange = 0x2 \x7c/|somebody who may add folders counts as harmless
 internal/service/access.go|s/0x10 \x7c 0x100 \x7c mayReplace/0x100 \x7c mayReplace/|somebody who may note things about a file counts as harmless
 internal/service/access.go|s/mayReplace = 0x40 \x7c/mayReplace =/|somebody who may delete what is in a folder counts as harmless

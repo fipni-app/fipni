@@ -73,12 +73,22 @@ func TestAccessOfTheOwner(t *testing.T) {
 	line := func(may uint32, below bool) access {
 		return access{owner: "S-1-5-21-1-2-3-1001", lines: []allowed{{administrators, 0x1f01ff, false}, {whoeverOwnsIt, may, below}}}
 	}
+	and := func(a access, line allowed) access {
+		a.lines = append(a.lines, line)
+		return a
+	}
 	for what, c := range map[string]struct {
 		a    access
 		want bool
 	}{
 		"the owner may look at the list":   {line(0x20000, false), false},
 		"the owner may change the list":    {line(0x60000, false), true},
+		"the owner may wait for the file":  {line(0x120000, false), false},
+		"the owner may read the file":      {line(0x20001, false), true},
+		"the owner may do anything":        {line(0x10000000, false), true},
+		"a second line allows more":        {and(line(0x20000, false), allowed{whoeverOwnsIt, 0x1f01ff, false}), true},
+		"a line before it allows more":     {and(line(0x1f01ff, false), allowed{whoeverOwnsIt, 0x20000, false}), true},
+		"a second one, for what is below":  {and(line(0x20000, false), allowed{whoeverOwnsIt, 0x1f01ff, true}), false},
 		"the line is for what is below it": {line(0x20000, true), true},
 		"no line is about the owner":       {access{owner: "S-1-5-21-1-2-3-1001"}, true},
 	} {
