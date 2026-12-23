@@ -99,6 +99,7 @@
   "log_none": "Todavía no hay nada en el registro.",
   "join_ask": "Pega el código de invitación y pulsa Intro:",
   "joined": "Conectado como %s. La clave está guardada en %s. Mantén ese archivo en privado.",
+  "key_open": "AVISO: otras personas que usan este ordenador quizá puedan leer la clave en %s. Esto les cierra el archivo:\n\n    %s\n\nSi no cambia nada, como en la mayoría de las memorias USB, guarda la clave en una carpeta tuya. Si alguien puede haberla leído ya, sustitúyela: fipni invite --replace.",
   "connect_had_key": "%s ya contiene la clave de %s, así que no hace falta un código de invitación.",
   "connect_cert": "El certificado de Fipni está en %s.",
   "connect_works": "La clave funciona en %s, por MCP y por REST.",

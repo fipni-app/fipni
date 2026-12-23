@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"net"
 	"os"
 	"os/exec"
@@ -143,7 +144,11 @@ func TestPasteTextsInARealShell(t *testing.T) {
 func TestConnectPrintsWhatToPaste(t *testing.T) {
 	fipni, dir := newStandIn(t, true), t.TempDir()
 	save, cert := filepath.Join(dir, "k.key"), filepath.Join(dir, "fipni-cert.pem")
-	if err := os.WriteFile(save, []byte(fipni.key+"\n"), 0o600); err != nil {
+	f, err := newPrivate(save) // as Fipni makes it, or there is a warning on Windows
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(fipni.key + "\n"); errors.Join(err, f.Close()) != nil {
 		t.Fatal(err)
 	}
 	for _, lang := range []string{"en", "es"} {

@@ -233,6 +233,69 @@ func TestConnectWantsTheKeyAlone(t *testing.T) {
 	}
 }
 
+// Nobody else on the computer can open the files that "connect" and "join" make, also in a
+// folder where everybody can read what is new. On Windows only the list that the file is made
+// with sees to that. A key file that others can open is still used, with a warning, and the
+// command in it closes the file.
+func TestAKeyFileIsItsOwnersAlone(t *testing.T) {
+	fipni, folder := newStandIn(t, true), t.TempDir()
+	run := func(command string) error { return exec.Command("sh", "-c", command).Run() }
+	if thisShell.windows {
+		if wine() {
+			t.Skip("this is Wine, which keeps no lists of who may do what")
+		}
+		run = func(command string) error {
+			return exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", command).Run()
+		}
+		if said, err := exec.Command("icacls", folder, "/grant", "*S-1-5-32-545:(OI)(CI)R").CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, said)
+		}
+	}
+	// The known answer: an ordinary new file there is open to others.
+	open := filepath.Join(folder, "it's open.key")
+	if err := errors.Join(os.WriteFile(open, []byte(fipni.key+"\n"), 0o644), os.Chmod(open, 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	if alone, err := private(open); err != nil || alone {
+		t.Fatalf("an ordinary file: private %v, %v", alone, err)
+	}
+
+	print, joined := tlscert.Fingerprint(fipni.cert), filepath.Join(folder, "joined.key")
+	for _, save := range []string{filepath.Join(folder, "new.key"), joined} {
+		var code int
+		var out, errs string
+		if save == joined {
+			copied := filepath.Join(folder, certificateName) // the first round made it
+			code, out, errs = runJoin("en", strings.NewReader(fakeCode+"\n"), "--url", fipni.url, "--ca", copied, "--save", save)
+		} else {
+			code, out, errs = runConnect("en", strings.NewReader(fakeCode+"\n"), "--url", fipni.url, "--fingerprint", print, "--save", save)
+		}
+		if code != exitOK || strings.Contains(errs, "WARNING") {
+			t.Fatalf("%s: exit %d: %s%s", save, code, out, errs)
+		}
+		if alone, err := private(save); err != nil || !alone {
+			t.Errorf("%s: private %v, %v", save, alone, err)
+		}
+	}
+	if alone, err := private(filepath.Join(folder, certificateName)); err != nil || !alone {
+		t.Errorf("the certificate, which others could change: private %v, %v", alone, err)
+	}
+
+	args := []string{"--url", fipni.url, "--fingerprint", print, "--save", open}
+	for lang, want := range map[string]string{"en": "may be able to read the key in " + open, "es": "quizá puedan leer la clave en " + open} {
+		code, out, errs := runConnect(lang, strings.NewReader(""), args...)
+		if code != exitOK || !strings.Contains(errs, want) || !strings.Contains(errs, "\n    "+thisShell.closeFile(open)+"\n") {
+			t.Errorf("%s: exit %d: %s%s", lang, code, out, errs)
+		}
+	}
+	if err := run(thisShell.closeFile(open)); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errs := runConnect("en", strings.NewReader(""), args...); code != exitOK || errs != "" {
+		t.Errorf("after the command: exit %d: %s%s", code, out, errs)
+	}
+}
+
 // Whoever answers with another certificate gets nothing: no code, no key, not even a
 // request, and no file is made. This is what the fingerprint is for.
 func TestConnectRefusesAnotherCertificate(t *testing.T) {

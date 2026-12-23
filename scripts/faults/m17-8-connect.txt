@@ -2,7 +2,7 @@ internal/cli/connect.go|s/if tlscert\.Fingerprint\(state\.PeerCertificates\[0\]\
 internal/cli/connect.go|s/\tif err := answers\(ctx, client, at\.address\); err != nil \{\n\t\treturn nil, "", err\n\t\}\n//|the name in the certificate is not checked before the code is asked for
 internal/cli/connect.go|s/client = caller\(pool\)\n\tif err := answers/client = first\n\tif err := answers/|the code and the key go over the connection without Go's own check
 internal/cli/connect.go|s/if key == "" \{\n\t\tif err := checkSave/if key == "none" {\n\t\tif err := checkSave/|--save is not checked before the code is asked for
-internal/cli/connect.go|s/os\.O_WRONLY\x7cos\.O_CREATE\x7cos\.O_EXCL, 0o644/os.O_WRONLY\x7cos.O_CREATE\x7cos.O_TRUNC, 0o644/|another certificate is written over
+internal/cli/connect.go|s/newPrivate\(file\) \/\/ not secret/os.Create(file) \/\/ not secret/|another certificate is written over
 internal/cli/connect.go|s/!small \x7c\x7c !bytes\.Equal\(data, text\)/!small/|another certificate in the file is taken for this one
 internal/cli/connect.go|s/if !auth\.LooksLikeKey\(key\) \{/if !auth.LooksLikeKey(key) \&\& false {/|a file that holds no key is sent to Fipni as one
 internal/cli/connect.go|s/data, len\(data\) <= most, err/data, true, err/|a file of any length is read as a key
@@ -54,3 +54,8 @@ internal/cli/connect.go|s/strings\.EqualFold\(filepath\.Base\(at\.key\), certifi
 internal/cli/connect.go|s/text != key && text != key\+"\\n"/text == ""/|a key with the end of a line of Windows' is called working, and the program is refused
 internal/cli/paste.go|s/tr -d '\[:space:\]' <` \+ name/tr -d '[:space:]' <` + file/|the command that puts a key file right breaks on a space in the folder's name
 internal/cli/paste.go|s/&& printf '%s\\n' "\$key" >` \+ name \+ `\)`/\&\& printf '%s\\n' "\$key")`/|that command shows the key, and leaves the file as it was
+internal/cli/sys_unix.go|s/os\.O_EXCL, 0o600\)/os.O_EXCL, 0o644)/|every user of the computer can read a new key file
+internal/cli/sys_unix.go|s/ && info\.Mode\(\)\.Perm\(\)&0o077 == 0, nil/, nil/|an open key file is called closed
+internal/cli/agents.go|s/err != nil \x7c\x7c !alone \{/err != nil {/|nothing is said about a key file that others can open
+internal/cli/connect.go|s/\te\.warnOpen\(at\.key\)\n//|connect does not warn about it
+internal/cli/paste.go|s/return "chmod 600 " \+ s\.word\(file\)/return "chmod 600 " + file/|the command that closes the file breaks on a quote in its name

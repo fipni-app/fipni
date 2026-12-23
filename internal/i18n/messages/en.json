@@ -99,6 +99,7 @@
   "log_none": "Nothing in the log yet.",
   "join_ask": "Paste the invite code and press Enter:",
   "joined": "Joined as %s. The key is saved in %s. Keep that file private.",
+  "key_open": "WARNING: others who use this computer may be able to read the key in %s. This closes the file to them:\n\n    %s\n\nIf it changes nothing, as on most USB sticks, keep the key in a folder of your own. If somebody may have read it already, replace it: fipni invite --replace.",
   "connect_had_key": "%s already holds the key of %s, so no invite code is needed.",
   "connect_cert": "Fipni's certificate is in %s.",
   "connect_works": "The key works at %s, for MCP and for REST.",

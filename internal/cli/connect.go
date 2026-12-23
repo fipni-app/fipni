@@ -107,6 +107,7 @@ func (e env) connect(ctx context.Context, args []string) int {
 		e.say("connect_cert", at.cert)
 	}
 	e.say("connect_works", at.address)
+	e.warnOpen(at.key)
 	fmt.Fprintln(e.stdout)
 	e.sayPaste(program, at, thisShell)
 	return exitOK
@@ -262,7 +263,7 @@ func trust(ctx context.Context, at connection, caFile, fingerprint string) (clie
 // that it finds in the file, and it may find more there than Go does.
 func keepCertificate(file string, certificate *x509.Certificate) error {
 	text := tlscert.PEM(certificate)
-	f, err := os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) // not secret
+	f, err := newPrivate(file) // not secret, but nobody else may change what a program trusts
 	if errors.Is(err, fs.ErrExist) {
 		data, small, err := readSmall(file)
 		if err == nil && (!small || !bytes.Equal(data, text)) {

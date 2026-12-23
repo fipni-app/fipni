@@ -46,6 +46,14 @@ func (s shell) keyAlone(file string) string {
 	return `(key="$(tr -d '[:space:]' <` + name + `)" && printf '%s\n' "$key" >` + name + `)`
 }
 
+// closeFile is a command after which only the person who types it can open the file.
+func (s shell) closeFile(file string) string {
+	if s.windows {
+		return "icacls " + s.word(file) + ` /inheritance:r /grant:r "$(whoami):F"`
+	}
+	return "chmod 600 " + s.word(file)
+}
+
 // variable is one that a program is started with: a text, or what a file holds.
 type variable struct{ name, text, file string }
 

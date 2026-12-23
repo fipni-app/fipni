@@ -57,7 +57,7 @@ func wishFor(user *windows.SID, pid int) *uint16 {
 // Windows itself may raise. It is the person's, also when an administrator's window makes it:
 // that is how Fipni's is known (madeBy).
 func newWish(user *windows.SID) (windows.Handle, error) {
-	sd, err := windows.SecurityDescriptorFromString("O:" + user.String() + "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;" + user.String() + ")")
+	sd, err := windows.SecurityDescriptorFromString(onlyFor(user, "GA"))
 	if err != nil {
 		return 0, err
 	}

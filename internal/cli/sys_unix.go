@@ -26,6 +26,22 @@ var installedData = func(getenv func(string) string) (string, error) { return ""
 // holdData has nothing to do here: with sudo -u, a command may do what Fipni may, and no more.
 var holdData = func(dir string) error { return nil }
 
+// newPrivate makes a new file that only the user who runs this program can open. The
+// administrator can open every file.
+func newPrivate(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+}
+
+// private says whether that is so for a file that is there.
+func private(path string) (bool, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false, err
+	}
+	st, ok := info.Sys().(*syscall.Stat_t)
+	return ok && int(st.Uid) == geteuid() && info.Mode().Perm()&0o077 == 0, nil
+}
+
 // programChangeable gives the first file or folder that lets somebody other than
 // the administrator put another program in the place of this one, or "" when
 // there is none. The user running Fipni counts as somebody else, and so does any

@@ -22,6 +22,13 @@ var installedData = service.InstalledData
 // it works in.
 var holdData = service.HoldData
 
+// newPrivate makes a new file that only the person who runs this program can open, and private
+// says whether that is so for a file.
+var (
+	newPrivate = service.NewPrivate
+	private    = service.Private
+)
+
 // programChangeable gives the first file or folder that lets somebody other than the
 // administrators put another program in the place of this one, or "" when there is none.
 func programChangeable() (string, error) {

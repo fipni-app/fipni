@@ -23,7 +23,9 @@ to paste into the agent's program. While `fipni serve` runs, in another terminal
    fipni connect --url http://127.0.0.1:8765 --save ~/claude-pc.key --for claude
    ```
 
-   Paste the code when asked. The key goes into the file, which only you can read, and is not shown.
+   Paste the code when asked. The key goes into the file, which only you and this computer's administrators can
+   open, and is not shown. Where that cannot be so, as on most USB sticks, Fipni warns you. It does so too when others can open
+   a key file that was there before.
 3. Paste what it prints, as the text beside it says. Then ask the agent: *Call Fipni's start_session and
    tell me what it says.*
 

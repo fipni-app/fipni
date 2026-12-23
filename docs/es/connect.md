@@ -23,7 +23,9 @@ hay que pegar en el programa del agente. Mientras `fipni serve` está en marcha,
    fipni connect --url http://127.0.0.1:8765 --save ~/claude-pc.key --for claude
    ```
 
-   Pega el código cuando te lo pida. La clave va al archivo, que solo tú puedes leer, y no se muestra.
+   Pega el código cuando te lo pida. La clave va al archivo, que solo podéis abrir tú y los administradores
+   de este ordenador, y no se muestra. Donde eso no es posible, como en la mayoría de las memorias USB, Fipni te avisa.
+   También avisa cuando otros pueden abrir un archivo de clave que ya estaba ahí.
 3. Pega lo que muestra, como dice el texto que lo acompaña. Luego pídele al agente: *Llama a start_session
    de Fipni y dime qué dice.*
 

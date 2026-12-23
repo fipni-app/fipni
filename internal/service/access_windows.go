@@ -2,6 +2,7 @@ package service
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"unsafe"
@@ -91,6 +92,56 @@ func accessIn(sd *windows.SECURITY_DESCRIPTOR, path string) (access, error) {
 		}
 	}
 	return a, nil
+}
+
+// onlyFor is the list of something of one person's: they, the administrators and Windows itself
+// have these rights to it, and nobody else has any, whatever the folder's list says.
+func onlyFor(user *windows.SID, rights string) string {
+	list := "O:" + user.String() + "D:P"
+	for _, who := range []string{windowsItself, administrators, user.String()} {
+		list += "(A;;" + rights + ";;;" + who + ")"
+	}
+	return list
+}
+
+// NewPrivate makes a new file that only the person who runs this program can open, next to the
+// administrators and Windows itself. It has its list from the first moment. Go's 0o600 does
+// nothing of the kind on Windows: the file would get the folder's list, and outside a person's
+// own folders that mostly lets every user read.
+func NewPrivate(path string) (*os.File, error) {
+	user, err := me()
+	if err != nil {
+		return nil, err
+	}
+	sd, err := windows.SecurityDescriptorFromString(onlyFor(user, "FA"))
+	if err != nil {
+		return nil, &fs.PathError{Op: "SecurityDescriptorFromString", Path: path, Err: err}
+	}
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, &fs.PathError{Op: "open", Path: path, Err: err}
+	}
+	with := windows.SecurityAttributes{SecurityDescriptor: sd}
+	with.Length = uint32(unsafe.Sizeof(with))
+	// As Go opens a new file: others may open it at the same time, and a link in its place
+	// counts as something that is there.
+	at, err := windows.CreateFile(name, windows.GENERIC_WRITE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, &with,
+		windows.CREATE_NEW, windows.FILE_ATTRIBUTE_NORMAL|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return nil, &fs.PathError{Op: "open", Path: path, Err: err}
+	}
+	return os.NewFile(uintptr(at), path), nil
+}
+
+// Private says whether that is so for a file that is there. On a drive that keeps no lists, as
+// most USB sticks, it never is.
+func Private(path string) (bool, error) {
+	user, err := me()
+	if err != nil {
+		return false, err
+	}
+	a, err := accessOf(path)
+	return err == nil && !a.lets(mayAnything, user.String()), err
 }
 
 // Changeable gives the first file or folder that lets somebody other than the

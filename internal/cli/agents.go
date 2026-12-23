@@ -381,7 +381,18 @@ func (e env) join(ctx context.Context, args []string) int {
 		return e.failed(err)
 	}
 	e.say("joined", agent, save)
+	e.warnOpen(save)
 	return exitOK
+}
+
+// warnOpen says so when others on this computer may be able to open the file with a key: one
+// that was there before, or one on a drive that keeps no rights. It is no more than a warning,
+// as it cannot always be told. Linux inside Windows, for one, shows Windows' own files as open
+// to everybody, whatever their list says.
+func (e env) warnOpen(save string) {
+	if alone, err := private(save); err != nil || !alone {
+		fmt.Fprintln(e.stderr, e.text.T("key_open", save, thisShell.closeFile(save)))
+	}
 }
 
 // trade asks for an invite code, trades it at address for a key, and saves the key in a
@@ -400,7 +411,7 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 	// The file is made before the code is used up, so a key can never be
 	// issued and then have nowhere to go. An existing file is never replaced.
 	// This, not checkSave, is the real guard: a file could appear in between.
-	file, err := os.OpenFile(save, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	file, err := newPrivate(save)
 	if err != nil {
 		return "", "", saveProblem(command, save, err)
 	}
