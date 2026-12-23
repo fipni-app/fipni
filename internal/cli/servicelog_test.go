@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -13,6 +14,18 @@ import (
 
 	"github.com/fipni-app/fipni/internal/service"
 )
+
+// atEnd opens a file so that each message goes to its end, wherever that is by then.
+//
+// Not on Windows: a file opened like that may only be added to there, and emptying it is
+// refused ("Access is denied"). No launchd opens Fipni's file that way there, so the
+// tests open it as Windows needs it, and try everything else there too.
+var atEnd = func() int {
+	if runtime.GOOS == "windows" {
+		return 0
+	}
+	return os.O_APPEND
+}()
 
 // openLog opens the file for messages the way launchd does for a service: once for
 // what is said, and once more for what goes wrong. Each opening has its own place in it.
@@ -52,11 +65,11 @@ func TestServiceLogStaysSmall(t *testing.T) {
 		flags              int
 		emptied            bool
 	}{
-		{"the service, large", service.Label, large, os.O_APPEND, true},
+		{"the service, large", service.Label, large, atEnd, true},
 		{"the service, large, not written at its end", service.Label, large, 0, true},
-		{"the service, small", service.Label, "an old message\n", os.O_APPEND, false},
-		{"a program in a terminal", "application.com.apple.Terminal", large, os.O_APPEND, false},
-		{"started by hand", "", large, os.O_APPEND, false},
+		{"the service, small", service.Label, "an old message\n", atEnd, false},
+		{"a program in a terminal", "application.com.apple.Terminal", large, atEnd, false},
+		{"started by hand", "", large, atEnd, false},
 	} {
 		for _, start := range []struct {
 			what string
@@ -96,7 +109,7 @@ func TestServiceLogStaysSmall(t *testing.T) {
 
 	// It is looked at with every message, not only at the start.
 	path := filepath.Join(t.TempDir(), "fipni.log")
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|atEnd, 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +133,7 @@ func TestServiceLogStaysSmall(t *testing.T) {
 // from many parts of Fipni at once. Whichever message finds it too large, every one
 // that is still there is whole, and nothing is between them.
 func TestServiceLogHasOneWriter(t *testing.T) {
-	for what, flags := range map[string]int{"written at its end": os.O_APPEND, "written where each opening is": 0} {
+	for what, flags := range map[string]int{"written at its end": atEnd, "written where each opening is": 0} {
 		path := filepath.Join(t.TempDir(), "fipni.log")
 		stdout, stderr := openLog(t, path, flags)
 		// First one after the other. The file is too large when the first message comes, so
@@ -187,8 +200,8 @@ func TestServiceLogHasOneWriter(t *testing.T) {
 
 	// Two files are two: each is emptied for itself.
 	dir := t.TempDir()
-	stdout, _ := openLog(t, filepath.Join(dir, "out.log"), os.O_APPEND)
-	stderr, _ := openLog(t, filepath.Join(dir, "err.log"), os.O_APPEND)
+	stdout, _ := openLog(t, filepath.Join(dir, "out.log"), atEnd)
+	stderr, _ := openLog(t, filepath.Join(dir, "err.log"), atEnd)
 	e := env{getenv: asService(service.Label), stdout: stdout, stderr: stderr}.keepSmall()
 	io.WriteString(e.stdout, "said\n")
 	io.WriteString(e.stderr, "wrong\n")

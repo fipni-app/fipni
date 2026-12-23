@@ -16,6 +16,9 @@ const mostLog = 1 << 20
 
 // smallLog writes to that file, and empties it once it is larger. Linux has a
 // journal that does so by itself. A Mac has nothing like it.
+//
+// On Windows it needs a file that was opened without O_APPEND: with it, Windows refuses
+// to empty the file, and it only grows.
 type smallLog struct {
 	turn sync.Mutex // one message at a time, from whichever part of Fipni
 	file *os.File
