@@ -880,6 +880,7 @@
   "err_join_save_folder": "%s es una carpeta. Da a --save el nombre de un archivo nuevo, como %sNOMBRE.key. Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
   "err_join_save_no_folder": "no existe la carpeta %s. Créala antes, o da a --save un archivo en una carpeta que exista. Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
   "err_join_no_answer": "nada respondió en %s. Comprueba que Fipni está en marcha y que la dirección es correcta (docs/es/connect.md). Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
+  "err_cert_none": "el archivo no contiene un certificado",
   "err_redact_line": "--line admite números de línea, de 1 en adelante, no %q",
   "err_backup_bad": "no es una copia de seguridad utilizable",
   "err_backup_record": "no se pudo guardar el resultado de la copia: %v",

@@ -17,6 +17,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/hex"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -26,6 +27,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/fipni-app/fipni/internal/i18n"
@@ -61,6 +63,57 @@ func (c *Certificate) Names() []string {
 		names = append(names, ip.String())
 	}
 	return names
+}
+
+// Fingerprint is what tells this certificate from every other one: see the
+// function Fingerprint.
+func (c *Certificate) Fingerprint() string { return Fingerprint(c.pair.Leaf) }
+
+// Fingerprint is a certificate's SHA-256, as 64 hexadecimal digits. Nobody can make
+// another certificate with the same one, so whoever has it from the person can take
+// the certificate itself from the network ("fipni connect"). It is not secret.
+func Fingerprint(certificate *x509.Certificate) string {
+	return fmt.Sprintf("%x", sha256.Sum256(certificate.Raw))
+}
+
+// ParseFingerprint reads a fingerprint as people and programs write it: small or
+// capital letters, with or without colons between the pairs and "sha256:" in front.
+// All of it must be there: the first digits alone could be imitated.
+func ParseFingerprint(text string) (string, bool) {
+	digits := strings.ToLower(strings.TrimSpace(text))
+	digits = strings.ReplaceAll(strings.TrimPrefix(digits, "sha256:"), ":", "")
+	if bytes, err := hex.DecodeString(digits); err != nil || len(bytes) != sha256.Size {
+		return "", false
+	}
+	return digits, true
+}
+
+// PEM is a certificate as the text of a file such as cert.pem.
+func PEM(certificate *x509.Certificate) []byte {
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: certificate.Raw})
+}
+
+// Look reads the certificate in dir as a client sees it, without its key, and makes
+// nothing. It is for telling people about it: it cannot serve.
+func Look(dir string) (*Certificate, error) {
+	data, err := os.ReadFile(File(dir))
+	if err != nil {
+		return nil, err
+	}
+	leaf, err := Read(data)
+	if err != nil {
+		return nil, err
+	}
+	return &Certificate{tls.Certificate{Leaf: leaf}}, nil
+}
+
+// Read is the first certificate in the text of a file such as cert.pem.
+func Read(data []byte) (*x509.Certificate, error) {
+	block, _ := pem.Decode(data)
+	if block == nil || block.Type != "CERTIFICATE" {
+		return nil, i18n.Err("err_cert_none")
+	}
+	return x509.ParseCertificate(block.Bytes)
 }
 
 // Covers says whether clients that use this name or address accept it.

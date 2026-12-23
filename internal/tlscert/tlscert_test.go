@@ -4,7 +4,9 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"math/big"
 	"net"
@@ -12,8 +14,11 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/fipni-app/fipni/internal/i18n"
 )
 
 var names = []string{"192.0.2.10", "fipni.example.test"}
@@ -255,5 +260,80 @@ func TestNoCertificateForNothing(t *testing.T) {
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Errorf("something was left behind: %v", err)
+	}
+}
+
+// The fingerprint is the one that other tools show for the same file, and it is read back
+// however they write it. A part of one is no fingerprint: it would fit other certificates.
+func TestFingerprint(t *testing.T) {
+	dir := t.TempDir()
+	c := load(t, dir)
+	data, err := os.ReadFile(File(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaf, err := Read(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(leaf.Raw)
+	want := hex.EncodeToString(sum[:])
+	if c.Fingerprint() != want || Fingerprint(leaf) != want {
+		t.Errorf("%s and %s, want %s", c.Fingerprint(), Fingerprint(leaf), want)
+	}
+	if other := load(t, t.TempDir()); other.Fingerprint() == want {
+		t.Error("two certificates with one fingerprint")
+	}
+	if again, err := Read(PEM(leaf)); err != nil || !again.Equal(leaf) {
+		t.Errorf("written and read again: %v", err)
+	}
+	var pairs []string
+	for i := 0; i < len(want); i += 2 {
+		pairs = append(pairs, want[i:i+2])
+	}
+	colons := strings.ToUpper(strings.Join(pairs, ":"))
+	for _, text := range []string{want, strings.ToUpper(want), colons, "sha256:" + want, "SHA256:" + colons} {
+		if got, ok := ParseFingerprint(text); !ok || got != want {
+			t.Errorf("%s: %s, %v", text, got, ok)
+		}
+	}
+	for _, text := range []string{"", "sha256:", want[:62], want[1:], want + "00", want[:63] + "g", "sha1:" + want} {
+		if got, ok := ParseFingerprint(text); ok || got != "" {
+			t.Errorf("%q is taken as %q", text, got)
+		}
+	}
+}
+
+// Look only looks: where there is no certificate it says so and makes none, or an invite
+// would make one for whatever address there is at that moment.
+func TestLookMakesNothing(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "tls")
+	if _, err := Look(dir); err == nil {
+		t.Error("it found a certificate where there is none")
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Errorf("something was made: %v", err)
+	}
+	made := load(t, dir)
+	found, err := Look(dir)
+	if err != nil || found.Fingerprint() != made.Fingerprint() || !found.Covers(names[0]) || found.Covers("192.0.2.99") {
+		t.Errorf("the certificate that is there: %v", err)
+	}
+	for name, text := range map[string]string{"no certificate": "precious", "a private key": "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n",
+		"a broken one": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"} {
+		_, err := Read([]byte(text))
+		if err == nil {
+			t.Fatalf("%s is read as a certificate", name)
+		}
+		// Go's own words for a key, "malformed certificate", would send people looking for damage.
+		if says := err.Error() == i18n.Err("err_cert_none").Error(); says != (name != "a broken one") {
+			t.Errorf("%s: %v", name, err)
+		}
+		if err := os.WriteFile(File(dir), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Look(dir); err == nil {
+			t.Errorf("Look takes %s", name)
+		}
 	}
 }

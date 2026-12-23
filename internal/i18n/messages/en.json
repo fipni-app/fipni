@@ -880,6 +880,7 @@
   "err_join_save_folder": "%s is a folder. Give --save the name of a new file, such as %sNAME.key. Your invite code has not been used: keep it for the next try.",
   "err_join_save_no_folder": "there is no folder %s. Make it first, or give --save a file in a folder that exists. Your invite code has not been used: keep it for the next try.",
   "err_join_no_answer": "nothing answered at %s. Check that Fipni is running and that the address is right (docs/connect.md). Your invite code has not been used: keep it for the next try.",
+  "err_cert_none": "the file does not hold a certificate",
   "err_redact_line": "--line takes line numbers, 1 or more, not %q",
   "err_backup_bad": "not a usable backup",
   "err_backup_record": "could not record the backup's result: %v",
