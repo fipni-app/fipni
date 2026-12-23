@@ -257,6 +257,8 @@ escribes los comandos de la persona sin `sudo -u fipni`.
 Para que funcione desde que arranca el ordenador, con la sesión iniciada o no: `loginctl enable-linger`.
 Es un ajuste para todos tus propios servicios, no solo para Fipni, así que Fipni te lo deja a ti.
 
+[En un Mac](#en-un-mac) y [en Windows](#como-tú-en-windows) hay algunas diferencias.
+
 ## En un Mac
 
 `fipni service` también funciona ahí, con `launchd`, el programa del propio Mac para iniciar servicios. Vale
@@ -319,7 +321,7 @@ GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad (
 ## En Windows
 
 `fipni service` también funciona ahí, como un servicio de Windows con un usuario propio, que se llama `NT SERVICE\fipni`. Todo lo
-anterior vale, menos `--just-me`, que todavía no funciona en Windows. No hay `sudo`: abres una **ventana de PowerShell como
+anterior vale; `--just-me` tiene [su propia parte más abajo](#como-tú-en-windows). No hay `sudo`: abres una **ventana de PowerShell como
 administrador** (clic derecho en Inicio, y después "Terminal (Administrador)" o "Windows PowerShell (Administrador)") y la cierras al terminar.
 
 **Los agentes tienen que funcionar con una cuenta que no sea de administrador.** En la mayoría de los ordenadores con Windows, la cuenta de la
@@ -390,8 +392,46 @@ Comprueba que la protección es real, en una ventana normal **de la cuenta con l
 - **Después de `service uninstall`,** un servicio que habías cambiado queda escrito en `C:\ProgramData\Fipni\fipni.old`. El comando muestra
   las líneas que borran el resto. Windows puede dejar una carpeta vacía del usuario de Fipni en `C:\Users`.
 
-GitHub instala, actualiza y quita Fipni de esta manera en Windows Server con cada envío (push) a `main`. **Nadie lo ha probado todavía en un
-PC normal con Windows 10 u 11:** iniciar sesión, apagar el ordenador y volver a encenderlo, y la pregunta con la que Windows pide al
+### Como tú en Windows
+
+Solo para un ordenador donde **ningún agente ejecuta comandos**: así las aprobaciones no están protegidas, como [arriba](#la-manera-sencilla-como-tú).
+No necesita al administrador. En una ventana normal de PowerShell, en la carpeta con el código fuente de Fipni:
+
+```powershell
+.\fipni.exe service install --just-me
+```
+
+Entonces Fipni no es un servicio sino una **tarea**: una entrada en la lista del Programador de tareas de Windows, que inicia un programa cuando inicias
+sesión. Sus comandos funcionan en la carpeta del programa instalado:
+
+```powershell
+cd "$env:LOCALAPPDATA\Programs\Fipni"
+.\fipni setup questions
+.\fipni service status
+.\fipni service restart
+.\fipni service uninstall
+```
+
+Los datos están en `.fipni`, en tu carpeta personal (`--data CARPETA` elige otro sitio), y los mensajes en
+`$env:LOCALAPPDATA\Fipni\fipni.log`. `service uninstall` quita solo la tarea: el programa y los datos se quedan.
+
+- **Solo funciona mientras tienes la sesión iniciada** en la pantalla del ordenador o por Escritorio remoto. Si lo instalas por SSH, arranca la próxima vez que
+  inicies sesión, y el comando lo dice.
+- **Puede verse una ventana negra un momento** cuando Fipni arranca. Se cierra sola.
+- **Después de un error,** Windows vuelve a iniciar Fipni antes de un minuto. El botón "Finalizar" del Programador de tareas no sirve para más tiempo que ese.
+  Para detener Fipni, usa `service uninstall`.
+- **`service restart`, una actualización y `service uninstall` dejan que Fipni termine lo que está haciendo.** Al que no se ha detenido después de 90 segundos
+  se le pone fin. Cuando **cierras la sesión o apagas el ordenador**, Windows termina Fipni de golpe, como un corte de luz: lo guardado está a salvo, y una
+  petición de ese mismo momento se puede perder.
+- **También vale una ventana de administrador,** e instala Fipni para la cuenta a la que pertenece la ventana. Cuando están instalados los dos, añade
+  `--just-me` para referirte a este.
+- **El nombre de la carpeta de datos** no puede llevar `%` ni `$(`. Windows pondría otra cosa en su lugar.
+- **El cortafuegos de Windows:** como arriba, Fipni muestra el comando que deja entrar a los otros ordenadores, y no cambia nada. Ese comando necesita al
+  administrador.
+- **Una tarea que habías cambiado** se queda como está al actualizar, y `service uninstall` la deja escrita en `$env:LOCALAPPDATA\Fipni`.
+
+GitHub instala, actualiza y quita Fipni de las dos maneras en Windows Server con cada envío (push) a `main`. **Nadie ha probado todavía ninguna en un
+PC normal con Windows 10 u 11:** cerrar la sesión y volver a iniciarla, apagar el ordenador y volver a encenderlo, y la pregunta con la que Windows pide al
 administrador.
 
 ## Contra qué no protege esto

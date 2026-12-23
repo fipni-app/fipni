@@ -248,6 +248,8 @@ the person's commands without `sudo -u fipni`.
 To have it run from the start of the computer, logged in or not: `loginctl enable-linger`. That is a
 setting for all the services of your own, not only Fipni, so Fipni leaves it to you.
 
+[On a Mac](#on-a-mac) and [on Windows](#as-yourself-on-windows) a few things are different.
+
 ## On a Mac
 
 `fipni service` works there too, with `launchd`, the Mac's own program for starting services. Everything
@@ -306,7 +308,7 @@ have not tried a Mac with an Intel processor, nor turned a Mac off and on again.
 ## On Windows
 
 `fipni service` works there too, as a Windows service with a user of its own, called `NT SERVICE\fipni`. Everything
-above holds, except `--just-me`, which does not work on Windows yet. There is no `sudo`: you open a **PowerShell window as
+above holds; `--just-me` has [a part of its own below](#as-yourself-on-windows). There is no `sudo`: you open a **PowerShell window as
 the administrator** (right-click Start, then "Terminal (Admin)" or "Windows PowerShell (Admin)") and close it when you are done.
 
 **Agents must run under an account that is not an administrator's.** On most Windows computers the person's own
@@ -377,8 +379,46 @@ Check that the protection is real, in an ordinary window **of the account the ag
 - **After `service uninstall`,** a service that you had changed is written down in `C:\ProgramData\Fipni\fipni.old`. The command prints
   the lines that delete the rest. Windows may leave an empty folder for Fipni's user in `C:\Users`.
 
-GitHub installs, upgrades and removes Fipni this way on Windows Server at every push to `main`. **Nobody has tried it yet on an
-ordinary PC with Windows 10 or 11:** logging in, turning the computer off and on, and the question with which Windows asks for the
+### As yourself on Windows
+
+Only for a computer where **no agent runs commands**: approvals are not protected this way, as [above](#the-simple-way-as-yourself).
+It needs no administrator. In an ordinary PowerShell window, in the folder with Fipni's source:
+
+```powershell
+.\fipni.exe service install --just-me
+```
+
+Fipni is then no service but a **task**: an entry in the list of Windows' Task Scheduler, which starts a program when you log in. Its
+commands work in the folder of the installed program:
+
+```powershell
+cd "$env:LOCALAPPDATA\Programs\Fipni"
+.\fipni setup questions
+.\fipni service status
+.\fipni service restart
+.\fipni service uninstall
+```
+
+The data is in `.fipni` in your home folder (`--data FOLDER` chooses another place), and the messages are in
+`$env:LOCALAPPDATA\Fipni\fipni.log`. `service uninstall` removes only the task: the program and the data stay.
+
+- **It runs only while you are logged in** at the computer's screen or over Remote Desktop. Installed over SSH, it starts at the next
+  login, and the command says so.
+- **A black window may show for a moment** when Fipni starts. It closes by itself.
+- **After an error,** Windows starts Fipni again within a minute. The button "End" in the Task Scheduler does not help for longer than that.
+  To stop Fipni, use `service uninstall`.
+- **`service restart`, an upgrade and `service uninstall` let Fipni finish what it is doing.** One that has not stopped after 90 seconds is
+  ended. When **you log out or turn the computer off**, Windows ends Fipni at once, as a power cut does: what was saved is safe, and a
+  request in that very moment can be lost.
+- **An administrator's window works too,** and installs Fipni for the account that the window belongs to. When both kinds are installed, add
+  `--just-me` to mean this one.
+- **The data folder's name** cannot have a `%` or `$(` in it. Windows would put something else in their place.
+- **Windows' firewall:** as above, Fipni shows the command that lets other computers in, and changes nothing. That command needs the
+  administrator.
+- **A task that you had changed** is left as it is by an upgrade, and written down in `$env:LOCALAPPDATA\Fipni` by `service uninstall`.
+
+GitHub installs, upgrades and removes Fipni both ways on Windows Server at every push to `main`. **Nobody has tried either yet on an
+ordinary PC with Windows 10 or 11:** logging out and in, turning the computer off and on, and the question with which Windows asks for the
 administrator.
 
 ## What this does not protect against

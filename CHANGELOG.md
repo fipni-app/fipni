@@ -23,8 +23,12 @@ first; within a day, in the order they were made.
   Windows service with a user of its own, so approvals are real there too. The program goes to `C:\Program Files\Fipni`, and the
   data, the backups and the messages to `C:\ProgramData\Fipni`, a folder that is closed to everyone but Fipni and the administrators.
   `status`, `restart`, `uninstall` and an upgrade work as on Linux. Agents must run under an account that is not an
-  administrator's, and the install says so. `--just-me` does not work on Windows yet. Not tried yet on an ordinary PC with Windows 10
+  administrator's, and the install says so. Not tried yet on an ordinary PC with Windows 10
   or 11. The guide: [Running Fipni under its own user](docs/own-user.md#on-windows).
+- **`fipni service install --just-me` works on Windows too:** without the administrator, Fipni becomes a task that starts when you log in,
+  and runs as you. So approvals are not protected this way, and the install says so. An upgrade, `status`, `restart` and `uninstall` work as
+  on Linux, also in an administrator's window. Not tried yet on an ordinary PC with Windows 10 or 11 either. The guide:
+  [As yourself on Windows](docs/own-user.md#as-yourself-on-windows).
 - On Windows, `fipni serve` now says so when somebody other than the administrator can change its program, and so approvals are not
   protected. It said nothing before.
 
