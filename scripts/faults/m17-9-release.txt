@@ -1,0 +1,56 @@
+scripts/install.sh|s/if \[ "\$\{sum%% \*\}" != "\$wanted" \]; then/if false; then/|the checksum is not compared
+scripts/install.sh|s/" -ne 1 \] \x7c\x7c \[ -z "\$line" \]/" -lt 1 ] \x7c\x7c [ -z "\$line" ]/|two lines for one archive are taken
+scripts/install.sh|s/\{64\}/{1,64}/|a checksum that is too short is taken
+scripts/install.sh|s/  if \[ -n "\$version" \] && \[ "\$version" != "\$found" \]; then/  if false; then/; s/\tif \[ -n "\$version" \] && \[ "\$version" != "\$found" \]; then/\tif false; then/|the list may be for another version than the one asked for
+scripts/install.sh|s/if \[ -e "\$folder" \] \x7c\x7c \[ -L "\$folder" \]; then/if false; then/|a folder that is there already is written into
+scripts/install.sh|s/ \x7c\x7c \[ -L "\$folder" \]//|a link that leads nowhere counts as a free name
+scripts/install.sh|s/http:\/\/127\.0\.0\.1:\*\)/http:\/\/*)/|downloads without encryption, from anywhere
+scripts/install.sh|s/http:\/\/127\.0\.0\.1:\*\)/http:\/\/127.0.0.1*)/|a name that begins like this computer's address counts as this computer
+scripts/install.sh|s/ --proto "\$protocol"//|curl may be led to an address without encryption
+scripts/install.sh|s/\ttrap 'rm -rf "\$work"' EXIT\n//|what was downloaded stays behind
+scripts/install.sh|s/\t\*\[!0-9a-z\.-\]\*\) wrong_version ;;\n//|a version can lead to another address
+scripts/install.sh|s/\t\*" \$version"\) ;;\n/\t*) ;;\n/|a program that does not start is kept
+scripts/install.sh|s/\nmain\(\) \{\n/\n[ -z "\${FIPNI_DOWNLOADS:-}" ] \x7c\x7c curl -fsSL "\$FIPNI_DOWNLOADS\/latest\/download\/SHA256SUMS" >\/dev\/null\nmain() {\n/|a script that arrived only in part does something
+scripts/install.sh|s/\t\tif \[ "\$\(sysctl[^\n]*\n//|a Mac with Apple silicon can get the program for Intel
+scripts/install.sh|s/\tif \[ "\$\(id -u\)" = 0 \]; then sudo=; fi\n//|the administrator is told to type sudo
+scripts/install.sh|s/get "\$from\/download\/\$version\/\$archive"/get "\$from\/latest\/download\/\$archive"/|the archive always comes from the newest release
+scripts/install.sh|s/if \[ "\$lang" = es \]/if [ "\$lang" = xx ]/|no Spanish
+scripts/install.sh|s/:-\$\{LANG:-\}//|the system's language is not looked at
+scripts/install.sh|s/aarch64 \x7c arm64\) processor/aarch64 \x7c arm64 \x7c armv7l) processor/|a 32-bit computer gets a 64-bit program
+scripts/install.sh|s/releases\}\n/release}\n/|the address of the releases is wrong
+scripts/install.sh|s/\t\tfail "This computer has no program to check/\t\tchecksum=true; say "This computer has no program to check/|without a program for checksums it goes on
+scripts/install.sh|s/\n  \$sudo\.\/fipni service install/\n  \$sudo.\/fipni install/|the printed command is wrong
+scripts/install.ps1|s/no est&aacute; firmado/no está firmado/|a letter that Windows PowerShell 5.1 would garble
+scripts/install.ps1|s/if \(\$sum -ne \$wanted\) \{\n/if (\$sum -ne \$wanted) {\n\t\t\texit 1\n/|a refusal closes the person's window
+scripts/release.sh|s/git archive --format=tar HEAD \x7c tar -xf - -C "\$work\/source"/cp -r . "\$work\/source"/|a release is made from the folder as it lies there, with private files
+scripts/release.sh|s/if \[\[ \$version != \*-\* \]\] && marked/if false && marked/|a real release can say that there is none yet
+scripts/release.sh|s/ -trimpath//|the program names folders of the computer that built it
+scripts/release.sh|s/\tfind "\$folder" -exec touch[^\n]*\n//|the same commit gives other bytes each time
+scripts/release.sh|s/ --owner=0 --group=0 --numeric-owner//|the archives name the account that built them
+scripts/release.sh|s/beside='LICENSE NOTICES /beside='LICENSE /|the archives go without other people's licenses
+scripts/release.sh|s/sha256sum \*/sha256sum *.gz/|the archive for Windows is not in the list of checksums
+scripts/release.sh|s/cli\.version=\$version/cli.version=/|the program does not know its version
+scripts/release.sh|s/darwin\/amd64 macos-amd64\n//|no archive for Macs with Intel
+scripts/release.sh|s/CGO_ENABLED=0/CGO_ENABLED=1/|the programs are built with C code
+scripts/release.sh|s/\(\\\.\[0-9\]\+\)\?\)\?\$ \]\]/.*)?\$ ]]/|a version can be anything after the numbers
+scripts/release.sh|s/\tchmod -R u=rwX,go=rX "\$folder"\n/\tchmod -R u=rwX,go=rwX "\$folder"\n/|others could change the unpacked program
+scripts/release.sh|s/mkdir "\$out"\n/mkdir -p "\$out"\n/|a release is mixed with what was in the folder
+.github/workflows/release.yml|s/  publish:\n    if: [^\n]*\n/  publish:\n/|every push publishes a release
+.github/workflows/release.yml|s/  image:\n    if: [^\n]*\n/  image:\n    if: github.event_name == 'push'\n/|every push publishes an image
+.github/workflows/release.yml|s/needs: \[files, install, linux, macos, windows, docker\]/needs: [files, install, linux, macos, docker]/|the image is published although Windows failed
+.github/workflows/release.yml|s/needs: \[files, install, linux, macos, windows, docker, image\]/needs: [files, linux, macos, windows, docker, image]/|a release is published although it could not be installed
+.github/workflows/release.yml|s/docker, image\]/docker]/|a release comes out without its image
+.github/workflows/release.yml|s/if ! git merge-base[^\n]*/if false; then/|a tag that is not on main is published
+.github/workflows/release.yml|s/kind=\(--prerelease --latest=false\)/kind=(--latest)/|a rehearsal becomes the newest release
+.github/workflows/release.yml|s/          \*-\*\) ;; # a rehearsal[^\n]*\n//|a rehearsal becomes the image "latest"
+.github/workflows/release.yml|s/permissions:\n  contents: read/permissions:\n  contents: write/|every job may change the repository
+.github/workflows/release.yml|s/, macos-15-intel//|the archive for Macs with Intel is never tried
+.github/workflows/windows.yml|s/  workflow_call:\n//|the checks on Windows cannot run before a release
+scripts/check.sh|s/ darwin\/amd64//|the program for Macs with Intel is not checked
+scripts/notices.sh|s/ darwin\/amd64//|the licenses of the program for Macs with Intel are not looked at
+README.md|s/download\/install\.sh \x7c sh/download\/install.sh \x7c bash/|the README gives another line than the one that is tested
+docs/es/install.md|s/install\.ps1 \x7c iex/install.ps1/|the Spanish guide's line for Windows does nothing
+docs/install.md|s/`fipni-v0\.1\.0-macos-amd64\.tar\.gz`/`fipni-v0.1.0-macos-x64.tar.gz`/|the guide names a file that is not there
+docs/docker.md|s/<!-- until the first release -->\n//|a real release could say that there is no image yet
+SECURITY.md|s/no releases yet/few releases/|the mark stays when the words are gone
+docs/install.md|s/\]\(docker\.md\)/](..\/Dockerfile)/|a guide leads to a file that is not in a release
