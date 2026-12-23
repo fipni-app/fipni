@@ -51,7 +51,7 @@ func asTask(run func(context.Context) int, set []string) int {
 	defer windows.CloseHandle(wish)
 	// Windows opens a window for a program like this one. Whoever closed it would end Fipni.
 	windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole").Call()
-	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	_, local, err := personsFolders()
 	if err != nil {
 		return failedWith(err)
 	}

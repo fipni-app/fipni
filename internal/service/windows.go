@@ -63,11 +63,7 @@ func JustMe(func(string) string) (Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
-	if err != nil {
-		return nil, err
-	}
-	home, err := os.UserHomeDir()
+	home, local, err := personsFolders()
 	if err != nil {
 		return nil, err
 	}
@@ -84,6 +80,27 @@ func JustMe(func(string) string) (Service, error) {
 		return !errors.Is(err, fs.ErrNotExist)
 	}
 	return newTask(&base{places, at}, list, who.String(), list.end), nil
+}
+
+// personsFolders are the home folder of the person this program runs as, and their folder for
+// what programs keep on this computer alone. Nobody looks here whether they can be opened:
+// "status" needs neither, and an install looks at what it uses (topAlone).
+//
+// Windows knows the first by who the person is. The second it makes out of the variable
+// USERPROFILE, which can be somebody else's: a program that is started as another user may
+// get the variables of whoever started it.
+func personsFolders() (home, local string, err error) {
+	variable, missing := os.UserHomeDir()
+	home, err = windows.GetCurrentProcessToken().GetUserProfileDirectory()
+	if err != nil { // Windows has made no folder for this person yet
+		home, err = variable, missing
+	}
+	if err != nil {
+		return "", "", err
+	}
+	// It is "" when Windows cannot say, such as before it has read the person's settings.
+	told, _ := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, windows.KF_FLAG_DONT_VERIFY)
+	return home, localOf(home, variable, told), nil
 }
 
 // here is this computer.

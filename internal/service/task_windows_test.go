@@ -293,6 +293,33 @@ func TestLoggedIn(t *testing.T) {
 	}
 }
 
+// Where a person's own is follows from who they are. The variable that names the home folder
+// can be somebody else's, and Windows itself listens to it. (Wine does not, so there this
+// shows less.)
+func TestTheFoldersDoNotFollowAVariable(t *testing.T) {
+	home, local, err := personsFolders()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if usual, err := os.UserHomeDir(); err != nil || !strings.EqualFold(home, usual) || !strings.HasPrefix(strings.ToLower(local), strings.ToLower(home)+`\`) {
+		t.Fatalf("the home folder is %q (%v), and these are %q and %q", usual, err, home, local)
+	}
+	for _, other := range []string{t.TempDir(), filepath.Join(t.TempDir(), "no such folder"), ""} {
+		t.Setenv("USERPROFILE", other)
+		if h, l, err := personsFolders(); h != home || !strings.EqualFold(l, local) || err != nil {
+			t.Errorf("USERPROFILE is %q: %q and %q, %v; want %q and %q", other, h, l, err, home, local)
+		}
+		mine, err := JustMe(os.Getenv)
+		if err != nil {
+			t.Fatalf("USERPROFILE is %q: %v", other, err)
+		}
+		// Not Where, which asks for a task that is really there.
+		if at := mine.(*installer).Places; at.Data != filepath.Join(home, ".fipni") || !strings.EqualFold(at.Log, filepath.Join(local, "Fipni", "fipni.log")) {
+			t.Errorf("USERPROFILE is %q: the data is in %q, and the messages in %q", other, at.Data, at.Log)
+		}
+	}
+}
+
 // A person's own program is in a folder of theirs. Whoever else could change that would
 // choose what runs as them, and a link would lead an administrator's window elsewhere.
 func TestTheFoldersOfOnePerson(t *testing.T) {

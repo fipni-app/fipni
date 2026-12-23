@@ -28,6 +28,9 @@ internal/service/task.go|s/strings.HasPrefix\(name, "RegistrationInfo\/"\), //|w
 internal/service/task.go|s/slices.Sort\(e.Other\)/slices.Sort(e.Other[:0])/|the same task in another order counts as changed
 internal/service/task.go|s/return in, nil \}/return nil, io.EOF }/|a task as Windows gives it back cannot be read
 internal/service/task.go|s/is.other = e.Other\n/is.other = e.Other[:0]\n/|every task counts as changed
+internal/service/task.go|s/told == "" \x7c\x7c !strings.EqualFold\(variable, home\)/told == ""/|with somebody else's home folder in a variable, the program goes to theirs
+internal/service/task.go|s/told == "" \x7c\x7c !strings.EqualFold\(variable, home\)/!strings.EqualFold(variable, home)/|where Windows cannot say it, the program goes to no folder at all
+internal/service/task.go|s/!strings.EqualFold\(variable, home\)/variable != home/|a folder that the person has moved is not used when a letter is a big one
 internal/service/scm.go|s/e.Command != w.command\(\) \x7c\x7c !strings.EqualFold\(e.User, w.user\)\) \{\n\t\treturn i18n/!strings.EqualFold(e.User, w.user)) {\n\t\treturn i18n/|a task that starts another program is started from here
 internal/service/scm.go|s/e.Command != w.command\(\) \x7c\x7c !strings.EqualFold\(e.User, w.user\)\) \{\n\t\treturn i18n/e.Command != w.command()) {\n\t\treturn i18n/|a task that runs as another user is started from here
 internal/service/scm.go|s/return ErrNotInstalled \/\/ it was/return nil \/\/ it was/|the restart of a deleted task gives a strange error, or none

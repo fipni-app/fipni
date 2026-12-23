@@ -50,6 +50,16 @@ func newTask(at *base, list serviceList, user string, end func(pid int) error) *
 	return inList(at, list, is)
 }
 
+// localOf is a person's folder for what programs keep on this computer alone. told is what
+// Windows says, made out of the variable that names the home folder. When that one names
+// another folder than the person's, so does what was told, and the usual place counts.
+func localOf(home, variable, told string) string {
+	if told == "" || !strings.EqualFold(variable, home) {
+		return filepath.Join(home, "AppData", "Local")
+	}
+	return told
+}
+
 // windowsMine are the places of a person's own: below their folder for what programs keep on
 // this computer alone, and their home folder.
 func windowsMine(local, home, user string) Places {

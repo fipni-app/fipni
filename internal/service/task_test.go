@@ -196,3 +196,20 @@ func TestTaskSet(t *testing.T) {
 		}
 	}
 }
+
+// Windows makes the second folder out of a variable, and that can be somebody else's.
+func TestLocalOf(t *testing.T) {
+	home := filepath.Join("C:", "Users", "me")
+	usual, moved := filepath.Join(home, "AppData", "Local"), filepath.Join("D:", "me", "Local")
+	for _, c := range []struct{ variable, told, want string }{
+		{home, usual, usual},
+		{strings.ToUpper(home), moved, moved}, // the person has moved it
+		{home, "", usual},
+		{filepath.Join("C:", "Users", "other"), filepath.Join("C:", "Users", "other", "AppData", "Local"), usual},
+		{"", moved, usual},
+	} {
+		if got := localOf(home, c.variable, c.told); got != c.want {
+			t.Errorf("USERPROFILE is %q, and Windows says %q: %q, want %q", c.variable, c.told, got, c.want)
+		}
+	}
+}
