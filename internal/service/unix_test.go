@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -371,7 +372,12 @@ func TestTheAdministratorsPrograms(t *testing.T) {
 	t.Setenv("PATH", dir)
 	t.Setenv("LD_PRELOAD_TEST", "x")
 	out, err := asAdministrator(t.Context(), "env")
-	if want := "LC_ALL=C.UTF-8\nPATH=/usr/sbin:/usr/bin:/sbin:/bin"; err != nil || strings.Join(slices.Sorted(strings.SplitSeq(out, "\n")), "\n") != want {
+	const path = "PATH=/usr/sbin:/usr/bin:/sbin:/bin"
+	linux, mac := []string{path, "LC_ALL=C.UTF-8"}, []string{path, "LC_ALL=C"}
+	if a, b := surroundings("linux"), surroundings("darwin"); !slices.Equal(a, linux) || !slices.Equal(b, mac) {
+		t.Errorf("the surroundings on Linux %q, on a Mac %q", a, b)
+	}
+	if want := strings.Join(slices.Sorted(slices.Values(surroundings(runtime.GOOS))), "\n"); err != nil || strings.Join(slices.Sorted(strings.SplitSeq(out, "\n")), "\n") != want {
 		t.Errorf("%v, the surroundings:\n%s\nwant:\n%s", err, out, want)
 	}
 	// Ctrl+C in the terminal goes to a whole group of programs. These are in another.

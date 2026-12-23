@@ -81,6 +81,8 @@ internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\
 internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(true \x7c\x7c first != 0 \x7c\x7c time.Since(begun) >= s.grace)/|a start that takes launchd a moment counts as failed
 internal/service/unix.go|s/\(first != 0 \x7c\x7c time.Since\(begun\) >= s.grace\)/(time.Since(begun) >= s.grace)/|a Fipni that stopped may take launchd's time to start
 internal/service/unix.go|s/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr\{Setpgid: true\}\n/\t\t\tcmd.SysProcAttr = \&syscall.SysProcAttr{}\n/|Ctrl+C stops the system's program in the middle
+internal/service/unix.go|s/if system == "darwin" \{/if false {/|on a Mac, the system's programs get a language that it does not have
+internal/service/unix.go|s/language := "C.UTF-8"/language := "C"/|on Linux, a name with an accent is unreadable in the system's answers
 internal/service/service.go|s/"sudo -H -u "/"sudo -u "/|on a Mac, the commands for the person look for the data in their own home folder
 internal/service/service.go|s/macTop     = "\/Library\/Fipni"/macTop     = "\/usr\/local\/bin"/|on a Mac, the program is where Homebrew lets the person change it
 internal/service/fipni.plist|s/<key>KeepAlive<\/key>\n\t<true\/>/<key>KeepAlive<\/key>\n\t<false\/>/|Fipni does not come back after a crash

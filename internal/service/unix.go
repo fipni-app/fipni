@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -636,11 +637,10 @@ func free(address string) error {
 // and with none of the caller's surroundings: what the administrator runs must
 // not depend on a PATH that an agent may have set for the person.
 func asAdministrator(ctx context.Context, name string, args ...string) (string, error) {
-	const folders = "/usr/sbin:/usr/bin:/sbin:/bin"
 	for _, dir := range filepath.SplitList(folders) {
 		if path, err := exec.LookPath(filepath.Join(dir, name)); err == nil {
 			cmd := exec.CommandContext(ctx, path, args...)
-			cmd.Env = []string{"PATH=" + folders, "LC_ALL=C.UTF-8"}
+			cmd.Env = surroundings(runtime.GOOS)
 			// Ctrl+C in the terminal is for Fipni, which then decides what may be left
 			// halfway. Without this the system's program would be stopped by it too.
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -648,6 +648,20 @@ func asAdministrator(ctx context.Context, name string, args ...string) (string, 
 		}
 	}
 	return "", i18n.Err("err_service_command", name, exec.ErrNotFound)
+}
+
+// folders are where a system keeps its own programs.
+const folders = "/usr/sbin:/usr/bin:/sbin:/bin"
+
+// surroundings are all that such a program gets. Its answers are to be in English, as
+// Fipni reads some of them. A Mac has no C.UTF-8, and its programs may warn about a
+// language they do not find in the middle of an answer.
+func surroundings(system string) []string {
+	language := "C.UTF-8"
+	if system == "darwin" {
+		language = "C"
+	}
+	return []string{"PATH=" + folders, "LC_ALL=" + language}
 }
 
 // output runs a program and gives what it printed. When it fails, that is the
