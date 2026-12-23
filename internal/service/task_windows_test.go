@@ -328,9 +328,7 @@ func TestTheFoldersOfOnePerson(t *testing.T) {
 	fresh := func() *installer {
 		local := filepath.Join(t.TempDir(), "Local")
 		// As Windows has it for a person: they, the administrators and Windows itself.
-		if err := makeFolder(local, "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;"+who+")"); err != nil {
-			t.Fatal(err)
-		}
+		give(t, local, "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;"+who+")")
 		return newTask(&base{Places: windowsMine(local, local, who)}, nil, who, nil)
 	}
 	s := fresh()

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -33,6 +34,31 @@ func mkdir(t *testing.T, path string) {
 	t.Helper()
 	if err := os.MkdirAll(path, 0o755); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// give makes a folder with any list, or gives that list to one that is there, whoever could
+// change it before. makeFolder does not.
+func give(t *testing.T, path, list string) {
+	t.Helper()
+	if err := os.Mkdir(path, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+		t.Fatal(err)
+	}
+	sd, err := windows.SecurityDescriptorFromString(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, _, err := sd.Owner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, _, err := sd.DACL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const what = windows.OWNER_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
+	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, what, owner, nil, lines, nil); err != nil {
+		t.Fatalf("%s, %s: %v", path, list, err)
 	}
 }
 
@@ -105,21 +131,15 @@ func TestTheFoldersOnWindows(t *testing.T) {
 	// Others may look into it, such as after somebody clicked "Continue" in a window. That
 	// is closed again, and nobody is refused for it.
 	const both, users = "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)", "S-1-5-32-545"
-	give := func(path, list string) {
-		t.Helper()
-		if err := makeFolder(path, list); err != nil {
-			t.Fatal(err)
-		}
-	}
 	// One folder in it has a list of its own, which Windows does not change with the list of
 	// the folder above. That stands for everything that Windows leaves out without a word.
 	own := filepath.Join(s.Home, "data", "own")
-	give(own, both+mayRead(users))
+	give(t, own, both+mayRead(users))
 	inOwn := filepath.Join(own, "x")
 	if err := replace(inOwn, strings.NewReader("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	give(s.Home, both+mayRead(users))
+	give(t, s.Home, both+mayRead(users))
 	for _, path := range []string{message, own, inOwn} {
 		if a, err := accessOf(path); err != nil || !a.lets(mayAnything, fipni) {
 			t.Errorf("%s is not open, so that it is closed would show nothing: %+v, %v", path, a, err)
@@ -153,20 +173,96 @@ func TestTheFoldersOnWindows(t *testing.T) {
 		"others may write to what is in it":      both + "(A;OICIIO;0x1301bf;;;" + users + ")",
 		"it has no list, so everybody may do it": "O:BAD:NO_ACCESS_CONTROL",
 	} {
-		give(s.Home, list)
+		give(t, s.Home, list)
 		if _, _, err := s.ownPlace(); !isErr(err, "err_service_folder_open") {
 			t.Errorf("Fipni's folder, %s: %v", what, err)
 		}
-		give(s.Home, onlyThese(mayWrite(fipni)))
-		give(s.Top, list)
+		give(t, s.Home, onlyThese(mayWrite(fipni)))
+		give(t, s.Top, list)
 		if err := s.topAlone(); !isErr(err, "err_service_top_open") {
 			t.Errorf("the program's folder, %s: %v", what, err)
 		}
-		give(s.Top, onlyThese(mayRead(everyone)))
+		give(t, s.Top, onlyThese(mayRead(everyone)))
 	}
-	give(s.Top, onlyThese(mayWrite(fipni)))
+	give(t, s.Top, onlyThese(mayWrite(fipni)))
 	if err := s.topAlone(); !isErr(err, "err_service_top_open") {
 		t.Errorf("Fipni's own user may change the program: %v", err)
+	}
+}
+
+// What is not a folder counts as none, whoever may do what with it. The next test has links;
+// this one needs neither links nor lists, so Wine shows it too.
+func TestOnlyAFolderIsOne(t *testing.T) {
+	dir, refused := t.TempDir(), errors.New("refused")
+	if _, folder, err := folderAccess(dir); !folder || err != nil {
+		t.Errorf("a folder: %v, %v", folder, err)
+	}
+	if _, folder, err := folderAccess(filepath.Join(dir, "none")); folder || !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("nothing: %v, %v", folder, err)
+	}
+	file := filepath.Join(dir, "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, folder, err := folderAccess(file); folder || err != nil {
+		t.Errorf("a file: %v, %v", folder, err)
+	}
+	if err := makeFolder(file, onlyThese(), refused); err != refused {
+		t.Errorf("a file is taken for a folder: %v", err)
+	}
+}
+
+// Somebody makes the folder in the moment after an install has looked and found none. They may
+// still have it open, so a right list would not close it to them: it is refused, and stays as
+// it is. So is a link, and what it leads to.
+func TestAFolderThatSomebodyMadeInBetween(t *testing.T) {
+	realWindows(t)
+	fipni, me := serviceUser(Name), ourselves(t).String()
+	refused := errors.New("refused")
+	right := onlyThese(mayWrite(fipni))
+	dir := t.TempDir()
+	for what, list := range map[string]string{
+		"somebody else's, whom its list names too":  "O:" + me + "D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;" + me + ")",
+		"somebody else's, whom its list leaves out": strings.Replace(right, "O:"+administrators, "O:"+me, 1),
+		"the administrators', and others may write": "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;S-1-5-32-545)",
+	} {
+		path := filepath.Join(dir, strings.ReplaceAll(what, " ", "_"))
+		give(t, path, list)
+		before, err := accessOf(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := makeFolder(path, right, refused, fipni); err != refused {
+			t.Errorf("%s: %v", what, err)
+		}
+		if after, err := accessOf(path); err != nil || !reflect.DeepEqual(after, before) {
+			t.Errorf("%s: it was changed from %+v to %+v, %v", what, before, after, err)
+		}
+	}
+
+	real := filepath.Join(dir, "real")
+	give(t, real, "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)")
+	before, err := accessOf(real)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "link")
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, real).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if err := makeFolder(link, right, refused, fipni); err != refused {
+		t.Errorf("a link: %v", err)
+	}
+	if after, err := accessOf(real); err != nil || !reflect.DeepEqual(after, before) {
+		t.Errorf("what the link leads to was changed from %+v to %+v, %v", before, after, err)
+	}
+
+	// One that only the administrators can change is taken, and gets the list.
+	if err := makeFolder(real, right, refused, fipni); err != nil {
+		t.Error(err)
+	}
+	if a, folder, err := folderAccess(real); err != nil || !folder || a.lets(mayAnything, fipni) || !a.lets(mayChange) {
+		t.Errorf("it did not get the list: %+v, %v", a, err)
 	}
 }
 
@@ -175,9 +271,7 @@ func TestALinkIsNoFolderOnWindows(t *testing.T) {
 	realWindows(t)
 	s := ours(t)
 	real := filepath.Join(t.TempDir(), "real")
-	if err := makeFolder(real, onlyThese(mayWrite(serviceUser(Name)))); err != nil {
-		t.Fatal(err)
-	}
+	give(t, real, onlyThese(mayWrite(serviceUser(Name))))
 	for _, path := range []string{s.Home, s.Top} {
 		mkdir(t, filepath.Dir(path))
 		if out, err := exec.Command("cmd", "/c", "mklink", "/J", path, real).CombinedOutput(); err != nil {

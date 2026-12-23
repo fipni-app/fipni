@@ -15,6 +15,55 @@ func accessOf(path string) (access, error) {
 	if err != nil {
 		return access{}, &fs.PathError{Op: "GetNamedSecurityInfo", Path: path, Err: err}
 	}
+	return accessIn(sd, path)
+}
+
+// openItself opens a file or a folder, and never what a link in its place leads to: the link
+// is opened then. What is found out about an open one is still about the same one when it is
+// changed. A name can lead somewhere else by then.
+func openItself(path string, rights uint32) (windows.Handle, error) {
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return 0, err
+	}
+	const others = windows.FILE_SHARE_READ | windows.FILE_SHARE_WRITE | windows.FILE_SHARE_DELETE // nobody is kept out
+	at, err := windows.CreateFile(name, rights, others, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return 0, &fs.PathError{Op: "CreateFile", Path: path, Err: err}
+	}
+	return at, nil
+}
+
+// folderAccess reads who may do what with a folder, or fs.ErrNotExist. A link is no folder,
+// wherever it leads.
+func folderAccess(path string) (a access, folder bool, err error) {
+	at, err := openItself(path, windows.READ_CONTROL)
+	if err != nil {
+		return access{}, false, err
+	}
+	defer windows.CloseHandle(at)
+	return openAccess(at, path)
+}
+
+// openAccess is the same for one that is open. path is only for the errors.
+func openAccess(at windows.Handle, path string) (a access, folder bool, err error) {
+	var is windows.ByHandleFileInformation
+	if err := windows.GetFileInformationByHandle(at, &is); err != nil {
+		return access{}, false, &fs.PathError{Op: "GetFileInformationByHandle", Path: path, Err: err}
+	}
+	if is.FileAttributes&(windows.FILE_ATTRIBUTE_DIRECTORY|windows.FILE_ATTRIBUTE_REPARSE_POINT) != windows.FILE_ATTRIBUTE_DIRECTORY {
+		return access{}, false, nil
+	}
+	sd, err := windows.GetSecurityInfo(at, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		return access{}, false, &fs.PathError{Op: "GetSecurityInfo", Path: path, Err: err}
+	}
+	a, err = accessIn(sd, path)
+	return a, true, err
+}
+
+// accessIn takes that out of what Windows says.
+func accessIn(sd *windows.SECURITY_DESCRIPTOR, path string) (access, error) {
 	var a access
 	if owner, _, err := sd.Owner(); err == nil && owner != nil {
 		a.owner = owner.String()

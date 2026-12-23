@@ -136,20 +136,14 @@ func InstalledData(getenv func(string) string) string {
 
 // ---- who may do what with a file
 
-// folderAccess is the same for a folder that Fipni makes, or fs.ErrNotExist. A link is no
-// folder, wherever it leads.
-func folderAccess(path string) (a access, folder bool, err error) {
-	info, err := os.Lstat(path)
-	if err != nil || !info.IsDir() {
-		return access{}, false, err
-	}
-	a, err = accessOf(path)
-	return a, true, err
-}
-
-// makeFolder makes a folder with this list, or gives it to one that is there. A new one has
-// it from the first moment: nobody can open it before it is closed to them.
-func makeFolder(path, list string) error {
+// makeFolder makes a folder with this list. A new one has it from the first moment: nobody can
+// open it before it is closed to them.
+//
+// One that is there gets the list only when nobody else than those known can change it. The
+// error is refused otherwise, also when somebody made it a moment ago: whoever did may still
+// have it open, and Windows lets them go on with that whatever the list says later. What is
+// looked at here is what gets the list, not whatever has the name by then.
+func makeFolder(path, list string, refused error, known ...string) error {
 	sd, err := windows.SecurityDescriptorFromString(list)
 	if err != nil {
 		return &fs.PathError{Op: "SecurityDescriptorFromString", Path: path, Err: err}
@@ -173,9 +167,19 @@ func makeFolder(path, list string) error {
 	if err != nil {
 		return err
 	}
+	at, err := openItself(path, windows.READ_CONTROL|windows.WRITE_DAC|windows.WRITE_OWNER)
+	if err != nil {
+		return err
+	}
+	defer windows.CloseHandle(at)
+	if a, folder, err := openAccess(at, path); err != nil {
+		return err
+	} else if !folder || a.lets(mayChange, known...) {
+		return refused
+	}
 	const what = windows.OWNER_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
-	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, what, owner, nil, lines, nil); err != nil {
-		return &fs.PathError{Op: "SetNamedSecurityInfo", Path: path, Err: err}
+	if err := windows.SetSecurityInfo(at, windows.SE_FILE_OBJECT, what, owner, nil, lines, nil); err != nil {
+		return &fs.PathError{Op: "SetSecurityInfo", Path: path, Err: err}
 	}
 	return nil
 }
@@ -282,15 +286,17 @@ func openInside(folder string) (open string, err error) {
 
 // makePlace makes the two folders, and closes Fipni's own to everyone else.
 func (s *installer) makePlace(context.Context, bool, Say) error {
-	// Once more: somebody may have made the folder since Install looked.
+	// Once more: somebody may have made the folder since Install looked. And makeFolder looks
+	// at one that somebody makes right after this.
 	_, closed, err := s.ownPlace()
 	if err != nil {
 		return err
 	}
-	if err := makeFolder(s.Top, onlyThese(mayRead(everyone))); err != nil {
+	if err := makeFolder(s.Top, onlyThese(mayRead(everyone)), i18n.Err("err_service_top_open", s.Top)); err != nil {
 		return err
 	}
-	if err := makeFolder(s.Home, onlyThese(mayWrite(serviceUser(Name)))); err != nil {
+	fipni := serviceUser(Name)
+	if err := makeFolder(s.Home, onlyThese(mayWrite(fipni)), i18n.Err("err_service_folder_open", s.Home), fipni); err != nil {
 		return err
 	}
 	if !closed {
