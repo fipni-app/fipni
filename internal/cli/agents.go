@@ -431,14 +431,16 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 	if err != nil {
 		return "", "", err
 	}
-	// Whether a connection was ever made: from then on, the code may have
-	// left this computer. A dial that fails or never finishes leaves it false.
-	var connected atomic.Bool
+	// Whether a connection was ever made: a dial that fails or never finishes
+	// leaves it false, and then the code never left this computer. And whether
+	// one was ready for the code: from then on, Fipni may have it. "connect" has
+	// one open already, and then only GotConn is told.
+	var connected, ready atomic.Bool
 	trace := &httptrace.ClientTrace{ConnectDone: func(_, _ string, err error) {
 		if err == nil {
 			connected.Store(true)
 		}
-	}}
+	}, GotConn: func(httptrace.GotConnInfo) { ready.Store(true) }}
 	request, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), http.MethodPost, address+api.JoinPath, bytes.NewReader(body))
 	if err != nil {
 		return "", "", err
@@ -446,6 +448,9 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 	request.Header.Set("Content-Type", "application/json")
 	reply, err := client.Do(request)
 	if err != nil {
+		if ready.Load() {
+			return "", "", i18n.Err("err_join_unknown", err)
+		}
 		if neverConnected(err, connected.Load()) {
 			return "", "", i18n.Err("err_join_no_answer", address)
 		}
@@ -460,7 +465,7 @@ func (e env) trade(ctx context.Context, client *http.Client, address, command, s
 		} `json:"error"`
 	}
 	if err := json.NewDecoder(io.LimitReader(reply.Body, 64<<10)).Decode(&out); err != nil {
-		return "", "", i18n.Err("err_join_reply", reply.StatusCode, err)
+		return "", "", i18n.Err("err_join_unknown", i18n.Err("err_join_reply", reply.StatusCode, err))
 	}
 	if reply.StatusCode != http.StatusCreated {
 		return "", "", i18n.Err("err_join_refused", reply.StatusCode, theirWords(out.Error.Message, code))

@@ -20,6 +20,7 @@ import (
 
 	"github.com/fipni-app/fipni/internal/auth"
 	"github.com/fipni-app/fipni/internal/config"
+	"github.com/fipni-app/fipni/internal/tlscert"
 )
 
 // fakeCode has the form of an invite code, and is not one.
@@ -326,6 +327,29 @@ func TestJoinWhenTheReplyTimesOut(t *testing.T) {
 	}
 	if requests.Load() != 2 {
 		t.Errorf("%d requests reached Fipni, want 2", requests.Load())
+	}
+}
+
+// Something that takes the connection and never sets up encryption: something is there, so it
+// is not said that nothing answered, and the code was not sent, so not that it may be used.
+func TestJoinWhenEncryptionNeverComes(t *testing.T) {
+	shortJoinWait(t)
+	listener, err := net.Listen("tcp", "127.0.0.1:0") // the system takes connections for it
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	ca := filepath.Join(t.TempDir(), "ca.crt")
+	if err := os.WriteFile(ca, tlscert.PEM(newStandInCertificate(t)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for lang, words := range joinWords {
+		save := filepath.Join(t.TempDir(), "k.key")
+		code, _, errs := runJoin(lang, strings.NewReader(fakeCode+"\n"), "--url", "https://"+listener.Addr().String(), "--ca", ca, "--save", save)
+		if code != exitFailed || !strings.Contains(errs, "Client.Timeout") || strings.Contains(errs, words.notUsed) ||
+			strings.Contains(errs, noAnswer[lang]) || strings.Contains(errs, "--replace") {
+			t.Errorf("%s: exit %d, stderr %q", lang, code, errs)
+		}
 	}
 }
 

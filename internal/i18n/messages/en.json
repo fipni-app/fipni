@@ -893,6 +893,7 @@
   "err_join_no_cert": "%s does not hold a certificate",
   "err_no_invite_code": "no invite code was given",
   "err_join_reply": "unexpected reply (status %d): %v",
+  "err_join_unknown": "%v. The invite code may have been used by then. Try the same code once more. If it is refused, make a new one on Fipni's computer with fipni invite, and with --replace if the agent has a key already",
   "err_join_refused": "joining was refused (status %d): %s",
   "err_join_odd_reply": "what answers at %s took the invite code, but does not answer as Fipni does, so no key was saved. If you do not know what is there, make a new invite for this agent: that ends the old code",
   "err_join_save_exists": "%s already exists, and fipni %s never writes over a file. Move it aside or give --save another name, then run fipni %s again. Your invite code has not been used: keep it for the next try.",

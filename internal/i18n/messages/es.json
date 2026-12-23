@@ -893,6 +893,7 @@
   "err_join_no_cert": "%s no contiene ningún certificado",
   "err_no_invite_code": "no se dio ningún código de invitación",
   "err_join_reply": "respuesta inesperada (código %d): %v",
+  "err_join_unknown": "%v. Puede que el código de invitación ya se haya gastado. Prueba el mismo código una vez más. Si se rechaza, haz uno nuevo en el ordenador de Fipni con fipni invite, y con --replace si el agente ya tiene una clave",
   "err_join_refused": "se rechazó la unión (código %d): %s",
   "err_join_odd_reply": "lo que responde en %s ha recibido el código de invitación, pero no responde como Fipni, así que no se ha guardado ninguna clave. Si no sabes qué hay ahí, haz una invitación nueva para este agente: así el código antiguo deja de servir",
   "err_join_save_exists": "%s ya existe, y fipni %s nunca escribe encima de un archivo. Apártalo o da otro nombre a --save, y vuelve a ejecutar fipni %s. Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",

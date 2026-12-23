@@ -688,6 +688,58 @@ func TestTheirWordsAreShownSafely(t *testing.T) {
 	}
 }
 
+// "connect" has a connection open when it sends the code: it has just asked who answers. When
+// the answer to the code then does not come, or breaks off, the code may have been used, and
+// nobody may be told that it was not. It is said what to do instead.
+func TestConnectWhenTheCodeGetsNoAnswer(t *testing.T) {
+	shortJoinWait(t)
+	release := make(chan struct{})
+	defer close(release)
+	for name, answer := range map[string]func(http.ResponseWriter){
+		"no answer": func(http.ResponseWriter) {
+			select {
+			case <-release:
+			case <-time.After(10 * time.Second):
+			}
+		},
+		"half an answer": func(w http.ResponseWriter) {
+			w.Header().Set("Content-Length", "1000")
+			w.WriteHeader(201)
+			io.WriteString(w, `{"agent":"tester","ke`)
+		},
+	} {
+		for _, encrypted := range []bool{false, true} {
+			fipni := newStandIn(t, encrypted)
+			fipni.instead = map[string]func(http.ResponseWriter){"POST /api/v1/join": answer}
+			for lang, want := range map[string]string{"en": "The invite code may have been used", "es": "Puede que el código de invitación ya se haya gastado"} {
+				save := filepath.Join(t.TempDir(), "k.key")
+				args := []string{"--url", fipni.url, "--save", save}
+				if encrypted {
+					args = append(args, "--fingerprint", tlscert.Fingerprint(fipni.cert))
+				}
+				code, _, errs := runConnect(lang, strings.NewReader(fakeCode+"\n"), args...)
+				if code != exitFailed || !strings.Contains(errs, want) || !strings.Contains(errs, "--replace") ||
+					strings.Contains(errs, joinWords[lang].notUsed) || strings.Contains(errs, noAnswer[lang]) {
+					t.Errorf("%s, encrypted %v, %s: exit %d: %s", name, encrypted, lang, code, errs)
+				}
+				if _, err := os.Lstat(save); err == nil {
+					t.Errorf("%s, %s: a key file was left behind", name, lang)
+				}
+			}
+		}
+	}
+	// A certificate that is refused ends it before that: the code never left this computer.
+	fipni, dir := newStandIn(t, true), t.TempDir()
+	other := filepath.Join(dir, "other.crt")
+	if err := os.WriteFile(other, tlscert.PEM(newStandInCertificate(t)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errs := runJoin("en", strings.NewReader(fakeCode+"\n"), "--url", fipni.url, "--ca", other, "--save", filepath.Join(dir, "k.key"))
+	if code != exitFailed || !strings.Contains(errs, "certificate") || strings.Contains(errs, "may have been used") || len(fipni.requests()) != 0 {
+		t.Errorf("another certificate: exit %d: %s", code, errs)
+	}
+}
+
 // Whoever reads that something else answers has to know whether their code and key are still
 // theirs. Each message of what ends before anything is sent says so, in both languages, and
 // the one after it says the opposite.

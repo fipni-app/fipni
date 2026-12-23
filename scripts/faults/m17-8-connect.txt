@@ -74,3 +74,6 @@ internal/cli/connect.go|s/!store\.ValidAgentName\(out\.You\)/out.You == ""/|any 
 internal/cli/agents.go|s/theirWords\(out\.Error\.Message, code\)/theirWords(out.Error.Message)/|a code that comes back in a refusal is shown
 internal/cli/agents.go|s/theirWords\(out\.Error\.Message, code\)/out.Error.Message/|the words of a refused join reach the terminal as they are
 internal/cli/agents.go|s/ \x7c\x7c !store\.ValidAgentName\(out\.Agent\)//|the name that a join gives reaches the terminal as it is
+internal/cli/agents.go|s/, GotConn: func\(httptrace\.GotConnInfo\) \{ ready\.Store\(true\) \}\}/, GotConn: func(httptrace.GotConnInfo) {}}/|a code sent over a connection that was open is called not used
+internal/cli/agents.go|s/ConnectDone: func\(_, _ string, err error\) \{\n/ConnectDone: func(_, _ string, err error) {\n\t\tready.Store(err == nil)\n/|a code that was never sent, as the certificate was refused, is called used
+internal/cli/agents.go|s/i18n\.Err\("err_join_unknown", i18n\.Err\("err_join_reply", reply\.StatusCode, err\)\)/i18n.Err("err_join_reply", reply.StatusCode, err)/|an answer that breaks off does not say that the code may be used
