@@ -72,16 +72,14 @@ func newMac(t *testing.T, own bool) *mac {
 			}
 			return m.at, nil
 		},
-		runs: func(pid int, program string) bool {
-			return pid == os.Getpid() && program == m.s.self || pid == m.pid && m.program == m.read(program)
-		},
+		runs: m.runs,
 		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.plist"),
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
 	}})
 	m.l = m.s.system.(*launchd)
 	m.l.leave, m.l.retry = 2*time.Second, 2*time.Second
 	m.elsewhere = func(folder string) string { return strings.Replace(m.s.text("en"), m.s.Data, folder, 1) }
-	m.write(m.s.self, "program 1", 0o755)
+	m.downloaded()
 	return m
 }
 
@@ -355,7 +353,7 @@ func TestMacRefusesFirst(t *testing.T) {
 		{"a home folder and no user", true, "", func(m *mac) { m.write(m.s.Home+"/x", "", 0o600) }, "err_service_folder_taken"},
 		{"a mistake in the settings", true, "", settings(`{"listenn":""}`), "err_service_settings"},
 		{"the address is in use", true, "", func(m *mac) { m.s.free = func(string) error { return syscall.EADDRINUSE } }, "err_service_address"},
-		{"the program was replaced since it was started", true, "", func(m *mac) { m.s.runs = func(int, string) bool { return false } }, "err_service_other_program"},
+		{"the program was replaced since it was started", true, "", func(m *mac) { m.s.runs = func(int, fs.FileInfo) bool { return false } }, "err_service_other_program"},
 		{"one under its own user is there", false, "", func(m *mac) { m.write(m.s.own, "", 0o644) }, "err_service_own_there"},
 		{"nobody is logged in", false, "", func(m *mac) { m.session = false }, "err_service_no_login"},
 		{"a line break in the folder's name", false, "/a\nb", func(*mac) {}, "err_service_folder_name"},
@@ -999,6 +997,30 @@ func TestLsofAnswers(t *testing.T) {
 	}
 }
 
+// Files on two drives can have the same number.
+func TestLsofFiles(t *testing.T) {
+	const out = "p512\nftxt\nD0x1000004\ni8472613\nftxt\nD0x1000005\ni77\nftxt\ni99\n"
+	for _, c := range []struct {
+		what   string
+		drive  uint32
+		number uint64
+		want   bool
+	}{
+		{"the first", 0x1000004, 8472613, true},
+		{"the second", 0x1000005, 77, true},
+		{"the same number on another drive", 0x1000005, 8472613, false},
+		{"another number", 0x1000004, 847261, false},
+		{"one without a drive, after one that has it", 0x1000005, 99, false},
+	} {
+		if got := lsofHas(out, c.drive, c.number); got != c.want {
+			t.Errorf("%s: %v", c.what, got)
+		}
+	}
+	if lsofHas("", 0, 0) || lsofHas("lsof: WARNING: something\n", 0, 0) {
+		t.Error("an answer without files has one")
+	}
+}
+
 // The real lsof, about this very process, where the system has it: a Mac does.
 func TestLsof(t *testing.T) {
 	if _, err := asAdministrator(t.Context(), "lsof", "-v"); err != nil {
@@ -1028,8 +1050,17 @@ func TestLsof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lsofRuns(asAdministrator, os.Getpid(), self) {
-		t.Error("this program does not run from its own file")
+	runs := func(name string) bool {
+		info, err := os.Stat(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return lsofRuns(asAdministrator, os.Getpid(), info)
+	}
+	if !runs(self) {
+		out, err := lsof(asAdministrator, os.Getpid(), "-d", "txt", "-FDi")
+		info, _ := os.Stat(self)
+		t.Errorf("this program does not run from its own file; lsof says %q, %v; the file is %+v", out, err, info.Sys())
 	}
 	// The same contents in another file are not the same program.
 	copied := filepath.Join(t.TempDir(), "copy")
@@ -1040,7 +1071,7 @@ func TestLsof(t *testing.T) {
 	if err := os.WriteFile(copied, text, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if lsofRuns(asAdministrator, os.Getpid(), copied) || lsofRuns(asAdministrator, os.Getpid(), copied+".no") {
-		t.Error("a copy, or nothing, counts as the program that runs")
+	if runs(copied) {
+		t.Error("a copy counts as the program that runs")
 	}
 }

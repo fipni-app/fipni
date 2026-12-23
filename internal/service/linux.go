@@ -280,15 +280,11 @@ func (s *systemd) Messages(ctx context.Context, since time.Time) []string {
 	return slices.DeleteFunc(strings.Split(out, "\n"), func(line string) bool { return strings.TrimSpace(line) == "" })
 }
 
-// runs asks the system for the file that a process was started from. It is another
-// one than the file at that place once a newer program was put there.
-func runs(pid int, program string) bool {
+// runs asks the system for the file that a process was started from. It stays the
+// same one when a newer program is put in its place.
+func runs(pid int, file fs.FileInfo) bool {
 	started, err := os.Stat(filepath.Join("/proc", strconv.Itoa(pid), "exe"))
-	if err != nil {
-		return false
-	}
-	now, err := os.Stat(program)
-	return err == nil && os.SameFile(started, now)
+	return err == nil && os.SameFile(started, file)
 }
 
 // listens reads from the system which of a process's connections wait for

@@ -58,9 +58,7 @@ func newMachine(t *testing.T, own bool) *linux {
 			}
 			return m.at, nil
 		},
-		runs: func(pid int, program string) bool {
-			return pid == os.Getpid() && program == m.s.self || pid == m.pid && m.program == m.read(program)
-		},
+		runs: m.runs,
 		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.service"),
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
 	}}
@@ -68,7 +66,7 @@ func newMachine(t *testing.T, own bool) *linux {
 	m.elsewhere = func(folder string) string {
 		return strings.Replace(ownText, "[Install]", `Environment="FIPNI_DATA=`+folder+"\"\n[Install]", 1)
 	}
-	m.write(m.s.self, "program 1", 0o755)
+	m.downloaded()
 	return m
 }
 
@@ -902,14 +900,21 @@ func TestRuns(t *testing.T) {
 		t.Skip(err)
 	}
 	defer func() { cmd.Process.Kill(); cmd.Wait() }()
-	if !runs(cmd.Process.Pid, path) {
+	from := func(pid int) bool {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return runs(pid, info)
+	}
+	if !from(cmd.Process.Pid) {
 		t.Error("a program that runs from its place")
 	}
-	if runs(os.Getpid(), path) || runs(0, path) {
+	if from(os.Getpid()) || from(0) {
 		t.Error("another process, or none, counts as this program")
 	}
 	put()
-	if runs(cmd.Process.Pid, path) {
+	if from(cmd.Process.Pid) {
 		t.Error("the old program still counts, with a newer file in its place")
 	}
 }

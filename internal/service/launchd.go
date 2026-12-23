@@ -9,6 +9,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -671,17 +672,33 @@ func lsofAddresses(out string) []string {
 	return at
 }
 
-// lsofRuns says whether a process was started from the file at program, as it is now.
-// Files go by number: a newer one in the same place has another.
-func lsofRuns(run runner, pid int, program string) bool {
-	info, err := os.Stat(program)
-	if err != nil {
-		return false
-	}
-	st, ok := info.Sys().(*syscall.Stat_t)
+// lsofRuns says whether a process was started from this very file. A file goes by its
+// drive and its number there: a newer one in the same place has another number, and one
+// on another drive may have the same.
+func lsofRuns(run runner, pid int, file fs.FileInfo) bool {
+	st, ok := file.Sys().(*syscall.Stat_t)
 	if !ok {
 		return false
 	}
-	out, _ := lsof(run, pid, "-d", "txt", "-Fi")
-	return slices.Contains(strings.Fields(out), "i"+strconv.FormatUint(uint64(st.Ino), 10))
+	out, _ := lsof(run, pid, "-d", "txt", "-FDi")
+	return lsofHas(out, uint32(st.Dev), uint64(st.Ino))
+}
+
+// lsofHas looks for a file in lines such as "D0x1000004" and "i8472613", the drive and
+// the number of each file, in this order.
+func lsofHas(out string, drive uint32, number uint64) bool {
+	at, is := "D0x"+strconv.FormatUint(uint64(drive), 16), "i"+strconv.FormatUint(number, 10)
+	last := "" // the drive of the file that these lines are about
+	for _, line := range strings.Fields(out) {
+		switch line[0] {
+		case 'D':
+			last = line
+		case 'i':
+			if last == at && line == is {
+				return true
+			}
+			last = ""
+		}
+	}
+	return false
 }

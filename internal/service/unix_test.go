@@ -28,14 +28,15 @@ type machine struct {
 	said    []string
 	user    *user.User
 	pid     int
-	sub     string   // the state in between, such as "auto-restart"
-	session bool     // whether a person's own services can be reached
-	at      []string // where Fipni takes connections once it runs
-	looks   int      // how often it was asked for since the last start
-	asked   func()   // what happens when it is asked for, to let things change
-	fail    string   // the command that does not work
-	program string   // the file that Fipni was started from, as it was then
-	starts  int      // since systemd was last told to forget them
+	sub     string      // the state in between, such as "auto-restart"
+	session bool        // whether a person's own services can be reached
+	at      []string    // where Fipni takes connections once it runs
+	looks   int         // how often it was asked for since the last start
+	asked   func()      // what happens when it is asked for, to let things change
+	fail    string      // the command that does not work
+	program string      // the file that Fipni was started from, as it was then
+	mine    fs.FileInfo // the file that this program was started from
+	starts  int         // since systemd was last told to forget them
 
 	dir       string                     // everything is in here
 	elsewhere func(folder string) string // a service file that names another data folder
@@ -70,6 +71,26 @@ func (m *machine) read(name string) string {
 func (m *machine) there(name string) bool {
 	_, err := os.Lstat(name)
 	return err == nil
+}
+
+// downloaded puts the program there that the person starts, and starts it.
+func (m *machine) downloaded() {
+	m.t.Helper()
+	m.write(m.s.self, "program 1", 0o755)
+	var err error
+	if m.mine, err = os.Stat(m.s.self); err != nil {
+		m.t.Fatal(err)
+	}
+}
+
+// runs plays the system's answer to which file a process was started from: this
+// program, or the Fipni that is installed.
+func (m *machine) runs(pid int, file fs.FileInfo) bool {
+	if pid == os.Getpid() {
+		return os.SameFile(m.mine, file)
+	}
+	installed, err := os.Stat(m.s.Program)
+	return err == nil && pid == m.pid && os.SameFile(installed, file) && m.program == m.read(m.s.Program)
 }
 
 // me is the account of Fipni's own user, played by the user the test runs as.
@@ -121,6 +142,73 @@ func (m *machine) files() (all []string) {
 		return nil
 	})
 	return all
+}
+
+// What is installed is the program that is running, which was looked at, and not what
+// its path leads to a moment later.
+func TestTheRunningProgramIsInstalled(t *testing.T) {
+	for name, fresh := range machines {
+		t.Run(name, func(t *testing.T) { theRunningProgramIsInstalled(t, fresh) })
+	}
+}
+
+func theRunningProgramIsInstalled(t *testing.T, fresh func(*testing.T, bool) *machine) {
+	other := func(m *machine) { // as an editor or a build does it: another file, moved there
+		m.write(m.s.self+".new", "another program", 0o755)
+		if err := os.Rename(m.s.self+".new", m.s.self); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// In the middle of an install: its user is made, and the program is not in place yet.
+	m := fresh(t, true)
+	swapped := false
+	_, err := m.s.Install(t.Context(), "en", "", func(key string, _ ...any) {
+		if key == "service_user_made" {
+			other(m)
+			swapped = true
+		}
+	})
+	if err != nil || !swapped || m.read(m.s.Program) != "program 1" {
+		t.Errorf("another file came in its place during the install: %v, %v, installed: %q", swapped, err, m.read(m.s.Program))
+	}
+
+	for _, c := range []struct {
+		what  string
+		setUp func(m *machine)
+	}{
+		{"another file", other},
+		{"nothing", func(m *machine) { os.Remove(m.s.self) }},
+		{"a pipe", func(m *machine) { os.Remove(m.s.self); syscall.Mkfifo(m.s.self, 0o755) }},
+		// Whatever the system says about them, these are no programs.
+		{"a pipe that is said to run", func(m *machine) {
+			os.Remove(m.s.self)
+			syscall.Mkfifo(m.s.self, 0o755)
+			m.s.computer.runs = func(int, fs.FileInfo) bool { return true }
+		}},
+		{"a folder that is said to run", func(m *machine) {
+			os.Remove(m.s.self)
+			os.Mkdir(m.s.self, 0o755)
+			m.s.computer.runs = func(int, fs.FileInfo) bool { return true }
+		}},
+	} {
+		m := fresh(t, true)
+		c.setUp(m)
+		before := m.files()
+		ended := make(chan error, 1)
+		go func() { _, err := m.install(""); ended <- err }()
+		select {
+		case err := <-ended:
+			if !isErr(err, "err_service_other_program") {
+				t.Errorf("%s in its place: %v", c.what, err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s in its place: still waiting after 10 seconds", c.what)
+		}
+		m.did(c.what)
+		if after := m.files(); !slices.Equal(before, after) {
+			t.Errorf("%s in its place: files changed from\n  %q to\n  %q", c.what, before, after)
+		}
+	}
 }
 
 // The administrator reads the settings in a folder where Fipni's own user can put

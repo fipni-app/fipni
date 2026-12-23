@@ -84,8 +84,8 @@ type computer struct {
 	free func(address string) error
 	// listens gives the addresses a process takes connections at.
 	listens func(pid int) ([]string, error)
-	// runs says whether a process was started from the file at program, as it is now.
-	runs func(pid int, program string) bool
+	// runs says whether a process was started from this very file.
+	runs func(pid int, file fs.FileInfo) bool
 
 	self string // the file of the program that is running now
 	own  string // the service file of the one under Fipni's own user
@@ -171,19 +171,19 @@ func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Do
 			}
 		}
 	}
-	// Where the system gives only a path for the program that is running, that could
-	// lead to another file by now.
-	if !s.runs(os.Getpid(), s.self) {
-		return Done{}, i18n.Err("err_service_other_program", s.self)
+	program, err := s.running()
+	if err != nil {
+		return Done{}, err
 	}
-	same, err := s.sameProgram()
+	defer program.Close()
+	same, err := s.sameProgram(program)
 	if err != nil {
 		return Done{}, err
 	}
 	kept := !fresh && s.changed(string(old))
 	_, err = os.Lstat(s.unfinished())
 	first := fresh || err == nil
-	if same && !fresh && closed && state.Is == Running && state.Starts != Never && s.runs(state.pid, s.Program) {
+	if same && !fresh && closed && state.Is == Running && state.Starts != Never && s.startedFrom(state.pid, s.Program) {
 		if kept {
 			say("service_file_kept", s.File)
 		}
@@ -203,11 +203,9 @@ func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Do
 		}
 	}
 	if !same {
-		program, err := os.Open(s.self)
-		if err != nil {
+		if _, err := program.Seek(0, io.SeekStart); err != nil { // it was read to compare it
 			return Done{}, err
 		}
-		defer program.Close()
 		if err := replace(s.Program, program, 0o755); err != nil {
 			return Done{}, err
 		}
@@ -338,11 +336,37 @@ func mineAlone(info fs.FileInfo) bool {
 	return ok && int(st.Uid) == os.Geteuid() && info.Mode().Perm()&0o022 == 0
 }
 
+// running opens the file of the program that is running now. Where the system gives
+// only a path for it, that could lead to another file by now, and to yet another one
+// later, while Fipni's user is made. So it is opened once, what was opened is looked
+// at, and the same open file is compared and copied.
+func (s *installer) running() (*os.File, error) {
+	f, err := os.OpenFile(s.self, os.O_RDONLY|syscall.O_NONBLOCK, 0) // see little
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, i18n.Err("err_service_other_program", s.self)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() || !s.runs(os.Getpid(), info) {
+		f.Close()
+		return nil, i18n.Err("err_service_other_program", s.self)
+	}
+	return f, nil
+}
+
+// startedFrom says whether a process was started from the file at program, as it is
+// now: one that was put there since is another file.
+func (s *installer) startedFrom(pid int, program string) bool {
+	info, err := os.Stat(program)
+	return err == nil && s.runs(pid, info)
+}
+
 // sameProgram says whether the installed program is this one already: an
 // ordinary file with the same contents, which nobody but its owner, the user
 // this runs as, can change. A link is not: it could lead to a file that agents
 // can change.
-func (s *installer) sameProgram() (bool, error) {
+func (s *installer) sameProgram(program io.Reader) (bool, error) {
 	info, err := os.Lstat(s.Program)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
@@ -360,7 +384,7 @@ func (s *installer) sameProgram() (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	mine, err := os.ReadFile(s.self)
+	mine, err := io.ReadAll(program)
 	return bytes.Equal(installed, mine), err
 }
 

@@ -3,13 +3,14 @@
 package service
 
 import (
+	"io/fs"
 	"os"
 	"time"
 )
 
 // here is this Mac. A program is started by its path here, and there is no other way
-// to the file it was started from, so an install makes sure that it is still the
-// same one.
+// to the file it was started from, so an install makes sure that what it opens there
+// is still the same one.
 func here() (computer, error) {
 	self, err := os.Executable()
 	if err != nil {
@@ -20,7 +21,7 @@ func here() (computer, error) {
 		account: account,
 		free:    free,
 		listens: func(pid int) ([]string, error) { return lsofListens(asAdministrator, pid) },
-		runs:    func(pid int, program string) bool { return lsofRuns(asAdministrator, pid, program) },
+		runs:    func(pid int, file fs.FileInfo) bool { return lsofRuns(asAdministrator, pid, file) },
 		self:    self,
 		own:     macFile,
 		look:    200 * time.Millisecond,

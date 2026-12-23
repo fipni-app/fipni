@@ -55,7 +55,7 @@ internal/service/unix.go|s/err == nil \&\& inside \{\n\t\terr :=/err != nil \x7c
 internal/service/unix.go|s/ \&\& closed \&\& / \&\& (closed \x7c\x7c true) \&\& /|install leaves a folder open that others can look into
 internal/service/unix.go|s/ \&\& state.Is == Running \&\& state.Starts/ \&\& state.Starts/|install leaves a stopped Fipni stopped
 internal/service/unix.go|s/ \&\& state.Starts != Never \&\& / \&\& /|install leaves a Fipni that does not start by itself
-internal/service/unix.go|s/ \&\& s.runs\(state.pid, s.Program\) \{/ {/|an upgrade that broke off halfway is never finished
+internal/service/unix.go|s/ \&\& s.startedFrom\(state.pid, s.Program\) \{/ {/|an upgrade that broke off halfway is never finished
 internal/service/unix.go|s/first := fresh \x7c\x7c err == nil/first := fresh \x7c\x7c false \&\& err == nil/|the first steps are never shown when the first install needed a second try
 internal/service/unix.go|s/first = first \&\& len\(listens\) > 0; first/first = false; first/|the first steps are never shown when Fipni came up by itself
 internal/service/unix.go|s/first = first \&\& len\(listens\) > 0; first/first = first \&\& (true \x7c\x7c len(listens) > 0); first/|the first steps are shown before Fipni answers
@@ -91,7 +91,7 @@ internal/service/unix.go|s/\t\t\tos.Remove\(f.Name\(\)\)\n//|a copy that failed 
 internal/service/unix.go|s/f.Chmod\(mode\)/f.Chmod(mode \x7c 0o022)/|others may change the program that is put in place
 internal/service/linux.go|s/f\[3\] == "0A" \&\& //|a connection to somewhere else counts as taking connections
 internal/service/linux.go|s/ \&\& slices.Contains\(sockets, f\[9\]\) \{/ {/|another program's connections count as Fipni's
-internal/service/linux.go|s/return err == nil \&\& os.SameFile\(started, now\)/return err == nil \&\& (true \x7c\x7c os.SameFile(started, now))/|the old program that still runs counts as the new one
+internal/service/linux.go|s/return err == nil \&\& os.SameFile\(started, file\)/return err == nil \&\& (true \x7c\x7c os.SameFile(started, file))/|the old program that still runs counts as the new one
 internal/service/linux.go|s/"--since=\@"\+strconv.FormatInt\(since.Unix\(\), 10\), //|a start that failed shows messages of long ago
 internal/i18n/messages/es.json|s/\\n  service restart[^\\]*//|the Spanish help leaves out "service restart"
 docs/es/own-user.md|s/sudo .\/fipni service install\n/sudo .\/fipni service status\n/|the Spanish guide has another command than the English one
