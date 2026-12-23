@@ -91,7 +91,7 @@ internal/cli/service.go|s/return where.Own \x7c\x7c !state.NoFile/return true \x
 internal/cli/service.go|s/return where.Own \x7c\x7c !state.NoFile/return !state.NoFile/|the folder of Fipni's own user is not named once its service file was deleted
 internal/service/unix.go|s/ctx.Err\(\) == nil \&\& !s.Own \&\& state.NoFile \{/false \&\& !s.Own \&\& state.NoFile {/|without a login session, "not installed" becomes an error
 internal/service/linux.go|s/!s.Own \&\& !s.lingers\(ctx\)/false \&\& !s.lingers(ctx)/|a person's own one claims to start with the computer
-internal/service/unix.go|s/\t\t\tcmd.Env = \[\]string\{[^\n]*\n//|what the administrator runs gets the caller's surroundings
+internal/service/unix.go|s/cmd.Env = surroundings\(runtime.GOOS\)/_ = surroundings(runtime.GOOS)/|what the administrator runs gets the caller's surroundings
 internal/service/unix.go|s/exec.LookPath\(filepath.Join\(dir, name\)\)/exec.LookPath(cmp.Or(name, dir))/|the caller's PATH chooses what the administrator runs
 internal/service/linux.go|s/"\/proc\/self\/exe"/os.Args[0]/|the program is copied from the path it was typed by
 internal/service/unix.go|s/strings.ContainsFunc\(path, unicode.IsControl\)/false \&\& strings.ContainsFunc(path, unicode.IsControl)/|a line break in a folder's name adds lines to the service file
