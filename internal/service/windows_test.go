@@ -441,7 +441,8 @@ func TestThePlacesDoNotFollowAVariable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if drive := os.Getenv("SystemDrive"); !strings.EqualFold(filepath.VolumeName(want.Data), drive) || len(drive) != 2 {
+	drive := os.Getenv("SystemDrive")
+	if !strings.EqualFold(filepath.VolumeName(want.Data), drive) || len(drive) != 2 {
 		t.Fatalf("the data is in %q, and Windows on %q", want.Data, drive)
 	}
 	other := t.TempDir()
@@ -458,6 +459,10 @@ func TestThePlacesDoNotFollowAVariable(t *testing.T) {
 		t.Logf("the variables are %q: Windows alone says %q, %v", value, told, err)
 		if got, err := windowsPlaces(); err != nil || got.Data != want.Data || got.Program != want.Program {
 			t.Errorf("the variables are %q: %q and %q, %v; want %q and %q", value, got.Data, got.Program, err, want.Data, want.Program)
+		}
+		// Wine does not ask for the variable, and this shows there too that it was put right.
+		if got := os.Getenv("SystemDrive"); !strings.EqualFold(got, drive) {
+			t.Errorf("SystemDrive was %q, and Windows was asked with %q; want %q", value, got, drive)
 		}
 	}
 }
