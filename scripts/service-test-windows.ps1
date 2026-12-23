@@ -96,11 +96,15 @@ function Person {
 # Agent LINE: a line of cmd's, run by the ordinary user. The user's own window writes the
 # answer to files, as this one cannot read it, and may not ask how it ended. Each line has
 # files of its own: cmd reads its file while it runs.
+#
+# UseNewEnvironment gives it the variables of its own user. Without it PowerShell hands on
+# those of this window, also where the home folder is, which the agent may not open. The
+# user's settings and home folder come with LoadUserProfile, which is what PowerShell does anyway.
 function Agent($line) {
 	$script:asked++
 	$at = "$public\$asked"
 	Set-Content "$at.cmd" "@echo off`r`ncd /d $public`r`nset FIPNI_LANG=en`r`n$line >$at.out 2>&1 <nul`r`necho %errorlevel% >$at.tmp`r`nren $at.tmp $asked.code" -Encoding ascii
-	Start-Process "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d', '/c', "$at.cmd" -Credential $credential -WorkingDirectory $public -WindowStyle Hidden
+	Start-Process "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d', '/c', "$at.cmd" -Credential $credential -LoadUserProfile -UseNewEnvironment -WorkingDirectory $public -WindowStyle Hidden
 	if (Until 60 { Test-Path "$at.code" }) {
 		$script:code = [int](Get-Content "$at.code" -Raw).Trim()
 	} else {
@@ -164,6 +168,14 @@ function Change([scriptblock]$how) {
 }
 # Lists shows who may do what with a folder, in numbers: the names are translated.
 function Lists($path) { (Get-Acl $path).Sddl }
+# MayAll says whether such a list lets a user do everything. It is read and not searched: Windows
+# writes some users in two letters, such as LA for the first administrator of the computer.
+function MayAll($list, $user) {
+	$all = 0x1f01ff
+	[bool]([Security.AccessControl.RawSecurityDescriptor]::new($list).DiscretionaryAcl | Where-Object {
+			$_.AceType -eq 'AccessAllowed' -and $_.SecurityIdentifier.Value -eq $user.Value -and ($_.AccessMask -band $all) -eq $all
+		})
+}
 
 '== this computer'
 Get-CimInstance Win32_OperatingSystem | ForEach-Object { "$($_.Caption) $($_.Version) $($_.OSArchitecture)" }
@@ -189,6 +201,9 @@ Is 'the ordinary user can run commands' $code 0
 if ($code -ne 0) { $out; exit 1 }
 Has 'and is one of the users' $out 'S-1-5-32-545'
 HasNot 'and is no administrator' $out 'S-1-5-32-544'
+Agent '(echo %USERPROFILE%& dir "%LOCALAPPDATA%")'
+Is 'and has a home folder that it can open' $code 0
+Has 'which is its own' $out "\$agent"
 
 '== refused, with nothing changed'
 Agent '.\any.exe service install'
@@ -292,6 +307,12 @@ Is 'status as an ordinary user' $code 0
 Has 'status: runs' $out 'It is running, since 2'
 Has 'status: starts by itself' $out 'It starts with the computer.'
 Has 'status: where the messages are' $out 'Get-Content "'
+# A program that was started as another user can have the home folder of whoever started it.
+foreach ($folder in $env:USERPROFILE, "$public\no such folder") {
+	Agent "set `"USERPROFILE=$folder`"& `"$program`" service status"
+	Is "status, with $folder as the home folder" $code 0
+	Has 'and it says that Fipni runs' $out 'It is running, since 2'
+}
 foreach ($word in 'restart', 'uninstall', 'install') {
 	Agent "`"$program`" service $word"
 	Is "$word as an ordinary user: fails" $code 1
@@ -593,7 +614,8 @@ $who = $xml.Task.Triggers.LogonTrigger.UserId # Windows writes it by number or b
 if ($who -in $me.User.Value, $me.Name) { Ok 'and only of them' } else { Bad "it is for a login of `"$who`"" $xml.OuterXml }
 Is 'it runs only while they are logged in' $xml.Task.Principals.Principal.LogonType 'InteractiveToken'
 if ($xml.Task.Principals.Principal.RunLevel -in $null, 'LeastPrivilege') { Ok 'and without the rights of an administrator' } else { Bad 'it runs with the rights of an administrator' $xml.OuterXml }
-Has 'an ordinary window of theirs can change it too' (Task).GetSecurityDescriptor(4) ";$($me.User.Value))"
+$list = (Task).GetSecurityDescriptor(4)
+if (MayAll $list $me.User) { Ok 'an ordinary window of theirs can change it too' } else { Bad 'an ordinary window of theirs cannot change it' $list }
 Is 'it asks for a key' (Asked) 401
 Has 'its messages can be read' (Log $mineLog) 'Fipni is running at'
 Has 'its data is where it should be' (Log $mineLog) $mineData
@@ -637,9 +659,12 @@ foreach ($n in 1..3) {
 }
 Is 'each ended cleanly' (MineStopped) ($stops + 4)
 $is = MinePid
+$hash = (Get-FileHash $mineProgram).Hash
 foreach ($line in "schtasks /end /tn $task", "schtasks /change /tn $task /disable", "schtasks /delete /tn $task /f", "taskkill /f /pid $is", "echo x >>`"$mineProgram`"") {
 	Agent "($line)"
-	if ($code -ne 0 -and (Task).Enabled -and (MinePid) -eq $is) { Ok "refused: $line" } else { Bad "it can: $line (exit $code)" $out }
+	# cmd says nothing with a number when it may not write to a file. What counts is that nothing changed.
+	$left = (Task).Enabled -and (MinePid) -eq $is -and (Get-FileHash $mineProgram).Hash -eq $hash
+	if (($code -ne 0 -or "$out" -match 'denied') -and $left) { Ok "refused: $line" } else { Bad "it can: $line (exit $code)" $out }
 }
 
 '== for one person: settings'
