@@ -1,17 +1,20 @@
-# Uses "fipni service" for real on Windows: as the administrator, with a user of its own.
-# What must work, and what must be refused, also for an ordinary user who plays the
-# agent. The same as service-test.sh does on Linux and service-test-mac.sh on a Mac.
+# Uses "fipni service" for real on Windows: as the administrator, with a user of its own,
+# and then as one person (--just-me). What must work, and what must be refused, also for
+# an ordinary user who plays the agent. The same as service-test.sh does on Linux and
+# service-test-mac.sh on a Mac.
 # GitHub runs it at every push, on a computer that is thrown away afterwards.
 #
 # ONLY FOR A COMPUTER THAT IS THROWN AWAY AFTERWARDS. It makes and deletes the service
 # "fipni", the folders Fipni in "Program Files" and ProgramData with everything in them, a
-# user and a rule of the firewall. So it starts only when FIPNI_THROWAWAY=yes is set and
-# none of them is there.
+# user and a rule of the firewall, and for --just-me a task, .fipni in the home folder and
+# Fipni's folders in AppData. So it starts only when FIPNI_THROWAWAY=yes is set and none of
+# them is there.
 #
 # Usage: $env:FIPNI_THROWAWAY = 'yes'; pwsh scripts/service-test-windows.ps1 PROGRAM NEWER
 #
 # PROGRAM and NEWER are two builds of Fipni that give different versions. It needs
-# PowerShell 7 with the administrator's rights.
+# PowerShell 7 with the administrator's rights, in a window on the desktop: Windows starts
+# a person's own Fipni only for somebody who is logged in there.
 param([string]$Old, [string]$New)
 
 $ErrorActionPreference = 'Continue'
@@ -25,12 +28,29 @@ $key = 'HKLM:\SYSTEM\CurrentControlSet\Services\fipni'
 $agent = 'fipni-agent'
 $public = "$env:PUBLIC\fipni-test" # a folder that both users can use
 
+# The same for --just-me.
+$local_ = [Environment]::GetFolderPath('LocalApplicationData')
+$mineTop = "$local_\Programs\Fipni"; $mineKeeps = "$local_\Fipni"; $mineData = "$env:USERPROFILE\.fipni"
+$mineProgram = "$mineTop\fipni.exe"; $mineLog = "$mineKeeps\fipni.log"
+
+# Windows' list of tasks, asked by this script itself. Task is Fipni's in it, or nothing.
+$tasks = $null
+if ($IsWindows) {
+	$me = [Security.Principal.WindowsIdentity]::GetCurrent()
+	$task = "Fipni-$($me.User.Value)"
+	$scheduler = New-Object -ComObject Schedule.Service
+	$scheduler.Connect()
+	$tasks = $scheduler.GetFolder('\')
+}
+function Task($name = $task) { try { $tasks.GetTask($name) } catch { $null } }
+
 function Find-User { net.exe user $agent *>$null; $LASTEXITCODE -eq 0 }
-function Find-Any { (Test-Path $top) -or (Test-Path $home_) -or (Test-Path $key) -or (Find-User) }
+function Find-Mine { (Test-Path $mineTop) -or (Test-Path $mineKeeps) -or (Test-Path $mineData) -or (Task) }
+function Find-Any { (Test-Path $top) -or (Test-Path $home_) -or (Test-Path $key) -or (Find-User) -or (Find-Mine) }
 
 $administrator = $IsWindows -and ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if ($env:FIPNI_THROWAWAY -ne 'yes' -or -not $administrator -or -not $Old -or -not $New -or -not (Test-Path $Old) -or -not (Test-Path $New)) {
-	Get-Content $PSCommandPath | Select-Object -First 14 | ForEach-Object { $_ -replace '^# ?', '' }
+	Get-Content $PSCommandPath | Select-Object -First 17 | ForEach-Object { $_ -replace '^# ?', '' }
 	exit 2
 }
 if (Find-Any) {
@@ -111,8 +131,8 @@ function Halt {
 	$null = Until 15 { -not (Get-Process fipni -ErrorAction Ignore) }
 }
 # Log is what Fipni wrote, also while it writes more.
-function Log {
-	$f = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
+function Log($file = $log) {
+	$f = [IO.File]::Open($file, 'Open', 'Read', 'ReadWrite')
 	try { ([IO.StreamReader]::new($f, [Text.Encoding]::UTF8)).ReadToEnd() } finally { $f.Dispose() }
 }
 function Stopped { ([regex]::Matches((Log), '(?m)^Fipni stopped\.')).Count }
@@ -120,6 +140,27 @@ function NothingMade($title) {
 	if ((Test-Path $top) -or (Test-Path $home_) -or (Test-Path $key)) {
 		Bad "${title}: something was made" (Get-Item $top, $home_, $key -ErrorAction Ignore | Out-String)
 	} else { Ok "${title}: nothing was made" }
+}
+# For --just-me: what a person types in the folder of the program, the process that Windows
+# started from it, and how often one ended the way it should.
+function Mine {
+	Push-Location $mineTop
+	$script:out = Join-Lines (& .\fipni @args 2>&1)
+	$script:code = $LASTEXITCODE
+	Pop-Location
+}
+function MinePid { (Get-CimInstance Win32_Process -Filter "Name='fipni.exe'" | Where-Object { $_.ExecutablePath -eq $mineProgram -and $_.CommandLine -like '* as-task *' }).ProcessId }
+function MineStopped { ([regex]::Matches((Log $mineLog), '(?m)^Fipni stopped\.')).Count }
+function NothingOfMine($title) {
+	if (Find-Mine) {
+		Bad "${title}: something was made" (Get-Item $mineTop, $mineKeeps, $mineData -Force -ErrorAction Ignore | Out-String)
+	} else { Ok "${title}: nothing was made" }
+}
+# Change has somebody else's program change the task, as a person does in Windows' own window.
+function Change([scriptblock]$how) {
+	$is = (Task).Definition
+	& $how $is
+	$null = $tasks.RegisterTaskDefinition($task, $is, 4, $null, $null, 3) # as it is there, for whoever is logged in
 }
 # Lists shows who may do what with a folder, in numbers: the names are translated.
 function Lists($path) { (Get-Acl $path).Sddl }
@@ -152,12 +193,10 @@ HasNot 'and is no administrator' $out 'S-1-5-32-544'
 '== refused, with nothing changed'
 Agent '.\any.exe service install'
 Is 'an ordinary user: fails' $code 1
-Has 'an ordinary user: says how' $out "This needs the administrator."
+Has 'an ordinary user: says how' $out 'There are two ways to install, and nothing was changed yet.'
 Has 'an ordinary user: the command' $out "& '$public\any.exe' service install"
+Has 'an ordinary user: the other command' $out "& '$public\any.exe' service install --just-me"
 NothingMade 'an ordinary user'
-Run $Old service install --just-me
-Is '--just-me: fails' $code 1
-Has '--just-me' $out '--just-me does not work on Windows yet'
 Run $Old service install --data C:\x
 Has '--data' $out '--data goes only with --just-me'
 Run $Old service status
@@ -258,6 +297,12 @@ foreach ($word in 'restart', 'uninstall', 'install') {
 	Is "$word as an ordinary user: fails" $code 1
 	Has "$word as an ordinary user: says how" $out "& '$program' service $word"
 }
+Agent '.\any.exe service install --just-me'
+Has 'a second one, as an ordinary user: refused' $out 'installed here already, under its own user (NT SERVICE\fipni)'
+Run $Old service install --just-me
+Is 'a second one, in this window: fails' $code 1
+Has 'a second one, in this window: refused' $out 'installed here already, under its own user (NT SERVICE\fipni)'
+NothingOfMine 'a second one'
 $is = ServicePid
 Run $Old service install
 Has 'the same program again' $out 'Nothing was changed.'
@@ -482,6 +527,262 @@ Push-Location $top
 foreach ($line in $rest) { Invoke-Expression "$line -ErrorAction Stop".Replace('cd \ -ErrorAction Stop', 'cd \') }
 Pop-Location
 NothingMade 'after those'
+
+'== for one person (--just-me): refused, with nothing changed'
+"This window is in session $((Get-Process -Id $PID).SessionId). Who is logged in:"
+query.exe user 2>&1 | ForEach-Object { "      $_" }
+wevtutil.exe set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true # to be read when something fails
+Run $Old service install --just-me --data "$public\wiki %TEMP%"
+Is 'a folder that Windows would call something else: fails' $code 1
+Has 'a folder that Windows would call something else' $out 'cannot go in a service file'
+$other = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8765)
+$other.Start()
+Run $Old service install --just-me
+Has 'an address in use' $out '127.0.0.1:8765 cannot be used'
+$other.Stop()
+$null = New-Item -ItemType Directory "$local_\Programs" -Force
+foreach ($folder in $mineTop, $mineKeeps) {
+	$null = New-Item -ItemType Junction $folder -Target "$env:SystemRoot\Temp"
+	Run $Old service install --just-me
+	Is "a link in the place of ${folder}: fails" $code 1
+	Has 'and says so' $out "$folder is there already, and is a link"
+	(Get-Item $folder -Force).Delete()
+	$null = New-Item -ItemType Directory $folder
+	icacls.exe $folder /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+	Run $Old service install --just-me
+	Is "others can change ${folder}: fails" $code 1
+	Has 'and says so' $out 'somebody other than you and the administrators can change it'
+	Remove-Item -Recurse $folder
+}
+Run $Old service status --just-me
+Is 'status with nothing installed: fails' $code 1
+foreach ($word in 'restart', 'uninstall') {
+	Run $Old service $word --just-me
+	Is "$word with nothing installed: fails" $code 1
+	Has "$word with nothing installed" $out 'not installed'
+}
+NothingOfMine 'after these'
+
+'== for one person: install'
+Run $Old service install --just-me
+Is 'install' $code 0
+if ($code -ne 0) {
+	$out
+	schtasks.exe /query /tn $task /v /fo list
+	if (Task) { (Task).Xml }
+	if (Test-Path $mineLog) { Log $mineLog }
+	Get-WinEvent -LogName Microsoft-Windows-TaskScheduler/Operational -MaxEvents 30 -ErrorAction Ignore | Format-List TimeCreated, Id, Message | Out-String
+	exit 1
+}
+$out
+Has 'it says where it listens' $out '127.0.0.1:8765'
+Has 'it says which task' $out $task
+Has 'it says what to type next' $out '.\fipni web password'
+Has 'it warns' $out 'WARNING: approvals are not protected.'
+$is = MinePid
+$process = Get-CimInstance Win32_Process -Filter "ProcessId=$is"
+$owner = $process | Invoke-CimMethod -MethodName GetOwner
+Is 'it runs as this person' "$($owner.Domain)\$($owner.User)".ToLower() $me.Name.ToLower()
+$parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($process.ParentProcessId)"
+Is 'Windows has started it, and not this window' $parent.Name 'svchost.exe'
+Is 'it has no window' (Get-Process -Id $is).MainWindowHandle 0
+$xml = [xml](Task).Xml
+"      $($process.CommandLine)"
+Is 'the task is for a login of this person' (@($xml.Task.Triggers.LogonTrigger).Count) 1
+$who = $xml.Task.Triggers.LogonTrigger.UserId # Windows writes it by number or by name
+if ($who -in $me.User.Value, $me.Name) { Ok 'and only of them' } else { Bad "it is for a login of `"$who`"" $xml.OuterXml }
+Is 'it runs only while they are logged in' $xml.Task.Principals.Principal.LogonType 'InteractiveToken'
+if ($xml.Task.Principals.Principal.RunLevel -in $null, 'LeastPrivilege') { Ok 'and without the rights of an administrator' } else { Bad 'it runs with the rights of an administrator' $xml.OuterXml }
+Has 'an ordinary window of theirs can change it too' (Task).GetSecurityDescriptor(4) ";$($me.User.Value))"
+Is 'it asks for a key' (Asked) 401
+Has 'its messages can be read' (Log $mineLog) 'Fipni is running at'
+Has 'its data is where it should be' (Log $mineLog) $mineData
+Is 'nothing is left of the install' (Get-ChildItem $mineKeeps -Force).Count 1
+NothingMade 'for one person'
+Run $Old service install --just-me
+Has 'the same program again' $out 'Nothing was changed.'
+HasNot 'and the task counts as Fipni''s own' $out 'It was left as it is'
+Is 'the same program again: not restarted' (MinePid) $is
+Run $mineProgram service status
+Is 'status' $code 0
+Has 'status: whose it is' $out 'run as you (--just-me)'
+Has 'status: runs' $out 'It is running, since 2'
+Has 'status: starts by itself' $out 'It starts when you log in'
+Has 'status: its folder' $out "Its data folder: $mineData"
+$line = "$("$out" -split "`r?`n" | Where-Object { $_ -match 'Get-Content' })" -replace '^.*(Get-Content)', '$1'
+Has 'the command for its messages works' (Invoke-Expression $line | Out-String) 'Fipni is running at'
+Run $Old service install
+Is 'a second one, under its own user: fails' $code 1
+Has 'a second one, under its own user: refused' $out '127.0.0.1:8765 cannot be used'
+NothingMade 'a second one'
+Run $Old service install --just-me --data "$public\another"
+Has 'another data folder: refused' $out "the service uses another data folder: $mineData"
+
+"== for one person: their commands, an upgrade, and what an ordinary user can do to it"
+Mine invite bot
+Is 'invite' $code 0
+$stops = MineStopped
+Run $New service install --just-me
+Is 'a newer program' $code 0
+HasNot 'the task is as Fipni wrote it' $out 'It was left as it is'
+Is 'it is in place' (& $mineProgram version) (& $New version)
+if ((MinePid) -eq $is) { Bad 'still the old process' } else { Ok 'started again' }
+Is 'the old one ended cleanly' (MineStopped) ($stops + 1)
+Is 'and is gone' (Get-ChildItem $mineTop -Force).Count 1
+Mine agents
+Has 'the data stayed' $out 'bot'
+foreach ($n in 1..3) {
+	Mine service restart
+	Is 'a restart right after another' $code 0
+}
+Is 'each ended cleanly' (MineStopped) ($stops + 4)
+$is = MinePid
+foreach ($line in "schtasks /end /tn $task", "schtasks /change /tn $task /disable", "schtasks /delete /tn $task /f", "taskkill /f /pid $is", "echo x >>`"$mineProgram`"") {
+	Agent "($line)"
+	if ($code -ne 0 -and (Task).Enabled -and (MinePid) -eq $is) { Ok "refused: $line" } else { Bad "it can: $line (exit $code)" $out }
+}
+
+'== for one person: settings'
+Mine setup apply --backup-every 12h
+Is 'setup' $code 0
+$kept = Get-Content "$mineData\config.json" -Raw
+Set-Content "$mineData\config.json" ($kept -replace 'backup_every', 'backup_evry')
+Mine service restart
+Is 'a mistake in the settings: fails' $code 1
+Has 'a mistake in the settings: refused' $out 'backup_evry'
+Is 'and Fipni goes on running' (MinePid) $is
+
+'== for one person: it comes back after a crash, and after an error'
+Set-Content "$mineData\config.json" '{"listenn":""}'
+taskkill.exe /f /pid $is | Out-Null
+Is 'Windows starts it again, and it says why it cannot go on' (Until 100 { (Log $mineLog).Contains('listenn') }) True
+$null = Until 10 { -not (MinePid) }
+Run $mineProgram service status
+Is 'status: fails' $code 1
+Has 'status says so' $out 'the computer tries again every minute'
+Set-Content "$mineData\config.json" $kept -NoNewline
+Is 'back by itself, once the mistake is gone' (Until 100 { (Asked) -eq 401 }) True
+
+'== for one person: turned off, and stopped already'
+(Task).Enabled = $false
+Mine service restart
+Is 'turned off: a restart is refused' $code 1
+Has 'turned off: says so' $out 'the service is turned off'
+taskkill.exe /f /pid (MinePid) | Out-Null
+$null = Until 10 { -not (MinePid) }
+Run $mineProgram service status
+Has 'status says so' $out 'It does not start by itself.'
+Run $New service install --just-me
+Is 'install turns it on again' $code 0
+Is 'it is on' (Task).Enabled True
+taskkill.exe /f /pid (MinePid) | Out-Null
+Mine service restart
+Is 'a restart of one that has stopped' $code 0
+
+'== for one person: a Fipni that does not react'
+$null = Add-Type -Namespace Fipni -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr process);'
+$is = MinePid
+Is 'it is frozen' ([Fipni.Nt]::NtSuspendProcess((Get-Process -Id $is).Handle)) 0
+$stops = MineStopped
+$begun = Get-Date
+Mine service restart
+Is 'a restart works all the same' $code 0
+$took = [int]((Get-Date) - $begun).TotalSeconds
+if ($took -ge 85 -and $took -lt 130) { Ok "and has waited for it ($took seconds)" } else { Bad "it waited $took seconds" }
+if ((MinePid) -and (MinePid) -ne $is) { Ok 'the frozen one was ended' } else { Bad 'the frozen one is still there' }
+Is 'and could not say goodbye' (MineStopped) $stops
+Mine agents
+Has 'the data is whole' $out 'bot'
+
+'== for one person: a task that somebody changed'
+Change { param($is) $is.Settings.Priority = 8 }
+Run $Old service install --just-me
+Is 'install keeps it' $code 0
+Has 'and says so' $out 'It was left as it is'
+Is 'it is as it was' (Task).Definition.Settings.Priority 8
+Run $mineProgram service uninstall
+Is 'uninstall' $code 0
+Has 'the changed one is written down' (Get-Content "$mineKeeps\$task.old" -Raw) 'Settings/Priority=8'
+Is 'the task is gone' ([bool](Task)) False
+Run $New service install --just-me
+Is 'installed again' $code 0
+Mine agents
+Has 'with the data from before' $out 'bot'
+$is = MinePid
+Change { param($is) $is.Actions.Item(1).Path = "$env:SystemRoot\System32\where.exe" }
+foreach ($word in @('install', '--just-me'), @('restart')) {
+	Run $Old service @word
+	Is "a task that starts another program, $($word[0]): fails" $code 1
+	Has 'and says so' $out "starts another program than Fipni's"
+}
+Is 'and Fipni goes on running' (MinePid) $is
+Run $Old service uninstall
+Is 'uninstall removes it' $code 0
+Is 'the task is gone' ([bool](Task)) False
+Is 'and Fipni is stopped' ([bool](MinePid)) False
+
+'== for one person: a task that was deleted while Fipni runs'
+Run $New service install --just-me
+Is 'installed again' $code 0
+$tasks.DeleteTask($task, 0)
+Run $mineProgram service status
+Has 'status: it still runs' $out 'It is running, since 2'
+Has 'status: and will not start again' $out 'It does not start by itself.'
+$stops = MineStopped
+Run $mineProgram service uninstall
+Is 'uninstall stops it' $code 0
+Is 'the way it should' (MineStopped) ($stops + 1)
+Is 'nothing answers' (Asked) '000'
+Run $mineProgram service uninstall
+Has 'and once more: there is nothing' $out 'not installed'
+
+'== for one person: uninstall keeps the data'
+Run $New service install --just-me
+Is 'installed again' $code 0
+$stops = MineStopped
+Run $mineProgram service uninstall
+Is 'uninstall' $code 0
+Has 'says that the data is there' $out "the data folder: $mineData"
+Is 'it ended the way it should' (MineStopped) ($stops + 1)
+Is 'the task is gone' ([bool](Task)) False
+Start-Sleep 5
+Is 'nothing answers' (Asked) '000'
+Is 'the program is there' (Test-Path $mineProgram) True
+Mine agents
+Has 'the data can still be read' $out 'bot'
+
+'== for one person: a data folder of their own choice'
+$wiki = "$public\my wiki & more"
+Run $New service install --just-me --data $wiki
+Is 'install' $code 0
+Is 'Fipni has made its data there' (Test-Path "$wiki\fipni.db") True
+Mine service status
+Has 'status: its folder' $out "Its data folder: $wiki"
+Run $New service install --just-me
+Has 'the same program again' $out 'Nothing was changed.'
+Mine service uninstall
+Is 'uninstall' $code 0
+Has 'says where the data is' $out "the data folder: $wiki"
+Is 'the data is there' (Test-Path "$wiki\fipni.db") True
+
+'== for one person: an ordinary user, who is not logged in at the desktop'
+$agentTask = "Fipni-$((New-Object Security.Principal.NTAccount $agent).Translate([Security.Principal.SecurityIdentifier]).Value)"
+$wiki = "$public\their wiki"
+Agent ".\any.exe service install --just-me --data `"$wiki`""
+Is 'install: Windows cannot start it now' $code 1
+Has 'install: says so' $out "is not logged in at this computer's desktop"
+if (Task $agentTask) { Ok 'an ordinary user may have such a task' } else { Bad 'there is no task' $out }
+Agent '.\any.exe service status'
+Is 'status: fails, as it does not run' $code 1
+Has 'status: it starts at the next login' $out 'It starts when you log in'
+Has 'status: its folder' $out "Its data folder: $wiki"
+Agent '.\any.exe service uninstall'
+Is 'uninstall' $code 0
+Is 'the task is gone' ([bool](Task $agentTask)) False
+
+'== the end'
+Remove-Item -Recurse -Force $mineTop, $mineKeeps, $mineData, "$mineData-backups" -ErrorAction Ignore
+NothingOfMine 'after deleting the rest'
 'what is in the folder for users:'
 Get-ChildItem $env:SystemDrive\Users -Force | ForEach-Object { "      $($_.Name)" }
 net.exe user $agent /delete | Out-Null
