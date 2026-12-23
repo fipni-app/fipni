@@ -130,11 +130,11 @@ Comprueba el formato, ejecuta `go vet` y `staticcheck` (más errores comunes, y 
 
 **Necesita internet cada vez que se ejecuta, no solo la primera:** Go descarga `staticcheck` y `govulncheck` por versión y pregunta por ellos a su servidor de módulos cada vez, aunque ya los tenga, y `govulncheck` lee la base de datos de vulnerabilidades de Go. Sus versiones están al principio de `check.sh`; no hace falta instalar nada.
 
-El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux y en un Mac, con cada envío (push) a `main` y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En Windows, en los mismos momentos, solo se ejecutan `go vet` y las pruebas.
+El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux y en un Mac, con cada envío (push) a `main` y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En Windows, en los mismos momentos, solo se ejecutan `go vet`, las pruebas y la comprobación de abajo.
 
 `./scripts/docker-test.sh docker` (o `podman`) construye la [imagen para contenedores](docker.md) y la usa de verdad. No es parte de `check.sh`, porque necesita Docker o Podman; GitHub lo ejecuta en los mismos momentos.
 
-`./scripts/service-test.sh` instala, actualiza y desinstala `fipni service` de verdad. Es **solo para un ordenador que se tira después**, y se niega a empezar en cualquier otro; GitHub lo ejecuta en Linux en los mismos momentos.
+`./scripts/service-test.sh` instala, actualiza y desinstala `fipni service` de verdad. Es **solo para un ordenador que se tira después**, y se niega a empezar en cualquier otro; GitHub lo ejecuta en Linux en los mismos momentos, y sus equivalentes `service-test-mac.sh` y `service-test-windows.ps1` en un Mac y en Windows.
 
 <details>
 <summary>Más pruebas y comandos para quien contribuye</summary>

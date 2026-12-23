@@ -1,6 +1,6 @@
-# Runs Fipni's tests on Windows, and go vet. It starts on every push to main,
-# and by hand from the Actions tab ("Run workflow"). The standard runners cost
-# nothing for a public repository.
+# Runs Fipni's tests on Windows, and go vet, and uses "fipni service" there. It starts
+# on every push to main, and by hand from the Actions tab ("Run workflow"). The
+# standard runners cost nothing for a public repository.
 #
 # Not ./scripts/check.sh, as on Linux and the Mac: that is a bash script, and its
 # race detector needs a C compiler. The formatting, staticcheck, govulncheck and
@@ -43,3 +43,29 @@ jobs:
       - name: tests
         # -count=1 runs the tests again instead of reusing an earlier result.
         run: go test -count=1 -p 2 -timeout 20m ./...
+
+  # Uses "fipni service" for real, as the administrator: this computer is thrown away.
+  service:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - name: two versions of Fipni
+        run: |
+          $env:CGO_ENABLED = 0
+          foreach ($v in 1, 2) {
+            go build -ldflags "-X github.com/fipni-app/fipni/internal/cli.version=v0.0.$v-test" -o "$env:RUNNER_TEMP\fipni-$v.exe" ./cmd/fipni
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+      # Not started with &, so that it ends with a number of its own whatever went before.
+      - name: Fipni as a service
+        run: pwsh -NoProfile -File scripts/service-test-windows.ps1 "$env:RUNNER_TEMP\fipni-1.exe" "$env:RUNNER_TEMP\fipni-2.exe"
+        env:
+          FIPNI_THROWAWAY: 'yes'
