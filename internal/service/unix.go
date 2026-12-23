@@ -21,8 +21,28 @@ import (
 )
 
 // This is what Linux and the Mac have in common and Windows has not: users and files
-// with an owner and permissions, and a service that is started by programs of the
-// system's own.
+// with an owner and permissions, a service file that is a file, and programs of the
+// system's own that start a service.
+
+// The service file is a file here.
+func (b *base) there() error {
+	_, err := os.Lstat(b.File)
+	return err
+}
+
+func (b *base) read() (string, error) {
+	text, err := os.ReadFile(b.File)
+	return string(text), err
+}
+
+func (b *base) write(text string) error { return replace(b.File, strings.NewReader(text), 0o644) }
+
+func (b *base) putAway(kept string) error {
+	if kept == "" {
+		return os.Remove(b.File)
+	}
+	return os.Rename(b.File, kept)
+}
 
 // ownPlace looks whether the user of Fipni's own and its folder are there, and
 // are what they should be: somebody else's account, or a folder that belongs to

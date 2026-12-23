@@ -7,16 +7,15 @@ package main
 import (
 	"context"
 	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/fipni-app/fipni/internal/cli"
+	"github.com/fipni-app/fipni/internal/service"
 )
 
 func main() {
-	// Ctrl+C or a normal stop request ends the server cleanly.
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := cli.Run(ctx, os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr)
-	stop()
-	os.Exit(code)
+	// As a service on Windows, what is said goes to a file. So where it goes is asked in
+	// here, and not before.
+	os.Exit(service.Main(func(ctx context.Context) int {
+		return cli.Run(ctx, os.Args[1:], os.Getenv, os.Stdin, os.Stdout, os.Stderr)
+	}))
 }

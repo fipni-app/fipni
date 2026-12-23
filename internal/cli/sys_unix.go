@@ -16,6 +16,13 @@ import (
 	"github.com/fipni-app/fipni/internal/i18n"
 )
 
+// isAdministrator says whether this program may do what the administrator may.
+func isAdministrator() bool { return geteuid() == 0 }
+
+// installedData is the data folder of the service where the installed program knows it by
+// itself. Here sudo gives that program another user, whose home folder leads there.
+var installedData = func(getenv func(string) string) string { return "" }
+
 // programChangeable gives the first file or folder that lets somebody other than
 // the administrator put another program in the place of this one, or "" when
 // there is none. The user running Fipni counts as somebody else, and so does any

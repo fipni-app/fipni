@@ -76,6 +76,15 @@ func New(lang string) Printer {
 // Lang is the language this Printer uses, such as "en".
 func (p Printer) Lang() string { return p.lang }
 
+// Pick is the name of a message in the words of one system, such as "_windows", where
+// there is one with such an ending, and the name itself otherwise.
+func (p Printer) Pick(key, words string) string {
+	if _, ok := catalogs[p.lang][key+words]; ok {
+		return key + words
+	}
+	return key
+}
+
 // T returns the message called key, with args filled into its blanks. An
 // unknown key is returned as it is, which is easy to spot.
 func (p Printer) T(key string, args ...any) string {

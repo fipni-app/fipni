@@ -7,8 +7,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -27,7 +29,8 @@ var (
 
 // serviceCommand is "fipni service": it makes Fipni start by itself. With sudo
 // it is about the service under Fipni's own user, and without it about the
-// person's own (--just-me).
+// person's own (--just-me). Windows has only the first kind yet, and for sudo a window
+// that is opened as the administrator.
 //
 // It is the one command the administrator may run (see Run), because only the
 // administrator can make a user and a service for the whole computer. As the
@@ -54,7 +57,11 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 		return exitUsage
 	}
 
-	administrator := geteuid() == 0
+	mine, noneMine := justMeService(e.getenv)
+	if *justMe && errors.Is(noneMine, service.ErrNoJustMe) {
+		return e.failed(noneMine)
+	}
+	administrator := administrator()
 	if administrator && *justMe {
 		// It would be a service of the administrator's, with every power there is.
 		return e.failed(i18n.Err("err_service_just_me_root"))
@@ -70,9 +77,20 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 		// Such as --data "$WIKI" with nothing in WIKI: not a wish for the usual folder.
 		return e.failed(i18n.Err("err_service_data_empty"))
 	}
-	mine, err := justMeService(e.getenv)
-	if err != nil && !administrator {
-		return e.failed(err)
+	if errors.Is(noneMine, service.ErrNoJustMe) {
+		if word == "status" {
+			return e.serviceStatus(ctx, "service_none", own)
+		}
+		if !administrator {
+			program := typedInFull(own.Where().Program)
+			if word == "install" { // the program to put there is this one
+				program = thisProgram()
+			}
+			fmt.Fprintln(e.stderr, e.text.T("service_use_administrator", program+" service "+word))
+			return exitFailed
+		}
+	} else if noneMine != nil && !administrator {
+		return e.failed(noneMine)
 	}
 
 	if word == "status" {
@@ -114,7 +132,7 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 		if err != nil {
 			return e.serviceFailed(ctx, s, start, err)
 		}
-		e.say("service_up", strings.Join(listens, ", "))
+		e.serviceUp(s.Where(), listens)
 		return exitOK
 	}
 	return e.serviceUninstall(ctx, s)
@@ -149,17 +167,18 @@ func (e env) servicePersonal(ctx context.Context, word string, justMe bool, own,
 
 func (e env) serviceInstall(ctx context.Context, s service.Service, data string) int {
 	start := time.Now()
-	done, err := s.Install(ctx, e.text.Lang(), data, e.say)
+	where := s.Where()
+	done, err := s.Install(ctx, e.text.Lang(), data, func(key string, args ...any) { e.say(e.text.Pick(key, where.Words), args...) })
 	if err != nil {
 		return e.serviceFailed(ctx, s, start, err)
 	}
 	if done.Same {
 		e.say("service_same")
 	}
+	where = s.Where() // the service file is there by now, and says where the data is
 	if len(done.Listens) > 0 {
-		e.say("service_up", strings.Join(done.Listens, ", "))
+		e.serviceUp(where, done.Listens)
 	}
-	where := s.Where()
 	if state, err := s.State(ctx); err == nil {
 		fmt.Fprintln(e.stdout, e.serviceStarts(where, state))
 	}
@@ -170,15 +189,31 @@ func (e env) serviceInstall(ctx context.Context, s service.Service, data string)
 		fmt.Fprintln(e.stdout)
 		e.say("program_changeable", path)
 	}
+	if where.Warning != "" {
+		fmt.Fprintln(e.stdout)
+		e.say(where.Warning)
+	}
 	if done.New {
 		fmt.Fprintln(e.stdout)
 		if where.Own {
-			e.say("service_next_own", where.Program, where.Data, where.AsOwn)
+			e.say(e.text.Pick("service_next_own", where.Words), where.Program, where.Data, where.AsOwn, where.Top)
 		} else {
 			e.say("service_next_me", shellWord(where.Program), where.Data, dataOption(where.Data))
 		}
 	}
 	return exitOK
+}
+
+// serviceUp says where Fipni takes connections, and what lets other computers through to
+// it where the system's firewall may not.
+func (e env) serviceUp(where service.Places, listens []string) {
+	e.say("service_up", strings.Join(listens, ", "))
+	for _, at := range listens {
+		if to, err := netip.ParseAddrPort(at); err == nil && !to.Addr().IsLoopback() && where.Firewall != "" {
+			e.say("service_firewall", fmt.Sprint(where.Firewall, to.Port()))
+			return // Fipni has one address for other computers
+		}
+	}
 }
 
 // serviceFailed says why an install or a restart did not work. When Fipni was
@@ -207,13 +242,13 @@ func (e env) serviceUninstall(ctx context.Context, s service.Service) int {
 	if err != nil {
 		return e.failed(err)
 	}
-	e.say("service_removed", where.File)
+	e.say(e.text.Pick("service_removed", where.Words), where.File)
 	if kept != "" {
-		e.say("service_removed_kept", kept)
+		e.say(e.text.Pick("service_removed_kept", where.Words), kept)
 	}
 	fmt.Fprintln(e.stdout)
 	if where.Own {
-		e.say("service_left_own", where.Program, service.Name, where.Home, where.Delete)
+		e.say(e.text.Pick("service_left_own", where.Words), where.Program, service.Name, where.Home, where.Delete)
 	} else {
 		e.say("service_left_me", shellWord(where.Program), cmp.Or(where.Data, "?"), dataOption(where.Data))
 	}
@@ -305,7 +340,22 @@ func thisProgram() string {
 	if err != nil {
 		return "fipni"
 	}
-	return shellWord(visible(program))
+	return typedInFull(visible(program))
+}
+
+// typedInFull is a program with its folder, as it is typed in this system's shell.
+func typedInFull(program string) string {
+	if runtime.GOOS == "windows" {
+		return powerShell(program)
+	}
+	return shellWord(program)
+}
+
+// powerShell is a program as it is typed in Windows' shell. In quotes it is only a text
+// there, and the sign before it has it started. That shell takes four signs for the same
+// quote.
+func powerShell(program string) string {
+	return "& '" + strings.NewReplacer("'", "''", "‘", "‘‘", "’", "’’", "‚", "‚‚", "‛", "‛‛").Replace(program) + "'"
 }
 
 // shellWord is text as one word of a command: in quotes when a shell would take
@@ -324,7 +374,7 @@ func shellWord(text string) string {
 // as a user of its own.
 func typedAsOwn() string {
 	before, program := service.Typed()
-	return before + " " + program
+	return strings.TrimSpace(before + " " + program)
 }
 
 // ownProgram is that program alone.

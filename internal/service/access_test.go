@@ -2,13 +2,27 @@ package service
 
 import "testing"
 
+// Windows makes the number of a service's user from the name of the service. The first is
+// known to everybody: it owns Windows' own files.
+func TestServiceUser(t *testing.T) {
+	for name, want := range map[string]string{
+		"TrustedInstaller": installsParts,
+		"trustedinstaller": installsParts,
+		"fipni":            "S-1-5-80-668240058-175548961-4087268691-240791387-2092246897",
+	} {
+		if got := serviceUser(name); got != want {
+			t.Errorf("%s: %s, want %s", name, got, want)
+		}
+	}
+}
+
 // Who can change a file, judged by lists as Windows has them.
 func TestAccess(t *testing.T) {
 	const (
 		full, modify, read = 0x1f01ff, 0x1301bf, 0x1200a9
 		person, users      = "S-1-5-21-1-2-3-1001", "S-1-5-32-545"
 	)
-	const fipni = "S-1-5-80-1-2-3-4-5"
+	fipni := serviceUser(Name)
 	ours := []allowed{{windowsItself, full, false}, {administrators, full, false}, {whoeverOwnsIt, 0x20000, false}}
 	and := func(lines ...allowed) access {
 		return access{owner: administrators, lines: append(ours[:len(ours):len(ours)], lines...)}
@@ -51,5 +65,40 @@ func TestAccess(t *testing.T) {
 	top := access{owner: installsParts, lines: append(ours, allowed{users, read, false}, allowed{users, 0x4, false}, allowed{users, modify, true})}
 	if top.itself().lets(mayReplace) || !top.lets(mayReplace) || len(top.lines) != len(ours)+3 {
 		t.Error("what counts only below a folder was not told apart")
+	}
+}
+
+// In Fipni's folder it does not matter who made a file, when its list says so.
+func TestAccessOfTheOwner(t *testing.T) {
+	line := func(may uint32, below bool) access {
+		return access{owner: "S-1-5-21-1-2-3-1001", lines: []allowed{{administrators, 0x1f01ff, false}, {whoeverOwnsIt, may, below}}}
+	}
+	for what, c := range map[string]struct {
+		a    access
+		want bool
+	}{
+		"the owner may look at the list":   {line(0x20000, false), false},
+		"the owner may change the list":    {line(0x60000, false), true},
+		"the line is for what is below it": {line(0x20000, true), true},
+		"no line is about the owner":       {access{owner: "S-1-5-21-1-2-3-1001"}, true},
+	} {
+		if got := c.a.held().lets(mayAnything); got != c.want {
+			t.Errorf("%s: others may do something: %v", what, got)
+		}
+		if !c.a.lets(mayAnything) {
+			t.Errorf("%s: Fipni's folder itself may be somebody else's", what)
+		}
+	}
+}
+
+// The two folders, in Windows' own way of writing such a list.
+func TestFolderLists(t *testing.T) {
+	const both = "O:S-1-5-32-544D:P(A;OICI;FA;;;S-1-5-18)(A;OICI;FA;;;S-1-5-32-544)(A;OICI;RC;;;S-1-3-4)"
+	if got, want := onlyThese(mayRead(everyone)), both+"(A;OICI;0x1200a9;;;S-1-1-0)"; got != want {
+		t.Errorf("the program's folder:\n%s\nwant\n%s", got, want)
+	}
+	// Fipni may do more in its folder than with the folder itself, which it cannot delete.
+	if got, want := onlyThese(mayWrite("S-1-5-80-1")), both+"(A;;0x1201bf;;;S-1-5-80-1)(A;OICIIO;0x1301bf;;;S-1-5-80-1)"; got != want {
+		t.Errorf("Fipni's folder:\n%s\nwant\n%s", got, want)
 	}
 }

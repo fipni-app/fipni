@@ -1,5 +1,3 @@
-//go:build unix
-
 package service
 
 import (
@@ -104,26 +102,6 @@ type computer struct {
 	grace  time.Duration // how long the system may take to start it at all
 
 	aside string // the folder for files next to the service file; "" for the same folder
-}
-
-// On most systems the service file is a file. Windows has a list of its own (scm).
-func (b *base) there() error {
-	_, err := os.Lstat(b.File)
-	return err
-}
-
-func (b *base) read() (string, error) {
-	text, err := os.ReadFile(b.File)
-	return string(text), err
-}
-
-func (b *base) write(text string) error { return replace(b.File, strings.NewReader(text), 0o644) }
-
-func (b *base) putAway(kept string) error {
-	if kept == "" {
-		return os.Remove(b.File)
-	}
-	return os.Rename(b.File, kept)
 }
 
 func (s *installer) Where() Places {
@@ -294,10 +272,28 @@ func (s *installer) running() (*os.File, error) {
 }
 
 // startedFrom says whether a process was started from the file at program, as it is
-// now: one that was put there since is another file.
+// now: one that was put there since is another file. Where a program that runs has to be
+// set aside for that, Windows may still say its old name.
 func (s *installer) startedFrom(pid int, program string) bool {
 	info, err := os.Stat(program)
-	return err == nil && s.runs(pid, info)
+	return err == nil && len(setAside(program)) == 0 && s.runs(pid, info)
+}
+
+// aside begins the name of a program that ran when a newer one took its place. Windows
+// does not let a program that runs be replaced or deleted, only be given another name.
+const aside = ".fipni-was-"
+
+// setAside are the programs with such a name next to this one.
+func setAside(program string) []string {
+	dir := filepath.Dir(program)
+	entries, _ := os.ReadDir(dir)
+	var names []string
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), aside) {
+			names = append(names, filepath.Join(dir, e.Name()))
+		}
+	}
+	return names
 }
 
 // sameProgram says whether the installed program is this one already: an

@@ -317,3 +317,41 @@ func TestShowLabelsLineUp(t *testing.T) {
 		}
 	}
 }
+
+// A message in the words of one system stands for one that every system has, or has a name
+// of its own in the code. What it says is about that system.
+func TestTheWordsOfOneSystem(t *testing.T) {
+	const words = "_windows"
+	alone := []string{"err_path_windows", "service_agents_windows"} // the code names these whole
+	found := 0
+	for lang, messages := range catalogs {
+		p := New(lang)
+		for key, message := range messages {
+			base, is := strings.CutSuffix(key, words)
+			if !is {
+				continue
+			}
+			found++
+			for _, other := range []string{"sudo", "systemctl", "/usr/", "launchd"} {
+				if strings.Contains(message, other) {
+					t.Errorf("%s: %q says %q", lang, key, other)
+				}
+			}
+			if _, ok := messages[base]; ok == slices.Contains(alone, key) {
+				t.Errorf("%s: a message %q is there: %v, and %q", lang, base, ok, key)
+			}
+			if got := p.Pick(base, words); got != key {
+				t.Errorf("%s: %q on Windows is %q", lang, base, got)
+			}
+			if got := p.Pick(base, ""); got != base {
+				t.Errorf("%s: %q elsewhere is %q", lang, base, got)
+			}
+		}
+		if got := p.Pick("service_up", words); got != "service_up" {
+			t.Errorf("%s: a message without words of its own for Windows is %q", lang, got)
+		}
+	}
+	if found < 10 {
+		t.Errorf("only %d such messages were found", found)
+	}
+}

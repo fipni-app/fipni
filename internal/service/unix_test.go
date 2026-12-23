@@ -4,7 +4,6 @@ package service
 
 import (
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -126,11 +125,6 @@ func (m *machine) told(what string, want ...string) {
 	if !slices.Equal(m.said, want) {
 		m.t.Errorf("%s: it said %q, want %q", what, m.said, want)
 	}
-}
-
-// isErr says whether an error is the message called key.
-func isErr(err error, key string) bool {
-	return strings.HasPrefix(fmt.Sprintf("%#v", err), `&i18n.Error{key:"`+key+`"`)
 }
 
 // files lists everything there is, with its permissions.

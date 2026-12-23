@@ -1,8 +1,8 @@
 internal/cli/setup.go|s/if len\(changes\) == 0 && old == nil \{/if false {/|only defaults and no file says a file that is not there holds them
 internal/cli/setup.go|s/if len\(changes\) == 0 && old == nil \{/if len(changes) == 0 {/|a file that already holds the answers is said not to exist
 internal/cli/setup.go|s/e\.say\("setup_defaults_no_file", file\)/e.say("setup_defaults_no_file", dir)/|the message names the folder, not the file
-internal/cli/setup.go|s/(\t\te\.say\("setup_next", ownProgram\(\)\)\n)(\t\te\.say\("setup_next_own_user", typedAsOwn\(\)\)\n\t\treturn exitOK\n\t\}\n\tif len\(changes\) == 0 \{)/$2/|a first setup with only defaults gets no next steps
-internal/cli/setup.go|s/(\t\te\.say\("setup_next_own_user", typedAsOwn\(\)\)\n)(\t\treturn exitOK\n\t\}\n\tif len\(changes\) == 0 \{)/$1\t\tconfig.Save(dir, data)\n$2/|a first setup with only defaults writes a file after all
+internal/cli/setup.go|s/(\t\te\.say\(e.text.Pick\("setup_next", service.Words\(\)\), ownProgram\(\)\)\n)(\t\te\.say\(e.text.Pick\("setup_next_own_user", service.Words\(\)\), typedAsOwn\(\)\)\n\t\treturn exitOK\n\t\}\n\tif len\(changes\) == 0 \{)/$2/|a first setup with only defaults gets no next steps
+internal/cli/setup.go|s/(\t\te\.say\(e.text.Pick\("setup_next_own_user", service.Words\(\)\), typedAsOwn\(\)\)\n)(\t\treturn exitOK\n\t\}\n\tif len\(changes\) == 0 \{)/$1\t\tconfig.Save(dir, data)\n$2/|a first setup with only defaults writes a file after all
 internal/i18n/messages/en.json|s/ If none differs and there is no config.json yet, still give one answer as it is, such as --backup-every 24h, so the person gets the next steps\.//|the questions do not say what to do when every answer stays
 internal/i18n/messages/es.json|s/ Si ninguna es distinta y aún no hay config.json, da igualmente una respuesta tal como está, como --backup-every 24h, para que la persona reciba los pasos siguientes\.//|the Spanish questions do not say what to do when every answer stays
 internal/i18n/messages/en.json|s/such as --backup-every 24h, so the person/such as --backup-every 12h, so the person/|the example answer is not a default, so it changes a setting

@@ -1,0 +1,385 @@
+//go:build windows
+
+package service
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/svc"
+)
+
+// The service itself is tried with the real program: scripts/service-test-windows.ps1. This
+// is what can be tried without changing the computer.
+
+// ours is a service whose folders are in the test's own.
+func ours(t *testing.T) *installer {
+	t.Helper()
+	dir := t.TempDir()
+	return newSCM(&base{Places: windowsOwn(filepath.Join(dir, "programs"), filepath.Join(dir, "keeps"))}, nil)
+}
+
+func mkdir(t *testing.T, path string) {
+	t.Helper()
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTheFoldersOnWindows(t *testing.T) {
+	realWindows(t)
+	s := ours(t)
+	mkdir(t, filepath.Dir(s.Top))
+	mkdir(t, filepath.Dir(s.Home))
+	if user, closed, err := s.ownPlace(); user || closed || err != nil {
+		t.Fatalf("nothing is there: %v, %v, %v", user, closed, err)
+	}
+	for _, what := range []string{"new", "once more"} {
+		if err := s.makePlace(t.Context(), false, nil); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		if _, closed, err := s.ownPlace(); !closed || err != nil {
+			t.Errorf("%s: %v, %v", what, closed, err)
+		}
+	}
+	fipni := serviceUser(Name)
+	home, err := accessOf(s.Home)
+	if err != nil || home.owner != administrators || home.lets(mayAnything, fipni) || !home.lets(mayChange) {
+		t.Errorf("Fipni's folder: %+v, %v", home, err)
+	}
+	if slices.ContainsFunc(home.itself().lines, func(l allowed) bool { return l.who == fipni && l.may&mayReplace != 0 }) {
+		t.Errorf("Fipni may put another folder in the place of its own: %+v", home)
+	}
+	// What is made in the folders has their lists.
+	program, message := filepath.Join(s.Top, "x.exe"), filepath.Join(s.Home, "data", "x")
+	mkdir(t, filepath.Dir(message))
+	for _, name := range []string{program, message} {
+		if err := replace(name, strings.NewReader("x"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if a, err := accessOf(program); err != nil || a.lets(mayChange) || !a.lets(mayAnything) || a.owner != administrators {
+		t.Errorf("the program: %+v, %v", a, err)
+	}
+	if info, err := os.Lstat(program); err != nil || !unchangeable(program, info) {
+		t.Errorf("the program counts as one that others may change: %v", err)
+	}
+	if a, err := accessOf(message); err != nil || a.lets(mayAnything, fipni) || !a.lets(mayChange) {
+		t.Errorf("in Fipni's folder: %+v, %v", a, err)
+	}
+
+	// A file that was moved there keeps the list of its old place, and its owner.
+	moved := filepath.Join(s.Home, "data", "moved")
+	if err := os.WriteFile(filepath.Join(filepath.Dir(s.Home), "x"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.topAlone(); err != nil {
+		t.Errorf("before a file was moved there: %v", err)
+	}
+	if err := os.Rename(filepath.Join(filepath.Dir(s.Home), "x"), moved); err != nil {
+		t.Fatal(err)
+	}
+	for what, look := range map[string]func() error{"an install": func() error { _, _, err := s.ownPlace(); return err }, "a restart": s.topAlone} {
+		if err := look(); !isErr(err, "err_service_inside_open") || !strings.Contains(err.Error(), moved) {
+			t.Errorf("%s, and a file was moved there: %v", what, err)
+		}
+	}
+	if out, err := exec.Command("icacls", filepath.Join(s.Home, "*"), "/reset", "/T").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if err := s.topAlone(); err != nil {
+		t.Errorf("after the command that closes it: %v", err)
+	}
+
+	// Others may look into it, such as after somebody clicked "Continue" in a window. That
+	// is closed again, and nobody is refused for it.
+	const both, users = "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)", "S-1-5-32-545"
+	give := func(path, list string) {
+		t.Helper()
+		if err := makeFolder(path, list); err != nil {
+			t.Fatal(err)
+		}
+	}
+	give(s.Home, both+mayRead(users))
+	if _, closed, err := s.ownPlace(); closed || err != nil {
+		t.Errorf("others may look into it: closed %v, %v", closed, err)
+	}
+	if err := s.makePlace(t.Context(), false, nil); err != nil {
+		t.Fatal(err)
+	}
+	if a, err := accessOf(message); err != nil || a.lets(mayAnything, fipni) {
+		t.Errorf("what is in it stays open: %+v, %v", a, err)
+	}
+
+	// A folder that others can change is not taken over, whoever it is that can.
+	for what, list := range map[string]string{
+		"others may write to it":                 both + mayWrite(users),
+		"others may add to it":                   both + "(A;;0x4;;;" + users + ")",
+		"others may write to what is in it":      both + "(A;OICIIO;0x1301bf;;;" + users + ")",
+		"it has no list, so everybody may do it": "O:BAD:NO_ACCESS_CONTROL",
+	} {
+		give(s.Home, list)
+		if _, _, err := s.ownPlace(); !isErr(err, "err_service_folder_open") {
+			t.Errorf("Fipni's folder, %s: %v", what, err)
+		}
+		give(s.Home, onlyThese(mayWrite(fipni)))
+		give(s.Top, list)
+		if err := s.topAlone(); !isErr(err, "err_service_top_open") {
+			t.Errorf("the program's folder, %s: %v", what, err)
+		}
+		give(s.Top, onlyThese(mayRead(everyone)))
+	}
+	give(s.Top, onlyThese(mayWrite(fipni)))
+	if err := s.topAlone(); !isErr(err, "err_service_top_open") {
+		t.Errorf("Fipni's own user may change the program: %v", err)
+	}
+}
+
+// A link in the place of a folder leads wherever whoever made it wants.
+func TestALinkIsNoFolderOnWindows(t *testing.T) {
+	realWindows(t)
+	s := ours(t)
+	real := filepath.Join(t.TempDir(), "real")
+	if err := makeFolder(real, onlyThese(mayWrite(serviceUser(Name)))); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{s.Home, s.Top} {
+		mkdir(t, filepath.Dir(path))
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", path, real).CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		if _, _, err := s.ownPlace(); !isErr(err, "err_service_folder_open") && !isErr(err, "err_service_top_open") {
+			t.Errorf("%s is a link: %v", path, err)
+		}
+	}
+}
+
+// TestWaits is no test: TestReplaceARunningProgram starts this program again with it.
+func TestWaits(t *testing.T) {
+	if os.Getenv("FIPNI_TEST_WAITS") == "" {
+		t.Skip("only for another test")
+	}
+	time.Sleep(time.Minute)
+}
+
+func TestReplaceARunningProgram(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	program := filepath.Join(dir, "fipni.exe")
+	from, err := os.Open(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer from.Close()
+	if err := replace(program, from, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runs := exec.Command(program, "-test.run=^TestWaits$")
+	runs.Env = append(os.Environ(), "FIPNI_TEST_WAITS=1")
+	if err := runs.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- runs.Wait() }()
+	defer runs.Process.Kill()
+	s := &installer{base: &base{computer: computer{runs: startedFrom}}}
+	if !s.startedFrom(runs.Process.Pid, program) {
+		t.Error("it is not known that it runs from the installed file")
+	}
+	if s.startedFrom(os.Getpid(), program) {
+		t.Error("this program counts as started from the installed file")
+	}
+
+	for _, text := range []string{"program 2", "program 3"} { // the second has nothing to set aside
+		if err := replace(program, strings.NewReader(text), 0o755); err != nil {
+			t.Fatalf("%s: %v", text, err)
+		}
+		if got, err := os.ReadFile(program); err != nil || string(got) != text {
+			t.Errorf("%s: %q, %v", text, got, err)
+		}
+	}
+	if s.startedFrom(runs.Process.Pid, program) {
+		t.Error("the old program counts as the newer one")
+	}
+	select {
+	case err := <-ended:
+		t.Fatalf("the program that ran has ended: %v", err)
+	default:
+	}
+	if old := setAside(program); len(old) != 1 {
+		t.Fatalf("set aside: %q", old)
+	}
+	w := &scm{base: &base{Places: Places{Program: program}, computer: computer{look: 10 * time.Millisecond}}, retry: 10 * time.Second}
+	runs.Process.Kill()
+	w.sweep(t.Context())
+	if left, _ := os.ReadDir(dir); len(left) != 1 {
+		t.Errorf("left behind: %v", left)
+	}
+}
+
+// When the newer program cannot take its place, the old one is where it was.
+func TestReplaceNothingOnWindows(t *testing.T) {
+	dir := t.TempDir()
+	program := filepath.Join(dir, "fipni.exe")
+	if err := os.WriteFile(program, []byte("program 1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := moveOver(filepath.Join(dir, ".fipni-1"), program); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a file that is not there took its place: %v", err)
+	}
+	if got, err := os.ReadFile(program); err != nil || string(got) != "program 1" {
+		t.Errorf("%q, %v", got, err)
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 1 {
+		t.Errorf("left behind: %v", left)
+	}
+}
+
+func TestAskWindowsAboutAProcess(t *testing.T) {
+	want := []string{}
+	for at, kind := range map[string]string{"127.0.0.1:0": "tcp4", "[::1]:0": "tcp6", "0.0.0.0:0": "tcp4"} {
+		l, err := net.Listen(kind, at)
+		if err != nil && kind == "tcp6" {
+			continue // a computer without IPv6
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer l.Close()
+		want = append(want, l.Addr().String())
+	}
+	got, err := listensAt(os.Getpid())
+	slices.Sort(want)
+	slices.Sort(got)
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("it takes connections at %q, %v, want %q", got, err, want)
+	}
+	if got, err := listensAt(0); err != nil || len(got) != 0 {
+		t.Errorf("a process that takes none: %q, %v", got, err)
+	}
+	if at := startedAt(os.Getpid()); time.Since(at) < 0 || time.Since(at) > time.Hour {
+		t.Errorf("this program was started at %v", at)
+	}
+	if at := startedAt(3); !at.IsZero() { // they are all multiples of four
+		t.Errorf("a process that there is not was started at %v", at)
+	}
+}
+
+// Anybody may ask about the service, and a service that is not there is no error of its own.
+func TestAskWindowsList(t *testing.T) {
+	if _, err := (windowsList{}).find(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		t.Error(err)
+	}
+	places, err := windowsPlaces()
+	if err != nil || !filepath.IsAbs(places.Program) || !filepath.IsAbs(places.Data) {
+		t.Errorf("%+v, %v", places, err)
+	}
+	if got := InstalledData(os.Getenv); got != "" {
+		t.Errorf("this program is not the installed one: %q", got)
+	}
+}
+
+// asService runs something as Execute does for a service, and gives what it answers.
+func asService(t *testing.T, log string, run func(context.Context) int) (ask chan svc.ChangeRequest, said chan svc.Status, ended chan [2]uint32) {
+	t.Helper()
+	out, errs := os.Stdout, os.Stderr
+	handle, err := windows.GetStdHandle(windows.STD_ERROR_HANDLE)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if os.Stdout != out {
+			os.Stdout.Close()
+		}
+		os.Stdout, os.Stderr, started = out, errs, false
+		_ = windows.SetStdHandle(windows.STD_ERROR_HANDLE, handle)
+	})
+	ask, said, ended = make(chan svc.ChangeRequest), make(chan svc.Status, 10), make(chan [2]uint32, 1)
+	go func() {
+		own, code := (&told{run: run, log: log}).Execute(nil, ask, said)
+		is := uint32(0)
+		if own {
+			is = 1
+		}
+		ended <- [2]uint32{is, code}
+	}()
+	return ask, said, ended
+}
+
+func soon[T any](t *testing.T, what string, from <-chan T) (got T) {
+	t.Helper()
+	select {
+	case got = <-from:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("%s: nothing after 10 seconds", what)
+	}
+	return got
+}
+
+func TestTheServiceAnswersWindows(t *testing.T) {
+	for what, stop := range map[string]svc.Cmd{"a wish to stop": svc.Stop, "the computer is turned off": svc.PreShutdown} {
+		log := filepath.Join(t.TempDir(), "fipni.log")
+		ask, said, ended := asService(t, log, func(ctx context.Context) int {
+			<-ctx.Done() // ends with the test's own wait at the latest
+			return 1     // whatever it says: it was asked to
+		})
+		if now := soon(t, what, said); now.State != svc.Running || now.Accepts != svc.AcceptStop|svc.AcceptPreShutdown {
+			t.Errorf("%s: at first %+v", what, now)
+		}
+		ask <- svc.ChangeRequest{Cmd: svc.Interrogate}
+		if now := soon(t, what, said); now.State != svc.Running {
+			t.Errorf("%s: asked how it is: %+v", what, now)
+		}
+		ask <- svc.ChangeRequest{Cmd: stop}
+		if now := soon(t, what, said); now.State != svc.StopPending || now.WaitHint < 60_000 {
+			t.Errorf("%s: %+v", what, now)
+		}
+		if code := soon(t, what, ended); code != [2]uint32{0, 0} {
+			t.Errorf("%s: it ended with %v, and Windows would start it again", what, code)
+		}
+	}
+}
+
+func TestTheServiceEndsByItself(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "fipni.log")
+	if err := os.WriteFile(log, []byte("from the last time\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var emptied error
+	_, _, ended := asService(t, log, func(context.Context) int {
+		os.Stdout.WriteString("one\n")
+		os.Stderr.WriteString("two\n")
+		if text, err := os.ReadFile(log); err != nil || string(text) != "from the last time\none\ntwo\n" {
+			t.Errorf("the messages: %q, %v", text, err)
+		}
+		emptied = os.Stdout.Truncate(0) // Fipni keeps the file small
+		return 3
+	})
+	if code := soon(t, "it ends by itself", ended); code != [2]uint32{1, 3} {
+		t.Errorf("it ended with %v", code)
+	}
+	if emptied != nil || !KeepsMessages(func(string) string { return "" }) {
+		t.Errorf("the file cannot be kept small: %v", emptied)
+	}
+	// Without a place for its messages it does not run, and Windows is told why.
+	_, _, ended = asService(t, filepath.Join(t.TempDir(), "no", "fipni.log"), func(context.Context) int {
+		t.Error("it runs, and nobody can read what it says")
+		return 0
+	})
+	if code := soon(t, "no place for messages", ended); code != [2]uint32{0, uint32(windows.ERROR_PATH_NOT_FOUND)} {
+		t.Errorf("no place for messages: %v", code)
+	}
+}

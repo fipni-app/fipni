@@ -20,6 +20,10 @@ const (
 // geteuid says which user runs this program; tests replace it.
 var geteuid = os.Geteuid
 
+// administrator says whether "fipni service" may act for the whole computer; tests
+// replace it.
+var administrator = isAdministrator
+
 // Run executes one command and returns the exit code.
 //
 // The environment, input and output are passed in, not read directly, so tests

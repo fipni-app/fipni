@@ -1,10 +1,16 @@
 package service
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 )
+
+// isErr says whether an error is the message called key.
+func isErr(err error, key string) bool {
+	return strings.HasPrefix(fmt.Sprintf("%#v", err), `&i18n.Error{key:"`+key+`"`)
+}
 
 // The service file names the places and the user that the code uses, and keeps
 // what shuts Fipni in.

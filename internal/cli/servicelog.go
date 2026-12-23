@@ -9,16 +9,16 @@ import (
 	"github.com/fipni-app/fipni/internal/service"
 )
 
-// mostLog is how large the file with a service's messages may grow on a Mac. Fipni
-// writes little, but one that cannot start tries again every 10 seconds, for as long
-// as the network is away, and says why each time.
+// mostLog is how large the file with a service's messages may grow, on a Mac and on
+// Windows. Fipni writes little, but one that cannot start tries again every 10 seconds,
+// for as long as the network is away, and says why each time.
 const mostLog = 1 << 20
 
 // smallLog writes to that file, and empties it once it is larger. Linux has a
-// journal that does so by itself. A Mac has nothing like it.
+// journal that does so by itself. A Mac and Windows have nothing like it.
 //
-// On Windows it needs a file that was opened without O_APPEND: with it, Windows refuses
-// to empty the file, and it only grows.
+// On Windows it needs a file that was opened without O_APPEND, as the service does
+// (service.Main): with it, Windows refuses to empty the file, and it only grows.
 type smallLog struct {
 	turn sync.Mutex // one message at a time, from whichever part of Fipni
 	file *os.File
@@ -33,15 +33,14 @@ func (l *smallLog) Write(text []byte) (int, error) {
 	return l.file.Write(text)
 }
 
-// keepSmall has the messages of this Fipni go through smallLog when launchd started it
-// as the service: it gives that its name. Any other file somebody sends the messages
-// to is theirs, and only grows.
+// keepSmall has the messages of this Fipni go through smallLog when it is the service.
+// Any other file somebody sends the messages to is theirs, and only grows.
 //
 // launchd opens the file twice, once for each kind of message, and each opening has a
 // place of its own in it. Both kinds go through the first one: after the file was
 // emptied, the other would go on writing far behind its new end.
 func (e env) keepSmall() env {
-	if e.getenv("XPC_SERVICE_NAME") != service.Label {
+	if !service.KeepsMessages(e.getenv) {
 		return e
 	}
 	var log *smallLog

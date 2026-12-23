@@ -78,7 +78,7 @@ internal/service/installer.go|s/ \&\& \(first == 0 \x7c\x7c first == state.pid\)
 internal/service/installer.go|s/case state.Is != Starting \&\& \(/case false \&\& (/|a Fipni that stopped is waited for to the end
 internal/service/installer.go|s/if len\(at\) == 0 \{/if false {/|a Fipni that takes no connections counts as running
 internal/service/installer.go|s/\} else if state.pid != 0 \{/} else if false {/|the service file is removed while Fipni still runs
-internal/service/installer.go|s/return os.Rename\(b.File, kept\)/return os.Remove(b.File)/|uninstalling deletes a service file with lines of the person's own
+internal/service/unix.go|s/return os.Rename\(b.File, kept\)/return os.Remove(b.File)/|uninstalling deletes a service file with lines of the person's own
 internal/service/linux.go|s/"disable", "--now", unit/"disable", unit/|uninstalling leaves Fipni running
 internal/service/linux.go|s/\t\t_, err = s.systemctl\(ctx, "stop", unit\)\n/\t\terr = nil\n/|with an older systemd, a Fipni whose service file was deleted cannot be stopped
 internal/service/linux.go|s/ \x7c\x7c state.Is != Stopped \&\& state.Is != Failed\n/\n/|a Fipni that runs after its service file was deleted is said not to be installed

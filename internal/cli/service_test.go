@@ -35,6 +35,7 @@ func (f *fakeService) Install(_ context.Context, lang, data string, say service.
 	f.did = append(f.did, "install "+lang+" ["+data+"]")
 	if f.err == nil && !f.done.Same {
 		say("service_program_put", f.where.Program)
+		say("service_file_put", f.where.File)
 	}
 	return f.done, f.err
 }
@@ -60,7 +61,7 @@ type services struct {
 	data      string // FIPNI_DATA
 }
 
-func fakeServices(t *testing.T, administrator bool) *services {
+func fakeServices(t *testing.T, root bool) *services {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -78,12 +79,13 @@ func fakeServices(t *testing.T, administrator bool) *services {
 		f.state = service.State{Is: service.Stopped, Starts: service.Never}
 		f.done = service.Done{New: true, Listens: []string{"127.0.0.1:8765"}}
 	}
-	oldOwn, oldMine, oldID := ownService, justMeService, geteuid
-	t.Cleanup(func() { ownService, justMeService, geteuid = oldOwn, oldMine, oldID })
+	oldOwn, oldMine, oldID, oldAsk := ownService, justMeService, geteuid, administrator
+	t.Cleanup(func() { ownService, justMeService, geteuid, administrator = oldOwn, oldMine, oldID, oldAsk })
+	administrator = func() bool { return root }
 	ownService = func() (service.Service, error) { return s.own, nil }
 	justMeService = func(func(string) string) (service.Service, error) { return s.mine, nil }
 	geteuid = func() int {
-		if administrator {
+		if root {
 			return 0
 		}
 		return 1000
@@ -551,12 +553,16 @@ func TestServiceOnAnotherSystem(t *testing.T) {
 		ownService = func() (service.Service, error) { return nil, service.ErrNotHere }
 		justMeService = func(func(string) string) (service.Service, error) { return nil, service.ErrNotHere }
 		for _, word := range []string{"install", "status", "restart", "uninstall"} {
-			if code, out, errs := s.run(word); code != exitFailed || out != "" || !strings.Contains(errs, "works only on Linux and macOS so far") {
+			if code, out, errs := s.run(word); code != exitFailed || out != "" || !strings.Contains(errs, "works only on Linux, macOS and Windows so far") {
 				t.Errorf("%s: exit %d, %q, %q", word, code, out, errs)
 			}
 		}
 	}
-	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
+	want := map[string]error{"linux": nil, "darwin": nil, "windows": service.ErrNoJustMe}
+	if err, ok := want[runtime.GOOS]; ok {
+		if _, got := service.JustMe(os.Getenv); !errors.Is(got, err) {
+			t.Errorf("the person's own here: %v", got)
+		}
 		return
 	}
 	if _, err := service.OwnUser(); !errors.Is(err, service.ErrNotHere) {
@@ -564,6 +570,136 @@ func TestServiceOnAnotherSystem(t *testing.T) {
 	}
 	if _, err := service.JustMe(os.Getenv); !errors.Is(err, service.ErrNotHere) {
 		t.Errorf("the real one here: %v", err)
+	}
+}
+
+// onWindows is a computer with Windows, which has only the service under Fipni's own user.
+func onWindows(t *testing.T, root bool, lang string) *services {
+	t.Helper()
+	s := fakeServices(t, root)
+	s.lang = lang
+	const program, home = `C:\Program Files\Fipni`, `C:\ProgramData\Fipni`
+	s.own.where = service.Places{Own: true, Program: program + `\fipni.exe`, File: "fipni", Home: home, Data: home + `\data`, Log: home + `\fipni.log`, Top: program,
+		Commands: service.Commands{Messages: "Get-Content fipni.log", TurnOn: `.\fipni service install`, Delete: "  Remove-Item fipni", Firewall: "netsh localport=",
+			Warning: "service_agents_windows", Words: "_windows"}}
+	justMeService = func(func(string) string) (service.Service, error) { return nil, service.ErrNoJustMe }
+	return s
+}
+
+// On Windows there is no sudo, no service file and, so far, no --just-me.
+func TestServiceOnWindows(t *testing.T) {
+	const root, person = true, false
+	for _, c := range []struct {
+		administrator bool
+		args          string
+		installed     bool
+		code          int
+		did           string
+		says          string
+	}{
+		{root, "install", false, exitOK, "install en []", "setup questions"},
+		{root, "install", true, exitOK, "install en []", "WARNING: approvals are protected only from agents that run under an ordinary account."},
+		{root, "restart", true, exitOK, "restart", "takes connections at 127.0.0.1:8765, 192.168.1.20:8766"},
+		{root, "uninstall", true, exitOK, "uninstall", `The service "fipni" is removed.`},
+		{root, "status", true, exitOK, "", "under its own user fipni"},
+		{root, "status", false, exitFailed, "", "To install it: fipni service install"},
+		{person, "status", true, exitOK, "", "under its own user fipni"},
+		{person, "status", false, exitFailed, "", "To install it: fipni service install"},
+		{person, "install", false, exitFailed, "", "This needs the administrator. Open a PowerShell window as the administrator"},
+		{person, "restart", true, exitFailed, "", "This needs the administrator."},
+		{person, "uninstall", true, exitFailed, "", "This needs the administrator."},
+		{person, "uninstall", false, exitFailed, "", "This needs the administrator."},
+		{person, "install --data /d", false, exitFailed, "", `Under its own user, Fipni keeps its data in C:\ProgramData\Fipni`},
+		{root, "install --just-me", false, exitFailed, "", "--just-me does not work on Windows yet"},
+		{person, "install --just-me", false, exitFailed, "", "--just-me does not work on Windows yet"},
+		{person, "status --just-me", true, exitFailed, "", "--just-me does not work on Windows yet"},
+	} {
+		s := onWindows(t, c.administrator, "en")
+		if c.installed {
+			s.own.install()
+		}
+		code, out, errs := s.run(strings.Fields(c.args)...)
+		if code != c.code || !strings.Contains(out+errs, c.says) || strings.Join(s.own.did, ", ") != c.did {
+			t.Errorf("fipni service %s (administrator %v, installed %v): exit %d, %q:\n%s%s", c.args, c.administrator, c.installed, code, s.own.did, out, errs)
+		}
+	}
+
+	for _, lang := range []string{"en", "es"} {
+		all := ""
+		says := func(s *services, args string, want ...string) {
+			t.Helper()
+			_, out, errs := s.run(strings.Fields(args)...)
+			all += out + errs
+			for _, w := range want {
+				if !strings.Contains(out+errs, w) {
+					t.Errorf("%s, %s: no %q in:\n%s%s", lang, args, w, out, errs)
+				}
+			}
+		}
+		s := onWindows(t, root, lang)
+		says(s, "install", `cd "C:\Program Files\Fipni"`+"\n", ".\\fipni setup questions\n", ".\\fipni service restart\n", ".\\fipni web password --user admin\n", `C:\ProgramData\Fipni\data.`)
+		s.own.kept = "x.old"
+		says(s, "uninstall", `"fipni"`, " x.old.\n", ".\\fipni service install\n", ":\n  Remove-Item fipni\n", `C:\ProgramData\Fipni,`)
+		// Another computer may not get through. Fipni does not change that by itself.
+		says(s, "restart", ":\n  netsh localport=8766\n")
+		says(onWindows(t, person, lang), "uninstall", ": "+typedInFull(s.own.where.Program)+" service uninstall\n")
+		// Nothing is installed yet, so the program to type is the one that says this.
+		says(onWindows(t, person, lang), "install", ": "+thisProgram()+" service install\n")
+		for _, other := range []string{"sudo", "%!", "journalctl", "service file", "archivo de servicio", "service_"} {
+			if strings.Contains(all, other) {
+				t.Errorf("%s: %q in what Windows says:\n%s", lang, other, all)
+			}
+		}
+	}
+	// Only this computer can connect: there is nothing for the firewall to let in.
+	s := onWindows(t, root, "en")
+	if _, out, _ := s.run("install"); strings.Contains(out, "netsh") {
+		t.Errorf("the firewall's command for this computer alone:\n%s", out)
+	}
+	// Elsewhere nothing is said about it.
+	s = fakeServices(t, root)
+	if _, out, _ := s.run("restart"); strings.Contains(out, "irewall") || !strings.Contains(out, "192.168.1.20") {
+		t.Errorf("the firewall on Linux:\n%s", out)
+	}
+}
+
+// A program in Windows' shell: in quotes, whatever is in its name, and started.
+func TestPowerShell(t *testing.T) {
+	for program, want := range map[string]string{
+		`C:\Program Files\Fipni\fipni.exe`: `& 'C:\Program Files\Fipni\fipni.exe'`,
+		`C:\it's $here\fipni.exe`:          `& 'C:\it''s $here\fipni.exe'`,
+		`C:\it’s ‘so‚ ‛fipni.exe`:          `& 'C:\it’’s ‘‘so‚‚ ‛‛fipni.exe'`,
+	} {
+		if got := powerShell(program); got != want {
+			t.Errorf("%s: %s, want %s", program, got, want)
+		}
+	}
+}
+
+// The installed program on Windows has the service's data folder: not the person's own, and
+// not the one that a variable names, which an agent may have set.
+func TestTheInstalledProgramFindsItsData(t *testing.T) {
+	old := installedData
+	t.Cleanup(func() { installedData = old })
+	service, other, named := t.TempDir(), t.TempDir(), t.TempDir()
+	getenv := func(name string) string { return map[string]string{"FIPNI_DATA": other}[name] }
+	folder := func(args ...string) string {
+		dir, _, ok := env{getenv: getenv, stdout: os.Stdout, stderr: os.Stderr}.parse("approvals", args, 0)
+		if !ok {
+			t.Error(args)
+		}
+		return dir
+	}
+	installedData = func(func(string) string) string { return service }
+	if got := folder(); got != service {
+		t.Errorf("the installed program looks in %s", got)
+	}
+	if got := folder("--data", named); got != named {
+		t.Errorf("with --data it looks in %s", got)
+	}
+	installedData = func(func(string) string) string { return "" }
+	if got := folder(); got != other {
+		t.Errorf("another program looks in %s", got)
 	}
 }
 

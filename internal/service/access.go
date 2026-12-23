@@ -1,11 +1,18 @@
 package service
 
-import "slices"
+import (
+	"crypto/sha1"
+	"encoding/binary"
+	"fmt"
+	"slices"
+	"strings"
+	"unicode/utf16"
+)
 
 // On Windows a file has no permissions for its owner, a group and everyone. It has a list,
 // with a line for each user who may do something with it, and what. This is how Fipni
 // judges such a list. It is built on every system, so that its tests run there too; only
-// access_windows.go uses it.
+// windows.go and access_windows.go use it.
 
 // access is who may do what with a file or a folder.
 type access struct {
@@ -27,7 +34,7 @@ const (
 	administrators = "S-1-5-32-544"
 	installsParts  = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" // TrustedInstaller, whose files Windows' own are
 	whoeverMakesIt = "S-1-3-0"                                                        // CREATOR OWNER: whoever makes something in a folder
-	whoeverOwnsIt  = "S-1-3-4"                                                        // OWNER RIGHTS: whoever owns the file
+	whoeverOwnsIt  = "S-1-3-4"                                                        // OWNER RIGHTS, see onlyThese
 	everyone       = "S-1-1-0"
 )
 
@@ -59,4 +66,50 @@ func (a access) lets(may uint32, known ...string) bool {
 func (a access) itself() access {
 	a.lines = slices.DeleteFunc(slices.Clone(a.lines), func(line allowed) bool { return line.below })
 	return a
+}
+
+// held is the list for something in a folder of Fipni's, whoever made it: a line for the
+// owner holds the owner to it. It does not count for the folder itself, as somebody who made
+// that may have opened it before there was a list.
+func (a access) held() access {
+	if slices.ContainsFunc(a.lines, func(line allowed) bool { return line.who == whoeverOwnsIt && !line.below && line.may&mayChange == 0 }) {
+		a.owner = administrators
+	}
+	return a
+}
+
+// onlyThese is a folder's list in the way Windows writes it: Windows and the
+// administrators may do everything, the others what is said here, and nobody else
+// anything, now or for what comes into the folder later. The folder is the administrators'.
+//
+// The line about the owner takes away what every owner may do otherwise, change the list.
+// Agents often run as the person who installs Fipni, and what the administrator makes
+// could be that person's.
+func onlyThese(others ...string) string {
+	return "O:" + administrators + "D:P(A;OICI;FA;;;" + windowsItself + ")(A;OICI;FA;;;" + administrators + ")(A;OICI;RC;;;" + whoeverOwnsIt + ")" + strings.Join(others, "")
+}
+
+// mayRead is such a line: to look into everything, and to start what is a program.
+func mayRead(who string) string { return "(A;OICI;0x1200a9;;;" + who + ")" }
+
+// mayWrite is one for a folder that somebody may do anything in, except change a list. The
+// folder itself they cannot delete or give another name, and so not put a link to another
+// folder in its place, where the administrator would go on working.
+func mayWrite(who string) string {
+	return "(A;;0x1201bf;;;" + who + ")(A;OICIIO;0x1301bf;;;" + who + ")"
+}
+
+// serviceUser is the number of the user that Windows has for a service of this name. It
+// follows from the name alone, on every computer, so Fipni's folder can be closed to all
+// others before the service is there.
+func serviceUser(name string) string {
+	var text []byte
+	for _, unit := range utf16.Encode([]rune(strings.ToUpper(name))) {
+		text = binary.LittleEndian.AppendUint16(text, unit)
+	}
+	sum, number := sha1.Sum(text), "S-1-5-80" // not a secret: this is how Windows does it
+	for part := range slices.Chunk(sum[:], 4) {
+		number += fmt.Sprintf("-%d", binary.LittleEndian.Uint32(part))
+	}
+	return number
 }

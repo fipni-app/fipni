@@ -96,7 +96,7 @@ internal/service/just-me.plist|s/<integer>75</<integer>20</|a request that is ru
 internal/cli/service.go|s/service.Never:\n\t\treturn e.text.T\("service_never", where.TurnOn\)/service.Never:\n\t\treturn e.text.T("service_never", "sudo systemctl enable fipni")/|a Mac is told to use systemctl
 internal/cli/service.go|s/ \&\& where.Always != "":/:/|a Mac is told of a command that it does not have
 internal/cli/service.go|s/service.Name, where.Home, where.Delete\)/service.Name, where.Home, "  sudo userdel --remove fipni")/|a Mac is told to delete the user with a command that it does not have
-internal/cli/servicelog.go|s/if e.getenv\("XPC_SERVICE_NAME"\) != service.Label \{/if false \&\& service.Label != "" {/|Fipni empties a file of the person's
+internal/cli/servicelog.go|s/if !service.KeepsMessages\(e.getenv\) \{/if false \&\& service.KeepsMessages(e.getenv) {/|Fipni empties a file of the person's
 internal/cli/servicelog.go|s/err == nil \&\& info.Size\(\) > mostLog \&\& /false \&\& err == nil \&\& info.Size() > 0 \&\& /|the file with the messages grows for ever
 internal/cli/servicelog.go|s/info.Size\(\) > mostLog/info.Size() > 0/|every message deletes the one before
 internal/cli/servicelog.go|s/\t\t_, _ = l.file.Seek\(0, io.SeekStart\)[^\n]*\n/\t\t_ = io.SeekStart\n/|an emptied file begins with a megabyte of nothing

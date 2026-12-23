@@ -18,6 +18,7 @@ import (
 	"github.com/fipni-app/fipni/internal/config"
 	"github.com/fipni-app/fipni/internal/core"
 	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/service"
 )
 
 // setup runs "fipni setup ARGS" on the data folder dir, in a language.
@@ -369,9 +370,16 @@ func TestSetupApplyOnlyDefaultsAndNoFile(t *testing.T) {
 // setup that keeps every default.
 func TestSetupNextStepsShowTheOwnUserForm(t *testing.T) {
 	fakeAddresses(t, "10.0.0.5/24")
+	line := func(lang string) string {
+		text := i18n.New(lang)
+		return text.T(text.Pick("setup_next_own_user", service.Words()), typedAsOwn()) + "\n"
+	}
+	if runtime.GOOS != "windows" && line("en") != "  If Fipni runs as its own user (docs/own-user.md), run each fipni command as that user, for example: "+typedAsOwn()+" invite NAME\n" {
+		t.Errorf("the line is %q", line("en"))
+	}
 	for _, c := range []struct{ lang, line, four, five string }{
-		{"en", "  If Fipni runs as its own user (docs/own-user.md), run each fipni command as that user, for example: " + typedAsOwn() + " invite NAME\n", "  4. ", "  5. "},
-		{"es", "  Si Fipni funciona con su propio usuario (docs/es/own-user.md), ejecuta cada comando fipni como ese usuario, por ejemplo: " + typedAsOwn() + " invite NOMBRE\n", "  4. ", "  5. "},
+		{"en", line("en"), "  4. ", "  5. "},
+		{"es", line("es"), "  4. ", "  5. "},
 	} {
 		for _, run := range []struct {
 			what    string

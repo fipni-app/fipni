@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -62,10 +63,13 @@ func (e env) failed(err error) int {
 // parse reads "--data FOLDER" and exactly `wanted` further arguments (-1: any
 // number). The data folder is --data, else FIPNI_DATA, else ".fipni" in the home
 // folder.
+//
+// The program that is installed on Windows uses the service's folder instead of the last
+// two.
 func (e env) parse(command string, args []string, wanted int, more ...func(*flag.FlagSet)) (dir string, rest []string, ok bool) {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&dir, "data", e.getenv("FIPNI_DATA"), "")
+	flags.StringVar(&dir, "data", cmp.Or(installedData(e.getenv), e.getenv("FIPNI_DATA")), "")
 	for _, add := range more {
 		add(flags)
 	}

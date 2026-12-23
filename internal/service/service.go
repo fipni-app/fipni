@@ -6,9 +6,11 @@
 // cannot act as, so approvals are real; the administrator installs it. JustMe
 // runs it as the person, without the administrator, and protects less.
 //
-// Linux with systemd has it, and macOS with launchd. What must hold on every system is
-// in installer.go, what these two have in common in unix.go, what only systemd does in
-// linux.go, and what only launchd does in launchd.go.
+// Linux with systemd has it, macOS with launchd, and Windows. What must hold on every
+// system is in installer.go, what the first two have in common in unix.go, what only
+// systemd does in linux.go, and what only launchd does in launchd.go. What Windows' own
+// starter of services does is in scm.go, who may do what with a file there in access.go,
+// and how Windows is asked in windows.go. How Fipni runs as a service is in run.go.
 package service
 
 import (
@@ -62,6 +64,7 @@ var (
 	ErrNotInstalled = i18n.Err("err_service_not_installed")
 	ErrStopped      = i18n.Err("err_service_stopped") // Fipni was started, and stopped again
 	ErrSlow         = i18n.Err("err_service_slow")    // Fipni runs, but does not answer yet
+	ErrNoJustMe     = i18n.Err("err_service_no_just_me")
 )
 
 // Service is Fipni as a service of one kind, on this computer.
@@ -104,6 +107,9 @@ type Commands struct {
 	Mend     string // gives the service file back to its owner alone; "" where that does not matter
 	Always   string // has a person's own one run without a login; "" where that cannot be had
 	Delete   string // lines that delete what uninstalling leaves of Fipni's own user
+	Firewall string // has the system let other computers in, before the port; "" where that is not needed
+	Warning  string // the name of a message: what this system does not hold back; "" for nothing
+	Words    string // see the function of that name
 }
 
 // On Linux, sudo gives the command the home folder of the user it runs as. On a Mac
@@ -115,12 +121,25 @@ const (
 )
 
 // Typed is Fipni under its own user as a person types it on this system: the
-// program, and what goes before it for a command that Fipni's user is to run.
+// program, and what goes before it for a command that Fipni's user is to run. On Windows
+// that is nothing: the administrator runs those, in the folder of the program.
 func Typed() (before, program string) {
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		return macAsOwn, macProgram
+	case "windows":
+		return "", windowsTyped
 	}
 	return asOwn, ownProgram
+}
+
+// Words ends the name of a message that says something in this system's own way, where
+// that is not what the others say.
+func Words() string {
+	if runtime.GOOS == "windows" {
+		return windowsWords
+	}
+	return ""
 }
 
 // State is how the service is at one moment.
