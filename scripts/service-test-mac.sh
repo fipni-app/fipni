@@ -254,6 +254,19 @@ mend=$(echo "$out" | sed -n 's/^.*To put that right: //p' | head -n 1)
 echo "   the command it gives: $mend"
 run bash -c "$mend"
 is "that command works" "$(owner $file)" "root:wheel 644"
+sudo chmod 755 $file
+run sudo $program service restart
+has "one that is marked as a program: refused" "$out" "not marked as a program"
+run bash -c "$mend"
+sudo chgrp staff $file
+run sudo $program service restart
+has "one with another group: refused" "$out" "with nobody else's group"
+run bash -c "$mend"
+is "the command puts both right" "$(owner $file)" "root:wheel 644"
+sudo chmod 777 $top
+run sudo $program service restart
+has "a folder that everyone can change: refused" "$out" "is not a folder that only the administrator can change"
+sudo chmod 755 $top
 sudo launchctl disable system/$label
 run $program service status
 has "turned off: status says so" "$out" "sudo $program service install"
@@ -284,13 +297,17 @@ is "a restart after the file was deleted" "$code" 0
 is "it is made again" "$(owner $log)" "fipni:fipni 600"
 sudo sh -c "dd if=/dev/zero bs=1048576 count=2 2>/dev/null >>$log"
 run sudo $program service restart
+run person backup # Fipni says so where it writes what goes wrong, which launchd opens apart
 size=$(sudo stat -f %z $log)
 if [ "$size" -gt 0 ] && [ "$size" -lt 100000 ]; then ok "a large file is emptied"; else bad "a large file: $size bytes now"; fi
 has "and has the new messages" "$(sudo cat $log)" "Fipni is running at"
+has "of both kinds" "$(sudo cat $log)" "backup made"
+is "and nothing in between" "$(sudo cat $log | tr -cd '\000' | wc -c | tr -d ' ')" 0
 
 echo "== lines of the person's own in the service file"
 sudo plutil -insert Nice -integer 5 $file
 sudo plutil -replace EnvironmentVariables.FIPNI_LANG -string es $file
+sudo plutil -insert EnvironmentVariables.NOTE -string "a {" $file # launchd shows it among braces of its own
 run sudo "$new" service install
 is "install keeps them" "$code" 0
 has "and says so" "$out" "It was left as it is"
@@ -315,8 +332,18 @@ has "the data can still be read" "$(person agents 2>&1)" bot
 run sudo $program service install
 is "installed again" "$code" 0
 has "with the data from before" "$(person agents 2>&1)" bot
+sudo rm $file
+run $program service status
+has "its service file was deleted: status still shows that it runs" "$out" "It is running"
 run sudo $program service uninstall
+is "and uninstall works" "$code" 0
+is "it is stopped" "$(pid)" ""
+if loaded system; then bad "launchd still has it"; else ok "launchd does not know it any more"; fi
 sudo rm -r $home
+sudo ln -s /nowhere $home
+run sudo $program service install
+has "a link in the place of its folder: refused" "$out" "or it is a link"
+sudo rm $home
 run sudo $program service install
 is "with its folder deleted and its user there" "$code" 0
 is "the folder is made again" "$(owner $home)" "fipni:fipni 700"
@@ -373,6 +400,8 @@ else
 	is "uninstall" "$code" 0
 	is "nothing answers" "$(asked)" 000
 	if [ -d "$HOME/.fipni/pages" ] && [ -x "$mine" ] && [ ! -e "$unit" ]; then ok "only the service file is gone"; else bad "not only the service file is gone" "$(ls -ld "$HOME/.fipni" "$mine" "$unit" 2>&1)"; fi
+	# All of this came from here: none of it was there before. Without it, this can run again.
+	rm -rf "$HOME/.fipni" "$mine" "$HOME/Library/Logs/fipni.log"
 fi
 
 echo "== deleting the rest, with the commands that uninstalling gave"

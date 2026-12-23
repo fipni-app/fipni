@@ -231,8 +231,19 @@ has "the data can still be read" "$(person agents 2>&1)" bot
 run sudo $program service install
 is "installed again" "$code" 0
 has "with the data from before" "$(person agents 2>&1)" bot
+sudo rm $file
+sudo systemctl daemon-reload
+run $program service status
+has "its service file was deleted: status still shows that it runs" "$out" "It is running"
 run sudo $program service uninstall
+is "and uninstall works" "$code" 0
+is "it is stopped" "$(prop ActiveState)" inactive
+is "nothing answers" "$(asked)" 000
 sudo rm -r $home
+sudo ln -s /nowhere $home
+run sudo $program service install
+has "a link in the place of its folder: refused" "$out" "or it is a link"
+sudo rm $home
 run sudo $program service install
 is "with its folder deleted and its user there" "$code" 0
 is "the folder is made again" "$(sudo stat -c '%U:%G %a' $home)" "fipni:fipni 700"
