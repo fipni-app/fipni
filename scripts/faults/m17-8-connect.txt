@@ -3,7 +3,7 @@ internal/cli/connect.go|s/\tif err := answers\(ctx, client, at\.address\); err !
 internal/cli/connect.go|s/client = caller\(pool\)\n\tif err := answers/client = first\n\tif err := answers/|the code and the key go over the connection without Go's own check
 internal/cli/connect.go|s/if key == "" \{\n\t\tif err := checkSave/if key == "none" {\n\t\tif err := checkSave/|--save is not checked before the code is asked for
 internal/cli/connect.go|s/newPrivate\(file\) \/\/ not secret/os.Create(file) \/\/ not secret/|another certificate is written over
-internal/cli/connect.go|s/!small \x7c\x7c !bytes\.Equal\(data, text\)/!small/|another certificate in the file is taken for this one
+internal/cli/connect.go|s/if err == nil && \(!small \x7c\x7c !bytes\.Equal\(data, text\)\) \{/if err == nil \&\& (!small \x7c\x7c bytes.Equal(data, nil)) {/|another certificate in the file is taken for this one
 internal/cli/connect.go|s/if !auth\.LooksLikeKey\(key\) \{/if !auth.LooksLikeKey(key) \&\& false {/|a file that holds no key is sent to Fipni as one
 internal/cli/connect.go|s/data, len\(data\) <= most, err/data, true, err/|a file of any length is read as a key
 internal/cli/connect.go|s/case status != http\.StatusUnauthorized \x7c\x7c code != "unauthorized":/case code == "":/|the code goes to a program that is not Fipni
@@ -56,7 +56,7 @@ internal/cli/paste.go|s/tr -d '\[:space:\]' <` \+ name/tr -d '[:space:]' <` + fi
 internal/cli/paste.go|s/&& printf '%s\\n' "\$key" >` \+ name \+ `\)`/\&\& printf '%s\\n' "\$key")`/|that command shows the key, and leaves the file as it was
 internal/cli/sys_unix.go|s/os\.O_EXCL, 0o600\)/os.O_EXCL, 0o644)/|every user of the computer can read a new key file
 internal/cli/sys_unix.go|s/ && info\.Mode\(\)\.Perm\(\)&0o077 == 0, nil/, nil/|an open key file is called closed
-internal/cli/agents.go|s/err != nil \x7c\x7c !alone \{/err != nil {/|nothing is said about a key file that others can open
+internal/cli/agents.go|s/err != nil \x7c\x7c !alone \{/err != nil \x7c\x7c !alone \&\& false {/|nothing is said about a key file that others can open
 internal/cli/connect.go|s/\te\.warnOpen\(at\.key\)\n//|connect does not warn about it
 internal/cli/paste.go|s/return "chmod 600 " \+ s\.word\(file\)/return "chmod 600 " + file/|the command that closes the file breaks on a quote in its name
 internal/cli/connect.go|s/case !fingerprint\.given:/case fingerprint.text == "":/|an empty --fingerprint counts as none, and any trusted certificate will do
@@ -70,7 +70,7 @@ internal/cli/connect.go|s/ \x7c\x7c out\.Result\.ServerInfo\.Name == "fifi"\)/)/
 internal/cli/connect.go|s/text = strings\.ReplaceAll\(text, secret, "\*\*\*"\)/_ = secret/|a key that comes back in a refusal is shown
 internal/cli/connect.go|s/refusal\(text, key\)\n\tswitch/refusal(text, "")\n\tswitch/|the same when REST refuses it
 internal/cli/connect.go|s/_, words = refusal\(text, key\)/_, words = refusal(text, "")/|the same when MCP refuses it
-internal/cli/connect.go|s/!store\.ValidAgentName\(out\.You\)/out.You == ""/|any text is taken for the agent's name, and shown
+internal/cli/connect.go|s/!store\.ValidAgentName\(out\.You\)/out.You == "" \x7c\x7c store.ValidAgentName("")/|any text is taken for the agent's name, and shown
 internal/cli/agents.go|s/theirWords\(out\.Error\.Message, code\)/theirWords(out.Error.Message)/|a code that comes back in a refusal is shown
 internal/cli/agents.go|s/theirWords\(out\.Error\.Message, code\)/out.Error.Message/|the words of a refused join reach the terminal as they are
 internal/cli/agents.go|s/ \x7c\x7c !store\.ValidAgentName\(out\.Agent\)//|the name that a join gives reaches the terminal as it is
