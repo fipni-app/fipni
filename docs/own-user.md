@@ -266,6 +266,10 @@ above holds, and the two commands of step 1 are the same. The places and a few c
 | `sudo systemctl start fipni` | `sudo /Library/Fipni/fipni service restart` |
 | `sudo systemctl daemon-reload` | nothing: `service restart` reads the service file again |
 
+**After `sudo launchctl bootout`, look before you move or bring back `.fipni`.** It can answer while Fipni still
+finishes a request, which may take a minute. Wait until `/Library/Fipni/fipni service status` says
+`It is NOT running`.
+
 **Do not leave out `-H`.** It gives the command the home folder of Fipni's user. Without it, `sudo` on a Mac
 keeps yours, and Fipni looks for its data in the wrong place. In step 5 it is `sudo -H -u fipni printenv
 HOME`, and the answer is `/Library/Fipni/home`.

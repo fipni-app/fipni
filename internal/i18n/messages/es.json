@@ -225,7 +225,7 @@
   "share_all_changes": "Nota: tus ajustes piden que apruebes todos los cambios (approval_for: all_changes), y eso va primero: los cambios en carpetas compartidas también esperan.",
   "share_nothing": "Nota: las aprobaciones están desactivadas (approval_for es \"nothing\"), así que ningún cambio te espera, ni en una carpeta compartida ni en ninguna otra parte.",
   "no_root": "No ejecutes fipni como administrador (root). Ejecuta los comandos de Fipni con el usuario propio de Fipni, por ejemplo: %s approvals. Consulta docs/es/own-user.md.",
-  "program_changeable": "AVISO: las aprobaciones no están protegidas. Alguien que no es el administrador puede cambiar esto, que es el archivo del programa de Fipni o una carpeta del camino hasta él: %s\nUn agente que ejecute comandos como ese usuario podría poner otro programa en su lugar. Ejecuta Fipni con su propio usuario, desde un archivo y unas carpetas que solo pueda cambiar el administrador: consulta docs/own-user.md.",
+  "program_changeable": "AVISO: las aprobaciones no están protegidas. Alguien que no es el administrador puede cambiar esto, que es el archivo del programa de Fipni o una carpeta del camino hasta él: %s\nUn agente que ejecute comandos como ese usuario podría poner otro programa en su lugar. Ejecuta Fipni con su propio usuario, desde un archivo y unas carpetas que solo pueda cambiar el administrador: consulta docs/es/own-user.md.",
   "approval_request_decided": "Solicitud %d: %s.",
   "invite_rights": "Su clave podrá: %s",
   "invite_rights_kept": "Su clave podrá: %s: los mismos permisos que antes para %s (para dar otros, añade --rights)",

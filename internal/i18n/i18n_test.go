@@ -96,6 +96,23 @@ func TestFilesInMessagesAreThere(t *testing.T) {
 	}
 }
 
+// A Spanish message leads to the Spanish guide for Fipni's own user: that is where most
+// of the commands it speaks of are explained. One went on naming the English guide.
+func TestSpanishMessagesNameTheSpanishOwnUserGuide(t *testing.T) {
+	found := 0
+	for key, text := range catalogs[Spanish] {
+		if strings.Contains(text, "docs/own-user.md") {
+			t.Errorf("es.json, %q names the English guide", key)
+		}
+		if strings.Contains(text, "docs/es/own-user.md") {
+			found++
+		}
+	}
+	if found < 5 {
+		t.Errorf("only %d messages name the guide: it has another name now", found)
+	}
+}
+
 func TestDetect(t *testing.T) {
 	tests := []struct {
 		name string
