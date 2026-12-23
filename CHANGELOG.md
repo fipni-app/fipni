@@ -91,6 +91,10 @@ first; within a day, in the order they were made.
 - After `fipni setup apply`, the advice for a Fipni that runs as a service is `fipni service restart`, which checks the
   settings first, and no longer `systemctl restart`.
 - GitHub Actions: on macOS, `fipni service` is also installed, upgraded and removed for real.
+- `fipni service uninstall` also stops a Fipni whose service file was deleted, and `status` still shows it. Before,
+  both said that nothing was installed, while Fipni went on running.
+- `fipni service install` refuses a link in the place of `/var/lib/fipni`. To keep the data on another drive, mount the
+  drive there ([docs/own-user.md](docs/own-user.md#2-settings)).
 
 ### 2026-12-21
 
