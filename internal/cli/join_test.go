@@ -179,7 +179,7 @@ func TestJoinSaveFolderOnEverySystem(t *testing.T) {
 	if err := os.Mkdir(save, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	want := saveProblem(save, fs.ErrExist).Error()
+	want := saveProblem("join", save, fs.ErrExist).Error()
 	if !strings.Contains(want, joinWords["en"].folder) {
 		t.Fatalf("the folder words are not %q: %q", joinWords["en"].folder, want)
 	}
@@ -187,7 +187,7 @@ func TestJoinSaveFolderOnEverySystem(t *testing.T) {
 		"exists":         &fs.PathError{Op: "open", Path: save, Err: syscall.EEXIST},
 		"is a directory": &fs.PathError{Op: "open", Path: save, Err: syscall.EISDIR},
 	} {
-		if got := saveProblem(save, err).Error(); got != want {
+		if got := saveProblem("join", save, err).Error(); got != want {
 			t.Errorf("%s: %q, want %q", name, got, want)
 		}
 	}

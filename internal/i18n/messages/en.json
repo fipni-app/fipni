@@ -876,7 +876,7 @@
   "err_no_invite_code": "no invite code was given",
   "err_join_reply": "unexpected reply (status %d): %v",
   "err_join_refused": "joining was refused (status %d): %s",
-  "err_join_save_exists": "%s already exists, and fipni join never writes over a file. Move it aside or give --save another name, then run fipni join again. Your invite code has not been used: keep it for the next try.",
+  "err_join_save_exists": "%s already exists, and fipni %s never writes over a file. Move it aside or give --save another name, then run fipni %s again. Your invite code has not been used: keep it for the next try.",
   "err_join_save_folder": "%s is a folder. Give --save the name of a new file, such as %sNAME.key. Your invite code has not been used: keep it for the next try.",
   "err_join_save_no_folder": "there is no folder %s. Make it first, or give --save a file in a folder that exists. Your invite code has not been used: keep it for the next try.",
   "err_join_no_answer": "nothing answered at %s. Check that Fipni is running and that the address is right (docs/connect.md). Your invite code has not been used: keep it for the next try.",

@@ -264,25 +264,26 @@ func safeURL(raw string) (*url.URL, error) {
 // checkSave says what is wrong with --save, if it can tell before the file is
 // made: it exists (a file, a link or a folder), or its folder does not. Other
 // problems, such as no right to write there, are left to the open itself.
-func checkSave(save string) error {
+func checkSave(command, save string) error {
 	_, err := os.Lstat(save)
 	if err == nil {
-		return saveProblem(save, fs.ErrExist)
+		return saveProblem(command, save, fs.ErrExist)
 	}
 	if errors.Is(err, fs.ErrNotExist) {
 		if _, err := os.Stat(filepath.Dir(save)); errors.Is(err, fs.ErrNotExist) {
-			return saveProblem(save, err)
+			return saveProblem(command, save, err)
 		}
 	}
 	return nil
 }
 
 // saveProblem turns a reason the key file cannot be made into words that say
-// what to do. Each says the code was not used, which holds: the code is sent
-// only after the file is made. Other errors keep the operating system's words.
+// what to do. command is what was typed: "join" or "connect". Each says the
+// code was not used, which holds: the code is sent only after the file is made.
+// Other errors keep the operating system's words.
 // A folder at save fails the open as "exists" on Linux and macOS, but as "is a
 // directory" on Windows: both get the same words.
-func saveProblem(save string, err error) error {
+func saveProblem(command, save string, err error) error {
 	switch {
 	case errors.Is(err, fs.ErrExist) || errors.Is(err, syscall.EISDIR):
 		if info, statErr := os.Lstat(save); statErr == nil && info.IsDir() {
@@ -292,7 +293,7 @@ func saveProblem(save string, err error) error {
 			}
 			return i18n.Err("err_join_save_folder", save, folder)
 		}
-		return i18n.Err("err_join_save_exists", save)
+		return i18n.Err("err_join_save_exists", save, command, command)
 	case errors.Is(err, fs.ErrNotExist):
 		return i18n.Err("err_join_save_no_folder", filepath.Dir(save))
 	}
@@ -319,6 +320,32 @@ var (
 	joinDial    = (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext
 )
 
+// caller speaks to Fipni for "join" and "connect". It trusts the certificates in
+// pool, or, with none, those that this computer trusts anyway.
+func caller(pool *x509.CertPool) *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = joinDial
+	if pool != nil {
+		transport.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	}
+	return &http.Client{Transport: transport, Timeout: joinTimeout,
+		// A redirect could carry the code somewhere else.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+// poolFrom holds the certificates in the file that --ca names.
+func poolFrom(caFile string) (*x509.CertPool, error) {
+	pem, err := os.ReadFile(caFile)
+	if err != nil {
+		return nil, err
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, i18n.Err("err_join_no_cert", caFile)
+	}
+	return pool, nil
+}
+
 // join is "fipni join": run on the agent's computer. It reads the invite code
 // from standard input and saves the key to a new file without showing it.
 func (e env) join(ctx context.Context, args []string) int {
@@ -336,36 +363,36 @@ func (e env) join(ctx context.Context, args []string) int {
 	if err != nil {
 		return e.failed(err)
 	}
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.DialContext = joinDial
+	var pool *x509.CertPool
 	if caFile != "" {
-		pem, err := os.ReadFile(caFile)
-		if err != nil {
+		if pool, err = poolFrom(caFile); err != nil {
 			return e.failed(err)
 		}
-		pool := x509.NewCertPool()
-		if !pool.AppendCertsFromPEM(pem) {
-			return e.failed(i18n.Err("err_join_no_cert", caFile))
-		}
-		transport.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
 	}
-	client := &http.Client{Transport: transport, Timeout: joinTimeout,
-		// A redirect could carry the code somewhere else.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-
 	// What is wrong with --save is said before the code is asked for, so a
 	// person learns it before pasting a code.
-	if err := checkSave(save); err != nil {
+	if err := checkSave("join", save); err != nil {
 		return e.failed(err)
 	}
+	agent, err := e.trade(ctx, caller(pool), u.Scheme+"://"+u.Host, "join", save)
+	if err != nil {
+		return e.failed(err)
+	}
+	e.say("joined", agent, save)
+	return exitOK
+}
+
+// trade asks for an invite code, trades it at address for a key, and saves the key in a
+// new file, without showing it. command is what was typed, for the words of an error.
+func (e env) trade(ctx context.Context, client *http.Client, address, command, save string) (agent string, err error) {
 	fmt.Fprintln(e.stderr, e.text.T("join_ask"))
 	line, err := bufio.NewReader(io.LimitReader(e.stdin, 4096)).ReadString('\n')
 	code := strings.TrimSpace(line)
 	if code == "" {
-		return e.failed(errors.Join(i18n.Err("err_no_invite_code"), err))
+		return "", errors.Join(i18n.Err("err_no_invite_code"), err)
 	}
 	if !auth.LooksLikeInviteCode(code) {
-		return e.failed(store.ErrBadInvite)
+		return "", store.ErrBadInvite
 	}
 
 	// The file is made before the code is used up, so a key can never be
@@ -373,7 +400,7 @@ func (e env) join(ctx context.Context, args []string) int {
 	// This, not checkSave, is the real guard: a file could appear in between.
 	file, err := os.OpenFile(save, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return e.failed(saveProblem(save, err))
+		return "", saveProblem(command, save, err)
 	}
 	saved := false
 	defer func() {
@@ -385,7 +412,7 @@ func (e env) join(ctx context.Context, args []string) int {
 
 	body, err := json.Marshal(map[string]string{"code": code})
 	if err != nil {
-		return e.failed(err)
+		return "", err
 	}
 	// Whether a connection was ever made: from then on, the code may have
 	// left this computer. A dial that fails or never finishes leaves it false.
@@ -395,17 +422,17 @@ func (e env) join(ctx context.Context, args []string) int {
 			connected.Store(true)
 		}
 	}}
-	request, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), http.MethodPost, u.Scheme+"://"+u.Host+api.JoinPath, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), http.MethodPost, address+api.JoinPath, bytes.NewReader(body))
 	if err != nil {
-		return e.failed(err)
+		return "", err
 	}
 	request.Header.Set("Content-Type", "application/json")
 	reply, err := client.Do(request)
 	if err != nil {
 		if neverConnected(err, connected.Load()) {
-			return e.failed(i18n.Err("err_join_no_answer", u.Scheme+"://"+u.Host))
+			return "", i18n.Err("err_join_no_answer", address)
 		}
-		return e.failed(err)
+		return "", err
 	}
 	defer reply.Body.Close()
 	var out struct {
@@ -416,18 +443,17 @@ func (e env) join(ctx context.Context, args []string) int {
 		} `json:"error"`
 	}
 	if err := json.NewDecoder(io.LimitReader(reply.Body, 64<<10)).Decode(&out); err != nil {
-		return e.failed(i18n.Err("err_join_reply", reply.StatusCode, err))
+		return "", i18n.Err("err_join_reply", reply.StatusCode, err)
 	}
 	if reply.StatusCode != http.StatusCreated || !auth.LooksLikeKey(out.Key) {
-		return e.failed(i18n.Err("err_join_refused", reply.StatusCode, out.Error.Message))
+		return "", i18n.Err("err_join_refused", reply.StatusCode, out.Error.Message)
 	}
 	if _, err := file.WriteString(out.Key + "\n"); err != nil {
-		return e.failed(err)
+		return "", err
 	}
 	if err := errors.Join(file.Sync(), file.Close()); err != nil {
-		return e.failed(err)
+		return "", err
 	}
 	saved = true
-	e.say("joined", out.Agent, save)
-	return exitOK
+	return out.Agent, nil
 }

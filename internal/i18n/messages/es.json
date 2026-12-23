@@ -876,7 +876,7 @@
   "err_no_invite_code": "no se dio ningún código de invitación",
   "err_join_reply": "respuesta inesperada (código %d): %v",
   "err_join_refused": "se rechazó la unión (código %d): %s",
-  "err_join_save_exists": "%s ya existe, y fipni join nunca escribe encima de un archivo. Apártalo o da otro nombre a --save, y vuelve a ejecutar fipni join. Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
+  "err_join_save_exists": "%s ya existe, y fipni %s nunca escribe encima de un archivo. Apártalo o da otro nombre a --save, y vuelve a ejecutar fipni %s. Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
   "err_join_save_folder": "%s es una carpeta. Da a --save el nombre de un archivo nuevo, como %sNOMBRE.key. Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
   "err_join_save_no_folder": "no existe la carpeta %s. Créala antes, o da a --save un archivo en una carpeta que exista. Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
   "err_join_no_answer": "nada respondió en %s. Comprueba que Fipni está en marcha y que la dirección es correcta (docs/es/connect.md). Tu código de invitación no se ha gastado: guárdalo para el próximo intento.",
