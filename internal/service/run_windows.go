@@ -50,6 +50,7 @@ func asTask(run func(context.Context) int, set []string) int {
 	}
 	defer windows.CloseHandle(wish)
 	// Windows opens a window for a program like this one. Whoever closed it would end Fipni.
+	// This closes the window's files too (ofTheWindow).
 	windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole").Call()
 	_, local, err := personsFolders()
 	if err != nil {
@@ -134,6 +135,13 @@ func (f *told) Execute(_ []string, asked <-chan svc.ChangeRequest, say chan<- sv
 	}
 }
 
+// ofTheWindow are the files that Windows opened for this program's window. Nothing uses them
+// any more. They are kept for one reason: Go closes a file that nothing leads to, by its
+// number. FreeConsole has closed these before (asTask), and Windows gives a number that is free
+// to whatever is opened next: Fipni's data, say, or what Go itself waits with. Go would close
+// that, at any moment, and Fipni would crash.
+var ofTheWindow []*os.File
+
 // messagesTo has what Fipni says go to a file from here on, as a service has no window,
 // and Windows keeps nothing of it.
 //
@@ -147,6 +155,7 @@ func messagesTo(path string) error {
 	if _, err := f.Seek(0, io.SeekEnd); err != nil {
 		return err
 	}
+	ofTheWindow = append(ofTheWindow, os.Stdout, os.Stderr)
 	os.Stdout, os.Stderr = f, f
 	started = true
 	// Also what Go itself writes when a program crashes, which asks Windows where to.

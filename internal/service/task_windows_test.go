@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -197,6 +198,89 @@ func TestWishes(t *testing.T) {
 	}
 	fmt.Println("ready")
 	time.Sleep(time.Minute)
+}
+
+// TestAWindowOfItsOwn is no test: TestTheFilesOfTheWindow starts this program again with it.
+func TestAWindowOfItsOwn(t *testing.T) {
+	dir := os.Getenv("FIPNI_TEST_WINDOW")
+	if dir == "" {
+		t.Skip("only for another test")
+	}
+	// Go's own tests hold on to the first ones. Nothing in Fipni does.
+	free := map[uintptr]int{os.Stdout.Fd(): 0, os.Stderr.Fd(): 0} // the numbers, and which event has got each
+	os.Stdout, os.Stderr = os.NewFile(os.Stdout.Fd(), "the window"), os.NewFile(os.Stderr.Fd(), "the window")
+	windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole").Call()
+	// Sooner or later two of these get the numbers that are free now. Each has a name, which is
+	// gone as soon as it is closed: its number would say nothing, as the next one gets that.
+	name := func(n int) *uint16 {
+		name, _ := windows.UTF16PtrFromString(fmt.Sprintf(`Local\Fipni-test-%d-%d`, os.Getpid(), n)) // it has no zero in it
+		return name
+	}
+	events := 0
+	for left := len(free); events < 5000 && left > 0; {
+		events++
+		event, err := windows.CreateEvent(nil, 0, 0, name(events))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, is := free[uintptr(event)]; is {
+			free[uintptr(event)] = events
+			left--
+		}
+	}
+	if err := messagesTo(filepath.Join(dir, "messages")); err != nil {
+		t.Fatal(err)
+	}
+	for range 5 { // Go looks for files that nothing leads to, and closes them a moment later
+		runtime.GC()
+		time.Sleep(50 * time.Millisecond)
+	}
+	said := "every one is open"
+	for n := 1; n <= events; n++ {
+		event, err := windows.OpenEvent(windows.SYNCHRONIZE, false, name(n))
+		if err != nil {
+			said = fmt.Sprintf("Go closed event %d. The window's files had these numbers, and these events got them: %v. %v", n, free, err)
+			break
+		}
+		windows.CloseHandle(event)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "said"), []byte(said), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	os.Exit(0)
+}
+
+// Fipni in a task lets go of its window, and Windows closes the window's files with it. Go must
+// not close them once more: their numbers belong to something else by then.
+func TestTheFilesOfTheWindow(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("FIPNI_TEST_WINDOW", dir)
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, err := windows.UTF16PtrFromString(windows.EscapeArg(self) + " -test.run=^TestAWindowOfItsOwn$")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Not with os/exec, which hands files of its own over. The Task Scheduler hands over none,
+	// and only then does Windows open some for the window, and close them with it.
+	how := windows.StartupInfo{Flags: windows.STARTF_USESHOWWINDOW, ShowWindow: windows.SW_HIDE}
+	how.Cb = uint32(unsafe.Sizeof(how))
+	var is windows.ProcessInformation
+	if err := windows.CreateProcess(nil, line, nil, nil, false, windows.CREATE_NEW_CONSOLE, nil, nil, &how, &is); err != nil {
+		t.Fatal(err)
+	}
+	defer windows.CloseHandle(is.Process)
+	defer windows.CloseHandle(is.Thread)
+	if ended, _ := windows.WaitForSingleObject(is.Process, 30_000); ended != windows.WAIT_OBJECT_0 {
+		_ = windows.TerminateProcess(is.Process, 1)
+		t.Fatal("it did not end within 30 seconds")
+	}
+	if said, err := os.ReadFile(filepath.Join(dir, "said")); err != nil || string(said) != "every one is open" {
+		messages, _ := os.ReadFile(filepath.Join(dir, "messages"))
+		t.Errorf("%s %v\n%s", said, err, messages)
+	}
 }
 
 // Only Fipni itself is ended: not another program that has got its number since.

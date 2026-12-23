@@ -65,6 +65,8 @@ first; within a day, in the order they were made.
   (`install.sh`, and `install.ps1` for Windows). It installs nothing and asks for no password: it shows the command that does. A download with
   another checksum is deleted. The programs are not signed. The guide: [Getting Fipni](docs/install.md).
 - The container image will be published together with a release, as `ghcr.io/fipni-app/fipni`.
+- On Windows, a Fipni installed with `--just-me` could crash a moment after it started, or lose a file that it had open, such as its messages.
+  Windows then started it again within a minute. The Windows service was not affected.
 
 ### 2026-12-22
 
