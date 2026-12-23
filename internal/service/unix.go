@@ -154,7 +154,16 @@ func mineAlone(info fs.FileInfo) bool {
 
 // unchangeable says whether the installed program is an ordinary file that nobody but
 // its owner, the user this runs as, can change.
-func unchangeable(_ string, info fs.FileInfo) bool { return mineAlone(info) && info.Mode() == 0o755 }
+func (s *installer) unchangeable(info fs.FileInfo) bool {
+	return mineAlone(info) && info.Mode() == 0o755
+}
+
+// fileThere says whether there is anything of that name. It is how the one under Fipni's own
+// user is found, by its service file.
+func fileThere(name string) bool {
+	_, err := os.Lstat(name)
+	return err == nil
+}
 
 // moveOver puts a file in the place of another one. A program that runs from the old
 // one goes on with it.

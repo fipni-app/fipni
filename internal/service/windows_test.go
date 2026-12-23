@@ -71,7 +71,8 @@ func TestTheFoldersOnWindows(t *testing.T) {
 	if a, err := accessOf(program); err != nil || a.lets(mayChange) || !a.lets(mayAnything) || a.owner != administrators {
 		t.Errorf("the program: %+v, %v", a, err)
 	}
-	if info, err := os.Lstat(program); err != nil || !unchangeable(program, info) {
+	s.Program = program
+	if info, err := os.Lstat(program); err != nil || !s.unchangeable(info) {
 		t.Errorf("the program counts as one that others may change: %v", err)
 	}
 	if a, err := accessOf(message); err != nil || a.lets(mayAnything, fipni) || !a.lets(mayChange) {

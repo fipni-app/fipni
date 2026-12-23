@@ -45,6 +45,8 @@ func here() computer {
 		look:   200 * time.Millisecond,
 		settle: time.Second,
 		limit:  time.Minute,
+
+		ownThere: fileThere,
 	}
 }
 

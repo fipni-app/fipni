@@ -94,7 +94,9 @@ type computer struct {
 	runs func(pid int, file fs.FileInfo) bool
 
 	self string // the file of the program that is running now
-	own  string // the service file of the one under Fipni's own user
+	own  string // the one under Fipni's own user: its service file, or its name where it has none
+
+	ownThere func(own string) bool // whether that one is installed
 
 	look   time.Duration // the time between two looks at a service that starts
 	settle time.Duration // how long it must go on taking connections to count
@@ -129,7 +131,7 @@ func (s *installer) State(ctx context.Context) (State, error) {
 
 func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Done, error) {
 	// First what can be looked at without changing anything.
-	if _, err := os.Lstat(s.own); !s.Own && err == nil {
+	if !s.Own && s.ownThere(s.own) {
 		return Done{}, i18n.Err("err_service_own_there", s.own)
 	}
 	state, err := s.ask(ctx)
@@ -164,9 +166,12 @@ func (s *installer) Install(ctx context.Context, lang, data string, say Say) (Do
 	}
 	makeUser, closed := false, true
 	if s.Own {
-		if makeUser, closed, err = s.ownPlace(); err != nil {
-			return Done{}, err
-		}
+		makeUser, closed, err = s.ownPlace()
+	} else {
+		err = s.topAlone()
+	}
+	if err != nil {
+		return Done{}, err
 	}
 	settings, err := s.settings()
 	if err != nil {
@@ -311,7 +316,7 @@ func (s *installer) sameProgram(program io.Reader) (bool, error) {
 	if info.IsDir() {
 		return false, i18n.Err("err_pair", s.Program, syscall.EISDIR)
 	}
-	if !unchangeable(s.Program, info) {
+	if !s.unchangeable(info) {
 		return false, nil
 	}
 	installed, err := os.ReadFile(s.Program)

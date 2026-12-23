@@ -52,7 +52,12 @@ func OwnUser() (Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newSCM(&base{places, computer{
+	return newSCM(&base{places, here(self)}, windowsList{}), nil
+}
+
+// here is this computer.
+func here(self string) computer {
+	return computer{
 		free:    free,
 		listens: listensAt,
 		runs:    startedFrom,
@@ -60,7 +65,7 @@ func OwnUser() (Service, error) {
 		look:    200 * time.Millisecond,
 		settle:  time.Second,
 		limit:   time.Minute,
-	}}, windowsList{}), nil
+	}
 }
 
 // JustMe cannot be had on Windows yet.
@@ -249,11 +254,11 @@ func closeInside(folder string) error {
 
 // unchangeable says whether the installed program is an ordinary file that nobody but the
 // administrators can change.
-func unchangeable(path string, info fs.FileInfo) bool {
+func (s *installer) unchangeable(info fs.FileInfo) bool {
 	if !info.Mode().IsRegular() {
 		return false
 	}
-	a, err := accessOf(path)
+	a, err := accessOf(s.Program)
 	return err == nil && !a.lets(mayChange)
 }
 
@@ -321,7 +326,21 @@ func startedFrom(pid int, file fs.FileInfo) bool {
 }
 
 // startedAt is when a process was started, or zero.
-func startedAt(pid int) time.Time {
+func startedAt(pid int) (at time.Time) {
+	eachProcess(func(p *windows.SYSTEM_PROCESS_INFORMATION) bool {
+		if int(p.UniqueProcessID) != pid {
+			return true
+		}
+		made := windows.Filetime{LowDateTime: uint32(p.CreateTime), HighDateTime: uint32(p.CreateTime >> 32)}
+		at = time.Unix(0, made.Nanoseconds())
+		return false
+	})
+	return at
+}
+
+// eachProcess goes through the processes of this computer, until look says that it has seen
+// enough.
+func eachProcess(look func(*windows.SYSTEM_PROCESS_INFORMATION) (more bool)) {
 	for size := uint32(256 << 10); size <= 64<<20; size *= 2 {
 		list := make([]uint64, size/8) // in steps that the numbers in it need
 		err := windows.NtQuerySystemInformation(windows.SystemProcessInformation, unsafe.Pointer(&list[0]), size, nil)
@@ -329,21 +348,16 @@ func startedAt(pid int) time.Time {
 			continue
 		}
 		if err != nil {
-			return time.Time{}
+			return
 		}
 		for at := unsafe.Pointer(&list[0]); ; {
 			p := (*windows.SYSTEM_PROCESS_INFORMATION)(at)
-			if int(p.UniqueProcessID) == pid {
-				made := windows.Filetime{LowDateTime: uint32(p.CreateTime), HighDateTime: uint32(p.CreateTime >> 32)}
-				return time.Unix(0, made.Nanoseconds())
-			}
-			if p.NextEntryOffset == 0 {
-				return time.Time{}
+			if !look(p) || p.NextEntryOffset == 0 {
+				return
 			}
 			at = unsafe.Add(at, p.NextEntryOffset)
 		}
 	}
-	return time.Time{}
 }
 
 var tcpTable = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetExtendedTcpTable")

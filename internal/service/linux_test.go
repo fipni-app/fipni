@@ -60,7 +60,7 @@ func newMachine(t *testing.T, own bool) *linux {
 			return m.at, nil
 		},
 		runs: m.runs,
-		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.service"),
+		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.service"), ownThere: fileThere,
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
 	}}
 	m.s = &installer{at, &systemd{at, dir}}

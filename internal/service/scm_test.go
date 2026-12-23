@@ -72,7 +72,7 @@ func newPC(t *testing.T, own bool) *pc {
 			return m.at, nil
 		},
 		runs: m.runs,
-		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own"),
+		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own"), ownThere: fileThere,
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
 	}}, m)
 	m.w = m.s.system.(*scm)

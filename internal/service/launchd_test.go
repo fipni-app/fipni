@@ -75,7 +75,7 @@ func newMac(t *testing.T, own bool) *mac {
 			return m.at, nil
 		},
 		runs: m.runs,
-		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.plist"),
+		self: filepath.Join(dir, "download"), own: filepath.Join(dir, "own.plist"), ownThere: fileThere,
 		look: time.Millisecond, settle: 5 * time.Millisecond, limit: 5 * time.Second,
 	}})
 	m.l = m.s.system.(*launchd)

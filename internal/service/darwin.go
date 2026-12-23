@@ -28,6 +28,8 @@ func here() (computer, error) {
 		settle:  time.Second,
 		limit:   time.Minute,
 		grace:   15 * time.Second, // launchd may let 10 pass between two starts
+
+		ownThere: fileThere,
 	}, nil
 }
 
