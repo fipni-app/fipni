@@ -18,7 +18,9 @@ needs Fipni's certificate, `cert.pem` (step 3).
 
 ## 1. Get the image
 
-There is no ready-made image yet: it comes with the first release, v0.1.0, as `ghcr.io/fipni-app/fipni`. Until
+<!-- until the first release -->
+There is no ready-made image yet: it comes with the first release, v0.1.0, as `ghcr.io/fipni-app/fipni`. From then on, all
+you need is the file `docker-compose.yml`, and Docker gets the image by itself in step 2. Until
 then, build it. It takes a minute or two and needs no Go:
 
 ```bash
@@ -202,7 +204,8 @@ docker compose up -d
 Docker starts Fipni again with the computer. Podman does so only after
 `systemctl --user enable podman-restart` and `loginctl enable-linger`.
 
-**To upgrade**, keep a way back, then build the new version and start it. The data stays:
+**To upgrade**, keep a way back, then build the new version and start it. The data stays. From v0.1.0 on, `docker compose pull` gets the
+ready-made image, in place of the third and the fourth line:
 
 ```bash
 docker exec -it fipni fipni backup

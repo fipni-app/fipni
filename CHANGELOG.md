@@ -5,6 +5,7 @@ All notable changes to Fipni are recorded here. The format follows
 
 ## [Unreleased]
 
+<!-- until the first release -->
 Nothing is released yet. Each day below is when its changes landed on `main`, newest day
 first; within a day, in the order they were made.
 
@@ -58,6 +59,12 @@ first; within a day, in the order they were made.
   error; in PowerShell the key no longer stays in the window; and it never shows a key or a code that comes back in an error.
 - `fipni invite` puts an IPv6 address in quotes, which zsh needs, and names `localhost` for another computer only when it is all there
   is. `fipni connect` and `fipni join` take every address of this computer itself, such as `127.0.0.2`, without encryption.
+- **Ready-made programs, for the first release, v0.1.0.** Nothing is published yet; what will be is built and tried at every push. For Linux
+  (Intel/AMD and ARM), Macs (Apple silicon and Intel) and Windows (Intel/AMD): one archive each, with the program, the guides in English and
+  Spanish and the licenses, and a list of checksums. One line downloads it, checks it and unpacks it into a new folder
+  (`install.sh`, and `install.ps1` for Windows). It installs nothing and asks for no password: it shows the command that does. A download with
+  another checksum is deleted. The programs are not signed. The guide: [Getting Fipni](docs/install.md).
+- The container image will be published together with a release, as `ghcr.io/fipni-app/fipni`.
 
 ### 2026-12-22
 

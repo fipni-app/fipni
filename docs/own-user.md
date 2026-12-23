@@ -30,7 +30,8 @@ that asks before it gives a password out, not in a file.
 
 ## 1. Install
 
-In the folder with Fipni's source:
+In the folder with Fipni's source. From v0.1.0 on there are [ready-made programs](install.md) too: then you are in the folder that was unpacked, and the
+first line falls away. <!-- until the first release -->
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -186,7 +187,7 @@ The first keeps the program you have now (anyone may copy it, so it needs no `su
 second makes a backup ("Backup made and checked: ..."); the third lists the data folder: note
 the `fipni.db.before-upgrade-from-N` files already there.
 
-Then, with the newer source, the same two commands as in step 1:
+Then, with the newer source (or from v0.1.0 on the newer [ready-made program](install.md), without the first line), the same two commands as in step 1:
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -316,7 +317,7 @@ account is one. An agent that works there can ask Windows for the administrator'
 everything. Fipni installs all the same and warns you each time. To be safe, make a second, ordinary account in Windows' settings,
 and run the agents there.
 
-Build Fipni in the folder with its source. The last line needs the administrator's window, opened in the same folder:
+Build Fipni in the folder with its source (from v0.1.0 on, a [ready-made one](install.md) needs only the last line). The last line needs the administrator's window, opened in the same folder:
 
 ```powershell
 $env:CGO_ENABLED = 0

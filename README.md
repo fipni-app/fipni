@@ -12,7 +12,8 @@
 
 ![Fipni's web page, with a folder list on the left and a sample guide open on the right.](docs/images/fipni-web.png)
 
-> **Early preview.** Fipni is young and still changes often. You build it from source, which takes a minute. There are no installers or ready-made programs yet. Its tests pass on Linux, macOS (Apple silicon) and Windows, and run again at every push to `main`.
+<!-- until the first release -->
+> **Early preview.** Fipni is young and still changes often. You build it from source, which takes a minute. There are no ready-made programs yet: they come with the first release, v0.1.0. Its tests pass on Linux, macOS (Apple silicon) and Windows, and run again at every push to `main`.
 
 ## Why Fipni?
 
@@ -30,7 +31,7 @@ Pages, keys, and safety rules stay on your computer. Agents connect over MCP or 
 
 The commands below are for the bash shell.
 
-Needs `git` and Go 1.26 or newer. Get the newest release from <https://go.dev/dl/>: the Go that a Linux distribution packages is often older. An older Go may still build Fipni without a word: it downloads Go 1.26.0, the oldest that will do, and builds with that, without the security fixes made since. After building, `go version fipni` shows the Go that was really used.
+Needs `git` and Go 1.26 or newer. Get the newest release from <https://go.dev/dl/>: the Go that a Linux distribution packages is often older. An older Go may still build Fipni without a word: it downloads Go 1.26.0, the oldest that will do, and builds with that, without the security fixes made since. After building, `go version fipni` shows the Go that was really used. **From v0.1.0 on** you will need neither: [below](#without-building-it-from-v010-on).
 
 Get the code, build Fipni and start it:
 
@@ -59,10 +60,27 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 
 **To keep it running**, on Linux or a Mac: `sudo ./fipni service install` gives Fipni a user of its own and starts it with the computer, with a new, empty wiki. [Running Fipni under its own user](docs/own-user.md) explains it, and has a simpler way without `sudo`. [On Windows](docs/own-user.md#on-windows) it is `.\fipni.exe service install`, in a window opened as the administrator.
 
+### Without building it, from v0.1.0 on
+
+On Linux or a Mac:
+
+```bash
+curl -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex
+```
+
+It downloads Fipni, checks it, and unpacks it into a new folder. It installs nothing: it shows the command that does, for you to type. [Getting Fipni](docs/install.md) has the rest, also how to download and check it by hand. Before v0.1.0 is out, these two lines find nothing.
+
 ## Documentation
 
 ### Getting started
 
+- [Getting Fipni](docs/install.md): ready-made programs (from v0.1.0 on), what their checksums show, and what to do when a Mac or Windows stops them
 - [Setting up by chatting](docs/setup.md): the setup wizard, `fipni setup`, which an agent runs with you in a chat (backups, other computers and more; never the safety settings)
 - [Backups, restore and export](docs/backups.md)
 - [Connect an agent (MCP)](docs/connect.md): one command, `fipni connect`, with a text to paste for Claude Code, Codex, Grok Build and OpenCode
@@ -133,6 +151,8 @@ The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files a
 `./scripts/docker-test.sh docker` (or `podman`) builds the [container image](docs/docker.md) and uses it for real. It is not part of `check.sh`, because it needs Docker or Podman; GitHub runs it at the same times.
 
 `./scripts/service-test.sh` installs, upgrades and uninstalls `fipni service` for real. It is **only for a computer that is thrown away afterwards**, and refuses to start on any other; GitHub runs it on Linux at the same times, and its counterparts `service-test-mac.sh` and `service-test-windows.ps1` on a Mac and on Windows.
+
+`./scripts/release.sh v0.0.0-trial FOLDER` builds the files of a release from the last commit, and publishes nothing. GitHub does that at every push too, and installs them with the real scripts on Linux, a Mac and Windows (`install-test.sh` and `install-test.ps1`, also **only for a computer that is thrown away afterwards**). Only when a version's tag is pushed, and every check has passed, are they published ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
 
 <details>
 <summary>More testing & contributor commands</summary>

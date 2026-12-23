@@ -12,7 +12,8 @@
 
 ![La página web de Fipni, con la lista de carpetas a la izquierda y una guía de ejemplo abierta a la derecha.](../images/fipni-web.png)
 
-> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Se compila desde su código fuente, lo que lleva un minuto. Aún no hay instaladores ni programas listos para usar. Sus pruebas pasan en Linux, macOS (Apple silicon) y Windows, y se repiten con cada envío (push) a `main`.
+<!-- until the first release -->
+> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Se compila desde su código fuente, lo que lleva un minuto. Aún no hay programas listos para usar: llegan con la primera versión, v0.1.0. Sus pruebas pasan en Linux, macOS (Apple silicon) y Windows, y se repiten con cada envío (push) a `main`.
 
 ## ¿Por qué Fipni?
 
@@ -30,7 +31,7 @@ Las páginas, las claves y las reglas de seguridad se quedan en tu ordenador. Lo
 
 Los comandos de abajo son para la shell bash.
 
-Necesita `git` y Go 1.26 o más reciente. Descarga la versión más nueva de <https://go.dev/dl/>: el Go que empaqueta una distribución de Linux suele ser más antiguo. Un Go más antiguo puede compilar Fipni sin decir nada: descarga Go 1.26.0, el más antiguo que sirve, y compila con ese, sin los arreglos de seguridad hechos desde entonces. Después de compilar, `go version fipni` muestra el Go que se usó de verdad.
+Necesita `git` y Go 1.26 o más reciente. Descarga la versión más nueva de <https://go.dev/dl/>: el Go que empaqueta una distribución de Linux suele ser más antiguo. Un Go más antiguo puede compilar Fipni sin decir nada: descarga Go 1.26.0, el más antiguo que sirve, y compila con ese, sin los arreglos de seguridad hechos desde entonces. Después de compilar, `go version fipni` muestra el Go que se usó de verdad. **A partir de la v0.1.0** no harán falta ninguno de los dos: [más abajo](#sin-compilarlo-a-partir-de-la-v010).
 
 Descarga el código, compila Fipni y arráncalo:
 
@@ -61,12 +62,29 @@ Esa última forma (en la shell bash) mantiene la clave fuera de la línea de com
 
 Para que Fipni hable en español, define `FIPNI_LANG=es` (por ejemplo, `FIPNI_LANG=es ./fipni serve --data ./data`).
 
+### Sin compilarlo, a partir de la v0.1.0
+
+En Linux o en un Mac:
+
+```bash
+curl -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
+```
+
+En Windows, en PowerShell:
+
+```powershell
+irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex
+```
+
+Descarga Fipni, lo comprueba y lo desempaqueta en una carpeta nueva. No instala nada: muestra el comando que lo hace, para que lo escribas tú. [Conseguir Fipni](install.md) tiene el resto, también cómo descargarlo y comprobarlo a mano. Antes de que salga la v0.1.0, estas dos líneas no encuentran nada.
+
 ## Documentación
 
 Las palabras que usa Fipni en español: [glosario](glosario.md).
 
 ### Primeros pasos
 
+- [Conseguir Fipni](install.md): los programas ya hechos (a partir de la v0.1.0), qué demuestran sus sumas de comprobación, y qué hacer cuando un Mac o Windows no los deja arrancar
 - [Configurar charlando](setup.md): el asistente de configuración, `fipni setup`, que un agente ejecuta contigo en un chat (copias de seguridad, otros ordenadores y más; nunca los ajustes de seguridad)
 - [Copias de seguridad, restauración y exportación](backups.md)
 - [Conectar un agente (MCP)](connect.md): una sola orden, `fipni connect`, con un texto para pegar en Claude Code, Codex, Grok Build y OpenCode
@@ -137,6 +155,8 @@ El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Act
 `./scripts/docker-test.sh docker` (o `podman`) construye la [imagen para contenedores](docker.md) y la usa de verdad. No es parte de `check.sh`, porque necesita Docker o Podman; GitHub lo ejecuta en los mismos momentos.
 
 `./scripts/service-test.sh` instala, actualiza y desinstala `fipni service` de verdad. Es **solo para un ordenador que se tira después**, y se niega a empezar en cualquier otro; GitHub lo ejecuta en Linux en los mismos momentos, y sus equivalentes `service-test-mac.sh` y `service-test-windows.ps1` en un Mac y en Windows.
+
+`./scripts/release.sh v0.0.0-trial CARPETA` construye los archivos de una versión a partir del último commit, y no publica nada. GitHub también lo hace en cada envío (push), y los instala con los scripts de verdad en Linux, un Mac y Windows (`install-test.sh` e `install-test.ps1`, también **solo para un ordenador que se tira después**). Solo cuando se envía la etiqueta de una versión, y han pasado todas las comprobaciones, se publican ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
 
 <details>
 <summary>Más pruebas y comandos para quien contribuye</summary>

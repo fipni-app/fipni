@@ -1,0 +1,96 @@
+package test
+
+import (
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// Without FIPNI_DOWNLOADS the scripts go to Fipni's own releases, and only encrypted. The
+// guides, the README and the scripts themselves all give the same line to type.
+func TestTheOneLineToType(t *testing.T) {
+	for _, file := range []string{"../README.md", "../docs/es/README.md", "../docs/install.md", "../docs/es/install.md"} {
+		text := read(t, file)
+		for _, line := range []string{oneLineSh, oneLinePs} {
+			if !strings.Contains(text, "\n"+line+"\n") {
+				t.Errorf("%s does not have the line: %s", file, line)
+			}
+		}
+	}
+	for file, line := range map[string]string{"../scripts/install.sh": oneLineSh, "../scripts/install.ps1": oneLinePs} {
+		text := read(t, file)
+		if !strings.Contains(text, "\n#   "+line+"\n") {
+			t.Errorf("%s does not say how it is run: %s", file, line)
+		}
+		if !strings.Contains(text, releases+"}\n") && !strings.Contains(text, "$from = '"+releases+"'\n") {
+			t.Errorf("%s does not go to %s", file, releases)
+		}
+	}
+}
+
+// The table of the guide names the files as scripts/release.sh calls them.
+func TestTheGuideNamesTheFiles(t *testing.T) {
+	for _, file := range []string{"../docs/install.md", "../docs/es/install.md"} {
+		for _, name := range archives {
+			if !strings.Contains(read(t, file), "`fipni-v0.1.0-"+name+"`") {
+				t.Errorf("%s does not name the file fipni-v0.1.0-%s", file, name)
+			}
+		}
+	}
+}
+
+// Wherever the docs say that there is no release yet, the mark is there that stops a real
+// release. Take the mark out together with the words.
+func TestNoReleaseYetIsMarked(t *testing.T) {
+	english, _ := filepath.Glob("../docs/*.md")
+	spanish, _ := filepath.Glob("../docs/es/*.md")
+	words := regexp.MustCompile(`(?i)from v0\.1\.0 on|first release|no releases yet|nothing is released yet|a partir de la v0\.1\.0|primera versión`)
+	marked := 0
+	for _, file := range append(append(english, spanish...), "../README.md", "../SECURITY.md", "../CHANGELOG.md") {
+		switch filepath.Base(file) {
+		case "PLAN.md", "decisions.md", "cleanup-review.md":
+			continue // local notes, not in the repository
+		}
+		text := read(t, file)
+		mark := strings.Contains(text, "<!-- until the first release")
+		if mark {
+			marked++
+		}
+		if says := words.FindString(strings.ReplaceAll(text, "<!-- until the first release", "")); (says != "") != mark {
+			t.Errorf("%s says %q, and has the mark: %v", file, says, mark)
+		}
+	}
+	t.Logf("%d files say that there is no release yet", marked)
+}
+
+// The guides in an archive lead to files that are in it too, but for the two that tell the
+// system how to start Fipni: those are only in the source.
+func TestLinksInAReleaseLeadSomewhere(t *testing.T) {
+	list := regexp.MustCompile(`(?m)^beside='([^']*)'$`).FindStringSubmatch(read(t, "../scripts/release.sh"))
+	if list == nil {
+		t.Fatal("scripts/release.sh has no list of files")
+	}
+	beside := strings.Fields(list[1])
+	english, _ := filepath.Glob("../docs/*.md")
+	spanish, _ := filepath.Glob("../docs/es/*.md")
+	link := regexp.MustCompile(`\]\(([^)\s#]+)[^)\s]*\)`)
+	for _, file := range append(append(english, spanish...), "../README.md", "../CHANGELOG.md", "../SECURITY.md", "../CONTRIBUTING.md", "../ROADMAP.md") {
+		switch filepath.Base(file) {
+		case "PLAN.md", "decisions.md", "cleanup-review.md":
+			continue
+		}
+		for _, m := range link.FindAllStringSubmatch(read(t, file), -1) {
+			if strings.Contains(m[1], "://") || strings.HasPrefix(m[1], "/") || m[1] == "..." {
+				continue
+			}
+			to := path.Join(path.Dir(strings.TrimPrefix(filepath.ToSlash(file), "../")), m[1])
+			first, _, _ := strings.Cut(to, "/")
+			if !slices.Contains(beside, first) && to != "internal/service/fipni.service" && to != "internal/service/fipni.plist" {
+				t.Errorf("%s leads to %s, which is not in a release", file, to)
+			}
+		}
+	}
+}

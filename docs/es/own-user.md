@@ -33,7 +33,8 @@ archivo.
 
 ## 1. Instala
 
-En la carpeta con el código fuente de Fipni:
+En la carpeta con el código fuente de Fipni. A partir de la v0.1.0 también hay [programas ya hechos](install.md): entonces estás en la carpeta desempaquetada, y la
+primera línea sobra. <!-- until the first release -->
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -194,7 +195,7 @@ El primero guarda el programa que tienes ahora (cualquiera puede copiarlo, así 
 el tercero lista la carpeta de datos: fíjate en los archivos
 `fipni.db.before-upgrade-from-N` que ya están.
 
-Después, con el código fuente más nuevo, los mismos dos comandos del paso 1:
+Después, con el código fuente más nuevo (o, a partir de la v0.1.0, con el [programa ya hecho](install.md) más nuevo, sin la primera línea), los mismos dos comandos del paso 1:
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -329,7 +330,7 @@ persona lo es. Un agente que trabaja ahí puede pedirle a Windows los permisos d
 todo. Fipni se instala igualmente y te avisa cada vez. Para estar seguro, crea una segunda cuenta, normal, en la configuración de Windows,
 y ejecuta ahí los agentes.
 
-Compila Fipni en la carpeta con su código fuente. La última línea necesita la ventana del administrador, abierta en la misma carpeta:
+Compila Fipni en la carpeta con su código fuente (a partir de la v0.1.0, uno [ya hecho](install.md) solo necesita la última línea). La última línea necesita la ventana del administrador, abierta en la misma carpeta:
 
 ```powershell
 $env:CGO_ENABLED = 0

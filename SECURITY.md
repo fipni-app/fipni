@@ -1,5 +1,6 @@
 # Security
 
+<!-- until the first release -->
 Fipni is an early preview with no releases yet. Security fixes go only into the newest code
 on `main`.
 

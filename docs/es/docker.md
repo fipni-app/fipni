@@ -18,7 +18,9 @@ todos los agentes necesitan el certificado de Fipni, `cert.pem` (paso 3).
 
 ## 1. Consigue la imagen
 
-Todavía no hay una imagen ya hecha: llegará con la primera versión, v0.1.0, como `ghcr.io/fipni-app/fipni`. Hasta
+<!-- until the first release -->
+Todavía no hay una imagen ya hecha: llegará con la primera versión, v0.1.0, como `ghcr.io/fipni-app/fipni`. A partir de entonces solo
+hace falta el archivo `docker-compose.yml`, y Docker consigue la imagen por sí solo en el paso 2. Hasta
 entonces, constrúyela. Tarda uno o dos minutos y no necesita Go:
 
 ```bash
@@ -206,7 +208,8 @@ docker compose up -d
 Docker vuelve a iniciar Fipni con el ordenador. Podman solo lo hace después de
 `systemctl --user enable podman-restart` y `loginctl enable-linger`.
 
-**Para actualizar**, guarda un camino de vuelta, construye la versión nueva e iníciala. Los datos se quedan:
+**Para actualizar**, guarda un camino de vuelta, construye la versión nueva e iníciala. Los datos se quedan. A partir de la v0.1.0, `docker compose pull` consigue la
+imagen ya hecha, en lugar de la tercera y la cuarta línea:
 
 ```bash
 docker exec -it fipni fipni backup
