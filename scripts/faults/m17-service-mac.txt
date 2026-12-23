@@ -79,5 +79,9 @@ internal/cli/servicelog.go|s/err == nil \&\& info.Size\(\) > mostLog \&\& /false
 internal/cli/servicelog.go|s/info.Size\(\) > mostLog/info.Size() > 0/|every message deletes the one before
 internal/cli/servicelog.go|s/\t\t_, _ = l.file.Seek\(0, io.SeekStart\)[^\n]*\n/\t\t_ = io.SeekStart\n/|an emptied file begins with a megabyte of nothing
 internal/cli/data.go|s/\te = e.keepSmall\(\)\n/\t_ = e.keepSmall()\n/|"fipni serve" does not look after the file with its messages
+internal/cli/data.go|s/\te = e.keepSmall\(\)\n(.*?)\n\tlogger := slog/$1\n\te = e.keepSmall()\n\tlogger := slog/s|a mistake in the command of the service file fills the disk with the same message
+internal/cli/servicelog.go|s/if log == nil \x7c\x7c !os.SameFile\(its, info\) \{/if true \x7c\x7c !os.SameFile(its, info) {/|what goes wrong is written far behind the end of a file that was emptied
+internal/cli/servicelog.go|s/if log == nil \x7c\x7c !os.SameFile/if log == nil \x7c\x7c false \&\& !os.SameFile/|what goes wrong lands in the file for what is said, where there are two
+internal/cli/servicelog.go|s/\tl.turn.Lock\(\)\n\tdefer l.turn.Unlock\(\)\n//|two messages at once cut each other off
 internal/i18n/messages/es.json|s/sudo %s service restart, o sin sudo/sudo systemctl restart fipni%.0s, o sin sudo/|the Spanish next steps restart Fipni with a command that a Mac does not have
 docs/es/own-user.md|s/\(#en-un-mac\)/(#en-mac)/|the Spanish guide leads to a part that is not there

@@ -205,11 +205,12 @@ var stopWait = 70 * time.Second
 
 // serve runs the server until ctx is cancelled (Ctrl+C).
 func (e env) serve(ctx context.Context, args []string) int {
+	// Before anything can be said: a service that cannot start says why every 10 seconds.
+	e = e.keepSmall()
 	dir, _, ok := e.parse("serve", args, 0)
 	if !ok {
 		return exitUsage
 	}
-	e = e.keepSmall()
 	logger := slog.New(slog.NewTextHandler(e.stderr, nil))
 	// The lock comes first: everything below assumes we are the only writer.
 	s, err := store.Open(dir)
