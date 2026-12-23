@@ -350,3 +350,14 @@ func TestPlainAddressesAreThisComputersOwn(t *testing.T) {
 		}
 	}
 }
+
+// --ca with nothing after it, as when a variable is empty, is not the same as no --ca: that
+// would trust whatever certificate this computer trusts.
+func TestJoinWithAnEmptyCA(t *testing.T) {
+	url, requests := fakeFipni(t)
+	input := &watchedInput{text: strings.NewReader(fakeCode + "\n")}
+	code, _, errs := runJoin("en", input, "--url", url, "--save", filepath.Join(t.TempDir(), "k.key"), "--ca=")
+	if code != exitUsage || !strings.Contains(errs, "Usage:") || input.read || requests.Load() != 0 {
+		t.Errorf("exit %d, asked %v, %d requests: %s", code, input.read, requests.Load(), errs)
+	}
+}

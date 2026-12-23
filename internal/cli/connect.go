@@ -41,15 +41,18 @@ type connection struct {
 // the key and, with --fingerprint, the certificate, and prints the rest. The key itself is
 // never printed, nor put in a text that is to be pasted.
 func (e env) connect(ctx context.Context, args []string) int {
-	var address, caFile, fingerprint, save, program string
+	var address, save, program string
+	// Given with nothing in it, as when a variable is empty, neither of these may count as not
+	// given: then any certificate that this computer trusts would do.
+	var caFile, fingerprint typed
 	flags := flag.NewFlagSet("connect", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&address, "url", "", "")
-	flags.StringVar(&caFile, "ca", "", "")
-	flags.StringVar(&fingerprint, "fingerprint", "", "")
+	flags.Var(&caFile, "ca", "")
+	flags.Var(&fingerprint, "fingerprint", "")
 	flags.StringVar(&save, "save", "", "")
 	flags.StringVar(&program, "for", "", "")
-	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || address == "" || save == "" || caFile != "" && fingerprint != "" {
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || address == "" || save == "" || caFile.empty() || caFile.given && fingerprint.given {
 		fmt.Fprintln(e.stderr, e.text.T("usage"))
 		return exitUsage
 	}
@@ -62,7 +65,7 @@ func (e env) connect(ctx context.Context, args []string) int {
 	if err != nil {
 		return e.failed(err)
 	}
-	if u.Scheme == "http" && (caFile != "" || fingerprint != "") {
+	if u.Scheme == "http" && (caFile.given || fingerprint.given) {
 		return e.failed(i18n.Err("err_connect_plain"))
 	}
 	at := connection{address: u.Scheme + "://" + u.Host}
@@ -71,7 +74,7 @@ func (e env) connect(ctx context.Context, args []string) int {
 	}
 	// The certificate gets this name in the same folder, and would be in the key's way when
 	// the code has been asked for. To a Mac and to Windows, capital letters are the same name.
-	if fingerprint != "" && strings.EqualFold(filepath.Base(at.key), certificateName) {
+	if fingerprint.given && strings.EqualFold(filepath.Base(at.key), certificateName) {
 		return e.failed(i18n.Err("err_connect_save_cert", at.key))
 	}
 	key, err := savedKey(at.key)
@@ -206,10 +209,10 @@ var errOtherCertificate = i18n.Err("err_connect_other_cert")
 // With a fingerprint, the certificate comes from the address itself. That is safe because
 // the fingerprint came from the person, by the same way as the invite code: no other
 // certificate has it, and nobody without Fipni's own private key can use this one.
-func trust(ctx context.Context, at connection, caFile, fingerprint string) (client *http.Client, cert string, err error) {
+func trust(ctx context.Context, at connection, caFile, fingerprint typed) (client *http.Client, cert string, err error) {
 	switch {
-	case caFile != "":
-		if cert, err = fullPath(caFile); err != nil {
+	case caFile.given:
+		if cert, err = fullPath(caFile.text); err != nil {
 			return nil, "", err
 		}
 		pool, err := poolFrom(cert)
@@ -218,14 +221,14 @@ func trust(ctx context.Context, at connection, caFile, fingerprint string) (clie
 		}
 		client = caller(pool)
 		return client, cert, answers(ctx, client, at.address)
-	case fingerprint == "":
+	case !fingerprint.given:
 		client = caller(nil)
 		return client, "", answers(ctx, client, at.address)
 	}
 
-	want, ok := tlscert.ParseFingerprint(fingerprint)
+	want, ok := tlscert.ParseFingerprint(fingerprint.text)
 	if !ok {
-		return nil, "", i18n.Err("err_connect_fingerprint", fingerprint)
+		return nil, "", i18n.Err("err_connect_fingerprint", fingerprint.text)
 	}
 	var found *x509.Certificate
 	first := caller(x509.NewCertPool())

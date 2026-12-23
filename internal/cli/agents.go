@@ -59,6 +59,9 @@ type typed struct {
 func (t *typed) String() string     { return t.text }
 func (t *typed) Set(v string) error { t.text, t.given = v, true; return nil }
 
+// empty says that it was given with nothing in it.
+func (t typed) empty() bool { return t.given && t.text == "" }
+
 // invite is "fipni invite NAME".
 func (e env) invite(args []string) int {
 	var life time.Duration
@@ -351,13 +354,14 @@ func poolFrom(caFile string) (*x509.CertPool, error) {
 // join is "fipni join": run on the agent's computer. It reads the invite code
 // from standard input and saves the key to a new file without showing it.
 func (e env) join(ctx context.Context, args []string) int {
-	var address, caFile, save string
+	var address, save string
+	var caFile typed
 	flags := flag.NewFlagSet("join", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&address, "url", "", "")
-	flags.StringVar(&caFile, "ca", "", "")
+	flags.Var(&caFile, "ca", "")
 	flags.StringVar(&save, "save", "", "")
-	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || address == "" || save == "" {
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || address == "" || save == "" || caFile.empty() {
 		fmt.Fprintln(e.stderr, e.text.T("usage"))
 		return exitUsage
 	}
@@ -366,8 +370,8 @@ func (e env) join(ctx context.Context, args []string) int {
 		return e.failed(err)
 	}
 	var pool *x509.CertPool
-	if caFile != "" {
-		if pool, err = poolFrom(caFile); err != nil {
+	if caFile.given {
+		if pool, err = poolFrom(caFile.text); err != nil {
 			return e.failed(err)
 		}
 	}
