@@ -286,8 +286,9 @@ func checkSave(command, save string) error {
 // what to do. command is what was typed: "join" or "connect". Each says the
 // code was not used, which holds: the code is sent only after the file is made.
 // Other errors keep the operating system's words.
-// A folder at save fails the open as "exists" on Linux and macOS, but as "is a
-// directory" on Windows: both get the same words.
+// Whatever has the name already fails the open as "exists" (newPrivate). With a
+// slash after the name, Linux says "is a directory", also of a file: both get
+// the same words.
 func saveProblem(command, save string, err error) error {
 	switch {
 	case errors.Is(err, fs.ErrExist) || errors.Is(err, syscall.EISDIR):

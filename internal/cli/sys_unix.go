@@ -26,8 +26,8 @@ var installedData = func(getenv func(string) string) (string, error) { return ""
 // holdData has nothing to do here: with sudo -u, a command may do what Fipni may, and no more.
 var holdData = func(dir string) error { return nil }
 
-// newPrivate makes a new file that only the user who runs this program can open. The
-// administrator can open every file.
+// newPrivate makes a new file that only the user who runs this program can open, or gives
+// fs.ErrExist when anything has the name. The administrator can open every file.
 func newPrivate(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 }

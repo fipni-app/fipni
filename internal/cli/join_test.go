@@ -173,9 +173,9 @@ func TestJoinSaveThatChangesWhileTheCodeIsTyped(t *testing.T) {
 	}
 }
 
-// A folder at --save fails the open as "exists" on Linux and macOS but as "is
-// a directory" on Windows: both get the folder words, not the operating
-// system's. This runs on every system, so the Windows case is checked here too.
+// A folder at --save fails the open as "exists", or as "is a directory" where
+// the system's own words come through: both get the folder words, not the
+// operating system's. This runs on every system.
 func TestJoinSaveFolderOnEverySystem(t *testing.T) {
 	save := filepath.Join(t.TempDir(), "k.key")
 	if err := os.Mkdir(save, 0o700); err != nil {

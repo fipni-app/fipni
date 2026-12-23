@@ -500,6 +500,81 @@ func TestConnectNeverWritesOverAFile(t *testing.T) {
 	}
 }
 
+// Whatever has the name of a new file, making it is refused as "exists" on every system, and
+// what is there stays as it is. A link is not followed, so nothing is made where it leads.
+// "join" and "connect" find the words for the person by that error.
+func TestNewPrivateWhereSomethingIs(t *testing.T) {
+	dir := t.TempDir()
+	at := func(name string) string { return filepath.Join(dir, name) }
+	if err := errors.Join(os.WriteFile(at("file"), []byte("precious"), 0o600), os.Mkdir(at("folder"), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]error{"file": fs.ErrExist, "folder": fs.ErrExist, filepath.Join("no", "file"): fs.ErrNotExist}
+	for link, to := range map[string]string{"link": "nowhere", "link to a folder": "folder"} {
+		if err := os.Symlink(at(to), at(link)); err == nil && !wine() { // Windows may refuse it, and Wine shows none
+			want[link] = fs.ErrExist
+		} else if runtime.GOOS != "windows" {
+			t.Fatal(err)
+		}
+	}
+	for name, want := range want {
+		if f, err := newPrivate(at(name)); !errors.Is(err, want) {
+			t.Errorf("%s: %v, want %v", name, err, want)
+			if err == nil {
+				f.Close()
+			}
+		}
+	}
+	if data, _ := os.ReadFile(at("file")); string(data) != "precious" {
+		t.Error("the file was changed")
+	}
+	if inside, err := os.ReadDir(at("folder")); err != nil || len(inside) != 0 {
+		t.Errorf("the folder: %v, %v", inside, err)
+	}
+	if _, err := os.Lstat(at("nowhere")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the link was followed: %v", err)
+	}
+}
+
+// A folder in the place of either file that "connect" makes gets Fipni's words, not the
+// system's, and they say that the code is still good: one with the certificate's name, before
+// the code is asked for, and one that takes the key's name while the code is typed.
+func TestConnectWhereAFolderIs(t *testing.T) {
+	fipni := newStandIn(t, true)
+	for lang, words := range map[string]struct{ cert, certUnused string }{
+		"en": {"holds another certificate, or more than this one", "An invite code has not been used"},
+		"es": {"contiene otro certificado, o algo más que este", "Ningún código de invitación se ha gastado"},
+	} {
+		for _, name := range []string{certificateName, "k.key"} {
+			dir := t.TempDir()
+			save, folder := filepath.Join(dir, "k.key"), filepath.Join(dir, name)
+			appear := func() {
+				if err := os.Mkdir(folder, 0o700); err != nil {
+					t.Error(err)
+				}
+			}
+			input, want := &watchedInput{text: strings.NewReader(fakeCode + "\n")}, []string{folder + " " + words.cert, words.certUnused}
+			if folder == save {
+				input.onRead, want = appear, []string{folder + " " + joinWords[lang].folder, joinWords[lang].notUsed}
+			} else {
+				appear()
+			}
+			code, out, errs := runConnect(lang, input, "--url", fipni.url, "--save", save, "--fingerprint", tlscert.Fingerprint(fipni.cert))
+			if code != exitFailed || out != "" || input.read != (folder == save) || !strings.Contains(errs, want[0]) || !strings.Contains(errs, want[1]) {
+				t.Errorf("%s, %s: exit %d, asked %v: %s%s", lang, name, code, input.read, out, errs)
+			}
+			if inside, err := os.ReadDir(folder); err != nil || len(inside) != 0 {
+				t.Errorf("%s, %s: the folder: %v, %v", lang, name, inside, err)
+			}
+		}
+	}
+	for _, r := range fipni.requests() {
+		if strings.Contains(r, "join") || strings.Contains(r, "key") {
+			t.Errorf("it sent %q", r)
+		}
+	}
+}
+
 // A file that is read is never read without end, and only an ordinary one is read at all.
 func TestReadSmall(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "f")

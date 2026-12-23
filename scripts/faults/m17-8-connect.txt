@@ -78,3 +78,6 @@ internal/cli/agents.go|s/, GotConn: func\(httptrace\.GotConnInfo\) \{ ready\.Sto
 internal/cli/agents.go|s/ConnectDone: func\(_, _ string, err error\) \{\n/ConnectDone: func(_, _ string, err error) {\n\t\tready.Store(err == nil)\n/|a code that was never sent, as the certificate was refused, is called used
 internal/cli/agents.go|s/i18n\.Err\("err_join_unknown", i18n\.Err\("err_join_reply", reply\.StatusCode, err\)\)/i18n.Err("err_join_reply", reply.StatusCode, err)/|an answer that breaks off does not say that the code may be used
 internal/i18n/messages/en.json|s/ If it is the key of another Fipni, leave it there and give --save another name\.//|a refused key of another Fipni is to be moved away, and that one's agent stops
+internal/cli/sys_unix.go|s/os\.O_WRONLY\x7cos\.O_CREATE\x7cos\.O_EXCL, 0o600/os.O_WRONLY\x7cos.O_CREATE, 0o600/|a new file takes the place of the one that is there, and a link is followed
+internal/cli/connect.go|s/if errors\.Is\(err, fs\.ErrExist\) \{\n\t\tdata, small/if errors.Is(err, fs.ErrPermission) {\n\t\tdata, small/|something with the certificate's name gives the operating system's words
+internal/cli/connect.go|s/if !there\.Mode\(\)\.IsRegular\(\) \{/if false {/|a folder with the certificate's name gives the operating system's words

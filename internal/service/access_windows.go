@@ -108,6 +108,9 @@ func onlyFor(user *windows.SID, rights string) string {
 // administrators and Windows itself. It has its list from the first moment. Go's 0o600 does
 // nothing of the kind on Windows: the file would get the folder's list, and outside a person's
 // own folders that mostly lets every user read.
+//
+// When something has the name already, a file, a folder or a link, the error is fs.ErrExist, as
+// on the other systems.
 func NewPrivate(path string) (*os.File, error) {
 	user, err := me()
 	if err != nil {
@@ -128,9 +131,23 @@ func NewPrivate(path string) (*os.File, error) {
 	at, err := windows.CreateFile(name, windows.GENERIC_WRITE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, &with,
 		windows.CREATE_NEW, windows.FILE_ATTRIBUTE_NORMAL|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
 	if err != nil {
-		return nil, &fs.PathError{Op: "open", Path: path, Err: err}
+		return nil, &fs.PathError{Op: "open", Path: path, Err: whyNotNew(name, err)}
 	}
 	return os.NewFile(uintptr(at), path), nil
+}
+
+// whyNotNew is the reason that a new file could not be made. Of a folder with that name, Windows
+// says only "Access is denied", as if a right were missing. (os.OpenFile looks for that too, but
+// it cannot give a file its list.) The look comes after the refusal and decides nothing but the
+// words: no file was made, whatever has the name by now.
+func whyNotNew(name *uint16, err error) error {
+	if err != windows.ERROR_ACCESS_DENIED {
+		return err
+	}
+	if is, lookErr := windows.GetFileAttributes(name); lookErr == nil && is&windows.FILE_ATTRIBUTE_DIRECTORY != 0 {
+		return windows.ERROR_FILE_EXISTS
+	}
+	return err
 }
 
 // Private says whether that is so for a file that is there. On a drive that keeps no lists, as

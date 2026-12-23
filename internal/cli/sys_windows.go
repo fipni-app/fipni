@@ -22,8 +22,8 @@ var installedData = service.InstalledData
 // it works in.
 var holdData = service.HoldData
 
-// newPrivate makes a new file that only the person who runs this program can open, and private
-// says whether that is so for a file.
+// newPrivate makes a new file that only the person who runs this program can open, or gives
+// fs.ErrExist when anything has the name. private says whether that is so for a file.
 var (
 	newPrivate = service.NewPrivate
 	private    = service.Private
