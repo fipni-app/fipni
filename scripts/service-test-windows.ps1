@@ -785,6 +785,13 @@ Run $Old service install --just-me
 Is 'install keeps it' $code 0
 Has 'and says so' $out 'It was left as it is'
 Is 'it is as it was' (Task).Definition.Settings.Priority 8
+icacls.exe $mineKeeps /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+$is = MinePid
+Run $mineProgram service uninstall
+Is 'an uninstall that would write where others can: fails' $code 1
+Has 'and says so' $out "$mineKeeps is there already"
+Is 'and Fipni goes on running' (MinePid) $is
+icacls.exe $mineKeeps /remove:g '*S-1-5-32-545' | Out-Null
 Run $mineProgram service uninstall
 Is 'uninstall' $code 0
 Has 'the changed one is written down' (Get-Content "$mineKeeps\$task.old" -Raw) 'Settings/Priority=8'

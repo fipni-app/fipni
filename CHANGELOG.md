@@ -41,6 +41,8 @@ first; within a day, in the order they were made.
   it right. Before, only an install looked at these two.
 - On Windows, Fipni's commands in the administrator's window stop at a link in `C:\ProgramData\Fipni`, and say how to delete it. A command
   that runs also keeps the data folder where it is until it has ended.
+- On Windows, `fipni service uninstall` stops before it changes anything when others can change the folder where it would write down a
+  service or a task that you had changed.
 
 ### 2026-12-22
 

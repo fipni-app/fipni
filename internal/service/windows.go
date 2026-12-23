@@ -277,17 +277,15 @@ func (s *installer) known() ([]string, error) {
 // window would write to wherever it leads.
 func (s *installer) topAlone() error {
 	if !s.Own {
-		known, err := s.known()
-		if err != nil {
-			return err
+		folders := []string{s.Top, s.aside}
+		if Administrator() {
+			// The one above it may well be a link of the person's own, to another drive. But this
+			// window may do more than whatever made that link, so it does not follow it.
+			folders = append(folders, filepath.Dir(s.Top))
 		}
-		for _, folder := range []string{s.Top, s.aside} {
-			a, is, err := folderAccess(folder)
-			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		for _, folder := range folders {
+			if err := s.mineAlone(folder); err != nil {
 				return err
-			}
-			if err == nil && (!is || a.lets(mayChange, known...)) {
-				return i18n.Err("err_service_mine_open", folder)
 			}
 		}
 		return nil
@@ -307,6 +305,38 @@ func (s *installer) topAlone() error {
 		return i18n.Err("err_service_inside_open", open, `icacls "`+filepath.Join(s.Home, "*")+`" /reset /T`)
 	}
 	return nil
+}
+
+// mineAlone makes sure that a folder for a person's own Fipni is one, if it is there, and that
+// nobody but this person and the administrators can change it.
+func (s *installer) mineAlone(folder string) error {
+	known, err := s.known()
+	if err != nil {
+		return err
+	}
+	a, is, err := folderAccess(folder)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !is || a.lets(mayChange, known...) {
+		return i18n.Err("err_service_mine_open", folder)
+	}
+	return nil
+}
+
+// asideAlone is that for the folder where an uninstall writes down a changed entry.
+func (s *installer) asideAlone() error {
+	if !s.Own {
+		return s.mineAlone(s.aside)
+	}
+	_, err := ownFolder(s.Home)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
 }
 
 // asInstalled makes sure before a restart that everything is still as an install leaves it.

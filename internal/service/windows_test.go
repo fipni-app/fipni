@@ -554,6 +554,65 @@ func TestTheServiceEndsByItself(t *testing.T) {
 	}
 }
 
+// changedOne is a list with one entry in it, that a person has changed, and whose Fipni runs.
+type changedOne struct {
+	windowsList
+	e       entry
+	stopped *bool
+}
+
+func (l changedOne) find() (entry, error) { return l.e, nil }
+func (l changedOne) now() (moment, error) { return moment{is: isRunning, pid: 1}, nil }
+func (l changedOne) stop() error {
+	*l.stopped = true
+	return errors.New("it is asked to stop")
+}
+
+// An uninstall writes down what a person changed. It looks where that goes, and before it
+// stops anything.
+func TestUninstallLooksWhereItWrites(t *testing.T) {
+	for _, own := range []bool{true, false} {
+		dir, stopped := t.TempDir(), false
+		who := ourselves(t).String()
+		p := windowsOwn(filepath.Join(dir, "programs"), filepath.Join(dir, "keeps"))
+		if !own {
+			p = windowsMine(filepath.Join(dir, "Local"), dir, who)
+		}
+		with := func(list serviceList) *installer {
+			b := &base{p, computer{look: time.Millisecond}}
+			if own {
+				return newSCM(b, list)
+			}
+			return newTask(b, list, who, nil)
+		}
+		e := entryOf(with(nil).text("en"))
+		e.Restart, e.starts = "1m0s", withComputer
+		s := with(changedOne{e: e, stopped: &stopped})
+		text, err := s.system.read()
+		if err != nil || !s.changed(text) {
+			t.Fatalf("own %v: this entry counts as Fipni's own, %v:\n%s", own, err, text)
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+		defer cancel()
+		// The folder is there, and is none.
+		mkdir(t, filepath.Dir(s.aside))
+		if err := os.WriteFile(s.aside, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		want := map[bool]string{true: "err_service_folder_open", false: "err_service_mine_open"}[own]
+		if _, err := s.Uninstall(ctx); !isErr(err, want) || stopped {
+			t.Errorf("own %v: %v, and it was told to stop: %v", own, err, stopped)
+		}
+		// Without the folder there is nothing to look at.
+		if err := os.Remove(s.aside); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.asideAlone(); err != nil {
+			t.Errorf("own %v, and there is no folder: %v", own, err)
+		}
+	}
+}
+
 // As long as a command runs, nobody can put another folder in the place of the one it works
 // in: neither by another name for it, nor by emptying it, which Windows wants before it makes
 // a link of a folder.

@@ -421,4 +421,15 @@ func TestTheFoldersOfOnePerson(t *testing.T) {
 			t.Errorf("%s is a link: %v", folder, err)
 		}
 	}
+
+	// A person may have the folder for all their programs on another drive. An administrator's
+	// window does not follow that link.
+	s = fresh()
+	programs := filepath.Dir(s.Top)
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", programs, t.TempDir()).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if err := s.topAlone(); isErr(err, "err_service_mine_open") != Administrator() || err != nil && !strings.Contains(err.Error(), programs) {
+		t.Errorf("%s is a link, administrator %v: %v", programs, Administrator(), err)
+	}
 }

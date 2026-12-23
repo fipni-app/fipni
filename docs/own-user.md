@@ -414,7 +414,8 @@ The data is in `.fipni` in your home folder (`--data FOLDER` chooses another pla
   ended. When **you log out or turn the computer off**, Windows ends Fipni at once, as a power cut does: what was saved is safe, and a
   request in that very moment can be lost.
 - **An administrator's window works too,** and installs Fipni for the account that the window belongs to. When both kinds are installed, add
-  `--just-me` to mean this one.
+  `--just-me` to mean this one. An ordinary window is enough, and better: this one can do more harm. It follows no link in the place of
+  `$env:LOCALAPPDATA\Programs`.
 - **The data folder's name** cannot have a `%` or `$(` in it. Windows would put something else in their place.
 - **Windows' firewall:** as above, Fipni shows the command that lets other computers in, and changes nothing. That command needs the
   administrator.

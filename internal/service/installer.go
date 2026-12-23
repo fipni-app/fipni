@@ -482,6 +482,9 @@ func (s *installer) Uninstall(ctx context.Context) (kept string, err error) {
 		return "", err
 	}
 	if !state.NoFile && s.changed(text) {
+		if err := s.asideAlone(); err != nil {
+			return "", err
+		}
 		kept = s.next(".old")
 		// Somebody may have deleted its folder. When it cannot be made again, that is
 		// better known while Fipni still runs.

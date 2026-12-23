@@ -427,7 +427,8 @@ Los datos están en `.fipni`, en tu carpeta personal (`--data CARPETA` elige otr
   se le pone fin. Cuando **cierras la sesión o apagas el ordenador**, Windows termina Fipni de golpe, como un corte de luz: lo guardado está a salvo, y una
   petición de ese mismo momento se puede perder.
 - **También vale una ventana de administrador,** e instala Fipni para la cuenta a la que pertenece la ventana. Cuando están instalados los dos, añade
-  `--just-me` para referirte a este.
+  `--just-me` para referirte a este. Una ventana normal basta, y es mejor: la otra puede hacer más daño. No sigue ningún enlace en el lugar de
+  `$env:LOCALAPPDATA\Programs`.
 - **El nombre de la carpeta de datos** no puede llevar `%` ni `$(`. Windows pondría otra cosa en su lugar.
 - **El cortafuegos de Windows:** como arriba, Fipni muestra el comando que deja entrar a los otros ordenadores, y no cambia nada. Ese comando necesita al
   administrador.
