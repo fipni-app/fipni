@@ -18,6 +18,10 @@ func isAdministrator() bool { return service.Administrator() }
 // installed one, and "" for another program.
 var installedData = service.InstalledData
 
+// holdData keeps an administrator's command in the service's data folder, when that is the one
+// it works in.
+var holdData = service.HoldData
+
 // programChangeable gives the first file or folder that lets somebody other than the
 // administrators put another program in the place of this one, or "" when there is none.
 func programChangeable() (string, error) {

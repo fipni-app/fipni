@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -844,6 +845,46 @@ func TestTheInstalledProgramFindsItsData(t *testing.T) {
 	var errs strings.Builder
 	if dir, _, ok := (env{getenv: getenv, text: i18n.New("en"), stdout: io.Discard, stderr: &errs}).parse("approvals", nil, 0); ok || dir != "" || !strings.Contains(errs.String(), "cannot tell") {
 		t.Errorf("it goes on in %q, and says %q", dir, errs.String())
+	}
+}
+
+// Before a command does anything in a data folder, it makes sure that it works in that one
+// (service.HoldData). "setup" takes --data also after its second word.
+func TestEveryCommandHoldsItsFolder(t *testing.T) {
+	old := holdData
+	t.Cleanup(func() { holdData = old })
+	one, two := filepath.Join(t.TempDir(), "one"), filepath.Join(t.TempDir(), "two")
+	var asked []string
+	holdData = func(dir string) error {
+		asked = append(asked, dir)
+		if dir == two {
+			return errors.New("not this one")
+		}
+		return nil
+	}
+	getenv := func(name string) string { return map[string]string{"FIPNI_LANG": "en"}[name] }
+	for _, c := range []struct {
+		args string
+		want []string
+	}{
+		{"approvals --data " + two, []string{two}},
+		{"invite bot --data " + two, nil}, // no option goes after the name
+		{"invite --data " + two + " bot", []string{two}},
+		{"check --data " + two, []string{two}},
+		{"setup --data " + two + " show", []string{two}},
+		{"setup --data " + one + " questions --data " + two, []string{one, two}},
+		{"setup --data " + one + " show --data " + two, []string{one, two}},
+		{"setup --data " + one + " apply --backup-every 12h --data " + two, []string{one, two}},
+	} {
+		asked = nil
+		var out, errs strings.Builder
+		code := Run(t.Context(), strings.Fields(c.args), getenv, strings.NewReader(""), &out, &errs)
+		if code == exitOK || !slices.Equal(asked, c.want) || c.want != nil && !strings.Contains(errs.String(), "not this one") {
+			t.Errorf("fipni %s: exit %d, held %q, want %q: %s%s", c.args, code, asked, c.want, out.String(), errs.String())
+		}
+		if _, err := os.Lstat(two); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("fipni %s made something there: %v", c.args, err)
+		}
 	}
 }
 

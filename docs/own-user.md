@@ -369,6 +369,8 @@ Check that the protection is real, in an ordinary window **of the account the ag
   one and deletes the old one.
 - **Windows' firewall** may keep other computers out. Fipni does not change it. When Fipni is on the network, `service install` and
   `service restart` show the command that lets them in.
+- **No links in `C:\ProgramData\Fipni`.** Fipni's commands stop at one in the administrator's window, as Fipni's own user may have put it
+  there. They say which it is, and how to delete it. For backups on another drive, choose their folder as the next point says.
 - **Backups on another drive** need a folder that is closed to others and open to Fipni:
   `icacls D:\fipni-backups /inheritance:r /grant "NT SERVICE\fipni:(OI)(CI)M" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`.
 - **`fipni run` starts its program with the administrator's rights** here, and does not check who can change that program. Use it only

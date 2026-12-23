@@ -553,3 +553,40 @@ func TestTheServiceEndsByItself(t *testing.T) {
 		t.Errorf("no place for messages: %v", code)
 	}
 }
+
+// As long as a command runs, nobody can put another folder in the place of the one it works
+// in: neither by another name for it, nor by emptying it, which Windows wants before it makes
+// a link of a folder.
+func TestWhatIsHeldStays(t *testing.T) {
+	home, data, _ := aHome(t)
+	if err := hold(home, data); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(data, filepath.Join(home, "moved")); err == nil {
+		t.Error("the data folder got another name")
+	}
+	if err := os.Remove(filepath.Join(data, "lock")); err == nil {
+		t.Error("the file that is held was deleted")
+	}
+	if err := os.Rename(filepath.Join(data, "lock"), filepath.Join(home, "lock")); err == nil {
+		t.Error("the file that is held was moved away")
+	}
+	// Fipni itself opens the same file, before and after.
+	f, err := os.OpenFile(filepath.Join(data, "lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		t.Errorf("nobody else can open it: %v", err)
+	}
+	f.Close()
+}
+
+// Every other folder is the business of whoever named it.
+func TestHoldDataElsewhere(t *testing.T) {
+	dir := t.TempDir()
+	t.Cleanup(letGo)
+	if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := HoldData(dir); err != nil || len(held) != 0 || len(names(t, dir)) != 1 {
+		t.Errorf("%v; %d files are held, and in the folder are %q", err, len(held), names(t, dir))
+	}
+}

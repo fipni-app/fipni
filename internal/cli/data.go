@@ -104,7 +104,19 @@ func (e env) parse(command string, args []string, wanted int, more ...func(*flag
 		}
 		dir = filepath.Join(home, ".fipni")
 	}
+	if !e.hold(dir) {
+		return "", nil, false
+	}
 	return dir, rest, true
+}
+
+// hold makes sure that a command works in the folder it says and nowhere else (holdData).
+func (e env) hold(dir string) bool {
+	err := holdData(dir)
+	if err != nil {
+		fmt.Fprintln(e.stderr, e.text.T("failed", e.text.Error(err)))
+	}
+	return err == nil
 }
 
 // openExisting opens a data folder for a maintenance command. It refuses to

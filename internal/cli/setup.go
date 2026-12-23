@@ -47,6 +47,9 @@ func (e env) setupCommand(args []string) int {
 			fmt.Fprintln(e.stderr, e.text.T("setup_usage"))
 			return exitUsage
 		}
+		if !e.hold(dir) {
+			return exitFailed
+		}
 		if word == "questions" {
 			return e.setupQuestions(dir)
 		}
@@ -208,6 +211,9 @@ func (e env) setupApply(dir string, args []string) int {
 		return exitUsage
 	}
 
+	if !e.hold(dir) {
+		return exitFailed
+	}
 	file := filepath.Join(dir, config.FileName)
 	old, err := os.ReadFile(file)
 	switch {

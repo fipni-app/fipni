@@ -71,13 +71,16 @@ type Store struct {
 	crash func(step string) error
 }
 
+// LockName is the file that whoever uses a data folder opens first, and holds.
+const LockName = "lock"
+
 // Open locks the data folder, finishes or cancels interrupted changes, completes
 // the search index and returns the store. Call Check afterwards to compare files and database.
 func Open(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	lock, err := os.OpenFile(filepath.Join(dir, LockName), os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +100,7 @@ func Open(dir string) (*Store, error) {
 // person's command that is changing pages right now. When nobody holds it,
 // it is taken and given back at once, so it never waits.
 func Running(dir string) (bool, error) {
-	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_RDWR, 0)
+	lock, err := os.OpenFile(filepath.Join(dir, LockName), os.O_RDWR, 0)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil // no Fipni has ever opened this folder
 	}

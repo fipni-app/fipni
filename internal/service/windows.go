@@ -145,6 +145,38 @@ func InstalledData(getenv func(string) string) (string, error) {
 	return places.dataOf(self, getenv("FIPNI_DATA"))
 }
 
+// HoldData makes sure that this command works in the folder that dir names, for as long as it
+// runs, when that is a folder of the service's and this is an administrator's window. Then
+// the command may do everything, and Fipni's own user must not be able to lead it elsewhere.
+func HoldData(dir string) error {
+	if started || !Administrator() {
+		return nil
+	}
+	places, err := windowsPlaces()
+	if err != nil {
+		return nil // dir is a folder that the person named: InstalledData has found none
+	}
+	if dir, err = filepath.Abs(dir); err != nil {
+		return err
+	}
+	inside, err := filepath.Rel(places.Home, dir)
+	if err != nil || inside == "." || !filepath.IsLocal(inside) {
+		return nil // not in Fipni's folder
+	}
+	// The folder itself, before and after: until something in it is held, it could be changed too.
+	if _, err := ownFolder(places.Home); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	if err := hold(places.Home, filepath.Join(places.Home, inside)); err != nil {
+		return err
+	}
+	_, err = ownFolder(places.Home)
+	return err
+}
+
 // ---- who may do what with a file
 
 // makeFolder makes a folder with this list. A new one has it from the first moment: nobody can
@@ -202,18 +234,25 @@ func (s *installer) ownPlace() (makeUser, closed bool, err error) {
 	if err := s.topAlone(); err != nil {
 		return false, false, err
 	}
-	a, folder, err := folderAccess(s.Home)
+	closed, err = ownFolder(s.Home)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, false, nil
 	}
+	return false, closed, err
+}
+
+// ownFolder makes sure that Fipni's folder is one, and that only Fipni and the administrators
+// can change it. closed says whether nobody else can look into it either.
+func ownFolder(home string) (closed bool, err error) {
+	a, folder, err := folderAccess(home)
 	if err != nil {
-		return false, false, err
+		return false, err
 	}
 	fipni := serviceUser(Name)
 	if !folder || a.lets(mayChange, fipni) {
-		return false, false, i18n.Err("err_service_folder_open", s.Home)
+		return false, i18n.Err("err_service_folder_open", home)
 	}
-	return false, !a.lets(mayAnything, fipni), nil
+	return !a.lets(mayAnything, fipni), nil
 }
 
 // known are the users who may change the installed program, next to the administrators: for

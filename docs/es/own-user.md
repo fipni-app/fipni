@@ -382,6 +382,8 @@ Comprueba que la protección es real, en una ventana normal **de la cuenta con l
   nuevo y borra el antiguo.
 - **El cortafuegos de Windows** puede dejar fuera a los otros ordenadores. Fipni no lo cambia. Cuando Fipni está en la red, `service install` y
   `service restart` muestran el comando que los deja entrar.
+- **Sin enlaces en `C:\ProgramData\Fipni`.** Los comandos de Fipni se detienen ante uno en la ventana del administrador, porque puede haberlo puesto
+  ahí el usuario propio de Fipni. Dicen cuál es y cómo borrarlo. Para las copias de seguridad en otro disco, elige su carpeta como dice el punto siguiente.
 - **Las copias de seguridad en otro disco** necesitan una carpeta cerrada para los demás y abierta para Fipni:
   `icacls D:\fipni-backups /inheritance:r /grant "NT SERVICE\fipni:(OI)(CI)M" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`.
 - **`fipni run` inicia su programa con los permisos de administrador** aquí, y no comprueba quién puede cambiar ese programa. Úsalo solo

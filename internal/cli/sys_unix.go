@@ -23,6 +23,9 @@ func isAdministrator() bool { return geteuid() == 0 }
 // itself. Here sudo gives that program another user, whose home folder leads there.
 var installedData = func(getenv func(string) string) (string, error) { return "", nil }
 
+// holdData has nothing to do here: with sudo -u, a command may do what Fipni may, and no more.
+var holdData = func(dir string) error { return nil }
+
 // programChangeable gives the first file or folder that lets somebody other than
 // the administrator put another program in the place of this one, or "" when
 // there is none. The user running Fipni counts as somebody else, and so does any

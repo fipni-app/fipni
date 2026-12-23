@@ -393,8 +393,26 @@ Rename-Item $data data-moved
 $null = New-Item -ItemType Junction $data -Target $env:SystemRoot
 Person service restart
 Has 'a link in place of the data folder: refused' $out 'follows no link that leads out of'
-(Get-Item $data -Force).Delete()
+# The person's commands work in that folder with the administrator's rights.
+foreach ($line in 'setup questions', 'setup apply --backup-every 6h', 'invite lost', 'approvals') {
+	$words = $line -split ' '
+	Person @words
+	if ($code -ne 0) { Ok "$line stops" } else { Bad "$line goes on" $out }
+	Has 'and says why' $out "$data is a link"
+}
+Is 'nothing was made where the link leads' ((Test-Path "$env:SystemRoot\lock") -or (Test-Path "$env:SystemRoot\config.json") -or (Test-Path "$env:SystemRoot\fipni.db")) False
+$line = "$out" -replace '(?s)^.*in that folder: ', ''
+"      $line"
+if ($line.StartsWith('cmd /c rmdir ')) { Invoke-Expression $line | Out-Null }
+Is 'the command that it gives deletes the link' ([bool](Get-Item $data -Force -ErrorAction Ignore)) False
+Is 'and not what it leads to' (Test-Path "$env:SystemRoot\System32\cmd.exe") True
 Rename-Item "$home_\data-moved" data
+$null = New-Item -ItemType Junction "$data\elsewhere" -Target "$env:SystemRoot\Temp"
+Person agents
+Has 'a link in the data folder: refused' $out "$data\elsewhere is a link"
+(Get-Item "$data\elsewhere" -Force).Delete()
+Person agents
+Is 'and without it the command works' $code 0
 Set-Content "$data\config.json" $kept -NoNewline
 foreach ($n in 1..3) {
 	Person service restart
