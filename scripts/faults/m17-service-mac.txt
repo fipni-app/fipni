@@ -34,8 +34,7 @@ internal/service/launchd.go|s/if margin == "" \{\n\t\t\tmargin = in\n\t\t\}/marg
 internal/service/launchd.go|s/\} else if err != nil \{\n\t\t\treturn State\{\}, i18n.Err\("err_service_no_login"/} else if false {\n\t\t\treturn State{}, i18n.Err("err_service_no_login"/|without a login, everything goes on as if nothing were installed
 internal/service/launchd.go|s/Installed: loaded \x7c\x7c err == nil/Installed: false \&\& loaded \x7c\x7c err == nil/|a Fipni that runs without its service file is said not to be installed
 internal/service/launchd.go|s/strings.HasPrefix\(is, "spawn"\)/strings.HasPrefix(is, "-")/|a Fipni that waits for its next try is said to be stopped for good
-internal/service/launchd.go|s/if err == nil \&\& !off \{/if err == nil \&\& (true \x7c\x7c !off) {/|status says that a service which was turned off starts by itself
-internal/service/launchd.go|s/if err == nil \&\& !off \{/if !off {/|status says that a service without its file starts by itself
+internal/service/launchd.go|s/if !off \{/if true \x7c\x7c !off {/|status says that a service which was turned off starts by itself
 internal/service/launchd.go|s/\[\]int\{24, 60, 60\}/[]int{60, 60, 60}/|the time since when Fipni runs is wrong after a day
 internal/service/launchd.go|s/ \&\& !slices.Contains\(mapped\(groups\), n\) \{/ {/|Fipni's user gets the number of somebody else's group
 internal/service/launchd.go|s/if !slices.Contains\(mapped\(users\), n\) \&\& /if (true \x7c\x7c !slices.Contains(mapped(users), n)) \&\& /|Fipni's user gets the number of somebody else

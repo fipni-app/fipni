@@ -355,7 +355,7 @@ func (l *launchd) ask(ctx context.Context) (State, error) {
 	} else if strings.HasPrefix(is, "spawn") { // "spawn scheduled"
 		state.Is = Retrying
 	}
-	if err == nil && !off {
+	if !off {
 		state.Starts = AtLogin
 		if l.Own {
 			state.Starts = WithComputer
