@@ -11,7 +11,7 @@ internal/cli/service.go|s/if !\*justMe \x7c\x7c word != "install" \{/if false {/
 internal/cli/service.go|s/!justMe \&\& ownErr == nil \&\& there.Installed \{/false \&\& ownErr == nil \&\& there.Installed {/|a command without sudo does not say that the installed one needs it
 internal/cli/service.go|s/\t\te.say\("service_just_me_warning"\)\n//|installing with --just-me does not warn that approvals are not protected
 internal/cli/service.go|s/\t\t\tfmt.Fprintln\(e.stdout, "  "\+e.text.T\("service_just_me_warning"\)\)\n//|status does not warn that approvals are not protected with --just-me
-internal/cli/service.go|s/ err == nil \&\& path != "" \{/ false \&\& err == nil {/|no warning when others can change the program under its own user
+internal/cli/service.go|s/return e\.text\.T\("program_changeable", path\)/return ""/|no warning when others can change the program under its own user
 internal/cli/service.go|s/(e.say\(e.text.Pick\("service_is_"\+state.Is, where.Words\)\)\n)\t\t\tcode = exitFailed\n/$1/|status succeeds for a Fipni that does not run
 internal/cli/service.go|s/"  "\+visible\(line\)/"  "+line/|Fipni's messages can send control characters to the terminal
 internal/cli/service.go|s/if !stopped \&\& !errors.Is/if true \x7c\x7c !stopped \&\& !errors.Is/|a start that failed does not show why
