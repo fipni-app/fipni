@@ -330,8 +330,8 @@ HOME`, y la respuesta es `/Library/Fipni/home`.
   al final de su nombre. Los comandos que borran lo demás son los del propio Mac, y el comando los muestra. Si el que
   borra el usuario responde `-14120`, inicia sesión en la pantalla del Mac y escríbelo ahí: si no, un Mac puede negarse.
 
-GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad (Apple silicon) con cada envío (push) a
-`main`. No hemos probado un Mac con procesador Intel, ni a apagar un Mac y volver a encenderlo.
+GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad con Apple silicon con cada envío (push) a
+`main`. En uno con procesador Intel lo instala, lo inicia y lo quita con su propio usuario. Nadie ha apagado todavía un Mac para volver a encenderlo.
 
 ## En Windows
 

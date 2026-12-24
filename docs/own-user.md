@@ -317,8 +317,8 @@ HOME`, and the answer is `/Library/Fipni/home`.
   end of its name. The commands that delete the rest are the Mac's own ones, and the command prints them. If the one that
   deletes the user answers `-14120`, log in at the Mac's screen and type it there: a Mac may refuse it otherwise.
 
-GitHub installs, upgrades and removes Fipni in both ways on a real Mac (Apple silicon) at every push to `main`. We
-have not tried a Mac with an Intel processor, nor turned a Mac off and on again.
+GitHub installs, upgrades and removes Fipni in both ways on a real Mac with Apple silicon at every push to `main`. On one
+with an Intel processor it installs, starts and removes it under its own user. Nobody has turned a Mac off and on again yet.
 
 ## On Windows
 
