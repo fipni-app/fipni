@@ -15,6 +15,7 @@ func TestNothingOfFipniIsInTheIcon(t *testing.T) {
 	allowed := []string{
 		"github.com/fipni-app/fipni/cmd/fipni-tray", "github.com/fipni-app/fipni/internal/tray",
 		"github.com/fipni-app/fipni/internal/i18n", "github.com/fipni-app/fipni/logo",
+		"github.com/fipni-app/fipni/internal/whocan", // it reads who may change a file, and nothing else
 	}
 	for _, target := range []string{"linux/amd64", "windows/amd64", "darwin/arm64"} {
 		goos, goarch, _ := strings.Cut(target, "/")

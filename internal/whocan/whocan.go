@@ -1,6 +1,9 @@
 // Package whocan says who else could change a program: put another one in its place, or change
 // a folder on the way to it. Fipni warns of that when it starts, "fipni run" and an install refuse
-// such a program.
+// such a program, and the icon does before it has one run as the administrator.
+//
+// It is a package of its own, and knows nothing of the rest of Fipni, as the icon has nothing else
+// of it in its program.
 package whocan
 
 import "slices"

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/whocan"
 	"github.com/fipni-app/fipni/logo"
 )
 
@@ -78,6 +79,16 @@ var (
 	errDismissed = i18n.Err("tray_dismissed") // the person closed the window: that is an answer
 	errNobody    = i18n.Err("tray_nobody")    // nothing here can ask for a password
 )
+
+// changeable gives the first file or folder that lets somebody other than the administrator put
+// another program in the place of this one, or "" when there is none. Tests replace it.
+var changeable = whocan.Changeable
+
+// openToOthers is why the installed program was not run as the administrator: this can be
+// changed by somebody else.
+type openToOthers string
+
+func (o openToOthers) Error() string { return string(o) }
 
 // app is the tray while it runs. Only run changes it.
 type app struct {
@@ -150,7 +161,7 @@ func (a *app) run(ctx context.Context, clicks <-chan click, show func(view)) {
 				if a.begin() {
 					old = looking
 					word, p := a.doing, a.is.program
-					go func() { done <- a.desk.do(p, a.command(p, word)...) }()
+					go func() { done <- a.do(p, word) }()
 				}
 			case clickLogin:
 				a.note, a.want = "", ""
@@ -164,6 +175,20 @@ func (a *app) run(ctx context.Context, clicks <-chan click, show func(view)) {
 			show(v)
 		}
 	}
+}
+
+// do has the installed program turn Fipni on or off. The one under Fipni's own user is run as the
+// administrator for that, so it must be the program that the administrator put there. It is
+// looked at each time, just before.
+func (a *app) do(p program, word string) error {
+	if p.own {
+		if path, err := changeable(p.path); err != nil {
+			return err
+		} else if path != "" {
+			return openToOthers(path)
+		}
+	}
+	return a.desk.do(p, a.command(p, word)...)
 }
 
 // command is what the installed program is told.
@@ -205,6 +230,11 @@ func (a *app) ended(err error) {
 		return
 	}
 	a.want = map[string]string{turnOn: isRunning, turnOff: isStopped}[word]
+	var others openToOthers
+	if errors.As(err, &others) {
+		a.note = a.text.T("tray_changeable", string(others)) // and not what to type: that would be the same
+		return
+	}
 	key := "tray_failed"
 	if errors.Is(err, errNobody) {
 		key = "tray_type"

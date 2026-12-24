@@ -18,6 +18,7 @@ import (
 
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/service"
+	"github.com/fipni-app/fipni/internal/whocan"
 	"github.com/fipni-app/fipni/logo"
 )
 
@@ -35,6 +36,8 @@ type desk struct {
 	entry   bool
 	setErr  error
 	openErr error
+	others  string // what others than the administrator can change
+	howErr  error  // why that cannot be told
 }
 
 // set changes the stand-in while the tray runs.
@@ -223,6 +226,13 @@ func TestAnswers(t *testing.T) {
 // shown runs the tray against a stand-in, and gives what it shows after each step.
 func shown(t *testing.T, d *desk, asks func(context.Context) bool, steps func(at func() view, clicks chan<- click)) {
 	t.Helper()
+	was := changeable
+	defer func() { changeable = was }()
+	changeable = func(string) (string, error) {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		return d.others, d.howErr
+	}
 	synctest.Test(t, func(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
 		clicks := make(chan click)
@@ -450,6 +460,65 @@ func TestWhatIsSaidWhenItDoesNotWork(t *testing.T) {
 			t.Errorf("the tick is gone: %+v", v)
 		}
 	})
+}
+
+// The administrator's rights are for the program that the administrator installed. When somebody
+// else could have put another one there, it is not started with them, and nobody is asked.
+func TestAProgramThatOthersCanChange(t *testing.T) {
+	const others = "/own"
+	d := &desk{there: []program{own, mine}, says: saying(true, isRunning), others: others}
+	shown(t, d, none, func(at func() view, clicks chan<- click) {
+		if v := at(); v.line != "Fipni is running, since 17:20" || v.note != "" {
+			t.Errorf("how it is can be told all the same: %+v", v)
+		}
+		clicks <- clickTurn
+		v := at()
+		if len(d.did) > 0 {
+			t.Fatalf("it did %q", d.did)
+		}
+		if v.busy || v.turn != turnOff || v.note != "Not done: somebody other than the administrator can change /own, and with that the program. See the guide to this icon" {
+			t.Errorf("%+v", v)
+		}
+		if strings.Contains(v.note, "sudo") {
+			t.Errorf("a person who types it would do what the icon does not: %+v", v)
+		}
+		// It cannot be told, so it is not done either.
+		d.set(func() { d.others, d.howErr = "", errors.New("no such file") })
+		clicks <- clickTurn
+		if v := at(); len(d.did) > 0 || !strings.HasPrefix(v.note, "That did not work.") {
+			t.Errorf("it did %q: %+v", d.did, v)
+		}
+		// It was put right.
+		d.set(func() { d.howErr = nil })
+		clicks <- clickTurn
+		if v := at(); fmt.Sprint(d.did) != "[true service stop]" || v.line != "Fipni is off" || v.note != "" {
+			t.Errorf("it did %q: %+v", d.did, v)
+		}
+	})
+	// A person's own gets nobody's rights but theirs.
+	d = &desk{there: []program{own, mine}, says: saying(false, isRunning), others: others}
+	shown(t, d, none, func(at func() view, clicks chan<- click) {
+		at()
+		clicks <- clickTurn
+		if v := at(); fmt.Sprint(d.did) != "[false service stop --just-me]" || v.note != "" {
+			t.Errorf("it did %q: %+v", d.did, v)
+		}
+	})
+}
+
+// Outside the tests it is the real question, asked of the real file.
+func TestItLooksAtTheRealProgram(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, wantErr := whocan.Changeable(self)
+	if got, err := changeable(self); got != want || (err == nil) != (wantErr == nil) {
+		t.Errorf("%q, %v, want %q, %v", got, err, want, wantErr)
+	}
+	if _, err := changeable(self + ".no"); err == nil {
+		t.Error("a program that is not there")
+	}
 }
 
 func TestSince(t *testing.T) {

@@ -54,6 +54,13 @@ o mostrar una ventana que parece igual. Cuando una ventana pida tu contraseña y
 
 El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambiar una página.
 
+## Cuando no enciende ni apaga Fipni
+
+- **"Alguien que no es el administrador puede cambiar …":** lo que permites se ejecuta con los derechos del administrador. Por eso el programa instalado
+  tiene que ser uno que nadie más pueda cambiar por otro, y el icono lo mira cada vez, antes de preguntarte. El menú nombra el archivo o la carpeta. No
+  ejecutes tampoco ese programa con `sudo`. En Linux, `ls -ld` y el nombre muestran de quién es. Devuélveselo al administrador, una carpeta con
+  `sudo chown root:root CARPETA` y `sudo chmod go-w CARPETA`, y después [instala Fipni otra vez](own-user.md) desde una descarga tuya de la que te fíes.
+
 ## Cuando no hay icono
 
 - **GNOME** no tiene por sí solo sitio para iconos así, y el programa lo dice. La extensión "AppIndicator and KStatusNotifierItem Support" lo añade; Ubuntu ya la

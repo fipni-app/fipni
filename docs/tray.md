@@ -54,6 +54,13 @@ or show a window that looks the same. When a window asks for your password and y
 
 The icon has no key to Fipni. It cannot approve anything, and cannot read or change a page.
 
+## When it does not turn Fipni on or off
+
+- **"Somebody other than the administrator can change …":** what you agree to is run with the administrator's rights. So the installed program must be
+  one that nobody else can exchange, and the icon looks at that each time, before it asks you. The menu names the file or the folder. Do not run that
+  program with `sudo` either. On Linux, `ls -ld` and the name show whose it is. Give it back to the administrator, for a folder with
+  `sudo chown root:root FOLDER` and `sudo chmod go-w FOLDER`, and then [install Fipni again](own-user.md) from a download of yours that you trust.
+
 ## When there is no icon
 
 - **GNOME** has no place for such icons by itself, and the program says so. The extension "AppIndicator and KStatusNotifierItem Support" adds one; Ubuntu has it
