@@ -77,7 +77,7 @@ func (linux) do(p program, args ...string) error {
 	case errors.As(err, &ended) && ended.ExitCode() == 126:
 		return errDismissed
 	case errors.As(err, &ended) && ended.ExitCode() == 127:
-		return errNobody
+		return errNobody // no window for it, a wrong password, or no right to be asked: it does not say
 	}
 	return err
 }
@@ -87,8 +87,14 @@ func (linux) open(address string) error {
 	if err := c.Start(); err != nil {
 		return err
 	}
-	go func() { _ = c.Wait() }() // on some desktops only when the browser is closed
-	return nil
+	ended := make(chan error, 1)
+	go func() { ended <- c.Wait() }()
+	select {
+	case err := <-ended:
+		return err // it says when there is no browser
+	case <-time.After(2 * time.Second):
+		return nil // on some desktops it stays until the browser is closed
+	}
 }
 
 // typed is what a person types to have a program do something.

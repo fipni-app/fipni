@@ -56,6 +56,8 @@ The icon has no key to Fipni. It cannot approve anything, and cannot read or cha
 
 ## When it does not turn Fipni on or off
 
+- **"Your system did not give the administrator's rights", on Linux:** the password was wrong, or yours is not one that counts here, or there is no
+  window to ask for it, as on some small desktops. Your system does not tell the icon which. The menu shows the command to type instead.
 - **"Somebody other than the administrator can change …":** what you agree to is run with the administrator's rights. So the installed program must be
   one that nobody else can exchange, and the icon looks at that each time, before it asks you. The menu names the file or the folder. Do not run that
   program with `sudo` either. On Linux, `ls -ld` and the name show whose it is. Give it back to the administrator, for a folder with
@@ -67,7 +69,6 @@ The icon has no key to Fipni. It cannot approve anything, and cannot read or cha
   already. KDE, Xfce and Cinnamon need nothing. That is what others write: we have not tried each of them, nor an ordinary PC with Windows 10 or 11.
 - **"There is no desktop here":** this computer has none, or you came in over the network, as with SSH. `fipni service` does the same in a terminal.
 - **"The icon is there already":** there is one only. On Windows, look behind the `^`.
-- **"No window can ask for your password here":** some small Linux desktops have no such window. The menu shows the command to type instead.
 
 ## Upgrading it, and getting rid of it
 

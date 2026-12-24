@@ -80,6 +80,46 @@ func TestAskingForThePassword(t *testing.T) {
 	}
 }
 
+// pkexec does not tell why nobody was allowed: there is no window for it, the password was wrong
+// three times, or this person may not be the administrator. So the words must fit each.
+func TestTheWordsWhenNobodyWasAllowed(t *testing.T) {
+	for lang, wrong := range map[string]string{"en": "No window can ask", "es": "ninguna ventana puede"} {
+		text := i18n.New(lang)
+		if said := text.T("tray_type", "sudo fipni service stop") + text.Error(errNobody); strings.Contains(said, wrong) || !strings.Contains(said, "sudo fipni service stop") {
+			t.Errorf("%s: %s", lang, said)
+		}
+	}
+}
+
+// xdg-open says with its exit code that it found no browser. Where it stays until the browser is
+// closed, nobody waits for that.
+func TestOpenAPage(t *testing.T) {
+	for text, c := range map[string]struct {
+		works bool
+		most  time.Duration
+	}{
+		`[ "$*" = http://127.0.0.1:1/web/ ]`: {true, time.Second},
+		"exit 3":                             {false, time.Second},
+		"sleep 0.3; exit 4":                  {false, time.Second},
+		"exec sleep 10":                      {true, 4 * time.Second},
+	} {
+		t.Run(text, func(t *testing.T) {
+			t.Setenv("PATH", filepath.Dir(script(t, "xdg-open", text))+":"+os.Getenv("PATH"))
+			begun := time.Now()
+			if err := (linux{}).open("http://127.0.0.1:1/web/"); (err == nil) != c.works {
+				t.Errorf("%v", err)
+			}
+			if took := time.Since(begun); took > c.most {
+				t.Errorf("it took %v", took)
+			}
+		})
+	}
+	t.Setenv("PATH", t.TempDir())
+	if err := (linux{}).open("http://127.0.0.1:1/web/"); err == nil {
+		t.Error("there is no xdg-open")
+	}
+}
+
 func TestAskTheProgram(t *testing.T) {
 	text, err := linux{}.ask(t.Context(), program{script(t, "fipni", `echo "$@"; echo a warning >&2`), true}, "service", "status", "--json")
 	if err != nil || string(text) != "service status --json\n" {

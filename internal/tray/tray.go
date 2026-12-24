@@ -77,7 +77,7 @@ type login interface {
 // What desktop.do says when it is not the program that failed.
 var (
 	errDismissed = i18n.Err("tray_dismissed") // the person closed the window: that is an answer
-	errNobody    = i18n.Err("tray_nobody")    // nothing here can ask for a password
+	errNobody    = i18n.Err("tray_nobody")    // nothing here can ask for a password, or it was refused
 )
 
 // changeable gives the first file or folder that lets somebody other than the administrator put

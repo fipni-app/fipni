@@ -56,6 +56,8 @@ El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambi
 
 ## Cuando no enciende ni apaga Fipni
 
+- **"Tu sistema no ha dado los derechos del administrador", en Linux:** la contraseña no era correcta, o la tuya no vale aquí para eso, o no hay ventana
+  que la pida, como en algunos escritorios pequeños. Tu sistema no le dice al icono cuál de ellas es. El menú muestra el comando que hay que escribir.
 - **"Alguien que no es el administrador puede cambiar …":** lo que permites se ejecuta con los derechos del administrador. Por eso el programa instalado
   tiene que ser uno que nadie más pueda cambiar por otro, y el icono lo mira cada vez, antes de preguntarte. El menú nombra el archivo o la carpeta. No
   ejecutes tampoco ese programa con `sudo`. En Linux, `ls -ld` y el nombre muestran de quién es. Devuélveselo al administrador, una carpeta con
@@ -67,7 +69,6 @@ El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambi
   tiene. KDE, Xfce y Cinnamon no necesitan nada. Eso es lo que escriben otros: no los hemos probado uno por uno, ni un PC normal con Windows 10 u 11.
 - **"Aquí no hay ningún escritorio":** este ordenador no tiene, o has entrado por la red, como con SSH. `fipni service` hace lo mismo en una terminal.
 - **"El icono ya está ahí":** solo hay uno. En Windows, mira detrás de `^`.
-- **"Aquí ninguna ventana puede pedir tu contraseña":** algunos escritorios pequeños de Linux no tienen una ventana así. El menú muestra entonces el comando que hay que escribir.
 
 ## Actualizarlo, y deshacerse de él
 

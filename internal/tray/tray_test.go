@@ -424,8 +424,8 @@ func TestWhatIsSaidWhenItDoesNotWork(t *testing.T) {
 			t.Errorf("the person closed the window: %+v", v)
 		}
 		d.set(func() { d.doErr = errNobody })
-		if v := click(clickTurn); !strings.Contains(v.note, typed(own, true, "service stop")) || !strings.Contains(v.note, "here") {
-			t.Errorf("nothing can ask: %+v", v)
+		if v := click(clickTurn); !strings.Contains(v.note, typed(own, true, "service stop")) || !strings.HasPrefix(v.note, map[string]string{"": "Your system did not give", "_windows": "No window can ask you here"}[words]) {
+			t.Errorf("nobody was allowed: %+v", v)
 		}
 		d.set(func() { d.doErr = errors.New("exit status 1") })
 		if v := click(clickTurn); !strings.HasPrefix(v.note, "That did not work.") || !strings.Contains(v.note, typed(own, true, "service stop")) {
