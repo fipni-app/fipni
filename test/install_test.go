@@ -262,6 +262,10 @@ func (i installer) run(t *testing.T, d *downloads, dir, line string, env ...stri
 	if i.script == "install.ps1" && runtime.GOOS != "windows" { // PowerShell on Linux plays Windows
 		cmd.Env = append(cmd.Env, "OS=Windows_NT", "PROCESSOR_ARCHITECTURE=AMD64")
 	}
+	// PowerShells that start side by side damage a file that they share, and one of the next then
+	// dies at its start, often without a word (github.com/dotnet/runtime/issues/121977). With this,
+	// none of them reads or writes that file.
+	cmd.Env = append(cmd.Env, "DOTNET_MultiCoreJitMinNumCpus=65535")
 	cmd.Env = append(cmd.Env, env...)
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
@@ -507,7 +511,7 @@ func TestInstallScriptsRefuse(t *testing.T) {
 					t.Errorf("it ended without an error:\n%s", out)
 				}
 				if !says(out, c.says) {
-					t.Errorf("it does not say %q:\n%s", c.says, out)
+					t.Errorf("it does not say %q (%v):\n%s", c.says, err, out)
 				}
 				if got := names(t, dir); !slices.Equal(got, before) {
 					t.Errorf("in the folder: %q, and before: %q", got, before)
@@ -781,8 +785,8 @@ func TestInstallScriptInOtherWindows(t *testing.T) {
 				if err != nil || !strings.Contains(out, "still here: Continue Continue False False") {
 					t.Errorf("after an install: %v\n%s", err, out)
 				}
-				if out, _ = i.run(t, d, dir, "try { "+i.line(d)+" } catch { }"+after); !strings.Contains(out, "still here: Continue Continue False False") {
-					t.Errorf("after a refusal:\n%s", out)
+				if out, err = i.run(t, d, dir, "try { "+i.line(d)+" } catch { }"+after); !strings.Contains(out, "still here: Continue Continue False False") {
+					t.Errorf("after a refusal: %v\n%s", err, out)
 				}
 			})
 		})
