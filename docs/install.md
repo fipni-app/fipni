@@ -264,6 +264,9 @@ online for nothing that you did not turn on. GitHub can tell you: on [Fipni's pa
 
 **The folder** can go once Fipni is installed: the installed program is another copy. But it has the guides for that very version.
 
+**To get rid of Fipni,** type the command in [Stopping it for good](own-user.md#stopping-it-for-good). Your pages, keys and backups stay, and the command
+says how to be rid of them too.
+
 ## From the source
 
 It needs `git` and Go 1.26 or newer ([README.md](../README.md#quick-start-60-seconds)):

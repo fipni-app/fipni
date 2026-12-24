@@ -267,6 +267,9 @@ a internet para nada que no hayas activado. GitHub puede avisarte: en [la págin
 
 **La carpeta** se puede borrar cuando Fipni está instalado: el programa instalado es otra copia. Pero tiene las guías de esa misma versión.
 
+**Para quitar Fipni,** escribe el comando de [Detenerlo para siempre](own-user.md#detenerlo-para-siempre). Tus páginas, claves y copias de seguridad se quedan, y el
+comando dice cómo borrarlas también.
+
 ## Desde el código fuente
 
 Necesita `git` y Go 1.26 o más reciente ([README.md](README.md#inicio-rápido-60-segundos)):
