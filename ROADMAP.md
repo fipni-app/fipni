@@ -27,10 +27,7 @@ push. It comes out with v0.1.0:
 - **`fipni connect`:** one command that connects an agent: [the guide](docs/connect.md).
 - **An icon for the desktop,** on Linux and Windows: [the guide](docs/tray.md).
 
-Still to do before that:
-
-- A review of the whole repository with fresh eyes.
-- A rehearsal of the release, `v0.1.0-rc.1`, and a test on an ordinary Windows PC.
+Still to do before that: a rehearsal of the release, `v0.1.0-rc.1`, and a test on an ordinary Windows PC.
 
 ## After v0.1.0 (toward v1.0)
 
