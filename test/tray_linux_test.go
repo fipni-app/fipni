@@ -124,6 +124,9 @@ func until(t *testing.T, what string, is func() bool) {
 // are stand-ins: everything in the menu is clicked once.
 func TestTheIconAndItsMenu(t *testing.T) {
 	daemon, err := exec.LookPath("dbus-daemon")
+	if err != nil && os.Getenv("GITHUB_ACTIONS") != "" {
+		t.Fatal("this needs dbus-daemon, and would be left out here without a word")
+	}
 	if err != nil {
 		t.Skip("this needs dbus-daemon")
 	}

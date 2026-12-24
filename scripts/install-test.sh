@@ -84,7 +84,15 @@ is "it works" "$code" 0
 echo "$out" | sed 's/^/      /'
 is "one new folder" "$(ls -A)" "fipni-$version"
 is "the program and its version" "$("./fipni-$version/fipni" version 2>&1)" "Fipni version $version"
-for file in LICENSE NOTICES README.md docs/own-user.md docs/es/own-user.md; do
+if [ "$(uname)" = Linux ]; then
+	# Nobody sees a desktop here. That it says so, in its own words, shows that it starts.
+	said=$(env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nothing "./fipni-$version/fipni-tray" 2>&1 </dev/null)
+	is "the icon, without a desktop: fails" "$?" 1
+	has "it says why" "$said" "no desktop here"
+else
+	is "no icon on a Mac yet" "$(ls "fipni-$version" | grep -c tray)" 0
+fi
+for file in LICENSE NOTICES README.md docs/tray.md docs/own-user.md docs/es/own-user.md; do
 	if [ -s "fipni-$version/$file" ]; then ok "it has $file"; else bad "it has no $file"; fi
 done
 

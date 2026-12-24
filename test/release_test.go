@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"debug/buildinfo"
+	"debug/pe"
 	"fmt"
 	"io"
 	"os"
@@ -27,6 +28,7 @@ func smallProject(t *testing.T) string {
 	for name, text := range map[string]string{
 		"go.mod":                  "module github.com/fipni-app/fipni\n\ngo 1.26.0\n",
 		"cmd/fipni/main.go":       "package main\n\nimport \"github.com/fipni-app/fipni/internal/cli\"\n\nfunc main() { cli.Say() }\n",
+		"cmd/fipni-tray/main.go":  "package main\n\nfunc main() { println(\"the icon\") }\n",
 		"internal/cli/version.go": "package cli\n\nvar version string\n\nfunc Say() { println(\"Fipni version\", version) }\n",
 		"LICENSE":                 "the license\n", "NOTICES": "the notices\n", "README.md": "# Fipni\n", "CHANGELOG.md": "# Changes\n",
 		"ROADMAP.md": "# Plan\n", "CONTRIBUTING.md": "# Help\n", "SECURITY.md": "# Holes\n", "docker-compose.yml": "name: fipni\n",
@@ -161,7 +163,7 @@ func TestReleaseFiles(t *testing.T) {
 	for _, name := range archives {
 		system, _, _ := strings.Cut(name, ".")
 		goos, goarch, _ := strings.Cut(strings.Replace(system, "macos", "darwin", 1), "-")
-		program := map[bool]string{true: "fipni.exe", false: "fipni"}[goos == "windows"]
+		program, icon := map[bool]string{true: "fipni.exe", false: "fipni"}[goos == "windows"], map[string]string{"linux": "fipni-tray", "windows": "fipni-tray.exe"}[goos]
 		files := unpack(t, filepath.Join(out, "fipni-"+version+"-"+name))
 		var got []string
 		for file, f := range files {
@@ -170,7 +172,7 @@ func TestReleaseFiles(t *testing.T) {
 				t.Errorf("%s: %s is not in the folder fipni-%s", name, file, version)
 			}
 			got = append(got, inside)
-			if want := map[bool]os.FileMode{true: 0o755, false: 0o644}[inside == program]; f.mode != want && goos != "windows" {
+			if want := map[bool]os.FileMode{true: 0o755, false: 0o644}[inside == program || inside == icon]; f.mode != want && goos != "windows" {
 				t.Errorf("%s: %s has the rights %o, want %o", name, inside, f.mode, want)
 			}
 			if bytes.Contains(f.data, []byte("private")) {
@@ -179,8 +181,24 @@ func TestReleaseFiles(t *testing.T) {
 		}
 		slices.Sort(got)
 		inside := []string{"CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "NOTICES", "README.md", "ROADMAP.md", "SECURITY.md", "docker-compose.yml", "docs/es/own-user.md", "docs/own-user.md", program}
+		if icon != "" {
+			inside = append(inside, icon)
+		}
+		slices.Sort(inside)
 		if !slices.Equal(got, inside) {
 			t.Errorf("%s has %q, want %q", name, got, inside)
+		}
+		if goos == "windows" {
+			// A program for the desktop has no black window. One for a terminal needs it.
+			for name, want := range map[string]uint16{program: pe.IMAGE_SUBSYSTEM_WINDOWS_CUI, icon: pe.IMAGE_SUBSYSTEM_WINDOWS_GUI} {
+				f, err := pe.NewFile(bytes.NewReader(files["fipni-"+version+"/"+name].data))
+				if err != nil {
+					t.Fatalf("%s: %v", name, err)
+				}
+				if got := f.OptionalHeader.(*pe.OptionalHeader64).Subsystem; got != want {
+					t.Errorf("%s is a program of the kind %d, want %d", name, got, want)
+				}
+			}
 		}
 		binary := files["fipni-"+version+"/"+program].data
 		info, err := buildinfo.Read(bytes.NewReader(binary))

@@ -146,6 +146,7 @@ as the administrator (right-click Start, then "Terminal (Admin)" or "Windows Pow
 
 That gives Fipni a user of its own, so that agents cannot approve their own changes. The guide, also for
 a simpler way without the administrator: {1}\docs\own-user.md
+There is an icon for the taskbar too, fipni-tray.exe, in the same folder. Its guide: {1}\docs\tray.md
 '@ @'
 La suma de comprobaci&oacute;n coincide. Fipni {0} est&aacute; en {1}. Todav&iacute;a no hay nada instalado.
 
@@ -158,5 +159,6 @@ ventana de PowerShell como administrador (clic derecho en Inicio, y "Terminal (A
 
 Eso le da a Fipni un usuario propio, para que los agentes no puedan aprobar sus propios cambios. La gu&iacute;a,
 tambi&eacute;n para una manera m&aacute;s sencilla, sin administrador: {1}\docs\es\own-user.md
+Tambi&eacute;n hay un icono para la barra de tareas, fipni-tray.exe, en la misma carpeta. Su gu&iacute;a: {1}\docs\es\tray.md
 '@ $version, $folder, ($folder -replace "'", "''"))
 }

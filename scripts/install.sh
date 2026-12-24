@@ -128,6 +128,13 @@ main() {
 	esac
 	mv "$work/$folder" "$folder"
 
+	icon='' icono=''
+	if [ $system = linux ]; then
+		icon="
+There is an icon for your desktop too, fipni-tray, in the same folder. Its guide: $folder/docs/tray.md"
+		icono="
+También hay un icono para tu escritorio, fipni-tray, en la misma carpeta. Su guía: $folder/docs/es/tray.md"
+	fi
 	sudo='sudo '
 	if [ "$(id -u)" = 0 ]; then sudo=; fi
 	say "The checksum is right. Fipni $version is in $(pwd)/$folder. Nothing is installed yet.
@@ -138,7 +145,7 @@ To install it, or to upgrade the one that is installed (make a backup first), ty
   $sudo./fipni service install
 
 That gives Fipni a user of its own, so that agents cannot approve their own changes. The guide,
-also for a simpler way without sudo: $folder/docs/own-user.md" \
+also for a simpler way without sudo: $folder/docs/own-user.md$icon" \
 		"La suma de comprobación coincide. Fipni $version está en $(pwd)/$folder. Todavía no hay nada instalado.
 
 Para instalarlo, o para actualizar el que ya está instalado (haz antes una copia de seguridad), escribe:
@@ -147,7 +154,7 @@ Para instalarlo, o para actualizar el que ya está instalado (haz antes una copi
   $sudo./fipni service install
 
 Eso le da a Fipni un usuario propio, para que los agentes no puedan aprobar sus propios cambios. La guía,
-también para una manera más sencilla, sin sudo: $folder/docs/es/own-user.md"
+también para una manera más sencilla, sin sudo: $folder/docs/es/own-user.md$icono"
 }
 
 # say ENGLISH SPANISH; fail is the same, and ends the script.

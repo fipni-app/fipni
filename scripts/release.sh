@@ -58,6 +58,12 @@ while read -r system name; do
 	mkdir -p "$work/$name/$folder"
 	(cd "$work/source" && CGO_ENABLED=0 GOOS="${system%/*}" GOARCH="${system#*/}" go build -trimpath -buildvcs=false \
 		-ldflags "-s -w -X github.com/fipni-app/fipni/internal/cli.version=$version" -o "$work/$name/$folder/$program" ./cmd/fipni)
+	# The icon, for the systems that have it. On Windows it must not be a program for a
+	# terminal: a black window would stay open next to it.
+	if [[ $system != darwin/* ]]; then
+		(cd "$work/source" && CGO_ENABLED=0 GOOS="${system%/*}" GOARCH="${system#*/}" go build -trimpath -buildvcs=false \
+			-ldflags "-s -w$([[ $system == windows/* ]] && echo ' -H=windowsgui')" -o "$work/$name/$folder/${program/fipni/fipni-tray}" ./cmd/fipni-tray)
+	fi
 	for file in $beside; do cp -r "$work/source/$file" "$work/$name/$folder/"; done
 	cd "$work/$name"
 	chmod -R u=rwX,go=rX "$folder"

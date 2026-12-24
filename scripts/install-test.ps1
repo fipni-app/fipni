@@ -80,6 +80,17 @@ try {
 		}
 	}
 
+	'== the icon'
+	$icon = Start-Process ".\fipni-$Version\fipni-tray.exe" -PassThru
+	Start-Sleep 5
+	if ($icon.HasExited) { Bad "it ended at once, with $($icon.ExitCode)" } else { Ok 'it starts, and stays' }
+	$second = Start-Process ".\fipni-$Version\fipni-tray.exe" -PassThru
+	if ($second.WaitForExit(10000)) { Is 'a second one sees the first, and ends' $second.ExitCode 0 } else { Bad 'there are two'; $second.Kill() }
+	$left = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -like 'fipni*' })
+	Is 'there is no window of it' $left.Count 0
+	if (-not $icon.HasExited) { $icon.Kill() }
+	$null = $icon.WaitForExit(10000)
+
 	'== the commands that it printed'
 	# The two lines that are set in, typed as they stand, in Windows' own PowerShell.
 	$commands = @($out -split "`r?`n" | Where-Object { $_ -match '^  \S' })
