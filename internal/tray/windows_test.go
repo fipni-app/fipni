@@ -64,6 +64,10 @@ func TestNotAsTheAdministrator(t *testing.T) {
 		t.Error(err)
 	}
 	tooMuch = func() bool { return true }
+	// If it went on all the same, it would end here, and not show an icon.
+	is, wait := taskbar, placeWait
+	defer func() { taskbar, placeWait = is, wait }()
+	taskbar, placeWait = func() bool { return false }, 100*time.Millisecond
 	for lang, want := range map[string]string{
 		"en": "The icon was started as the administrator. Start it as yourself: with a double-click, or in an ordinary window.\n",
 		"es": "El icono se inició como administrador. Inícialo como tú: con un doble clic, o en una ventana normal.\n",
