@@ -66,9 +66,11 @@ curl -H @<(printf 'Authorization: Bearer %s' "$(cat data/me.key)") \
   http://127.0.0.1:8765/api/v1/pages
 ```
 
-Esa última forma (en la shell bash) mantiene la clave fuera de la línea de comandos y de la pantalla. La respuesta muestra la página guardada con `"revision":1`. Pulsa Ctrl+C en la primera terminal para detenerlo.
+Esa última forma (en la shell bash) mantiene la clave fuera de la línea de comandos y de la pantalla. La respuesta muestra la página guardada con `"revision":1`.
 
-**Para conectar un agente**, como Claude Code, Codex, Grok Build u OpenCode: `./fipni invite --data ./data mi-agente` crea un código de invitación y muestra la orden `fipni connect` que lo usa. Esa orden guarda la clave, la prueba y muestra lo que hay que pegar en el programa del agente. No cambia los ajustes de otros programas. [La guía](connect.md) tiene el resto, también para un agente en otro ordenador.
+**Para conectar un agente**, como Claude Code, Codex, Grok Build u OpenCode: `./fipni invite --data ./data mi-agente` crea un código de invitación y muestra la orden `fipni connect` que lo usa. Esa orden guarda la clave, la prueba y muestra lo que hay que pegar en el programa del agente. No cambia los ajustes de otros programas. Fipni tiene que estar en marcha para eso. [La guía](connect.md) tiene el resto, también para un agente en otro ordenador.
+
+**Para detener Fipni**, pulsa Ctrl+C en la primera terminal.
 
 **Para que siga en marcha**, en Linux o en un Mac: `sudo ./fipni service install` le da a Fipni un usuario propio y lo inicia con el ordenador, con una wiki nueva y vacía. [Ejecutar Fipni con su propio usuario](own-user.md) lo explica, y tiene una manera más sencilla, sin `sudo`. [En Windows](own-user.md#en-windows) es `.\fipni.exe service install`, en una ventana abierta como administrador.
 
