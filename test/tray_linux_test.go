@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -274,6 +275,13 @@ esac
 		_ = second.Process.Kill()
 		t.Error("there are two icons")
 	}
+
+	// The terminal that it was started from is closed.
+	if err := icon.Process.Signal(syscall.SIGHUP); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	is("the terminal is closed", on)
 
 	r.click("Close this icon")
 	select {

@@ -12,6 +12,8 @@ import (
 )
 
 func main() {
+	// A person may close the terminal that they started it from. The icon stays.
+	signal.Ignore(syscall.SIGHUP)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := tray.Main(ctx, os.Args[1:], os.Getenv, os.Stderr)
 	stop()
