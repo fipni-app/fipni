@@ -451,10 +451,15 @@ func TestServiceWarnsOfAChangeableProgram(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.own.where.Program = program
+	// The warning names the real file, behind any link: a Mac's folder for tries is reached through one.
+	real, err := filepath.EvalSymlinks(program)
+	if err != nil {
+		t.Fatal(err)
+	}
 	// Also when it was opened to others later: these are what a person types from then on.
 	for _, word := range []string{"install", "restart", "status"} {
 		code, out, errs := s.run(word)
-		if code != exitOK || errs != "" || !strings.Contains(out, "WARNING: approvals are not protected. Someone other than the administrator can change this") || !strings.Contains(out, ": "+program+"\n") {
+		if code != exitOK || errs != "" || !strings.Contains(out, "WARNING: approvals are not protected. Someone other than the administrator can change this") || !strings.Contains(out, ": "+real+"\n") {
 			t.Errorf("%s: exit %d, no warning:\n%s%s", word, code, out, errs)
 		}
 		s.own.install()
