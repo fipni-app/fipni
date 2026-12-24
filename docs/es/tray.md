@@ -57,6 +57,7 @@ El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambi
 
 - **GNOME** no tiene por sí solo sitio para iconos así, y el programa lo dice. La extensión "AppIndicator and KStatusNotifierItem Support" lo añade; Ubuntu ya la
   tiene. KDE, Xfce y Cinnamon no necesitan nada. Eso es lo que escriben otros: no los hemos probado uno por uno, ni un PC normal con Windows 10 u 11.
+- **"Aquí no hay ningún escritorio":** este ordenador no tiene, o has entrado por la red, como con SSH. `fipni service` hace lo mismo en una terminal.
 - **"El icono ya está ahí":** solo hay uno. En Windows, mira detrás de `^`.
 - **"Aquí ninguna ventana puede pedir tu contraseña":** algunos escritorios pequeños de Linux no tienen una ventana así. El menú muestra entonces el comando que hay que escribir.
 

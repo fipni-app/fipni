@@ -57,6 +57,7 @@ The icon has no key to Fipni. It cannot approve anything, and cannot read or cha
 
 - **GNOME** has no place for such icons by itself, and the program says so. The extension "AppIndicator and KStatusNotifierItem Support" adds one; Ubuntu has it
   already. KDE, Xfce and Cinnamon need nothing. That is what others write: we have not tried each of them, nor an ordinary PC with Windows 10 or 11.
+- **"There is no desktop here":** this computer has none, or you came in over the network, as with SSH. `fipni service` does the same in a terminal.
 - **"The icon is there already":** there is one only. On Windows, look behind the `^`.
 - **"No window can ask for your password here":** some small Linux desktops have no such window. The menu shows the command to type instead.
 

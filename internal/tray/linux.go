@@ -170,35 +170,9 @@ func begin(ctx context.Context, text i18n.Printer) (context.Context, context.Can
 	if err != nil {
 		return nil, nil, i18n.Err("err_tray_no_desktop")
 	}
-	if err := errors.Join(line.Auth(nil), line.Hello()); err != nil {
-		line.Close()
-		return nil, nil, i18n.Err("err_tray_no_desktop")
-	}
-	got, err := line.RequestName(ourName, dbus.NameFlagDoNotQueue)
-	if err != nil {
+	if err := place(ctx, line, text); err != nil {
 		line.Close()
 		return nil, nil, err
-	}
-	if got != dbus.RequestNameReplyPrimaryOwner {
-		line.Close()
-		return nil, nil, errAlready
-	}
-	for end := time.Now().Add(placeWait); ; {
-		var there bool
-		if err := line.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.NameHasOwner", 0, showsThem).Store(&there); err != nil {
-			line.Close()
-			return nil, nil, err
-		}
-		if there {
-			break
-		}
-		if time.Now().After(end) {
-			err := i18n.Err("err_tray_no_place")
-			tell(ctx, line, text.Error(err))
-			line.Close()
-			return nil, nil, err
-		}
-		time.Sleep(placeWait / 40)
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	go func() {
@@ -210,6 +184,42 @@ func begin(ctx context.Context, text i18n.Printer) (context.Context, context.Can
 		line.Close()
 	}()
 	return ctx, cancel, nil
+}
+
+// place takes our name, and waits for what shows the icons.
+func place(ctx context.Context, line *dbus.Conn, text i18n.Printer) error {
+	// A line that does not work is none, or it ended with the login.
+	noDesktop := i18n.Err("err_tray_no_desktop")
+	if err := errors.Join(line.Auth(nil), line.Hello()); err != nil {
+		return noDesktop
+	}
+	got, err := line.RequestName(ourName, dbus.NameFlagDoNotQueue)
+	if err != nil {
+		return noDesktop
+	}
+	if got != dbus.RequestNameReplyPrimaryOwner {
+		return errAlready
+	}
+	for end := time.Now().Add(placeWait); ; time.Sleep(placeWait / 40) {
+		var there bool
+		if err := line.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.NameHasOwner", 0, showsThem).Store(&there); err != nil {
+			return noDesktop
+		}
+		if there {
+			return nil
+		}
+		// The line alone is no desktop. Every login has one, also over the network and on a
+		// computer without a screen, and the library finds it by itself. What only a desktop
+		// has is a screen to draw on, and it names that to every program that it starts.
+		if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+			return noDesktop
+		}
+		if time.Now().After(end) {
+			err := i18n.Err("err_tray_no_place")
+			tell(ctx, line, text.Error(err))
+			return err
+		}
+	}
 }
 
 // tell shows a message on the desktop, for a person who started this without a terminal.

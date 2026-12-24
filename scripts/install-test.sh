@@ -86,7 +86,8 @@ is "one new folder" "$(ls -A)" "fipni-$version"
 is "the program and its version" "$("./fipni-$version/fipni" version 2>&1)" "Fipni version $version"
 if [ "$(uname)" = Linux ]; then
 	# Nobody sees a desktop here. That it says so, in its own words, shows that it starts.
-	said=$(env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nothing "./fipni-$version/fipni-tray" 2>&1 </dev/null)
+	# GitHub's computers have the line between programs of a login (D-Bus), and no screen.
+	said=$(env -u DISPLAY -u WAYLAND_DISPLAY "./fipni-$version/fipni-tray" 2>&1 </dev/null)
 	is "the icon, without a desktop: fails" "$?" 1
 	has "it says why" "$said" "no desktop here"
 else

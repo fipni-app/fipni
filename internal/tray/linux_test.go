@@ -190,6 +190,71 @@ func (n notes) Notify(_ string, _ uint32, _, title, text string, _ []string, _ m
 	return 1, nil
 }
 
+// A login over the network, or on a computer without a screen, has the line between programs
+// too. That is no desktop, and it is said at once.
+func TestALoginWithoutAScreen(t *testing.T) {
+	const noDesktop = "There is no desktop here to show an icon on."
+	daemon, line := bus(t)
+	text := i18n.New("en")
+	// The name of one that is gone is free a moment later.
+	free := func() {
+		t.Helper()
+		for range 200 {
+			var held bool
+			if err := line.BusObject().Call("org.freedesktop.DBus.NameHasOwner", 0, ourName).Store(&held); err != nil {
+				t.Fatal(err)
+			}
+			if !held {
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		t.Fatal("the name is still taken")
+	}
+	t.Setenv("DISPLAY", "")
+	t.Setenv("WAYLAND_DISPLAY", "")
+	from := time.Now()
+	if _, _, err := begin(t.Context(), text); err == nil || err.Error() != noDesktop {
+		t.Errorf("no screen: %v", err)
+	}
+	if took := time.Since(from); took > placeWait/2 {
+		t.Errorf("it says so only after %v", took)
+	}
+	// Somebody who comes in over the network may have a desktop there, with a place for it.
+	free()
+	if _, err := line.RequestName(showsThem, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, end, err := begin(t.Context(), text); err != nil {
+		t.Errorf("there is a place, and no screen is named: %v", err)
+	} else {
+		end()
+	}
+	if _, err := line.ReleaseName(showsThem); err != nil {
+		t.Fatal(err)
+	}
+
+	// With a screen of either kind it waits for the place. The login ends in that time.
+	for i, screen := range []string{"DISPLAY", "WAYLAND_DISPLAY"} {
+		t.Setenv(screen, "one")
+		free()
+		if i == 1 {
+			go func() {
+				time.Sleep(time.Second)
+				_ = daemon.Process.Kill()
+			}()
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 1500*time.Millisecond)
+		from := time.Now()
+		_, _, err := begin(ctx, text)
+		cancel()
+		if took := time.Since(from); err == nil || err.Error() != noDesktop || took < 500*time.Millisecond {
+			t.Errorf("%s: %v after %v", screen, err, took)
+		}
+		t.Setenv(screen, "")
+	}
+}
+
 func TestAPlaceForTheIcon(t *testing.T) {
 	was := placeWait
 	defer func() { placeWait = was }()
@@ -203,6 +268,7 @@ func TestAPlaceForTheIcon(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	t.Setenv("DISPLAY", ":99")
 	placeWait = 200 * time.Millisecond
 	if _, _, err := begin(t.Context(), text); err == nil || !strings.Contains(err.Error(), "has no place for icons") {
 		t.Fatalf("no place: %v", err)
