@@ -102,7 +102,7 @@ internal/service/installer.go|s/utf8.ValidString\(path\) \x7c\x7c strings.Contai
 internal/service/installer.go|s/\t\t\tos.Remove\(f.Name\(\)\)\n//|a copy that failed leaves its piece behind
 internal/service/installer.go|s/f.Chmod\(mode\)/f.Chmod(mode \x7c 0o022)/|others may change the program that is put in place
 internal/service/linux.go|s/f\[3\] == "0A" \&\& //|a connection to somewhere else counts as taking connections
-internal/service/linux.go|s/ \&\& slices.Contains\(sockets, f\[9\]\) \{/ {/|another program's connections count as Fipni's
+internal/service/linux.go|s/return slices\.Contains\(sockets, f\[9\]\) \}/return true }/|another program's connections count as Fipni's
 internal/service/linux.go|s/return err == nil \&\& os.SameFile\(started, file\)/return err == nil \&\& (true \x7c\x7c os.SameFile(started, file))/|the old program that still runs counts as the new one
 internal/service/linux.go|s/"--since=\@"\+strconv.FormatInt\(since.Unix\(\), 10\), //|a start that failed shows messages of long ago
 internal/i18n/messages/es.json|s/\\n  service restart[^\\]*//|the Spanish help leaves out "service restart"

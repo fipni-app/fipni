@@ -1,0 +1,54 @@
+internal/service/scm.go|s/ && e\.starts != turnedOff && \(w\.Own \x7c\x7c e\.starts != byItself\)//|a task that nothing starts again leaves its program behind
+internal/service/scm.go|s/err_service_comes_back/err_service_still_running/|it does not say that Windows starts it again
+internal/service/scm.go|s/case now\.is == isPaused:\n/case false:\n/|a program that only waits counts as Fipni that runs
+internal/service/installer.go|s/if err := s\.down\(ctx\); err != nil/if err := error(nil); err != nil/|"stop" stops nothing
+internal/service/linux.go|s/s\.systemctl\(ctx, "stop", unit\); err != nil \{\n\t\treturn err\n\t\}\n\t\/\/ systemd goes on calling/s.systemctl(ctx, "kill", unit); err != nil {\n\t\treturn err\n\t}\n\t\/\/ systemd goes on calling/|"stop" is another word on Linux
+internal/service/linux.go|s/_, _ = s\.systemctl\(ctx, "reset-failed", unit\)\n\treturn nil\n\}\n\nfunc \(s \*systemd\) forget/return nil\n}\n\nfunc (s *systemd) forget/|one that had failed goes on counting as failed
+internal/service/linux.go|s/ && ours\(f\) \{/ {/|every connection of the computer counts as Fipni's
+internal/service/linux.go|s/f\[3\] == "0A" && //|a connection to a caller counts as an address
+internal/cli/service.go|s/if where\.Own && where\.Words == "" \{\n\t\ton = /if false {\n\t\ton = /|the command that turns it on lacks sudo
+internal/cli/service.go|s/all := \[\]shown\{\}/var all []shown/|none is null and not an empty list
+internal/cli/service.go|s/if len\(all\) == 0 && failure != nil/if false/|an error is told as "none"
+internal/cli/service.go|s/json:"listens,omitempty"/json:"at,omitempty"/|the addresses have another name than the icon reads
+internal/tray/fipni.go|s/ \x7c\x7c !at\.Addr\(\)\.IsLoopback\(\)//|the icon opens an address of another computer
+internal/tray/fipni.go|s/reply\.StatusCode == http\.StatusUnauthorized &&\n/reply.StatusCode != 0 \&\&\n/|any answer counts as a Fipni
+internal/tray/fipni.go|s/ && out\.Error\.Code == "unauthorized"//|any refusal counts as a Fipni
+internal/tray/fipni.go|s/return http\.ErrUseLastResponse/return nil/|a redirection leads the icon to another computer
+internal/tray/fipni.go|s/known\(s\.Is\) && wanted\(s\)/wanted(s)/|a word that nobody knows is taken as it is
+internal/tray/fipni.go|s/return s\.Is == isRunning/return true/|of two services the first counts, and not the one that runs
+internal/tray/fipni.go|s/case s\.Is == isStopped && answers\(ctx\):/case false:/|one that was started by hand is not seen next to a service that is off
+internal/tray/fipni.go|s/if len\(s\.Listens\) == 0 && answers\(ctx\)/if false/|without an address the usual one is not tried
+internal/tray/tray.go|s/if !p\.own \{/if false {/|a person's own Fipni is told without --just-me
+internal/tray/tray.go|s/if a\.doing != "" \{\n\t\t\treturn\n/if false {\n\t\t\treturn\n/; s/if again \x7c\x7c a\.doing != "" \{/if again {/|Fipni is asked how it is while it is being turned off
+internal/tray/tray.go|s/if turn == "" \x7c\x7c a\.doing != ""/if turn == ""/|two clicks turn it off twice
+internal/tray/tray.go|s/err == nil \x7c\x7c errors\.Is\(err, errDismissed\)/err == nil/|a window that the person closed counts as a failure
+internal/tray/tray.go|s/if errors\.Is\(err, errNobody\)/if false/|it does not say that nothing can ask for the password
+internal/tray/tray.go|s/if a\.want != "" && is\.state\.Is == a\.want/if false/|what to type stays after it was done
+internal/tray/tray.go|s/v\.icon, v\.line, v\.turn = logo\.Stopped/v.icon, v.line, v.turn = logo.Off/|one that failed looks as if it were off
+internal/tray/tray.go|s/case opened:\n\t\t\t\tlook\(\)/case opened:/|opening the menu asks nothing
+internal/tray/tray.go|s/case <-tick\.C:\n\t\t\tlook\(\)/case <-tick.C:/|how Fipni is gets asked only once
+internal/tray/tray.go|s/ && t\.Year\(\) == now\.Year\(\)//|a time of another year is shown without its day
+internal/tray/login.go|s/if _, this := l\.has\(l\.place\); this \{/if true {/|a copy is made that nobody asked for
+internal/tray/login.go|s/case !there\.Mode\(\)\.IsRegular\(\):/case false:/|what is no file is not refused by name
+internal/tray/login.go|s/if err := l\.copy\(\); err != nil \{\n\t\treturn err\n\t\}\n\treturn l\.write/return l.write/|the login starts a copy that is not there
+internal/tray/login.go|s/next\.Chmod\(0o755\)/next.Chmod(0o644)/|the copy cannot be started
+internal/tray/linux.go|s/append\(\[\]string\{"--disable-internal-agent", p\.path\}, args\.\.\.\)/append([]string{p.path}, args...)/|it may ask for the password where nobody sees it
+internal/tray/linux.go|s/ExitCode\(\) == 126/ExitCode() == 1/|closing the window counts as a failure
+internal/tray/linux.go|s/case line == "Hidden=true" \x7c\x7c line == "X-GNOME-Autostart-enabled=false":/case false:/|turned off in the desktop's settings, the tick stays
+internal/tray/linux.go|s/if strings\.ContainsFunc\(program, func\(r rune\) bool \{ return r < ' ' \}\) \{/if false {/|a name can write its own lines into the file for the login
+internal/tray/linux.go|s/, `\$`, `\\\$`//|a dollar in a name is not kept as it is
+internal/tray/linux.go|s/if got != dbus\.RequestNameReplyPrimaryOwner \{/if got == 0 {/|there can be two icons
+internal/tray/linux.go|s/tell\(ctx, line, text\.Error\(err\)\)/_ = text/|nobody hears that there is no place for the icon
+internal/tray/linux.go|s/case <-line\.Context\(\)\.Done\(\):[^\n]*\n//|the icon's program goes on after the login is over
+internal/tray/linux.go|s/const underlines = "_"/const underlines = "~"/|the menu swallows a letter of a path
+internal/tray/linux.go|s/ownProgram = "\/usr\/local\/bin\/fipni"/ownProgram = "\/usr\/bin\/fipni"/|the icon looks for Fipni in another place than it is put
+internal/tray/menu.go|s/able\(m\.web, v\.web != ""\)/able(m.web, true)/|a page can be opened that is not there
+internal/tray/menu.go|s/able\(m\.turn, v\.turn != "" && !v\.busy\)/able(m.turn, false)/|the entry that turns Fipni off cannot be clicked
+internal/tray/menu.go|s/if errors\.Is\(err, errAlready\) \{\n\t\tfailed\(err\)\n\t\treturn 0/if errors.Is(err, errAlready) {\n\t\tfailed(err)\n\t\treturn 1/|a second icon ends with an error
+internal/tray/tray.go|s/"github.com\/fipni-app\/fipni\/logo"\n\)/"github.com\/fipni-app\/fipni\/logo"\n\t_ "github.com\/fipni-app\/fipni\/internal\/secrets"\n)/|the icon's program has Fipni's secrets part in it
+cmd/fipni-tray/main.go|s/\tsignal\.Ignore\(syscall\.SIGHUP\)\n//|the icon goes with the terminal that it was started from
+logo/logo.go|s/file\(name \+ "\.png"\)/file("on.png")/|every picture is the same
+logo/logo.svg|s/E0603A/2080FF/|the logo was exchanged and the pictures were not made again
+scripts/release.sh|s/ -H=windowsgui//|a black window stays open next to the icon
+scripts/release.sh|s/if \[\[ \$system != darwin\/\* \]\]; then/if false; then/|the release has no icon
+NOTICES|s/== fyne\.io\/systray /== fyne.io\/another /|the licenses leave out what only the icon has
