@@ -60,8 +60,8 @@ Success is the file's name and `OK`. In PowerShell, compare what this shows with
 Get-FileHash .\fipni-v0.1.0-windows-amd64.zip
 ```
 
-Then unpack it: `tar -xzf` and the file's name, or on Windows right-click it and choose "Extract All". In the folder are the program, these
-guides in English and Spanish, and the licenses.
+Then unpack it: `tar -xzf` and the file's name, or on Windows right-click it and choose "Extract All". In the folder are the program, on Linux and
+Windows also [the icon](tray.md) `fipni-tray`, these guides in English and Spanish, and the licenses.
 
 ## What the check shows, and what it does not
 

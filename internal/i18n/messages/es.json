@@ -1256,7 +1256,7 @@
   "err_service_data_empty": "--data necesita el nombre de una carpeta. No se ha cambiado nada",
 
   "tray_usage": "Uso: fipni-tray\n  muestra un icono que dice si Fipni está en marcha, abre su página web, y lo enciende y lo apaga. No tiene opciones: todo está en su menú",
-  "tray_not_here": "Todavía no hay icono para este sistema, solo para Linux y Windows. \"fipni service\" hace lo mismo en un terminal.",
+  "tray_not_here": "Todavía no hay icono para este sistema, solo para Linux y Windows. \"fipni service\" hace lo mismo en una terminal.",
   "tray_entry": "El icono que muestra si Fipni está en marcha",
   "tray_asking": "Preguntando cómo está Fipni…",
   "tray_running": "Fipni está en marcha, desde %s",
@@ -1274,10 +1274,10 @@
   "tray_turn_off": "Apagar Fipni",
   "tray_login": "Arrancar cuando inicio sesión",
   "tray_close": "Cerrar este icono",
-  "tray_why": "Para ver por qué, escribe en un terminal: %s",
-  "tray_failed": "No ha funcionado. Para ver por qué, escribe en un terminal: %s",
+  "tray_why": "Para ver por qué, escribe en una terminal: %s",
+  "tray_failed": "No ha funcionado. Para ver por qué, escribe en una terminal: %s",
   "tray_failed_windows": "No ha funcionado. Para ver por qué, escribe en una ventana abierta como administrador: %s",
-  "tray_type": "Aquí ninguna ventana puede pedir tu contraseña. Escribe en un terminal: %s",
+  "tray_type": "Aquí ninguna ventana puede pedir tu contraseña. Escribe en una terminal: %s",
   "tray_type_windows": "Aquí ninguna ventana puede preguntarte. Escribe en una ventana abierta como administrador: %s",
   "tray_open_failed": "No se abrió ningún navegador. La página web está en %s",
   "tray_login_failed": "No se pudo cambiar: %s",
@@ -1285,7 +1285,7 @@
   "tray_nobody": "aquí nada puede pedir una contraseña",
   "err_tray_already": "El icono ya está ahí.",
   "err_tray_no_desktop": "Aquí no hay ningún escritorio donde mostrar un icono.",
-  "err_tray_no_place": "Este escritorio no tiene sitio para iconos como este, así que no se puede mostrar. En GNOME, la extensión \"AppIndicator and KStatusNotifierItem Support\" añade uno. \"fipni service\" hace lo mismo en un terminal.",
+  "err_tray_no_place": "Este escritorio no tiene sitio para iconos como este, así que no se puede mostrar. En GNOME, la extensión \"AppIndicator and KStatusNotifierItem Support\" añade uno. \"fipni service\" hace lo mismo en una terminal.",
   "err_tray_in_the_way": "hay algo que no es un archivo normal en ese lugar: %s",
   "err_tray_code": "terminó con el código %d"
 }

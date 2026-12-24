@@ -70,6 +70,9 @@ first; within a day, in the order they were made.
 - **`fipni service stop` turns Fipni off for a while:** until you start it again, or until the computer does (with `--just-me`, until your
   next login). `fipni service status --json` tells another program how Fipni is, and where it takes connections.
   The guide: [Turning it off for a while](docs/own-user.md#turning-it-off-for-a-while).
+- **An icon for your desktop, on Linux and Windows:** `fipni-tray`, in the same download, shows whether Fipni runs, has stopped with an error or is off. Its
+  menu opens the web page and turns Fipni on and off, and with a tick there it starts when you log in. It holds no key and cannot approve anything. For a Fipni
+  under its own user, your system asks for your password each time. The guide: [The icon in the corner of the screen](docs/tray.md).
 
 ### 2026-12-22
 

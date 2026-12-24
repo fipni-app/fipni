@@ -88,6 +88,7 @@ It downloads Fipni, checks it, and unpacks it into a new folder. It installs not
 - [In Docker or Podman](docs/docker.md): Fipni in a container, reached only encrypted, and who can approve there
 - [Behind a reverse proxy](docs/reverse-proxy.md): Nginx, Caddy or Tailscale Serve in front of Fipni
 - [Running Fipni under its own user](docs/own-user.md): install it as a service (`fipni service`), which starts with the computer; needed for approvals to mean anything when agents can run commands on Fipni's computer
+- [The icon in the corner of the screen](docs/tray.md): `fipni-tray`, for Linux and Windows: shows whether Fipni runs, opens the web page, and turns Fipni on and off
 - [The web page](docs/web.md): a page for people, to read the pages and change the settings; log in with a name and password (`fipni web password`) or a one-time link (`fipni web`)
 
 ### Agents, safety & secrets

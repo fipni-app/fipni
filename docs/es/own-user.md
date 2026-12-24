@@ -235,6 +235,7 @@ sudo /usr/local/bin/fipni service stop
 Si todo va bien: `Fipni está apagado.` Los agentes y la página web no reciben respuesta, y no se pierde nada. **Vuelve cuando el
 ordenador arranca otra vez,** o cuando escribes `sudo /usr/local/bin/fipni service restart`. En una instalación [como tú mismo](#la-manera-sencilla-como-tú), sin
 `sudo`, vuelve la próxima vez que inicies sesión. Para detener solo lo que escriben los agentes, y seguir leyendo, está `fipni stop`.
+[El icono](tray.md) hace lo mismo con un clic.
 
 En Windows, un Fipni que acaba de detenerse por un error no se puede apagar por un rato, porque Windows está a punto de arrancarlo
 otra vez. El comando lo dice. `service restart` muestra qué falla.

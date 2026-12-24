@@ -60,8 +60,8 @@ Si va bien, sale el nombre del archivo y `OK` (o `La suma coincide`). En PowerSh
 Get-FileHash .\fipni-v0.1.0-windows-amd64.zip
 ```
 
-Después, desempaquétalo: `tar -xzf` y el nombre del archivo, o en Windows clic derecho y "Extraer todo". En la carpeta están el programa, estas
-guías en inglés y en español, y las licencias.
+Después, desempaquétalo: `tar -xzf` y el nombre del archivo, o en Windows clic derecho y "Extraer todo". En la carpeta están el programa, en Linux y
+Windows también [el icono](tray.md) `fipni-tray`, estas guías en inglés y en español, y las licencias.
 
 ## Qué demuestra la comprobación, y qué no
 
