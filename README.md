@@ -65,7 +65,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 On Linux or a Mac:
 
 ```bash
-curl -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
+curl --proto '=https' -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
 ```
 
 On Windows, in PowerShell:

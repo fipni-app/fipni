@@ -35,12 +35,27 @@
 	}
 	function Fail($english, $other, $values) { throw (Text $english $other $values) }
 	# Not Invoke-WebRequest: in 5.1 it takes a folder's name with [ ] in it for a pattern, and its
-	# bar makes it many times slower.
+	# bar makes it many times slower. GitHub leads to where the files are. That is followed here, one
+	# step after another, as 5.1 would also go on to an address without encryption by itself.
 	function Get-File($address, $file) {
-		$client = New-Object Net.WebClient
-		try { $client.DownloadFile($address, $file) }
+		$at = $first = [Uri]$address
+		$reply = $null
+		try {
+			for ($step = 1; ; $step++) {
+				if ($at.Scheme -ne $first.Scheme) { Fail 'it leads to another kind of address: {0}' 'lleva a otro tipo de direcci&oacute;n: {0}' $at }
+				if ($step -gt 10) { Fail 'it leads on and on' 'lleva de una direcci&oacute;n a otra sin fin' }
+				$ask = [Net.WebRequest]::Create($at)
+				$ask.AllowAutoRedirect = $false
+				$reply = $ask.GetResponse()
+				if ([int]$reply.StatusCode -lt 300) { break }
+				$at = New-Object Uri $at, ([string]$reply.Headers['Location'])
+				$reply.Close()
+			}
+			$out = [IO.File]::Create($file)
+			try { $reply.GetResponseStream().CopyTo($out) } finally { $out.Dispose() }
+		}
 		catch { Fail 'The download did not work: {0} ({1})' 'La descarga no ha funcionado: {0} ({1})' $address, $_.Exception.GetBaseException().Message }
-		finally { $client.Dispose() }
+		finally { if ($reply) { $reply.Close() } }
 	}
 
 	# Where the releases are. FIPNI_DOWNLOADS is for trying a release that is not published yet,

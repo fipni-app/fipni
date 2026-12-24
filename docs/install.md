@@ -14,7 +14,7 @@ It is for Linux, for Macs, and for Windows 10 and 11 with an Intel or AMD proces
 **On Linux or a Mac:**
 
 ```bash
-curl -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
+curl --proto '=https' -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
 ```
 
 **On Windows,** in an ordinary PowerShell window:

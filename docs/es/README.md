@@ -67,7 +67,7 @@ Para que Fipni hable en español, define `FIPNI_LANG=es` (por ejemplo, `FIPNI_LA
 En Linux o en un Mac:
 
 ```bash
-curl -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
+curl --proto '=https' -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
 ```
 
 En Windows, en PowerShell:

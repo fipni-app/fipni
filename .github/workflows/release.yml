@@ -185,7 +185,7 @@ jobs:
     steps:
       - if: runner.os != 'Windows'
         run: |
-          curl -fsSL "$FROM/install.sh" | sh
+          curl --proto '=https' -fsSL "$FROM/install.sh" | sh
           "./fipni-$FIPNI_VERSION/fipni" version
       - if: runner.os == 'Windows'
         shell: powershell

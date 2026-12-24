@@ -3,7 +3,7 @@
 # a new folder, fipni-VERSION, right where you are. It installs nothing, starts nothing and
 # asks for no password. At the end it shows the command that installs Fipni, for you to type.
 #
-#   curl -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
+#   curl --proto '=https' -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
 #
 # Another version than the newest: put FIPNI_VERSION=v0.1.0 before "sh".
 # In Spanish: put FIPNI_LANG=es there, if your system does not speak it already.

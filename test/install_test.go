@@ -29,7 +29,7 @@ import (
 // scripts changes the other: the same cases go through both.
 
 const (
-	oneLineSh = "curl -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh"
+	oneLineSh = "curl --proto '=https' -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh"
 	oneLinePs = "irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex"
 	releases  = "https://github.com/fipni-app/fipni/releases"
 )
@@ -70,6 +70,7 @@ func main() {
 type downloads struct {
 	mu    sync.Mutex
 	files map[string][]byte
+	leads map[string]string // the paths that lead to another address, and to which
 	asked []string
 	url   string
 	wait  chan struct{} // when it is there, an archive never comes to an end
@@ -128,9 +129,15 @@ func (d *downloads) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/")
 	d.mu.Lock()
 	data, ok := d.files[path]
+	to := d.leads[path]
 	d.asked = append(d.asked, path)
 	wait := d.wait
 	d.mu.Unlock()
+	if to != "" {
+		w.Header().Set("Location", to)
+		w.WriteHeader(http.StatusFound)
+		return
+	}
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -242,7 +249,8 @@ func (i installer) line(d *downloads) string {
 	if i.script == "install.ps1" {
 		line = oneLinePs
 	}
-	return strings.Replace(line, releases, d.url, 1)
+	// The server here is this computer itself, without encryption.
+	return strings.Replace(strings.Replace(line, releases, d.url, 1), "'=https'", "'=http'", 1)
 }
 
 // run types a line in a folder, with some variables, and gives what came out.
@@ -512,6 +520,56 @@ func TestInstallScriptsRefuse(t *testing.T) {
 	}
 }
 
+// GitHub leads from one address to another. The scripts follow that, but never from one with
+// encryption to one without. Here it is the other way round, as this test's server has none:
+// what counts is that the kind of address stays the same.
+func TestInstallScriptsAreLedOn(t *testing.T) {
+	const list, archive = "download/v0.0.9/SHA256SUMS", "download/v0.0.9/fipni-v0.0.9-"
+	for _, i := range installers(t) {
+		for _, c := range []struct {
+			name  string
+			leads func(d *downloads) map[string]string
+			asks  []string
+			ok    bool
+			why   map[string]string // what each script says of it: the first is curl's own words
+		}{
+			{"to another path and to a whole address", func(d *downloads) map[string]string {
+				return map[string]string{"latest/download/SHA256SUMS": "/" + list, archive + i.archive: d.url + "/elsewhere"}
+			}, []string{"latest/download/SHA256SUMS", list, archive + i.archive, "elsewhere"}, true, nil},
+			{"to another kind of address", func(d *downloads) map[string]string {
+				return map[string]string{archive + i.archive: strings.Replace(d.url, "http:", "https:", 1) + "/elsewhere"}
+			}, []string{"latest/download/SHA256SUMS", archive + i.archive}, false, map[string]string{"install.sh": "https", "install.ps1": "it leads to another kind of address: https://127.0.0.1:"}},
+			{"to a file of this computer", func(d *downloads) map[string]string {
+				return map[string]string{archive + i.archive: "file:///etc/hostname"}
+			}, []string{"latest/download/SHA256SUMS", archive + i.archive}, false, map[string]string{"install.sh": "file", "install.ps1": "it leads to another kind of address: file:///etc/hostname"}},
+			{"in a circle", func(d *downloads) map[string]string {
+				return map[string]string{"latest/download/SHA256SUMS": "/latest/download/SHA256SUMS"}
+			}, nil, false, map[string]string{"install.sh": "redirects", "install.ps1": "it leads on and on"}},
+		} {
+			t.Run(i.shell+"/"+c.name, func(t *testing.T) {
+				t.Parallel()
+				d, dir := published(t), t.TempDir()
+				d.mu.Lock() // the server runs already
+				d.leads, d.files["elsewhere"] = c.leads(d), d.files[archive+i.archive]
+				d.mu.Unlock()
+				out, err := i.run(t, d, dir, i.line(d))
+				if (err == nil) != c.ok || says(out, "The checksum is right.") != c.ok || says(out, "The download did not work:") == c.ok {
+					t.Errorf("%v\n%s", err, out)
+				}
+				if !says(out, c.why[i.script]) {
+					t.Errorf("it does not say %q:\n%s", c.why[i.script], out)
+				}
+				if made := names(t, dir); (len(made) == 1) != c.ok {
+					t.Errorf("in the folder: %q", made)
+				}
+				if got := d.fetched(); c.asks != nil && !slices.Equal(got, c.asks) || len(got) > 60 {
+					t.Errorf("it asked for %q, want %q", got, c.asks)
+				}
+			})
+		}
+	}
+}
+
 // A script that arrived only in part does nothing at all: not a file, not a request.
 func TestInstallScriptsCutShort(t *testing.T) {
 	for _, i := range installers(t) {
@@ -648,7 +706,7 @@ func TestInstallScriptOnOtherComputers(t *testing.T) {
 				t.Errorf("it went on without a list, or warns of GitHub: %v\n%s", err, out)
 			}
 			asked := read(t, said)
-			if !strings.HasSuffix(asked, " "+want+"\n") || !strings.Contains(asked, " --proto =https ") || strings.Count(asked, "\n") != 1 {
+			if !strings.HasSuffix(asked, " "+want+"\n") || !strings.Contains(" "+asked, " --proto =https ") || strings.Count(asked, "\n") != 1 {
 				t.Errorf("%s: curl %swant %s, and --proto =https", env, asked, want)
 			}
 		}

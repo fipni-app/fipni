@@ -67,7 +67,7 @@ done
 # one_line SITE: the line of the guide, with this computer in GitHub's place.
 one_line() {
 	export FIPNI_DOWNLOADS=http://127.0.0.1:$port/$1
-	out=$(curl -fsSL "$FIPNI_DOWNLOADS/latest/download/install.sh" 2>&1 | sh 2>&1)
+	out=$(curl --proto '=http' -fsSL "$FIPNI_DOWNLOADS/latest/download/install.sh" 2>&1 | sh 2>&1)
 	code=$?
 }
 
