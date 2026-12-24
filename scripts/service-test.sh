@@ -131,6 +131,19 @@ has "a second one with --just-me" "$out" "installed here already"
 run sudo $program service status
 has "status with sudo" "$out" "It is running"
 
+echo "== the program is opened to others by mistake"
+if [[ $out == *WARNING* ]]; then bad "a warning before that" "$out"; else ok "no warning before that"; fi
+sudo chown "$me" $program
+run $program service status
+is "status: still runs" "$code" 0
+has "status warns" "$out" "WARNING: approvals are not protected."
+has "status names it" "$out" "on the way to it: $program"
+run sudo $program service restart
+is "restart" "$code" 0
+has "restart warns" "$out" "WARNING: approvals are not protected."
+sudo chown root $program
+run sudo $program service restart
+if [[ $out == *WARNING* ]]; then bad "a warning when it is closed again" "$out"; else ok "no warning when it is closed again"; fi
 echo "== the person's commands, and an upgrade"
 run person invite bot
 is "invite" "$code" 0

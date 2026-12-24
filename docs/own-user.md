@@ -67,8 +67,8 @@ stops with an error, for example when the Tailscale address is not up yet. Its m
 `sudo journalctl -u fipni` (add `-f` to follow). Without `sudo`, some systems, such as Debian,
 show you none of them.
 
-**There should be no line `WARNING: approvals are not protected`,** neither from the command nor in
-those messages. If there is, someone other than the administrator can change the program file, or a
+**There should be no line `WARNING: approvals are not protected`,** neither in those messages nor from `service install`,
+`service status` or `service restart`. If there is, someone other than the administrator can change the program file, or a
 folder on the way to it. The line names which one: give that folder back to the administrator.
 
 ## 2. Settings

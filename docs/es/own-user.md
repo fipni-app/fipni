@@ -71,7 +71,7 @@ un error, por ejemplo cuando la dirección de Tailscale aún no está activa. Su
 muestran ninguno.
 
 **No debe haber ninguna línea `AVISO: las aprobaciones no están protegidas`** (en inglés, `WARNING:
-approvals are not protected`), ni del comando ni en esos mensajes. Si la hay, alguien que no es el
+approvals are not protected`), ni en esos mensajes ni de `service install`, `service status` o `service restart`. Si la hay, alguien que no es el
 administrador puede cambiar el archivo del programa, o una carpeta del camino hasta él. La línea dice
 cuál: devuelve esa carpeta al administrador.
 

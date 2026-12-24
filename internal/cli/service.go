@@ -147,6 +147,10 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 			return e.serviceFailed(ctx, s, start, err)
 		}
 		e.serviceUp(s.Where(), listens)
+		if warning := e.programWarning(s.Where()); warning != "" {
+			fmt.Fprintln(e.stdout)
+			fmt.Fprintln(e.stdout, warning)
+		}
 		return exitOK
 	case "stop":
 		return e.serviceStop(ctx, s)
@@ -220,9 +224,9 @@ func (e env) serviceInstall(ctx context.Context, s service.Service, data string)
 	if !where.Own {
 		fmt.Fprintln(e.stdout)
 		e.say("service_just_me_warning")
-	} else if path, err := whocan.Changeable(where.Program); err == nil && path != "" {
+	} else if warning := e.programWarning(where); warning != "" {
 		fmt.Fprintln(e.stdout)
-		e.say("program_changeable", path)
+		fmt.Fprintln(e.stdout, warning)
 	}
 	if where.Warning != "" {
 		fmt.Fprintln(e.stdout)
@@ -237,6 +241,21 @@ func (e env) serviceInstall(ctx context.Context, s service.Service, data string)
 		}
 	}
 	return exitOK
+}
+
+// programWarning is what a person is told when somebody other than the administrator could put
+// another program in the place of the one that runs under Fipni's own user, or "". It helps
+// against a mistake, such as a folder that was opened to others. It cannot help against a
+// program that was exchanged already: that one would say what it likes.
+func (e env) programWarning(where service.Places) string {
+	if !where.Own {
+		return ""
+	}
+	path, err := whocan.Changeable(where.Program)
+	if err != nil || path == "" {
+		return ""
+	}
+	return e.text.T("program_changeable", path)
 }
 
 // serviceUp says where Fipni takes connections, and what lets other computers through to
@@ -394,6 +413,8 @@ func (e env) serviceStatus(ctx context.Context, none string, services ...service
 		fmt.Fprintln(e.stdout, "  "+e.text.T("service_more_messages", where.Messages))
 		if !where.Own {
 			fmt.Fprintln(e.stdout, "  "+e.text.T("service_just_me_warning"))
+		} else if warning := e.programWarning(where); warning != "" {
+			fmt.Fprintln(e.stdout, "  "+strings.ReplaceAll(warning, "\n", "\n  "))
 		}
 	}
 	if shown > 0 {

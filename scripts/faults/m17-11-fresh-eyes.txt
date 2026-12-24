@@ -1,0 +1,5 @@
+internal/cli/service.go|s/if warning := e\.programWarning\(s\.Where\(\)\); warning != "" \{/if warning := e.programWarning(s.Where()); false \&\& warning != "" {/|a restart does not say that others can change the program
+internal/cli/service.go|s/\} else if warning := e\.programWarning\(where\); warning != "" \{\n\t\t\tfmt/} else if warning := e.programWarning(where); false \&\& warning != "" {\n\t\t\tfmt/|the status does not say that others can change the program
+internal/cli/service.go|s/\} else if warning := e\.programWarning\(where\); warning != "" \{\n\t\tfmt/} else if warning := e.programWarning(where); false \&\& warning != "" {\n\t\tfmt/|an install does not say that others can change the program
+internal/cli/service.go|s/if !where\.Own \{\n\t\treturn ""\n\t\}/if false {\n\t\treturn ""\n\t}/|a person's own service warns of its own person
+internal/cli/service.go|s/if err != nil \x7c\x7c path == "" \{\n\t\treturn ""/if err != nil {\n\t\treturn ""/|every program is said to be open to others

@@ -451,8 +451,31 @@ func TestServiceWarnsOfAChangeableProgram(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.own.where.Program = program
-	if _, out, _ := s.run("install"); !strings.Contains(out, "WARNING: approvals are not protected. Someone other than the administrator can change this") {
-		t.Errorf("no warning:\n%s", out)
+	// Also when it was opened to others later: these are what a person types from then on.
+	for _, word := range []string{"install", "restart", "status"} {
+		code, out, errs := s.run(word)
+		if code != exitOK || errs != "" || !strings.Contains(out, "WARNING: approvals are not protected. Someone other than the administrator can change this") || !strings.Contains(out, ": "+program+"\n") {
+			t.Errorf("%s: exit %d, no warning:\n%s%s", word, code, out, errs)
+		}
+		s.own.install()
+	}
+	// The administrator's own program can be changed by nobody else.
+	s.own.where.Program = "/bin/sh"
+	for _, word := range []string{"install", "restart", "status"} {
+		if code, out, _ := s.run(word); code != exitOK || strings.Contains(out, "WARNING") {
+			t.Errorf("%s: exit %d, a warning for nothing:\n%s", word, code, out)
+		}
+	}
+	// A person's own one can always be changed by that person. Its status says what that
+	// means, and a restart says nothing.
+	p := fakeServices(t, false)
+	p.mine.install()
+	p.mine.where.Program = program
+	if _, out, _ := p.run("restart", "--just-me"); strings.Contains(out, "WARNING") {
+		t.Errorf("a restart with --just-me:\n%s", out)
+	}
+	if _, out, _ := p.run("status"); strings.Count(out, "WARNING") != 1 || strings.Contains(out, program) {
+		t.Errorf("the status of one with --just-me:\n%s", out)
 	}
 }
 
