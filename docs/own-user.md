@@ -439,9 +439,10 @@ The data is in `.fipni` in your home folder (`--data FOLDER` chooses another pla
   administrator.
 - **A task that you had changed** is left as it is by an upgrade, and written down in `$env:LOCALAPPDATA\Fipni` by `service uninstall`.
 
-GitHub installs, upgrades and removes Fipni both ways on Windows Server at every push to `main`. **Nobody has tried either yet on an
-ordinary PC with Windows 10 or 11:** logging out and in, turning the computer off and on, and the question with which Windows asks for the
-administrator.
+GitHub installs, upgrades and removes Fipni both ways on Windows Server at every push to `main`. **By hand, one person tried it on one ordinary
+PC** with Windows 11 Home (2026-12-24, v0.1.0-rc.2), only with a user of its own: the install with Windows' question for the administrator,
+the three checks in the table above, logging out and in, a restart, turning the computer off and on, and the uninstall. All of it worked.
+**Nobody has tried there yet:** `--just-me`, an upgrade, other computers that connect, and Windows 10.
 
 ## What this does not protect against
 

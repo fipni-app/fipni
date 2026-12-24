@@ -39,8 +39,8 @@ What Fipni can do:
   line that downloads, checks and unpacks the right one. They are not signed: [Installing Fipni](docs/install.md). There
   is a container image too: [In Docker or Podman](docs/docker.md).
 - **`fipni service`** has Fipni start with the computer, under a user of its own, so that approvals are real. It works
-  on Linux with systemd, on Macs and on Windows. Nobody has tried it yet on an ordinary PC with Windows 10 or 11:
-  [Running Fipni under its own user](docs/own-user.md).
+  on Linux with systemd, on Macs and on Windows. On an ordinary Windows PC one person has tried it, with Windows 11
+  Home, and not yet with `--just-me`: [Running Fipni under its own user](docs/own-user.md).
 - **An icon for your desktop,** `fipni-tray`, on Linux and Windows: it shows whether Fipni runs, opens the web page, and
   turns Fipni on and off: [The icon](docs/tray.md).
 - Fipni and its guides speak **English and Spanish**.

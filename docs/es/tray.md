@@ -67,13 +67,17 @@ El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambi
 ## Cuando no hay icono
 
 - **GNOME** no tiene por sí solo sitio para iconos así, y el programa lo dice. La extensión "AppIndicator and KStatusNotifierItem Support" lo añade; Ubuntu ya la
-  tiene. KDE, Xfce y Cinnamon no necesitan nada. Eso es lo que escriben otros: no los hemos probado uno por uno, ni un PC normal con Windows 10 u 11.
+  tiene. KDE, Xfce y Cinnamon no necesitan nada. Eso es lo que escriben otros: no los hemos probado uno por uno.
 - **"Aquí no hay ningún escritorio":** este ordenador no tiene, o has entrado por la red, como con SSH. `fipni service` hace lo mismo en una terminal.
 - **"El icono ya está ahí":** solo hay uno. En Windows, mira detrás de `^`.
 - **"El icono se inició como administrador", en Windows:** ejecuta otros programas tuyos, y esos tendrían los permisos de administrador sin ninguna
   pregunta. Cierra esa ventana e inícialo con un doble clic. Una cuenta que siempre es el administrador no tiene otra manera, y ahí arranca.
 
 En Windows, una ventana pequeña dice estas cosas después de un doble clic.
+
+**Probado a mano en un PC normal** con Windows 11 Home (2026-12-24, v0.1.0-rc.2): el icono junto al reloj, su menú, abrir la página web, apagar y encender Fipni
+con la pregunta de Windows, y dos de estas ventanas pequeñas. **Nadie ha probado allí todavía:** "Arrancar cuando inicio sesión", ni el icono de un Fipni
+instalado con `--just-me`.
 
 ## Actualizarlo, y deshacerse de él
 

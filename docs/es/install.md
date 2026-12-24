@@ -191,7 +191,10 @@ Si eso no ayuda, [cuéntanoslo](https://github.com/fipni-app/fipni/issues). Sin 
 - **En Mac (Apple silicon e Intel) y en Windows Server,** una prueba en los ordenadores de GitHub hace los pasos 1 a 4 con cada envío (push), con una versión
   de prueba que descarga del mismo ordenador. Allí no hay ningún programa de agente. Por eso no se pega nada en ninguno, y en lugar del paso 5 la propia prueba
   guarda una página con la clave del agente y la vuelve a leer. No elige una contraseña para la página web de Fipni, ni la abre. **Nadie ha probado todavía nada
-  de esto a mano** en un Mac real, ni en un PC normal con Windows 10 u 11.
+  de esto a mano** en un Mac real.
+- **En un PC normal con Windows 11 Home,** una persona hizo a mano los pasos 1 a 4 (2026-12-24), con la v0.1.0-rc.2 y la línea de esa versión, y después eligió la
+  contraseña de la página web y entró en ella. Allí no había ningún programa de agente: la clave funcionó, pero no se pegó nada en ninguno, y no se guardó
+  ninguna página. **Sin probar allí:** `--just-me`. Nadie ha probado Windows 10.
 
 ## Más sobre la línea única
 

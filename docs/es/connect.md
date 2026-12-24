@@ -187,6 +187,10 @@ con los esquemas de las herramientas MCP. Usa MCP con una aplicación en la nube
 alrededor de una cuarta parte más por REST que por MCP. En otras aplicaciones puede ser distinto. REST
 también es para los agentes que no pueden usar MCP.
 
+**En Windows, REST como lo muestra esa guía corta necesita una shell bash,** como la que viene con Git para Windows. PowerShell no acepta ni el código de la
+guía ni la línea para él, `FIPNI_URL=... FIPNI_KEY_FILE=...`, que `fipni connect` muestra sin `--for`. MCP no necesita esa shell. Nadie ha probado REST de
+esa manera en Windows todavía.
+
 **Una aplicación que funciona en un navegador no puede usar MCP aquí.** Fipni rechaza toda petición MCP con una cabecera
 `Origin` (`403`), que los navegadores añaden a lo que envía una página web.
 

@@ -188,7 +188,10 @@ If that does not help, [tell us](https://github.com/fipni-app/fipni/issues). Lea
 - **On Macs (Apple silicon and Intel) and on Windows Server,** a test on GitHub's computers does steps 1 to 4 at every push, with a trial version that it
   downloads from the same computer. No agent's program is there. So nothing is pasted into one, and in place of step 5 the test itself saves a page with the
   agent's key and reads it back. It does not choose a password for Fipni's web page, and does not open it. **Nobody has tried any of this by hand yet** on a
-  real Mac, or on an ordinary PC with Windows 10 or 11.
+  real Mac.
+- **On an ordinary PC with Windows 11 Home,** one person did steps 1 to 4 by hand (2026-12-24), with v0.1.0-rc.2 and the line of that version, and then chose the
+  password for the web page and logged in there. No agent's program was there: the key worked, but nothing was pasted into one, and no page was saved.
+  **Not tried there:** `--just-me`. Nobody has tried Windows 10.
 
 ## More about the one line
 

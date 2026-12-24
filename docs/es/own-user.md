@@ -452,9 +452,11 @@ Los datos están en `.fipni`, en tu carpeta personal (`--data CARPETA` elige otr
   administrador.
 - **Una tarea que habías cambiado** se queda como está al actualizar, y `service uninstall` la deja escrita en `$env:LOCALAPPDATA\Fipni`.
 
-GitHub instala, actualiza y quita Fipni de las dos maneras en Windows Server con cada envío (push) a `main`. **Nadie ha probado todavía ninguna en un
-PC normal con Windows 10 u 11:** cerrar la sesión y volver a iniciarla, apagar el ordenador y volver a encenderlo, y la pregunta con la que Windows pide al
-administrador.
+GitHub instala, actualiza y quita Fipni de las dos maneras en Windows Server con cada envío (push) a `main`. **A mano, una persona lo probó en un PC
+normal** con Windows 11 Home (2026-12-24, v0.1.0-rc.2), solo con un usuario propio: la instalación con la pregunta con la que Windows pide al
+administrador, las tres comprobaciones de la tabla de arriba, cerrar la sesión y volver a iniciarla, reiniciar, apagar el ordenador y volver a
+encenderlo, y la desinstalación. Todo funcionó. **Nadie ha probado allí todavía:** `--just-me`, una actualización, otros ordenadores que se conectan,
+ni Windows 10.
 
 ## Contra qué no protege esto
 

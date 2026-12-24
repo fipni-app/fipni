@@ -184,6 +184,10 @@ An app on another computer needs either:
 MCP tool schemas. Use MCP for a cloud app. In one test with Claude Code, MCP cost less: a small job, measured on 2026-12-20, cost about a quarter more
 over REST than over MCP. Other apps may differ. REST is also for agents that cannot use MCP.
 
+**On Windows, REST as that short guide shows it needs a bash shell,** such as the one that comes with Git for Windows. PowerShell takes neither the guide's
+code nor the line for it, `FIPNI_URL=... FIPNI_KEY_FILE=...`, that `fipni connect` prints without `--for`. MCP needs no such shell. Nobody has tried REST
+that way on Windows yet.
+
 **An app that runs in a browser cannot use MCP here.** Fipni refuses every MCP request with an `Origin` header
 (`403`), which browsers add to what a web page sends.
 
