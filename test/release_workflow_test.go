@@ -2,6 +2,11 @@ package test
 
 import (
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -89,5 +94,121 @@ func TestTheReleaseWorkflowPublishesOnlyATag(t *testing.T) {
 	// Each archive is tried on the kind of computer that it is for.
 	if want := "runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest-xlarge, macos-15-intel, windows-latest]"; !strings.Contains(text, want) || strings.Count(want, ",")+1 != len(archives) {
 		t.Errorf("release.yml does not try %d kinds of computer: %s", len(archives), want)
+	}
+}
+
+// A tag gets the name "latest", and the one-line command leads to it. So an older version is not
+// published after a newer one. The step is run here as it stands, in a repository of its own.
+func TestTheReleaseWorkflowRefusesAnOlderTag(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("this step runs on Linux")
+	}
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []struct{ ID, Run string }
+		}
+	}
+	if err := yaml.Unmarshal([]byte(read(t, "../.github/workflows/release.yml")), &workflow); err != nil {
+		t.Fatal(err)
+	}
+	script := ""
+	for _, s := range workflow.Jobs["files"].Steps {
+		if s.ID == "version" {
+			script = s.Run
+		}
+	}
+	if script == "" {
+		t.Fatal("release.yml has no step that finds the version")
+	}
+	dir := t.TempDir()
+	run := func(env []string, name string, args ...string) (string, error) {
+		cmd := exec.Command(name, args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), append(env, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+			"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.test", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.test")...)
+		out, err := cmd.CombinedOutput()
+		return strings.TrimSpace(string(out)), err
+	}
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := run(nil, "git", args...)
+		if err != nil {
+			t.Fatalf("git %q: %v, %s", args, err, out)
+		}
+		return out
+	}
+	git("init", "-q")
+	git("commit", "-q", "--allow-empty", "-m", "one")
+	git("update-ref", "refs/remotes/origin/main", "HEAD")
+	commit := git("rev-parse", "HEAD")
+	for _, c := range []struct {
+		there string // the tags that are there already
+		tag   string
+		ok    bool
+	}{
+		{"", "v0.1.0", true},
+		{"v0.1.0-rc.1", "v0.1.0", true},
+		{"v0.1.0", "v0.1.1", true},
+		{"v0.9.0", "v0.10.0", true},
+		{"v0.1.0 v0.2.0-rc.1", "v0.1.1", true}, // a rehearsal is no version that people have
+		{"v0.2.0", "v0.1.1", false},
+		{"v0.10.0", "v0.9.1", false},
+		{"v1.0.0 v0.1.0", "v0.1.1", false},
+		{"v0.2.0", "v0.1.1-rc.1", true}, // and one of an older version leads nobody there
+		{"v0.1.0 vacation v2", "v0.1.1", true},
+	} {
+		for _, old := range strings.Fields(git("tag")) {
+			git("tag", "-d", old)
+		}
+		for _, tag := range append(strings.Fields(c.there), c.tag) {
+			git("tag", tag)
+		}
+		output := filepath.Join(t.TempDir(), "output")
+		out, err := run([]string{"GITHUB_REF=refs/tags/" + c.tag, "GITHUB_REF_NAME=" + c.tag, "GITHUB_SHA=" + commit, "GITHUB_OUTPUT=" + output}, "bash", "-e", "-c", script)
+		got, _ := os.ReadFile(output)
+		if (err == nil) != c.ok || c.ok && string(got) != "version="+c.tag+"\n" || !c.ok && (len(got) > 0 || !strings.Contains(out, "is older than")) {
+			t.Errorf("%s after %q: %v, %q\n%s", c.tag, c.there, err, got, out)
+		}
+	}
+	// A push to main is only a trial.
+	output := filepath.Join(t.TempDir(), "output")
+	if out, err := run([]string{"GITHUB_REF=refs/heads/main", "GITHUB_REF_NAME=main", "GITHUB_SHA=" + commit, "GITHUB_OUTPUT=" + output}, "bash", "-e", "-c", script); err != nil {
+		t.Errorf("a push to main: %v, %s", err, out)
+	}
+	if got, _ := os.ReadFile(output); string(got) != "version=v0.0.0-trial\n" {
+		t.Errorf("a push to main: %q", got)
+	}
+}
+
+// What others wrote runs in the workflows, one of them with the right to publish. The name of a
+// version can be given to other code later; a commit cannot. The version is next to it, for people.
+func TestTheWorkflowsNameACommitOfWhatOthersWrote(t *testing.T) {
+	files, err := filepath.Glob("../.github/workflows/*.yml")
+	if err != nil || len(files) < 5 {
+		t.Fatalf("%q, %v", files, err)
+	}
+	uses := regexp.MustCompile(`(?m)^\s*(?:- )?uses:\s*(.*)$`)
+	pinned := regexp.MustCompile(`^([\w.-]+/[\w./-]+)@([0-9a-f]{40}) # v\d+\.\d+\.\d+$`)
+	seen := map[string]string{}
+	found := 0
+	for _, file := range files {
+		for _, m := range uses.FindAllStringSubmatch(read(t, file), -1) {
+			if strings.HasPrefix(m[1], "./") {
+				continue // our own
+			}
+			found++
+			part := pinned.FindStringSubmatch(m[1])
+			if part == nil {
+				t.Errorf("%s: %s names no commit with its version", file, m[1])
+				continue
+			}
+			if was := seen[part[1]]; was != "" && was != m[1] {
+				t.Errorf("%s: %s, and elsewhere %s", file, m[1], was)
+			}
+			seen[part[1]] = m[1]
+		}
+	}
+	if found < 20 {
+		t.Errorf("only %d were found: the search is broken", found)
 	}
 }
