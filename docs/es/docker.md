@@ -18,10 +18,16 @@ todos los agentes necesitan el certificado de Fipni, `cert.pem` (paso 3).
 
 ## 1. Consigue la imagen
 
-<!-- until the first release -->
-Todavía no hay una imagen ya hecha: llegará con la primera versión, v0.1.0, como `ghcr.io/fipni-app/fipni`. A partir de entonces solo
-hace falta el archivo `docker-compose.yml`, y Docker consigue la imagen por sí solo en el paso 2. Hasta
-entonces, constrúyela. Tarda uno o dos minutos y no necesita Go:
+Docker consigue la imagen ya hecha, `ghcr.io/fipni-app/fipni`, por sí solo en el paso 2. Solo hace falta el archivo
+`docker-compose.yml`, en una carpeta propia:
+
+```bash
+mkdir fipni
+cd fipni
+curl --proto '=https' -fsSLO https://raw.githubusercontent.com/fipni-app/fipni/main/docker-compose.yml
+```
+
+**O construye tú la imagen,** en lugar de esas tres líneas. Tarda uno o dos minutos y no necesita Go:
 
 ```bash
 git clone https://github.com/fipni-app/fipni
@@ -208,17 +214,17 @@ docker compose up -d
 Docker vuelve a iniciar Fipni con el ordenador. Podman solo lo hace después de
 `systemctl --user enable podman-restart` y `loginctl enable-linger`.
 
-**Para actualizar**, guarda un camino de vuelta, construye la versión nueva e iníciala. Los datos se quedan. A partir de la v0.1.0, `docker compose pull` consigue la
-imagen ya hecha, en lugar de la tercera y la cuarta línea:
+**Para actualizar**, guarda un camino de vuelta, consigue la versión nueva e iníciala. Los datos se quedan:
 
 ```bash
 docker exec -it fipni fipni backup
 docker tag ghcr.io/fipni-app/fipni fipni-before-upgrade
-git pull
-docker build -t ghcr.io/fipni-app/fipni .
+docker compose pull
 docker compose down
 docker compose up -d
 ```
+
+Si construyes tú la imagen, escribe `git pull` y `docker build -t ghcr.io/fipni-app/fipni .` en lugar de la tercera línea.
 
 No quites `down`: sin él, `podman-compose` sigue con la versión anterior y no lo dice. Para ver cuál está en marcha:
 `docker exec fipni fipni version`. [backups.md](backups.md#volver-a-una-versión-anterior-de-fipni) dice cómo volver atrás.
@@ -257,6 +263,9 @@ comandos de esta página, uno tras otro (todos menos los de `git` y los dos de P
 construye la imagen, la usa de verdad (REST, MCP, la página web, copias de seguridad), comprueba lo que debe rechazarse, y
 comprueba que las páginas, las claves y las copias siguen ahí tras un reinicio y en un contenedor nuevo. La imagen para ARM
 funcionó allí en un procesador imitado.
+
+El 2026-12-24, con Docker 29.10.2: la imagen ya hecha de la v0.1.0-rc.2 tal como llega de ghcr.io, en Intel/AMD, hasta un Fipni que
+responde, y una actualización con `docker compose pull`.
 
 **GitHub ejecuta el mismo script** con Docker en Intel/AMD y en ARM en cada push a `main`:
 [los resultados están aquí](https://github.com/fipni-app/fipni/actions/workflows/docker.yml).
