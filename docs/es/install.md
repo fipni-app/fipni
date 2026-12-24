@@ -4,11 +4,6 @@ Esta página va desde cero hasta un agente que ha guardado su primera página, e
 descargarlo a mano, qué hacer cuando el ordenador no deja arrancar un programa, cómo actualizar, y cómo compilar Fipni desde su código fuente.
 Para tener Fipni en un contenedor, lee [la guía de Docker](docker.md).
 
-<!-- until the first release -->
-> **A partir de la v0.1.0.** Los programas ya hechos llegan con la primera versión, v0.1.0, que todavía no ha salido. Hasta entonces, el comando del paso 1
-> no encuentra nada: en su lugar, [compila Fipni desde su código fuente](#desde-el-código-fuente) y sigue con el paso 2. Una versión de prueba, como
-> v0.1.0-rc.1, tiene su propia línea para escribir, en su página entre [las versiones](https://github.com/fipni-app/fipni/releases).
-
 ## Antes de empezar
 
 Necesitas:

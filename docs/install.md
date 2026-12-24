@@ -4,11 +4,6 @@ This page goes from nothing to an agent that has saved its first page, in five s
 to download by hand, what to do when the computer stops a program, how to upgrade, and how to build Fipni from its source.
 To run Fipni in a container instead, read [the Docker guide](docker.md).
 
-<!-- until the first release -->
-> **From v0.1.0 on.** The ready-made programs come with the first release, v0.1.0, which is not out yet. Until then the command in step 1
-> finds nothing: [build Fipni from its source](#from-the-source) instead, and go on with step 2. A version for trying, such as
-> v0.1.0-rc.1, has a line of its own to type, on its page among [the releases](https://github.com/fipni-app/fipni/releases).
-
 ## Before you start
 
 You need:

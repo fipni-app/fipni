@@ -24,8 +24,7 @@
 
 ![La página web de Fipni, con la lista de carpetas a la izquierda y una guía de ejemplo abierta a la derecha.](../images/fipni-web.png)
 
-<!-- until the first release -->
-> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Se compila desde su código fuente, lo que lleva un minuto. Aún no hay programas listos para usar: llegan con la primera versión, v0.1.0. Sus pruebas pasan en Linux, macOS (Apple silicon) y Windows, y se repiten con cada envío (push) a `main`.
+> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Sus pruebas pasan en Linux, macOS (Apple silicon) y Windows, y se repiten con cada envío (push) a `main`.
 
 ## ¿Por qué Fipni?
 
@@ -43,7 +42,7 @@ Las páginas, las claves y las reglas de seguridad se quedan en tu ordenador. Lo
 
 Los comandos de abajo son para la shell bash.
 
-Necesita `git` y Go 1.26 o más reciente. Descarga la versión más nueva de <https://go.dev/dl/>: el Go que empaqueta una distribución de Linux suele ser más antiguo. Un Go más antiguo puede compilar Fipni sin decir nada: descarga Go 1.26.0, el más antiguo que sirve, y compila con ese, sin los arreglos de seguridad hechos desde entonces. Después de compilar, `go version fipni` muestra el Go que se usó de verdad. **A partir de la v0.1.0** no hará falta ninguno de los dos: [más abajo](#sin-compilarlo-a-partir-de-la-v010).
+Necesita `git` y Go 1.26 o más reciente. Descarga la versión más nueva de <https://go.dev/dl/>: el Go que empaqueta una distribución de Linux suele ser más antiguo. Un Go más antiguo puede compilar Fipni sin decir nada: descarga Go 1.26.0, el más antiguo que sirve, y compila con ese, sin los arreglos de seguridad hechos desde entonces. Después de compilar, `go version fipni` muestra el Go que se usó de verdad. **Con los programas ya hechos** no hace falta ninguno de los dos: [más abajo](#sin-compilarlo).
 
 Descarga el código, compila Fipni y arráncalo:
 
@@ -76,7 +75,7 @@ Esa última forma (en la shell bash) mantiene la clave fuera de la línea de com
 
 Para que Fipni hable en español, define `FIPNI_LANG=es` (por ejemplo, `FIPNI_LANG=es ./fipni serve --data ./data`).
 
-### Sin compilarlo, a partir de la v0.1.0
+### Sin compilarlo
 
 En Linux o en un Mac:
 
@@ -90,7 +89,7 @@ En Windows, en PowerShell:
 irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex
 ```
 
-Descarga Fipni, lo comprueba y lo desempaqueta en una carpeta nueva. No instala nada: muestra el comando que lo hace, para que lo escribas tú. [Instalar Fipni](install.md) tiene el resto, también cómo descargarlo y comprobarlo a mano. Antes de que salga la v0.1.0, estas dos líneas no encuentran nada.
+Descarga Fipni, lo comprueba y lo desempaqueta en una carpeta nueva. No instala nada: muestra el comando que lo hace, para que lo escribas tú. [Instalar Fipni](install.md) tiene el resto, también cómo descargarlo y comprobarlo a mano.
 
 ## Documentación
 
@@ -98,7 +97,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 
 ### Primeros pasos
 
-- [Instalar Fipni](install.md): desde cero hasta un agente que ha guardado su primera página, en cinco pasos, con los programas ya hechos (a partir de la v0.1.0); qué demuestran sus sumas de comprobación, y qué hacer cuando un Mac o Windows no los deja arrancar
+- [Instalar Fipni](install.md): desde cero hasta un agente que ha guardado su primera página, en cinco pasos, con los programas ya hechos; qué demuestran sus sumas de comprobación, y qué hacer cuando un Mac o Windows no los deja arrancar
 - [Configurar charlando](setup.md): el asistente de configuración, `fipni setup`, que un agente ejecuta contigo en un chat (copias de seguridad, otros ordenadores y más; nunca los ajustes de seguridad)
 - [Copias de seguridad, restauración y exportación](backups.md)
 - [Conectar un agente (MCP)](connect.md): una sola orden, `fipni connect`, con un texto para pegar en Claude Code, Codex, Grok Build y OpenCode

@@ -30,8 +30,8 @@ that asks before it gives a password out, not in a file.
 
 ## 1. Install
 
-In the folder with Fipni's source. From v0.1.0 on there are [ready-made programs](install.md) too: then you are in the folder that was unpacked, and the
-first line falls away. <!-- until the first release -->
+In the folder of a [ready-made Fipni](install.md) that you unpacked, or in the one with its source. The first line builds it from the source: leave it out
+for a ready-made one.
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -187,7 +187,7 @@ The first keeps the program you have now (anyone may copy it, so it needs no `su
 second makes a backup ("Backup made and checked: ..."); the third lists the data folder: note
 the `fipni.db.before-upgrade-from-N` files already there.
 
-Then, with the newer source (or from v0.1.0 on the newer [ready-made program](install.md), without the first line), the same two commands as in step 1:
+Then, with the newer [ready-made program](install.md) (without the first line) or the newer source, the same two commands as in step 1:
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -333,7 +333,7 @@ account is one. An agent that works there can ask Windows for the administrator'
 everything. Fipni installs all the same and warns you each time. To be safe, make a second, ordinary account in Windows' settings,
 and run the agents there.
 
-Build Fipni in the folder with its source (from v0.1.0 on, a [ready-made one](install.md) needs only the last line). The last line needs the administrator's window, opened in the same folder:
+A [ready-made Fipni](install.md) needs only the last line. The first two build it, in the folder with its source. The last line needs the administrator's window, opened in the same folder:
 
 ```powershell
 $env:CGO_ENABLED = 0
@@ -381,8 +381,8 @@ Check that the protection is real, in an ordinary window **of the account the ag
   Stop the old Fipni, then: `Stop-Service fipni`, `Rename-Item C:\ProgramData\Fipni\data data-empty`,
   `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data`, and `.\fipni service restart`. If other computers use it, delete
   `C:\ProgramData\Fipni\data\tls` before the last one, and give them the new `cert.pem`.
-- **To upgrade,** first keep a copy of the installed program and make a backup (`.\fipni backup`). Then build the newer source, and install it
-  as above. Windows does not let a program that runs be replaced, so Fipni gives the old one another name, starts the new
+- **To upgrade,** first keep a copy of the installed program and make a backup (`.\fipni backup`). Then get the newer Fipni, ready-made or as
+  source, and install it as above. Windows does not let a program that runs be replaced, so Fipni gives the old one another name, starts the new
   one and deletes the old one.
 - **Windows' firewall** may keep other computers out. Fipni does not change it. When Fipni is on the network, `service install` and
   `service restart` show the command that lets them in.

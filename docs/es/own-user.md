@@ -33,8 +33,8 @@ archivo.
 
 ## 1. Instala
 
-En la carpeta con el código fuente de Fipni. A partir de la v0.1.0 también hay [programas ya hechos](install.md): entonces estás en la carpeta desempaquetada, y la
-primera línea sobra. <!-- until the first release -->
+En la carpeta de un Fipni [ya hecho](install.md) que has desempaquetado, o en la que tiene su código fuente. La primera línea lo compila desde el código
+fuente: con uno ya hecho, no la escribas.
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -195,7 +195,7 @@ El primero guarda el programa que tienes ahora (cualquiera puede copiarlo, así 
 el tercero lista la carpeta de datos: fíjate en los archivos
 `fipni.db.before-upgrade-from-N` que ya están.
 
-Después, con el código fuente más nuevo (o, a partir de la v0.1.0, con el [programa ya hecho](install.md) más nuevo, sin la primera línea), los mismos dos comandos del paso 1:
+Después, con el [programa ya hecho](install.md) más nuevo (sin la primera línea) o con el código fuente más nuevo, los mismos dos comandos del paso 1:
 
 ```bash
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
@@ -346,7 +346,7 @@ persona lo es. Un agente que trabaja ahí puede pedirle a Windows los permisos d
 todo. Fipni se instala igualmente y te avisa cada vez. Para estar seguro, crea una segunda cuenta, normal, en la configuración de Windows,
 y ejecuta ahí los agentes.
 
-Compila Fipni en la carpeta con su código fuente (a partir de la v0.1.0, uno [ya hecho](install.md) solo necesita la última línea). La última línea necesita la ventana del administrador, abierta en la misma carpeta:
+Un Fipni [ya hecho](install.md) solo necesita la última línea. Las dos primeras lo compilan, en la carpeta con su código fuente. La última línea necesita la ventana del administrador, abierta en la misma carpeta:
 
 ```powershell
 $env:CGO_ENABLED = 0
@@ -394,8 +394,8 @@ Comprueba que la protección es real, en una ventana normal **de la cuenta con l
   sitio anterior. Detén el Fipni antiguo, y después: `Stop-Service fipni`, `Rename-Item C:\ProgramData\Fipni\data data-empty`,
   `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data` (`OLD-DATA-FOLDER` es la carpeta antigua), y `.\fipni service restart`. Si lo usan otros ordenadores, borra
   `C:\ProgramData\Fipni\data\tls` antes del último, y dales el `cert.pem` nuevo.
-- **Para actualizar,** guarda antes una copia del programa instalado y haz una copia de seguridad (`.\fipni backup`). Después compila el código fuente
-  nuevo, e instálalo como arriba. Windows no deja sustituir un programa que está en marcha, así que Fipni le da otro nombre al antiguo, inicia el
+- **Para actualizar,** guarda antes una copia del programa instalado y haz una copia de seguridad (`.\fipni backup`). Después consigue el Fipni más nuevo, ya
+  hecho o como código fuente, e instálalo como arriba. Windows no deja sustituir un programa que está en marcha, así que Fipni le da otro nombre al antiguo, inicia el
   nuevo y borra el antiguo.
 - **El cortafuegos de Windows** puede dejar fuera a los otros ordenadores. Fipni no lo cambia. Cuando Fipni está en la red, `service install` y
   `service restart` muestran el comando que los deja entrar.

@@ -24,8 +24,7 @@
 
 ![Fipni's web page, with a folder list on the left and a sample guide open on the right.](docs/images/fipni-web.png)
 
-<!-- until the first release -->
-> **Early preview.** Fipni is young and still changes often. You build it from source, which takes a minute. There are no ready-made programs yet: they come with the first release, v0.1.0. Its tests pass on Linux, macOS (Apple silicon) and Windows, and run again at every push to `main`.
+> **Early preview.** Fipni is young and still changes often. Its tests pass on Linux, macOS (Apple silicon) and Windows, and run again at every push to `main`.
 
 ## Why Fipni?
 
@@ -43,7 +42,7 @@ Pages, keys, and safety rules stay on your computer. Agents connect over MCP or 
 
 The commands below are for the bash shell.
 
-Needs `git` and Go 1.26 or newer. Get the newest release from <https://go.dev/dl/>: the Go that a Linux distribution packages is often older. An older Go may still build Fipni without a word: it downloads Go 1.26.0, the oldest that will do, and builds with that, without the security fixes made since. After building, `go version fipni` shows the Go that was really used. **From v0.1.0 on** you will need neither: [below](#without-building-it-from-v010-on).
+Needs `git` and Go 1.26 or newer. Get the newest release from <https://go.dev/dl/>: the Go that a Linux distribution packages is often older. An older Go may still build Fipni without a word: it downloads Go 1.26.0, the oldest that will do, and builds with that, without the security fixes made since. After building, `go version fipni` shows the Go that was really used. **The ready-made programs** need neither: [below](#without-building-it).
 
 Get the code, build Fipni and start it:
 
@@ -74,7 +73,7 @@ That last form (in the bash shell) keeps the key off the command line and the sc
 
 **To keep it running**, on Linux or a Mac: `sudo ./fipni service install` gives Fipni a user of its own and starts it with the computer, with a new, empty wiki. [Running Fipni under its own user](docs/own-user.md) explains it, and has a simpler way without `sudo`. [On Windows](docs/own-user.md#on-windows) it is `.\fipni.exe service install`, in a window opened as the administrator.
 
-### Without building it, from v0.1.0 on
+### Without building it
 
 On Linux or a Mac:
 
@@ -88,13 +87,13 @@ On Windows, in PowerShell:
 irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex
 ```
 
-It downloads Fipni, checks it, and unpacks it into a new folder. It installs nothing: it shows the command that does, for you to type. [Installing Fipni](docs/install.md) has the rest, also how to download and check it by hand. Before v0.1.0 is out, these two lines find nothing.
+It downloads Fipni, checks it, and unpacks it into a new folder. It installs nothing: it shows the command that does, for you to type. [Installing Fipni](docs/install.md) has the rest, also how to download and check it by hand.
 
 ## Documentation
 
 ### Getting started
 
-- [Installing Fipni](docs/install.md): from nothing to an agent that saved its first page, in five steps, with the ready-made programs (from v0.1.0 on); what their checksums show, and what to do when a Mac or Windows stops them
+- [Installing Fipni](docs/install.md): from nothing to an agent that saved its first page, in five steps, with the ready-made programs; what their checksums show, and what to do when a Mac or Windows stops them
 - [Setting up by chatting](docs/setup.md): the setup wizard, `fipni setup`, which an agent runs with you in a chat (backups, other computers and more; never the safety settings)
 - [Backups, restore and export](docs/backups.md)
 - [Connect an agent (MCP)](docs/connect.md): one command, `fipni connect`, with a text to paste for Claude Code, Codex, Grok Build and OpenCode

@@ -55,5 +55,5 @@ README.md|s/download\/install\.sh \x7c sh/download\/install.sh \x7c bash/|the RE
 docs/es/install.md|s/install\.ps1 \x7c iex/install.ps1/|the Spanish guide's line for Windows does nothing
 docs/install.md|s/`fipni-v0\.1\.0-macos-amd64\.tar\.gz`/`fipni-v0.1.0-macos-x64.tar.gz`/|the guide names a file that is not there
 docs/docker.md|s/## 1\. Get the image\n/## 1. Get the image\n\nThe image comes with the first release.\n/|a real release could say that there is no image yet
-SECURITY.md|s/no releases yet/few releases/|the mark stays when the words are gone
+SECURITY.md|s/# Security\n/# Security\n\n<!-- until the first release -->\n/|the mark stays when the words are gone
 docs/install.md|s/\]\(docker\.md\)/](..\/Dockerfile)/|a guide leads to a file that is not in a release

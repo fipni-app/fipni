@@ -3,11 +3,7 @@
 All notable changes to Fipni are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
-
-<!-- until the first release -->
-This will be v0.1.0, the first release. Nothing is released yet: until then you
-[build Fipni from its source](docs/install.md#from-the-source).
+## [0.1.0] - 2026-12-24
 
 ### Added
 
@@ -80,4 +76,4 @@ These no longer happen:
 - The warning `approvals are not protected` comes in more cases, on Windows too: when another ordinary user owns Fipni's
   program, or can change a folder above it.
 
-[Unreleased]: https://github.com/fipni-app/fipni/commits/main
+[0.1.0]: https://github.com/fipni-app/fipni/releases/tag/v0.1.0
