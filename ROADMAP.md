@@ -2,7 +2,7 @@
 
 Fipni is an early preview. This page is the public plan: what is done, what comes next (the
 first numbered release), then the steps toward 1.0. Dates can move. Viewing the web page
-stays read-only until a later, opt-in change. What changed, day by day, is in
+stays read-only until a later, opt-in change. What Fipni can do so far, and what changed, is in
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Done (2026-12-21)
