@@ -2,7 +2,7 @@ README.md|s/\[All guides\]\(#documentation\)/[All guides](#guides)/|a quick link
 docs/es/README.md|s/\[Conectar un agente\]\(connect\.md\)/[Conectar un agente](conectar.md)/|a Spanish quick link leads to a page that does not exist
 ROADMAP.md|s/\(docs\/tray\.md\)/(docs\/icon.md)/|the roadmap links to a page that does not exist
 CHANGELOG.md|s/\(docs\/network\.md#on-a-mac\)/(docs\/network.md#a-mac)/|the changelog links to a heading that does not exist
-ROADMAP.md|s/<!-- until the first release -->\n//|a real release could carry a roadmap that says nothing is released yet
+ROADMAP.md|s/# Roadmap\n/# Roadmap\n\nNothing is released yet.\n/|a real release could carry a roadmap that says nothing is released yet
 docs/install.md|s/`Fipni is running\. It takes connections/`Fipni runs. It takes connections/|the guide promises words that Fipni does not print
 docs/es/install.md|s/`La clave funciona en/`La clave sirve en/|the Spanish guide promises words that Fipni does not print
 internal/i18n/messages/en.json|s/"For an agent on this computer, type:"/"For an agent here, type:"/|Fipni prints other words than the guide tells a person to look for
