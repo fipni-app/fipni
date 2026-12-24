@@ -147,6 +147,7 @@ func TestTheReleaseWorkflowRefusesAnOlderTag(t *testing.T) {
 		ok    bool
 	}{
 		{"", "v0.1.0", true},
+		{"", "v0.1.0-rc.1", true}, // a rehearsal before there is any version
 		{"v0.1.0-rc.1", "v0.1.0", true},
 		{"v0.1.0", "v0.1.1", true},
 		{"v0.9.0", "v0.10.0", true},
@@ -163,11 +164,16 @@ func TestTheReleaseWorkflowRefusesAnOlderTag(t *testing.T) {
 		for _, tag := range append(strings.Fields(c.there), c.tag) {
 			git("tag", tag)
 		}
-		output := filepath.Join(t.TempDir(), "output")
-		out, err := run([]string{"GITHUB_REF=refs/tags/" + c.tag, "GITHUB_REF_NAME=" + c.tag, "GITHUB_SHA=" + commit, "GITHUB_OUTPUT=" + output}, "bash", "-e", "-c", script)
-		got, _ := os.ReadFile(output)
-		if (err == nil) != c.ok || c.ok && string(got) != "version="+c.tag+"\n" || !c.ok && (len(got) > 0 || !strings.Contains(out, "is older than")) {
-			t.Errorf("%s after %q: %v, %q\n%s", c.tag, c.there, err, got, out)
+		// GitHub runs a step with the first when it names no shell, and with the second when it
+		// says "shell: bash". The step must do the same in both.
+		for _, options := range []string{"-e", "--noprofile --norc -eo pipefail"} {
+			output := filepath.Join(t.TempDir(), "output")
+			out, err := run([]string{"GITHUB_REF=refs/tags/" + c.tag, "GITHUB_REF_NAME=" + c.tag, "GITHUB_SHA=" + commit, "GITHUB_OUTPUT=" + output},
+				"bash", append(strings.Fields(options), "-c", script)...)
+			got, _ := os.ReadFile(output)
+			if (err == nil) != c.ok || c.ok && string(got) != "version="+c.tag+"\n" || !c.ok && (len(got) > 0 || !strings.Contains(out, "is older than")) {
+				t.Errorf("bash %s: %s after %q: %v, %q\n%s", options, c.tag, c.there, err, got, out)
+			}
 		}
 	}
 	// A push to main is only a trial.

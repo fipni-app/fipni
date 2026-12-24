@@ -8,7 +8,7 @@ docs/es/install.md|s/\nshasum -a 256 -c --ignore-missing/\nshasum -c --ignore-mi
 .github/workflows/release.yml|s/\*-\* \x7c "\$newest"\) ;;/*) ;;/|a tag for an older version becomes the newest release
 .github/workflows/release.yml|s/\*-\* \x7c "\$newest"\) ;;/"\$newest") ;;/|a rehearsal of an older version is refused
 .github/workflows/release.yml|s/ \x7c sort -V \x7c/ \x7c sort \x7c/|v0.9 counts as newer than v0.10
-.github/workflows/release.yml|s/ \x7c grep -E '\^v\[0-9\][^\n]* \x7c sort -V/ \x7c sort -V/|a rehearsal or another tag counts as the newest version
+.github/workflows/release.yml|s/ \x7c \{ grep -E '\^v\[0-9\][^\n]* \x7c sort -V/ \x7c sort -V/|a rehearsal or another tag counts as the newest version
 .github/workflows/release.yml|s/login-action\@[0-9a-f]{40} # v4\.8\.0/login-action\@v4/|the step that gets the key can be exchanged by others
 .github/workflows/linux.yml|s/checkout\@[0-9a-f]{40}/checkout\@0000000000000000000000000000000000000000/|one workflow runs another version than the rest
 internal/cli/service.go|s/\} else if where\.Stays \{/} else if false {/|the command that turns the person's own one on means the other one

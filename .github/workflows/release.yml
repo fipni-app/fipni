@@ -55,7 +55,8 @@ jobs:
             fi
             # The newest one gets the name "latest", and the one-line command leads to it. A
             # rehearsal has a "-" in its name, and is not looked at.
-            newest=$(printf '%s\n' "$version" $(git tag) | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+            # Before the first release there may be none, and grep calls that a failure.
+            newest=$(printf '%s\n' "$version" $(git tag) | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)
             case $version in
             *-* | "$newest") ;;
             *)

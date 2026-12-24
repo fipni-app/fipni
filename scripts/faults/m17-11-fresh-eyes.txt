@@ -3,3 +3,4 @@ internal/cli/service.go|s/\} else if warning := e\.programWarning\(where\); warn
 internal/cli/service.go|s/\} else if warning := e\.programWarning\(where\); warning != "" \{\n\t\tfmt/} else if warning := e.programWarning(where); false \&\& warning != "" {\n\t\tfmt/|an install does not say that others can change the program
 internal/cli/service.go|s/if !where\.Own \{\n\t\treturn ""\n\t\}/if false {\n\t\treturn ""\n\t}/|a person's own service warns of its own person
 internal/cli/service.go|s/if err != nil \x7c\x7c path == "" \{\n\t\treturn ""/if err != nil {\n\t\treturn ""/|every program is said to be open to others
+.github/workflows/release.yml|s/ \x7c\x7c true; \} \x7c sort -V/; } \x7c sort -V/|a rehearsal before the first release fails when the step names its shell
