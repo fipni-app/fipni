@@ -104,6 +104,10 @@ func TestWhatToType(t *testing.T) {
 	if got, want := typed(program{`C:\Users\it's me\fipni.exe`, false}, true, "service stop"), `& 'C:\Users\it''s me\fipni.exe' service stop`; got != want {
 		t.Errorf("%s, want %s", got, want)
 	}
+	const curly = `C:\Users\Sam’s ‘new‛ ‚one\fipni.exe`
+	if got, want := typed(program{curly, false}, true, "service stop"), "& "+service.PowerShell(curly)+" service stop"; got != want {
+		t.Errorf("%s, want %s", got, want)
+	}
 }
 
 // The command to type begins with the character that a menu would swallow.

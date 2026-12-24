@@ -152,8 +152,12 @@ func asAdministrator(path, args string) error {
 
 // typed is what a person types to have a program do something, in PowerShell.
 func typed(p program, _ bool, args string) string {
-	return "& '" + strings.ReplaceAll(p.path, "'", "''") + "' " + args
+	return "& '" + quotes.Replace(p.path) + "' " + args
 }
+
+// quotes writes each sign twice that ends a text in quotes in PowerShell, which takes four curly
+// ones for the straight one. A test compares it with internal/service.
+var quotes = strings.NewReplacer("'", "''", "‘", "‘‘", "’", "’’", "‚", "‚‚", "‛", "‛‛")
 
 // language is the one that Windows shows its own words in, unless a variable names one.
 func language(getenv func(string) string) string {

@@ -135,6 +135,9 @@
 		}
 	}
 
+	# In quotes, for whoever types it. PowerShell takes five signs for the end of them, the four curly
+	# apostrophes too, and each is written twice.
+	$typed = $folder -replace "(['\u2018-\u201b])", '$1$1'
 	Write-Host (Text @'
 The checksum is right. Fipni {0} is in {1}. Nothing is installed yet.
 
@@ -160,5 +163,5 @@ ventana de PowerShell como administrador (clic derecho en Inicio, y "Terminal (A
 Eso le da a Fipni un usuario propio, para que los agentes no puedan aprobar sus propios cambios. La gu&iacute;a,
 tambi&eacute;n para una manera m&aacute;s sencilla, sin administrador: {1}\docs\es\own-user.md
 Tambi&eacute;n hay un icono para la barra de tareas, fipni-tray.exe, en la misma carpeta. Su gu&iacute;a: {1}\docs\es\tray.md
-'@ $version, $folder, ($folder -replace "'", "''"))
+'@ $version, $folder, $typed)
 }

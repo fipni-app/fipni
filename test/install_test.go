@@ -19,6 +19,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/fipni-app/fipni/internal/service"
 )
 
 // scripts/install.sh and scripts/install.ps1, run by the real one-line command of the
@@ -317,6 +319,8 @@ func TestInstallScripts(t *testing.T) {
 			{"in Spanish", "plain", []string{"FIPNI_LANG=es"}, []string{"La suma de comprobación coincide. Fipni v0.0.9 está en ", "docs/es/own-user.md"}, "v0.0.9"},
 			{"a system in Spanish", "plain", []string{"FIPNI_LANG=", "LANG=es_ES.UTF-8"}, []string{"La suma de comprobación coincide."}, "v0.0.9"},
 			{"a folder with an odd name", "it's a [folder] $x", nil, []string{"The checksum is right."}, "v0.0.9"},
+			// PowerShell takes each of these four for an apostrophe as well.
+			{"a folder with curly apostrophes", "Sam\u2019s \u2018new\u201b \u201adownloads; x", nil, []string{"The checksum is right."}, "v0.0.9"},
 		} {
 			t.Run(i.shell+"/"+c.name, func(t *testing.T) {
 				t.Parallel()
@@ -329,7 +333,10 @@ func TestInstallScripts(t *testing.T) {
 					// As a person goes there. A 5.1 that is started in a folder with [ ] in its name
 					// takes that for a pattern, finds nothing, and opens in its own folder, which
 					// is one of Windows'. PowerShell 7 does not.
-					line = "cd -LiteralPath '" + strings.ReplaceAll(dir, "'", "''") + "'; " + line
+					line = "cd -LiteralPath " + service.PowerShell(dir) + "; " + line
+					if strings.Contains(c.folder, "\u2019") { // the console's old alphabet lacks these
+						line = "[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; " + line
+					}
 				}
 				out, err := i.run(t, d, dir, line, c.env...)
 				if err != nil {
