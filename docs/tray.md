@@ -40,7 +40,8 @@ It asks how Fipni is every ten seconds, and when you open the menu. No message p
 - **Close this icon** closes the icon only. Fipni goes on running.
 
 A Fipni that you started by hand with `fipni serve`, or in Docker, is shown when it is at the usual address, `127.0.0.1:8765`. It cannot be turned
-off from here.
+off from here. When Fipni is installed as a service too, and that one is off, the web page cannot be opened from here either: the icon cannot
+tell who answers in its place, and you would type your password there.
 
 ## Why it asks for your password
 

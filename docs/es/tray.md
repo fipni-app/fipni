@@ -40,7 +40,8 @@ Pregunta cómo está Fipni cada diez segundos, y cuando abres el menú. No salta
 - **Cerrar este icono** cierra solo el icono. Fipni sigue en marcha.
 
 Un Fipni que iniciaste a mano con `fipni serve`, o en Docker, se muestra cuando está en la dirección de siempre, `127.0.0.1:8765`. No se puede apagar
-desde aquí.
+desde aquí. Si Fipni también está instalado como servicio, y ese está apagado, tampoco se puede abrir la página web desde aquí: el icono no puede
+saber quién contesta en su lugar, y tú escribirías allí tu contraseña.
 
 ## Por qué pide tu contraseña
 

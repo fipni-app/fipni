@@ -64,9 +64,11 @@ func look(ctx context.Context, desk desktop, answers func(context.Context) bool)
 			}
 			continue
 		}
-		// Every program can tell of both kinds of service. The one that runs counts.
+		// Every program can tell of both kinds of service. The one that runs counts, and then
+		// one whose program is there: a service can be left over from a deleted one.
 		for _, wanted := range []func(state) bool{
 			func(s state) bool { return s.Is == isRunning },
+			func(s state) bool { return of(s, programs).path != "" },
 			func(state) bool { return true },
 		} {
 			for _, s := range all {
@@ -93,13 +95,18 @@ func known(is string) bool {
 	return false
 }
 
-func found(ctx context.Context, s state, programs []program, answers func(context.Context) bool) status {
-	is := status{state: s}
+// of is the installed program that a service belongs to, if it is there.
+func of(s state, programs []program) program {
 	for _, p := range programs {
 		if p.own == s.Own {
-			is.program = p
+			return p
 		}
 	}
+	return program{}
+}
+
+func found(ctx context.Context, s state, programs []program, answers func(context.Context) bool) status {
+	is := status{state: s, program: of(s, programs)}
 	switch {
 	case is.program.path == "":
 		// The service is there and its program is not where Fipni puts it. So there is
@@ -109,8 +116,10 @@ func found(ctx context.Context, s state, programs []program, answers func(contex
 			is.state.Is = byHand
 		}
 	case s.Is == isStopped && answers(ctx):
-		// It is off, and another one was started by hand.
-		return status{state: state{Is: byHand}, web: page(usual)}
+		// It is off, and something else answers in its place: another Fipni that was started by
+		// hand, or a program that only looks like one. It cannot be told from here, and people
+		// type their password into that page. So it is said, and not opened.
+		return status{state: state{Is: byHand}}
 	}
 	if s.Is != isRunning {
 		return is

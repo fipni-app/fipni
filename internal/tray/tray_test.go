@@ -29,6 +29,7 @@ type desk struct {
 	askErr  error
 	doErr   error
 	takes   time.Duration // to turn Fipni on or off
+	slow    time.Duration // to say how Fipni is
 	did     []string
 	asked   int
 	entry   bool
@@ -45,14 +46,20 @@ func (d *desk) set(change func()) {
 
 func (d *desk) programs() []program { return d.there }
 
-func (d *desk) ask(_ context.Context, _ program, args ...string) ([]byte, error) {
+func (d *desk) ask(ctx context.Context, _ program, args ...string) ([]byte, error) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
 	d.asked++
+	says, err, slow := d.says, d.askErr, d.slow // as it is when it is asked
+	d.mu.Unlock()
 	if got := strings.Join(args, " "); got != "service status --json" {
 		return nil, fmt.Errorf("asked with %q", got)
 	}
-	return []byte(d.says), d.askErr
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(slow):
+	}
+	return []byte(says), err
 }
 
 func (d *desk) do(p program, args ...string) error {
@@ -128,7 +135,7 @@ func TestLook(t *testing.T) {
 		"for one person":             {both, saying(false, isRunning), nil, false, isRunning, mine, "http://127.0.0.1:9999/web/"},
 		"it is off":                  {both, saying(true, isStopped), nil, false, isStopped, own, ""},
 		"it failed":                  {both, saying(true, isFailed), nil, true, isFailed, own, ""},
-		"off, and another by hand":   {both, saying(true, isStopped), nil, true, byHand, program{}, "http://127.0.0.1:8765/web/"},
+		"off, and something answers": {both, saying(true, isStopped), nil, true, byHand, program{}, ""},
 		"by hand":                    {nil, "", nil, true, byHand, program{}, "http://127.0.0.1:8765/web/"},
 		"by hand, with a program":    {both, "[]", nil, true, byHand, program{}, "http://127.0.0.1:8765/web/"},
 		"nothing":                    {nil, "", nil, false, notThere, program{}, ""},
@@ -144,6 +151,10 @@ func TestLook(t *testing.T) {
 		"only for other computers":   {both, `[{"own":true,"is":"running","listens":["0.0.0.0:8766"]}]`, nil, true, isRunning, own, ""},
 		"two, and the second runs": {both, "[" + strings.Trim(saying(true, isFailed), "[]") + "," + saying(false, isRunning)[1:], nil, false,
 			isRunning, mine, "http://127.0.0.1:9999/web/"},
+		"two, and the first has no program": {[]program{mine}, "[" + strings.Trim(saying(true, isStopped), "[]") + "," + saying(false, isStopped)[1:], nil, false,
+			isStopped, mine, ""},
+		"that one runs": {[]program{mine}, "[" + strings.Trim(saying(true, isRunning), "[]") + "," + saying(false, isStopped)[1:], nil, false,
+			byHand, program{}, "http://127.0.0.1:9999/web/"},
 	} {
 		asks := none
 		if c.answers {
@@ -309,6 +320,61 @@ func TestWhatIsShownFollowsFipni(t *testing.T) {
 			t.Errorf("the menu was opened: %+v", v)
 		}
 	})
+}
+
+// A computer that is busy may take longer to answer than the time between two questions.
+func TestASlowAnswerIsShown(t *testing.T) {
+	d := &desk{there: []program{own}, says: saying(true, isRunning), slow: every + 2*time.Second}
+	shown(t, d, none, func(at func() view, clicks chan<- click) {
+		if v := at(); v.line != "" {
+			t.Errorf("nothing is known yet: %+v", v)
+		}
+		time.Sleep(d.slow)
+		if v := at(); v.line != "Fipni is running, since 17:20" {
+			t.Errorf("it answered: %+v", v)
+		}
+		// Somebody opens the menu while it is being asked. That answer is shown, and it is
+		// asked once more, as it may have been too early.
+		time.Sleep(every)
+		d.set(func() { d.says = saying(true, isStopped) })
+		clicks <- opened
+		time.Sleep(2 * d.slow)
+		if v := at(); v.line != "Fipni is off" {
+			t.Errorf("the menu was opened: %+v", v)
+		}
+	})
+
+	// One that never answers is not waited for without an end.
+	d = &desk{there: []program{own}, says: saying(true, isRunning), slow: time.Hour}
+	shown(t, d, none, func(at func() view, clicks chan<- click) {
+		time.Sleep(patience + time.Second)
+		if v := at(); v.line != "It cannot be told how Fipni is" {
+			t.Errorf("it does not answer: %+v", v)
+		}
+	})
+}
+
+// What Fipni said before it was turned off is not shown afterwards.
+func TestAnAnswerFromBeforeIsNotShown(t *testing.T) {
+	for _, takes := range []time.Duration{0, 3 * time.Second, 7 * time.Second} { // to turn it off
+		d := &desk{there: []program{own}, says: saying(true, isRunning), takes: takes}
+		shown(t, d, none, func(at func() view, clicks chan<- click) {
+			at()
+			d.set(func() { d.says, d.slow = saying(true, isStarting), 5*time.Second })
+			clicks <- opened // it says "starting" to this, five seconds later
+			at()
+			clicks <- clickTurn
+			for range 14 {
+				if v := at(); v.line == "Fipni is starting" {
+					t.Fatalf("it takes %v: an answer from before is shown: %+v", takes, v)
+				}
+				time.Sleep(time.Second)
+			}
+			if v := at(); v.line != "Fipni is off" {
+				t.Errorf("it takes %v: %+v", takes, v)
+			}
+		})
+	}
 }
 
 func TestNothingToTurnOn(t *testing.T) {

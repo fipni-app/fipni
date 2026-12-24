@@ -97,7 +97,9 @@ type app struct {
 // with ctx.
 func (a *app) run(ctx context.Context, clicks <-chan click, show func(view)) {
 	looked, done := make(chan status, 1), make(chan error, 1)
-	looking, again := false, false
+	looking := false // it is being asked now
+	again := false   // and once more after that
+	old := false     // Fipni was turned on or off since it was asked
 	look := func() {
 		// Not while it is being turned on or off: the answer would be old when it comes.
 		if a.doing != "" {
@@ -119,12 +121,16 @@ func (a *app) run(ctx context.Context, clicks <-chan click, show func(view)) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			look()
-		case is := <-looked:
-			looking = false
-			if again || a.doing != "" { // asked before the last change, perhaps
-				again = false
+			if !looking { // an answer may take longer than that, and is shown all the same
 				look()
+			}
+		case is := <-looked:
+			late, more := old, again
+			looking, again, old = false, false, false
+			if more {
+				look()
+			}
+			if late {
 				continue
 			}
 			a.is = is
@@ -142,6 +148,7 @@ func (a *app) run(ctx context.Context, clicks <-chan click, show func(view)) {
 				a.openPage()
 			case clickTurn:
 				if a.begin() {
+					old = looking
 					word, p := a.doing, a.is.program
 					go func() { done <- a.desk.do(p, a.command(p, word)...) }()
 				}
