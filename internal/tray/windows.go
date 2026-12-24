@@ -5,11 +5,14 @@ package tray
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -31,7 +34,28 @@ type pc struct {
 	own, mine string
 }
 
+// tooMuch says whether this has the administrator's rights although the person has an ordinary
+// window too. Windows links the two. An account that is always the administrator has no other,
+// as where Windows never asks. Tests replace it.
+var tooMuch = func() bool {
+	token := windows.GetCurrentProcessToken()
+	if !token.IsElevated() {
+		return false
+	}
+	other, err := token.GetLinkedToken()
+	if err != nil {
+		return false
+	}
+	defer other.Close()
+	return !other.IsElevated()
+}
+
 func thisDesktop(i18n.Printer) (desktop, error) {
+	// It runs the person's own Fipni, which the person can change, and any program of theirs too.
+	// Nothing of that is to get the administrator's rights without a question.
+	if tooMuch() {
+		return nil, i18n.Err("err_tray_administrator")
+	}
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -159,13 +183,45 @@ func typed(p program, _ bool, args string) string {
 // ones for the straight one. A test compares it with internal/service.
 var quotes = strings.NewReplacer("'", "''", "‘", "‘‘", "’", "’’", "‚", "‚‚", "‛", "‛‛")
 
+// say tells the person why there is no icon. This program has no black window that would show it
+// (scripts/release.sh), so it opens a small one, and waits until that is closed. It writes the
+// words where something reads them: a file, another program, or a window that it does have.
+func say(stderr io.Writer, text string) {
+	if f, ok := stderr.(*os.File); ok && !isRead(windows.Handle(f.Fd())) {
+		what, err := windows.UTF16PtrFromString(text)
+		title, _ := windows.UTF16PtrFromString("Fipni")
+		if err == nil {
+			_, _ = windows.MessageBox(0, what, title, windows.MB_OK|windows.MB_ICONINFORMATION|windows.MB_SETFOREGROUND)
+		}
+		return
+	}
+	fmt.Fprintln(stderr, text)
+}
+
+func isRead(h windows.Handle) bool {
+	switch kind, err := windows.GetFileType(h); {
+	case err != nil:
+		return false
+	case kind == windows.FILE_TYPE_DISK || kind == windows.FILE_TYPE_PIPE:
+		return true
+	}
+	var mode uint32
+	return windows.GetConsoleMode(h, &mode) == nil
+}
+
+// shownIn are the languages that Windows shows its own words in, the first one first. Tests
+// replace it.
+var shownIn = func() ([]string, error) {
+	return windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+}
+
 // language is the one that Windows shows its own words in, unless a variable names one.
 func language(getenv func(string) string) string {
 	return i18n.Detect(func(name string) string {
 		if value := getenv(name); value != "" || name != "LANG" {
 			return value
 		}
-		names, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+		names, err := shownIn()
 		if err != nil || len(names) == 0 {
 			return ""
 		}
@@ -260,9 +316,10 @@ func begin(ctx context.Context, _ i18n.Printer) (context.Context, context.Cancel
 	for end := time.Now().Add(placeWait); !taskbar(); time.Sleep(250 * time.Millisecond) {
 		if ctx.Err() != nil || time.Now().After(end) {
 			windows.CloseHandle(held)
-			return nil, nil, i18n.Err("err_tray_no_desktop")
+			return nil, nil, errNoDesktop
 		}
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	return ctx, func() { cancel(); windows.CloseHandle(held) }, nil
+	// Once: by then the number may be that of something else of this program.
+	return ctx, sync.OnceFunc(func() { cancel(); windows.CloseHandle(held) }), nil
 }

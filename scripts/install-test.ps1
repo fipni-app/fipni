@@ -37,6 +37,13 @@ function Has($title, $text, $part) { if (("$text" -replace '\s').Contains(($part
 function Is($title, $got, $want) { if ("$got" -ceq "$want") { Ok $title } else { Bad "${title}: got `"$got`", want `"$want`"" } }
 function Names { (Get-ChildItem -Force | ForEach-Object Name) -join ' ' }
 
+# Of gives the program (its number) that has a window of this kind, or 0.
+$null = Add-Type -Namespace Fipni -Name Window -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string kind, string title);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint program);
+public static uint Of(string kind) { uint program = 0; GetWindowThreadProcessId(FindWindow(kind, null), out program); return program; }
+'@
+
 $work = Join-Path ([IO.Path]::GetTempPath()) "fipni-install-$PID"
 # Two sites like GitHub's: one with the release as it is, and one where a byte of the archive
 # was changed on the way.
@@ -81,15 +88,30 @@ try {
 	}
 
 	'== the icon'
-	$icon = Start-Process ".\fipni-$Version\fipni-tray.exe" -PassThru
+	$tray = ".\fipni-$Version\fipni-tray.exe"
+	# What it says goes to a file here. Otherwise it would open a window and wait for somebody.
+	$icon = Start-Process $tray -PassThru -RedirectStandardError "$work\said"
 	Start-Sleep 5
-	if ($icon.HasExited) { Bad "it ended at once, with $($icon.ExitCode)" } else { Ok 'it starts, and stays' }
-	$second = Start-Process ".\fipni-$Version\fipni-tray.exe" -PassThru
-	if ($second.WaitForExit(10000)) { Is 'a second one sees the first, and ends' $second.ExitCode 0 } else { Bad 'there are two'; $second.Kill() }
-	$left = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -like 'fipni*' })
-	Is 'there is no window of it' $left.Count 0
-	if (-not $icon.HasExited) { $icon.Kill() }
-	$null = $icon.WaitForExit(10000)
+	$said = Get-Content -Raw "$work\said"
+	if ($icon.HasExited -and "$said" -like '*started as the administrator*') {
+		'   NOT TRIED: this is the window of an administrator who has an ordinary one too. The icon does not start here, and says so.'
+	} else {
+		if ($icon.HasExited) { Bad "it ended at once, with $($icon.ExitCode)" $said } else { Ok 'it starts, and stays' }
+		# That alone says little: it also stays while it waits for a taskbar. It makes a window that
+		# nobody sees, for what is done with the icon, only when it has found one.
+		if ([Fipni.Window]::Of('Shell_TrayWnd') -eq 0) {
+			'   NOT SEEN: this computer has no taskbar, so there is no icon either. A person has to look at that.'
+		} else {
+			Is 'it shows an icon' ([Fipni.Window]::Of('SystrayClass')) $icon.Id
+		}
+		$second = Start-Process $tray -PassThru -RedirectStandardError "$work\said2"
+		if ($second.WaitForExit(10000)) { Is 'a second one sees the first, and ends' $second.ExitCode 0 } else { Bad 'there are two'; $second.Kill() }
+		Has 'it says so' (Get-Content -Raw "$work\said2") 'The icon is there already.'
+		$left = @(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -like 'fipni*' })
+		Is 'there is no window of it' $left.Count 0
+		if (-not $icon.HasExited) { $icon.Kill() }
+		$null = $icon.WaitForExit(10000)
+	}
 
 	'== the commands that it printed'
 	# The two lines that are set in, typed as they stand, in Windows' own PowerShell.
@@ -107,6 +129,9 @@ try {
 	if ($LASTEXITCODE -eq 0) { Ok 'it can be taken off' } else { Bad 'it cannot be taken off' $out }
 } finally {
 	Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+	$null = $server.WaitForExit(10000)
+	Set-Location $env:SystemRoot # a folder that somebody is in cannot be deleted
+	Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
 if ($fails -gt 0) { "$fails checks FAILED."; exit 1 }
 'All checks passed.'

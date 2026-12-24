@@ -5,6 +5,8 @@ package tray
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -109,6 +111,9 @@ func typed(p program, rights bool, args string) string {
 	return command + " " + args
 }
 
+// say tells the person why there is no icon.
+func say(stderr io.Writer, text string) { fmt.Fprintln(stderr, text) }
+
 // language is the one that the person's system is set to.
 func language(getenv func(string) string) string { return i18n.Detect(getenv) }
 
@@ -174,7 +179,7 @@ var placeWait = 20 * time.Second
 func begin(ctx context.Context, text i18n.Printer) (context.Context, context.CancelFunc, error) {
 	line, err := dbus.SessionBusPrivateNoAutoStartup()
 	if err != nil {
-		return nil, nil, i18n.Err("err_tray_no_desktop")
+		return nil, nil, errNoDesktop
 	}
 	if err := place(ctx, line, text); err != nil {
 		line.Close()
@@ -195,13 +200,12 @@ func begin(ctx context.Context, text i18n.Printer) (context.Context, context.Can
 // place takes our name, and waits for what shows the icons.
 func place(ctx context.Context, line *dbus.Conn, text i18n.Printer) error {
 	// A line that does not work is none, or it ended with the login.
-	noDesktop := i18n.Err("err_tray_no_desktop")
 	if err := errors.Join(line.Auth(nil), line.Hello()); err != nil {
-		return noDesktop
+		return errNoDesktop
 	}
 	got, err := line.RequestName(ourName, dbus.NameFlagDoNotQueue)
 	if err != nil {
-		return noDesktop
+		return errNoDesktop
 	}
 	if got != dbus.RequestNameReplyPrimaryOwner {
 		return errAlready
@@ -209,7 +213,7 @@ func place(ctx context.Context, line *dbus.Conn, text i18n.Printer) error {
 	for end := time.Now().Add(placeWait); ; time.Sleep(placeWait / 40) {
 		var there bool
 		if err := line.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.NameHasOwner", 0, showsThem).Store(&there); err != nil {
-			return noDesktop
+			return errNoDesktop
 		}
 		if there {
 			return nil
@@ -218,7 +222,7 @@ func place(ctx context.Context, line *dbus.Conn, text i18n.Printer) error {
 		// computer without a screen, and the library finds it by itself. What only a desktop
 		// has is a screen to draw on, and it names that to every program that it starts.
 		if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
-			return noDesktop
+			return errNoDesktop
 		}
 		if time.Now().After(end) {
 			err := i18n.Err("err_tray_no_place")

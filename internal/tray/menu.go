@@ -19,8 +19,10 @@ import (
 	"github.com/fipni-app/fipni/logo"
 )
 
-// errAlready is no mistake: what the person wanted is there.
-var errAlready = i18n.Err("err_tray_already")
+var (
+	errAlready   = i18n.Err("err_tray_already") // no mistake: what the person wanted is there
+	errNoDesktop = i18n.Err("err_tray_no_desktop")
+)
 
 // How long the icon may take to come, once there is a place for it.
 const readyWait = 15 * time.Second
@@ -29,11 +31,11 @@ const readyWait = 15 * time.Second
 func Main(ctx context.Context, args []string, getenv func(string) string, stderr io.Writer) int {
 	text := i18n.New(language(getenv))
 	if len(args) > 0 {
-		fmt.Fprintln(stderr, text.T("tray_usage"))
+		say(stderr, text.T("tray_usage"))
 		return 2
 	}
 	failed := func(err error) int {
-		fmt.Fprintln(stderr, text.Error(err))
+		say(stderr, text.Error(err))
 		return 1
 	}
 	desk, err := thisDesktop(text)
@@ -42,15 +44,19 @@ func Main(ctx context.Context, args []string, getenv func(string) string, stderr
 	}
 	ctx, end, err := begin(ctx, text)
 	if errors.Is(err, errAlready) {
-		failed(err)
+		say(stderr, text.T(text.Pick("err_tray_already", words)))
 		return 0
 	}
 	if err != nil {
+		if errors.Is(err, errNoDesktop) {
+			fmt.Fprintln(stderr, text.Error(err)) // nobody would see a window there either
+			return 1
+		}
 		return failed(err)
 	}
 	defer end()
 	if err := desk.renew(); err != nil {
-		failed(err) // the older copy goes on
+		fmt.Fprintln(stderr, text.Error(err)) // the older copy goes on, and so does this
 	}
 
 	clicks := make(chan click, 1)
@@ -59,10 +65,12 @@ func Main(ctx context.Context, args []string, getenv func(string) string, stderr
 	go func() {
 		// Without a place for it, the library waits for ever, with no icon and no word. And one
 		// that nobody sees would keep the next one away.
-		select {
-		case <-ready:
-		case <-time.After(readyWait):
-			os.Exit(failed(i18n.Err("err_tray_no_desktop")))
+		if !inTime(ctx, ready) {
+			if ctx.Err() != nil {
+				os.Exit(0) // the person did not want to wait
+			}
+			fmt.Fprintln(stderr, text.Error(errNoDesktop))
+			os.Exit(1)
 		}
 	}()
 	systray.SetTitle("Fipni") // before the rest: it is also what the desktop knows the icon by
@@ -81,6 +89,17 @@ func Main(ctx context.Context, args []string, getenv func(string) string, stderr
 		}()
 	}, nil)
 	return 0
+}
+
+// inTime waits for the icon, but not for ever, and not longer than the person wants.
+func inTime(ctx context.Context, ready <-chan bool) bool {
+	select {
+	case <-ready:
+		return true
+	case <-ctx.Done():
+	case <-time.After(readyWait):
+	}
+	return false
 }
 
 // answers says whether a Fipni takes connections at the usual address. It is in this file, as

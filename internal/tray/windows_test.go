@@ -3,13 +3,16 @@
 package tray
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -18,7 +21,15 @@ import (
 	"github.com/fipni-app/fipni/internal/service"
 )
 
+// ordinary has the tests run in an administrator's window too, as on the computers of GitHub.
+func ordinary(t *testing.T) {
+	was := tooMuch
+	t.Cleanup(func() { tooMuch = was })
+	tooMuch = func() bool { return false }
+}
+
 func TestTheProgramsAreWhereTheServicePutsThem(t *testing.T) {
+	ordinary(t)
 	d, err := thisDesktop(i18n.New("en"))
 	if err != nil {
 		t.Fatal(err)
@@ -40,6 +51,84 @@ func TestTheProgramsAreWhereTheServicePutsThem(t *testing.T) {
 	}
 }
 
+// With the administrator's rights the icon would run programs that the person can change, so it
+// does not start. Where the account has no ordinary window, there is nothing better to say.
+func TestNotAsTheAdministrator(t *testing.T) {
+	if elevated := windows.GetCurrentProcessToken().IsElevated(); tooMuch() && !elevated {
+		t.Error("an ordinary window is taken for the administrator's")
+	} else {
+		t.Logf("here: the administrator's rights %v, and an ordinary window next to it %v", elevated, tooMuch())
+	}
+	ordinary(t)
+	if _, err := thisDesktop(i18n.New("en")); err != nil {
+		t.Error(err)
+	}
+	tooMuch = func() bool { return true }
+	for lang, want := range map[string]string{
+		"en": "The icon was started as the administrator. Start it as yourself: with a double-click, or in an ordinary window.\n",
+		"es": "El icono se inició como administrador. Inícialo como tú: con un doble clic, o en una ventana normal.\n",
+	} {
+		var said strings.Builder
+		if code := Main(t.Context(), nil, func(name string) string { return map[string]string{"FIPNI_LANG": lang}[name] }, &said); code != 1 || said.String() != want {
+			t.Errorf("exit %d, %q", code, said.String())
+		}
+	}
+}
+
+// The icon's program has no black window, so after a double-click nobody would see what it says.
+func TestAWindowSaysIt(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := windows.NewLazySystemDLL("user32.dll")
+	find := func(in uintptr, class, name string) uintptr {
+		c, _ := windows.UTF16PtrFromString(class)
+		n, _ := windows.UTF16PtrFromString(name)
+		at, _, _ := user.NewProc("FindWindowExW").Call(in, 0, uintptr(unsafe.Pointer(c)), uintptr(unsafe.Pointer(n)))
+		return at
+	}
+	const words = "Fipni's test says this, and closes it."
+	t.Setenv("FIPNI_TEST_SAY", words)
+
+	// Read by another program, it is written, and no window waits for somebody to close it.
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	if text, err := exec.CommandContext(ctx, self, "-test.run=^TestSay$").CombinedOutput(); err != nil || strings.TrimSpace(string(text)) != words {
+		t.Errorf("%q, %v", text, err)
+	}
+
+	c := exec.CommandContext(ctx, self, "-test.run=^TestSay$") // what it writes goes nowhere
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- c.Wait() }()
+	for window := uintptr(0); ; time.Sleep(50 * time.Millisecond) {
+		select {
+		case err := <-ended:
+			if windows.NewLazySystemDLL("ntdll.dll").NewProc("wine_get_version").Find() == nil {
+				t.Skip("this is Wine without a screen")
+			}
+			t.Fatalf("it ended, and no window was seen: %v", err)
+		default:
+		}
+		// The words come into the window a moment after it is there.
+		if window = find(0, "#32770", "Fipni"); window != 0 && find(window, "Static", words) != 0 {
+			var pid uint32
+			if _, err := windows.GetWindowThreadProcessId(windows.HWND(window), &pid); err != nil || int(pid) != c.Process.Pid {
+				t.Skipf("another window has this name: %d, %v", pid, err)
+			}
+			const wmClose = 0x10
+			_, _, _ = user.NewProc("PostMessageW").Call(window, wmClose, 0, 0)
+			break
+		}
+	}
+	if err := <-ended; err != nil {
+		t.Errorf("the window was closed: %v", err)
+	}
+}
+
 // TestSay is no test: others start this program again with it, as if it were Fipni.
 func TestSay(t *testing.T) {
 	switch os.Getenv("FIPNI_TEST_SAY") {
@@ -47,6 +136,10 @@ func TestSay(t *testing.T) {
 		t.Skip("only for another test")
 	case "7":
 		os.Exit(7)
+	case "yes":
+	default:
+		say(os.Stderr, os.Getenv("FIPNI_TEST_SAY"))
+		os.Exit(0)
 	}
 	fmt.Println("said")
 	os.Exit(0)
@@ -203,10 +296,53 @@ func TestOneIconOnly(t *testing.T) {
 	}
 }
 
+// The icon is closed once by the person and once more by the program's end. In between, Windows
+// may have given the number of what was closed to something else.
+func TestItClosesOnlyItsOwn(t *testing.T) {
+	is := taskbar
+	defer func() { taskbar = is }()
+	taskbar = func() bool { return true }
+	_, end, err := begin(t.Context(), i18n.New("en"))
+	if errors.Is(err, errAlready) {
+		t.Skip("a person's own icon is here")
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	end()
+	var others []windows.Handle
+	for range 50 {
+		h, err := windows.CreateEvent(nil, 1, 1, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		others = append(others, h)
+	}
+	end()
+	for i, h := range others {
+		if _, err := windows.WaitForSingleObject(h, 0); err != nil {
+			t.Errorf("number %d of the others was closed: %v", i, err)
+			continue
+		}
+		windows.CloseHandle(h)
+	}
+}
+
 func TestTheLanguageOfWindows(t *testing.T) {
 	none := func(string) string { return "" }
-	if got := language(none); got != "en" && got != "es" {
-		t.Errorf("%q", got)
+	if names, err := shownIn(); err != nil || len(names) == 0 {
+		t.Errorf("Windows does not say it: %q, %v", names, err)
+	}
+	was := shownIn
+	defer func() { shownIn = was }()
+	for name, want := range map[string]string{"es-MX": "es", "es-ES": "es", "en-US": "en", "de-DE": "en", "": "en"} {
+		shownIn = func() ([]string, error) { return []string{name, "es-ES"}, nil }
+		if got := language(none); got != want {
+			t.Errorf("Windows says %q, and it is %q", name, got)
+		}
+	}
+	shownIn = func() ([]string, error) { return nil, errors.New("no answer") }
+	if got := language(none); got != "en" {
+		t.Errorf("Windows says nothing, and it is %q", got)
 	}
 	if got := language(func(name string) string { return map[string]string{"FIPNI_LANG": "es"}[name] }); got != "es" {
 		t.Errorf("a variable names Spanish, and it is %q", got)

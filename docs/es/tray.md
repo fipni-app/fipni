@@ -69,6 +69,10 @@ El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambi
   tiene. KDE, Xfce y Cinnamon no necesitan nada. Eso es lo que escriben otros: no los hemos probado uno por uno, ni un PC normal con Windows 10 u 11.
 - **"Aquí no hay ningún escritorio":** este ordenador no tiene, o has entrado por la red, como con SSH. `fipni service` hace lo mismo en una terminal.
 - **"El icono ya está ahí":** solo hay uno. En Windows, mira detrás de `^`.
+- **"El icono se inició como administrador", en Windows:** ejecuta otros programas tuyos, y esos tendrían los derechos del administrador sin ninguna
+  pregunta. Cierra esa ventana e inícialo con un doble clic. Una cuenta que siempre es el administrador no tiene otra manera, y ahí arranca.
+
+En Windows, una ventana pequeña dice estas cosas después de un doble clic.
 
 ## Actualizarlo, y deshacerse de él
 

@@ -69,6 +69,10 @@ The icon has no key to Fipni. It cannot approve anything, and cannot read or cha
   already. KDE, Xfce and Cinnamon need nothing. That is what others write: we have not tried each of them, nor an ordinary PC with Windows 10 or 11.
 - **"There is no desktop here":** this computer has none, or you came in over the network, as with SSH. `fipni service` does the same in a terminal.
 - **"The icon is there already":** there is one only. On Windows, look behind the `^`.
+- **"The icon was started as the administrator", on Windows:** it runs other programs of yours, and those would get the administrator's rights without a
+  question. Close that window and start it with a double-click. An account that is always the administrator has no other way, and there it starts.
+
+On Windows, a small window says these things after a double-click.
 
 ## Upgrading it, and getting rid of it
 

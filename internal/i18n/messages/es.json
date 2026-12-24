@@ -1285,6 +1285,8 @@
   "tray_dismissed": "cerraste la ventana",
   "tray_nobody": "no se han dado los derechos del administrador",
   "err_tray_already": "El icono ya está ahí.",
+  "err_tray_already_windows": "El icono ya está ahí. Mira detrás de ^ junto al reloj.",
+  "err_tray_administrator": "El icono se inició como administrador. Inícialo como tú: con un doble clic, o en una ventana normal.",
   "err_tray_no_desktop": "Aquí no hay ningún escritorio donde mostrar un icono.",
   "err_tray_no_place": "Este escritorio no tiene sitio para iconos como este, así que no se puede mostrar. En GNOME, la extensión \"AppIndicator and KStatusNotifierItem Support\" añade uno. \"fipni service\" hace lo mismo en una terminal.",
   "err_tray_in_the_way": "hay algo que no es un archivo normal en ese lugar: %s",
