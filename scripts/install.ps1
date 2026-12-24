@@ -46,7 +46,12 @@
 				if ($step -gt 10) { Fail 'it leads on and on' 'lleva de una direcci&oacute;n a otra sin fin' }
 				$ask = [Net.WebRequest]::Create($at)
 				$ask.AllowAutoRedirect = $false
-				$reply = $ask.GetResponse()
+				try { $reply = $ask.GetResponse() }
+				catch {
+					# PowerShell 6 calls it an error to be led on, and has the reply in that.
+					$reply = $_.Exception.GetBaseException().Response
+					if (-not $reply -or [int]$reply.StatusCode -notin 300..399) { throw }
+				}
 				if ([int]$reply.StatusCode -lt 300) { break }
 				$at = New-Object Uri $at, ([string]$reply.Headers['Location'])
 				$reply.Close()
