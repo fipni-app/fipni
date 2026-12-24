@@ -1,0 +1,8 @@
+.github/workflows/release.yml|s/ \x7c FIPNI_VERSION=\$VERSION sh/ \x7c sh/|the line on a rehearsal's page gets the newest version instead
+.github/workflows/release.yml|s/\\\$env:FIPNI_VERSION = '\$VERSION'; //|the same on Windows
+.github/workflows/release.yml|s/\\\$env:FIPNI_VERSION/\$env:FIPNI_VERSION/|the line for Windows loses a word on the way to the page
+.github/workflows/release.yml|s/(from=[^\n]*releases)\/download\/\$VERSION/$1\/latest\/download/|a rehearsal's page leads to the scripts of the newest version
+.github/workflows/release.yml|s/\*-\*\)\n            from=/*)\n            from=/|the page of a real version says that it is a rehearsal
+.github/workflows/release.yml|s/cat >>notes/cat >notes/|a rehearsal's page does not say what it is
+.github/workflows/release.yml|s/ \*\*Esto es un ensayo:[^\n]*\n//|a rehearsal's page says it only in English
+docs/es/install.md|s/## 1\. Consigue el programa\n/## 1. Consigue el programa\n\n## 2. Y ahora\n/|a rehearsal's page leads to a step that does not have the line

@@ -173,7 +173,33 @@ jobs:
       - run: |
           (cd release && sha256sum --check --strict SHA256SUMS)
           page=https://github.com/$GITHUB_REPOSITORY/blob/$VERSION
-          cat >notes <<END
+          # The guide's own line leads to the newest finished version, so the page of a rehearsal
+          # gives one for that very version. GitHub shows every line break in here as one.
+          : >notes
+          case $VERSION in
+          *-*)
+            from=https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION
+            cat >notes <<END
+          **This is a rehearsal: a version for trying, not a finished one.** Follow [the guide]($page/docs/install.md), but in its step 1 type the line below in place of the one there, which never leads to a rehearsal.
+
+          **Esto es un ensayo: una versión de prueba, no una terminada.** Sigue [la guía]($page/docs/es/install.md), pero en su paso 1 escribe la línea de aquí abajo en lugar de la que hay allí, que nunca lleva a un ensayo.
+
+          On Linux or a Mac · En Linux o en un Mac:
+
+          \`\`\`bash
+          curl --proto '=https' -fsSL $from/install.sh | FIPNI_VERSION=$VERSION sh
+          \`\`\`
+
+          On Windows, in an ordinary PowerShell window · En Windows, en una ventana normal de PowerShell:
+
+          \`\`\`powershell
+          \$env:FIPNI_VERSION = '$VERSION'; irm $from/install.ps1 | iex
+          \`\`\`
+
+          END
+            ;;
+          esac
+          cat >>notes <<END
           How to install Fipni, and which file is for which computer: [the guide]($page/docs/install.md).
           What changed: [the changelog]($page/CHANGELOG.md).
 

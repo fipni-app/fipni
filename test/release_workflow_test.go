@@ -186,6 +186,99 @@ func TestTheReleaseWorkflowRefusesAnOlderTag(t *testing.T) {
 	}
 }
 
+// The guide's own line leads to the newest finished version, never to a rehearsal. So the page of a
+// rehearsal says what it is, in both languages, and gives the line for that very version. The step
+// that writes the page is run here as it stands, with a program in the place of GitHub's.
+func TestTheReleasePageOfARehearsal(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("this step runs on Linux")
+	}
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []struct{ Run string }
+		}
+	}
+	if err := yaml.Unmarshal([]byte(read(t, "../.github/workflows/release.yml")), &workflow); err != nil {
+		t.Fatal(err)
+	}
+	script := ""
+	for _, s := range workflow.Jobs["publish"].Steps {
+		if strings.Contains(s.Run, "gh release create") {
+			script = s.Run
+		}
+	}
+	if script == "" {
+		t.Fatal("release.yml has no step that publishes")
+	}
+	page := func(version string) string {
+		t.Helper()
+		dir := t.TempDir()
+		for name, text := range map[string]string{
+			"release/install.sh": "x",
+			"release/SHA256SUMS": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881  install.sh\n",
+			"bin/gh":             "#!/bin/sh\nwhile [ \"$1\" != --notes-file ]; do shift; done\nexec cp \"$2\" page\n",
+		} {
+			file := filepath.Join(dir, name)
+			if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, []byte(text), 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cmd := exec.Command("bash", "-e", "-c", script)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "PATH="+filepath.Join(dir, "bin")+":"+os.Getenv("PATH"), "VERSION="+version, "GITHUB_REPOSITORY=fipni-app/fipni")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", version, err, out)
+		}
+		return read(t, filepath.Join(dir, "page"))
+	}
+	const version = "v0.1.0-rc.1"
+	guides := []string{"(https://github.com/fipni-app/fipni/blob/VERSION/docs/install.md)", "(https://github.com/fipni-app/fipni/blob/VERSION/docs/es/install.md)"}
+	only := []string{"This is a rehearsal", "Esto es un ensayo", "FIPNI_VERSION"}
+
+	// What is typed is the guide's line, but for the version.
+	its := func(line string) string {
+		return strings.Replace(line, "/latest/download/", "/download/"+version+"/", 1)
+	}
+	text := page(version)
+	for _, block := range []string{
+		"```bash\n" + strings.Replace(its(oneLineSh), "| sh", "| FIPNI_VERSION="+version+" sh", 1) + "\n```\n",
+		"```powershell\n$env:FIPNI_VERSION = '" + version + "'; " + its(oneLinePs) + "\n```\n",
+	} {
+		if !strings.Contains(text, "\n\n"+block) {
+			t.Errorf("the page of %s does not have\n%s\nbut is\n%s", version, block, text)
+		}
+	}
+	for _, words := range append(slices.Clone(only), guides...) {
+		if words = strings.Replace(words, "/VERSION/", "/"+version+"/", 1); !strings.Contains(text, words) {
+			t.Errorf("the page of %s does not say %q:\n%s", version, words, text)
+		}
+	}
+	// It sends people to step 1 of the guide, so the line has to be there.
+	for _, file := range []string{"../docs/install.md", "../docs/es/install.md"} {
+		_, step, _ := strings.Cut(read(t, file), "\n## 1. ")
+		step, _, _ = strings.Cut(step, "\n## 2. ")
+		if !strings.Contains(step, "\n"+oneLineSh+"\n") || !strings.Contains(step, "\n"+oneLinePs+"\n") {
+			t.Errorf("%s does not have the lines in its step 1", file)
+		}
+	}
+
+	// A real version has the guide's own line, and says nothing of that.
+	text = page("v0.1.0")
+	for _, words := range only {
+		if strings.Contains(text, words) {
+			t.Errorf("the page of v0.1.0 says %q:\n%s", words, text)
+		}
+	}
+	for _, guide := range guides {
+		if !strings.Contains(text, strings.Replace(guide, "/VERSION/", "/v0.1.0/", 1)) {
+			t.Errorf("the page of v0.1.0 does not lead to %s:\n%s", guide, text)
+		}
+	}
+}
+
 // What others wrote runs in the workflows, one of them with the right to publish. The name of a
 // version can be given to other code later; a commit cannot. The version is next to it, for people.
 func TestTheWorkflowsNameACommitOfWhatOthersWrote(t *testing.T) {
