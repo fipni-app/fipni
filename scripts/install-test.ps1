@@ -156,6 +156,9 @@ try {
 	'== taking it off'
 	$out = (& $program service uninstall 2>&1 | ForEach-Object { "$_" }) -join "`n"
 	if ($LASTEXITCODE -eq 0) { Ok 'it can be taken off' } else { Bad 'it cannot be taken off' $out }
+} catch {
+	# An error leaves the "try" and all the checks after it. Uncounted, they would seem to have passed.
+	Bad "it stopped at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message -replace 'fipni_\w+', '(hidden)')"
 } finally {
 	Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 	$null = $server.WaitForExit(10000)
