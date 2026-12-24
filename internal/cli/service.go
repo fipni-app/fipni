@@ -19,6 +19,7 @@ import (
 
 	"github.com/fipni-app/fipni/internal/i18n"
 	"github.com/fipni-app/fipni/internal/service"
+	"github.com/fipni-app/fipni/internal/whocan"
 )
 
 // The two kinds of service. Tests put their own in their place, so that no test
@@ -219,7 +220,7 @@ func (e env) serviceInstall(ctx context.Context, s service.Service, data string)
 	if !where.Own {
 		fmt.Fprintln(e.stdout)
 		e.say("service_just_me_warning")
-	} else if path, err := changeable(where.Program); err == nil && path != "" {
+	} else if path, err := whocan.Changeable(where.Program); err == nil && path != "" {
 		fmt.Fprintln(e.stdout)
 		e.say("program_changeable", path)
 	}

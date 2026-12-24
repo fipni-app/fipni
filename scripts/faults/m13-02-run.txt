@@ -22,20 +22,20 @@ internal/cli/run.go|s/if errors.As\(err, &notAllowed\) \{/if false {/|fipni run 
 internal/cli/run.go|s/file, err := startable\(command\[0\]\)/file, err := exec.LookPath(command[0])/|fipni run starts a program that others could replace
 internal/cli/run.go|s/cmd := exec.CommandContext\(ctx, file, command\[1:\]...\)\n\tcmd.Args\[0\] = command\[0\]/cmd := exec.CommandContext(ctx, command[0], command[1:]...)\n\t_ = file/|fipni run starts the name it was given, not the file it checked
 internal/cli/run.go|s/\tcmd.Args\[0\] = command\[0\]\n//|the program is not told the name it was called by
-internal/cli/sys_unix.go|s/return \(owner != 0 && owner != uid\) \x7c\x7c mode.Perm\(\)&0o022 != 0/return owner != 0 \&\& owner != uid/|a file or folder that others may write to passes
-internal/cli/sys_unix.go|s/return \(owner != 0 && owner != uid\) \x7c\x7c mode.Perm\(\)&0o022 != 0/return mode.Perm()\&0o022 != 0/|someone else's file passes
-internal/cli/sys_unix.go|s/mode.Perm\(\)&0o022 != 0/mode.Perm()\&0o002 != 0/|a file its group may write to passes
-internal/cli/sys_unix.go|s/append\(folders, file\)/append(folders[:0], file)/|only the program's file is looked at, no folder
-internal/cli/sys_unix.go|s/append\(folders, file\)/append(folders[len(folders)-1:], file)/|only the program's own folder is looked at, none above it
-internal/cli/sys_unix.go|s/slices.Backward\(append\(folders, file\)\)/slices.Backward(folders)/|the program's own file is not looked at, only the folders
-internal/cli/sys_unix.go|s/if info.Mode\(\)&fs.ModeSymlink == 0 \{/if info.Mode()\&fs.ModeSymlink == 0 \x7c\x7c true {/|a link is not followed to the file that would run
-internal/cli/sys_unix.go|s/(\t\ttarget, err := os.Readlink\(next\)\n)/\t\tfolders = folders[:0]\n$1/|the folders on the way to a link are forgotten once the link is followed
-internal/cli/sys_unix.go|s/(\t\ttarget, err := os.Readlink\(next\)\n)/\t\tfolders = folders[:len(folders)-1]\n$1/|the folder a link is in is not looked at
-internal/cli/sys_unix.go|s/\t\tcase "..":\n\t\t\tat = filepath.Dir\(at\)\n/\t\tcase "..":\n/|a step back on the way to a program is left out
-internal/cli/sys_unix.go|s/\t\tif filepath.IsAbs\(target\) \{\n\t\t\tat = top\n\t\t\}\n//|a link that starts from the top folder is followed from where the link is
+internal/whocan/whocan_unix.go|s/return \(owner != 0 && owner != uid\) \x7c\x7c mode.Perm\(\)&0o022 != 0/return owner != 0 \&\& owner != uid/|a file or folder that others may write to passes
+internal/whocan/whocan_unix.go|s/return \(owner != 0 && owner != uid\) \x7c\x7c mode.Perm\(\)&0o022 != 0/return mode.Perm()\&0o022 != 0/|someone else's file passes
+internal/whocan/whocan_unix.go|s/mode.Perm\(\)&0o022 != 0/mode.Perm()\&0o002 != 0/|a file its group may write to passes
+internal/whocan/whocan_unix.go|s/append\(folders, file\)/append(folders[:0], file)/|only the program's file is looked at, no folder
+internal/whocan/whocan_unix.go|s/append\(folders, file\)/append(folders[len(folders)-1:], file)/|only the program's own folder is looked at, none above it
+internal/whocan/whocan_unix.go|s/slices.Backward\(append\(folders, file\)\)/slices.Backward(folders)/|the program's own file is not looked at, only the folders
+internal/whocan/whocan_unix.go|s/if info.Mode\(\)&fs.ModeSymlink == 0 \{/if info.Mode()\&fs.ModeSymlink == 0 \x7c\x7c true {/|a link is not followed to the file that would run
+internal/whocan/whocan_unix.go|s/(\t\ttarget, err := os.Readlink\(next\)\n)/\t\tfolders = folders[:0]\n$1/|the folders on the way to a link are forgotten once the link is followed
+internal/whocan/whocan_unix.go|s/(\t\ttarget, err := os.Readlink\(next\)\n)/\t\tfolders = folders[:len(folders)-1]\n$1/|the folder a link is in is not looked at
+internal/whocan/whocan_unix.go|s/\t\tcase "..":\n\t\t\tat = filepath.Dir\(at\)\n/\t\tcase "..":\n/|a step back on the way to a program is left out
+internal/whocan/whocan_unix.go|s/\t\tif filepath.IsAbs\(target\) \{\n\t\t\tat = top\n\t\t\}\n//|a link that starts from the top folder is followed from where the link is
 internal/cli/sys_unix.go|s/if !filepath.IsAbs\(found\) \{/if false {/|a program named from the folder you are in is looked for from the top folder
-internal/cli/sys_unix.go|s/strconv.Quote\(path\), err\)/strconv.Quote("")[2:]+path, err)/|a failure on the way to a program prints the path as it is
-internal/cli/sys_unix.go|s/\t\terr = step.Err\n/\t\t_ = step.Err\n/|a failure on the way to a program prints the path twice, once as it is
+internal/whocan/whocan_unix.go|s/strconv.Quote\(path\), err\)/strconv.Quote("")[2:]+path, err)/|a failure on the way to a program prints the path as it is
+internal/whocan/whocan_unix.go|s/\t\terr = step.Err\n/\t\t_ = step.Err\n/|a failure on the way to a program prints the path twice, once as it is
 internal/i18n/messages/en.json|s/was not started: %q can be changed/was not started: %s can be changed/|a refused program's file or folder is printed as it is
 internal/i18n/messages/es.json|s/  "allow_run_hint": "[^\n]*\n//|the Spanish has no hint for names programs obey
 internal/i18n/messages/es.json|s/  "answers_yes": "s si sí y yes",/  "answers_yes": "y yes",/|s is not taken as yes in Spanish

@@ -22,29 +22,6 @@ func realWindows(t *testing.T) {
 	}
 }
 
-func TestChangeableOnWindows(t *testing.T) {
-	realWindows(t)
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if path, err := Changeable(self); err != nil || path == "" {
-		t.Errorf("a program in a folder for temporary files: %q, %v", path, err)
-	}
-	system, err := windows.GetSystemDirectory()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{filepath.Join(system, "cmd.exe"), filepath.Join(system, "drivers", "etc", "hosts")} {
-		if path, err := Changeable(name); err != nil || path != "" {
-			t.Errorf("%s: %q, %v", name, path, err)
-		}
-	}
-	if _, err := Changeable(self + ".no"); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("a file that is not there: %v", err)
-	}
-}
-
 // Windows says "Access is denied" of a new file whose name a folder has. That becomes "exists",
 // and nothing else does: a right that is missing is still called that. Wine says "exists" by
 // itself, so the reason is also given by hand here.

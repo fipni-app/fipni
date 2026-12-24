@@ -18,8 +18,8 @@ internal/core/approvals.go|s/\tif !p.Has\(right\) \{\n\t\treturn invalid\("err_a
 internal/store/page.go|s/\tif !ok \{\n\t\trest, ok = strings.CutPrefix\(text, strings.TrimSuffix/\tif false {\n\t\trest, ok = strings.CutPrefix(text, strings.TrimSuffix/|a page file with Windows line ends is not read as a page
 internal/store/page.go|s/\t\tif !ok \{\n\t\t\tcontinue [^\n]*\n\t\t\}\n/\t\tif !ok {\n\t\t\treturn h, "", errNotAPage\n\t\t}\n/|a line that only starts with dashes ends the search for the end of the info block
 internal/api/api.go|s/\t\tworked\(r.RemoteAddr\)\n/\t\t_ = worked\n/|an agent that joined counts as a failed try
-internal/cli/sys_unix.go|s/_, path, err = wayIn\(file, 0\)/_, path, err = wayIn(file, os.Geteuid())/|the start does not warn of a program that belongs to the user running it
-internal/cli/sys_unix.go|s/_, path, err = wayIn\(file, 0\)/_, path, err = wayIn(filepath.Dir(file), 0)/|the start looks at the program's folder, not at its file
-internal/cli/sys_unix.go|s/wayIn\(found, os.Geteuid\(\)\)/wayIn(found, 0)/|fipni run refuses the user's own programs
+internal/whocan/whocan_unix.go|s/_, path, err = WayIn\(file, 0\)/_, path, err = WayIn(file, os.Geteuid())/|the start does not warn of a program that belongs to the user running it
+internal/whocan/whocan_unix.go|s/_, path, err = WayIn\(file, 0\)/_, path, err = WayIn(filepath.Dir(file), 0)/|the start looks at the program's folder, not at its file
+internal/cli/sys_unix.go|s/whocan.WayIn\(found, os.Geteuid\(\)\)/whocan.WayIn(found, 0)/|fipni run refuses the user's own programs
 internal/core/tidy.go|s/\t\tsaved, err := store.ReadSavedRevision\(dir, t.ID, t.Revision\)\n/\t\tsaved, err := store.ReadSavedRevision(dir, t.ID, t.Revision)\n\t\tif data, e := os.ReadFile(dir + "\/pages\/" + t.Path + ".md"); e == nil \&\& err == nil {\n\t\t\t_, saved.Content, _ = strings.Cut(string(data), "\\n---\\n")\n\t\t}\n/; s/import \(\n/import (\n\t"os"\n/|the check reads the text of the page's file, accepted or not
 internal/core/tidy.go|s/if errors.Is\(err, store.ErrOutsideChange\) \x7c\x7c errors.Is\(err, store.ErrNotFound\) \x7c\x7c \(err/if errors.Is(err, store.ErrOutsideChange) \x7c\x7c (err/|a page whose saved copy is missing stops the check

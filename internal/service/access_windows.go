@@ -3,21 +3,24 @@ package service
 import (
 	"io/fs"
 	"os"
-	"path/filepath"
-	"slices"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/fipni-app/fipni/internal/whocan"
 )
 
-// accessOf reads who may do what with a file or a folder.
-func accessOf(path string) (access, error) {
-	sd, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
-	if err != nil {
-		return access{}, &fs.PathError{Op: "GetNamedSecurityInfo", Path: path, Err: err}
-	}
-	return accessIn(sd, path)
-}
+// What package whocan has, by the names that only the files for Windows use.
+type (
+	access  = whocan.List
+	allowed = whocan.Line
+)
+
+const (
+	mayAnything = whocan.MayAnything
+	mayChange   = whocan.MayChange
+	mayReplace  = whocan.MayReplace
+)
 
 // openItself opens a file or a folder, and never what a link in its place leads to: the link
 // is opened then. What is found out about an open one is still about the same one when it is
@@ -59,39 +62,8 @@ func openAccess(at windows.Handle, path string) (a access, folder bool, err erro
 	if err != nil {
 		return access{}, false, &fs.PathError{Op: "GetSecurityInfo", Path: path, Err: err}
 	}
-	a, err = accessIn(sd, path)
+	a, err = whocan.In(sd, path)
 	return a, true, err
-}
-
-// accessIn takes that out of what Windows says.
-func accessIn(sd *windows.SECURITY_DESCRIPTOR, path string) (access, error) {
-	var a access
-	if owner, _, err := sd.Owner(); err == nil && owner != nil {
-		a.owner = owner.String()
-	}
-	list, _, err := sd.DACL()
-	if err != nil || list == nil {
-		a.none = true
-		return a, nil
-	}
-	for i := range uint32(list.AceCount) {
-		var line *windows.ACCESS_ALLOWED_ACE
-		if err := windows.GetAce(list, i, &line); err != nil {
-			return access{}, &fs.PathError{Op: "GetAce", Path: path, Err: err}
-		}
-		// Another list may only take away, so it is not looked at: this one is judged as if
-		// nothing were.
-		const allows, allowsIf, denies, deniesIf = 0, 9, 1, 10
-		switch line.Header.AceType {
-		case allows, allowsIf:
-			who := (*windows.SID)(unsafe.Pointer(&line.SidStart))
-			a.lines = append(a.lines, allowed{who.String(), uint32(line.Mask), line.Header.AceFlags&windows.INHERIT_ONLY_ACE != 0})
-		case denies, deniesIf:
-		default: // a kind that files do not have
-			a.lines = append(a.lines, allowed{"?", mayAnything, false})
-		}
-	}
-	return a, nil
 }
 
 // onlyFor is the list of something of one person's: they, the administrators and Windows itself
@@ -157,41 +129,6 @@ func Private(path string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	a, err := accessOf(path)
-	return err == nil && !a.lets(mayAnything, user.String()), err
-}
-
-// Changeable gives the first file or folder that lets somebody other than the
-// administrators put another program in the place of this one, or "" when there is none.
-// The user running Fipni counts as somebody else.
-func Changeable(program string) (string, error) {
-	program, err := filepath.Abs(program)
-	if err != nil {
-		return "", err
-	}
-	real, err := filepath.EvalSymlinks(program)
-	if err != nil {
-		return "", err
-	}
-	for _, path := range slices.Compact([]string{program, real}) {
-		may := uint32(mayChange) // the file, and its folder: a program also loads what lies next to it
-		for i := 0; ; i++ {
-			a, err := accessOf(path)
-			if err != nil {
-				return "", err
-			}
-			if i > 1 {
-				may = mayReplace
-			}
-			if a.itself().lets(may) {
-				return path, nil
-			}
-			up := filepath.Dir(path)
-			if up == path {
-				break
-			}
-			path = up
-		}
-	}
-	return "", nil
+	a, err := whocan.Of(path)
+	return err == nil && !a.Lets(mayAnything, user.String()), err
 }

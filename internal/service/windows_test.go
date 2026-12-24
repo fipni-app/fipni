@@ -18,6 +18,8 @@ import (
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
+
+	"github.com/fipni-app/fipni/internal/whocan"
 )
 
 // The service itself is tried with the real program: scripts/service-test-windows.ps1. This
@@ -79,11 +81,11 @@ func TestTheFoldersOnWindows(t *testing.T) {
 		}
 	}
 	fipni := serviceUser(Name)
-	home, err := accessOf(s.Home)
-	if err != nil || home.owner != administrators || home.lets(mayAnything, fipni) || !home.lets(mayChange) {
+	home, err := whocan.Of(s.Home)
+	if err != nil || home.Owner != administrators || home.Lets(mayAnything, fipni) || !home.Lets(mayChange) {
 		t.Errorf("Fipni's folder: %+v, %v", home, err)
 	}
-	if slices.ContainsFunc(home.itself().lines, func(l allowed) bool { return l.who == fipni && l.may&mayReplace != 0 }) {
+	if slices.ContainsFunc(home.Itself().Lines, func(l allowed) bool { return l.Who == fipni && l.May&mayReplace != 0 }) {
 		t.Errorf("Fipni may put another folder in the place of its own: %+v", home)
 	}
 	// What is made in the folders has their lists.
@@ -94,14 +96,14 @@ func TestTheFoldersOnWindows(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if a, err := accessOf(program); err != nil || a.lets(mayChange) || !a.lets(mayAnything) || a.owner != administrators {
+	if a, err := whocan.Of(program); err != nil || a.Lets(mayChange) || !a.Lets(mayAnything) || a.Owner != administrators {
 		t.Errorf("the program: %+v, %v", a, err)
 	}
 	s.Program = program
 	if info, err := os.Lstat(program); err != nil || !s.unchangeable(info) {
 		t.Errorf("the program counts as one that others may change: %v", err)
 	}
-	if a, err := accessOf(message); err != nil || a.lets(mayAnything, fipni) || !a.lets(mayChange) {
+	if a, err := whocan.Of(message); err != nil || a.Lets(mayAnything, fipni) || !a.Lets(mayChange) {
 		t.Errorf("in Fipni's folder: %+v, %v", a, err)
 	}
 
@@ -141,7 +143,7 @@ func TestTheFoldersOnWindows(t *testing.T) {
 	}
 	give(t, s.Home, both+mayRead(users))
 	for _, path := range []string{message, own, inOwn} {
-		if a, err := accessOf(path); err != nil || !a.lets(mayAnything, fipni) {
+		if a, err := whocan.Of(path); err != nil || !a.Lets(mayAnything, fipni) {
 			t.Errorf("%s is not open, so that it is closed would show nothing: %+v, %v", path, a, err)
 		}
 	}
@@ -158,7 +160,7 @@ func TestTheFoldersOnWindows(t *testing.T) {
 		t.Errorf("a restart after it was closed again: %v", err)
 	}
 	for _, path := range []string{message, own, inOwn} {
-		if a, err := accessOf(path); err != nil || a.lets(mayAnything, fipni) || !a.lets(mayChange) {
+		if a, err := whocan.Of(path); err != nil || a.Lets(mayAnything, fipni) || !a.Lets(mayChange) {
 			t.Errorf("%s stays open, or is closed to Fipni too: %+v, %v", path, a, err)
 		}
 	}
@@ -251,21 +253,21 @@ func TestAFolderThatSomebodyMadeInBetween(t *testing.T) {
 	} {
 		path := filepath.Join(dir, strings.ReplaceAll(what, " ", "_"))
 		give(t, path, list)
-		before, err := accessOf(path)
+		before, err := whocan.Of(path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := makeFolder(path, right, refused, fipni); err != refused {
 			t.Errorf("%s: %v", what, err)
 		}
-		if after, err := accessOf(path); err != nil || !reflect.DeepEqual(after, before) {
+		if after, err := whocan.Of(path); err != nil || !reflect.DeepEqual(after, before) {
 			t.Errorf("%s: it was changed from %+v to %+v, %v", what, before, after, err)
 		}
 	}
 
 	real := filepath.Join(dir, "real")
 	give(t, real, "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)")
-	before, err := accessOf(real)
+	before, err := whocan.Of(real)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +278,7 @@ func TestAFolderThatSomebodyMadeInBetween(t *testing.T) {
 	if err := makeFolder(link, right, refused, fipni); err != refused {
 		t.Errorf("a link: %v", err)
 	}
-	if after, err := accessOf(real); err != nil || !reflect.DeepEqual(after, before) {
+	if after, err := whocan.Of(real); err != nil || !reflect.DeepEqual(after, before) {
 		t.Errorf("what the link leads to was changed from %+v to %+v, %v", before, after, err)
 	}
 
@@ -284,7 +286,7 @@ func TestAFolderThatSomebodyMadeInBetween(t *testing.T) {
 	if err := makeFolder(real, right, refused, fipni); err != nil {
 		t.Error(err)
 	}
-	if a, folder, err := folderAccess(real); err != nil || !folder || a.lets(mayAnything, fipni) || !a.lets(mayChange) {
+	if a, folder, err := folderAccess(real); err != nil || !folder || a.Lets(mayAnything, fipni) || !a.Lets(mayChange) {
 		t.Errorf("it did not get the list: %+v, %v", a, err)
 	}
 }

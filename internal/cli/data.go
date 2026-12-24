@@ -23,6 +23,7 @@ import (
 	"github.com/fipni-app/fipni/internal/server"
 	"github.com/fipni-app/fipni/internal/store"
 	"github.com/fipni-app/fipni/internal/tlscert"
+	"github.com/fipni-app/fipni/internal/whocan"
 )
 
 type env struct {
@@ -453,4 +454,17 @@ func (e env) serve(ctx context.Context, args []string) int {
 	}
 	e.say("stopped")
 	return exitOK
+}
+
+// programChangeable gives the first file or folder that lets somebody other than
+// the administrator put another program in the place of this one, or "" when
+// there is none. The user running Fipni counts as somebody else, and so does any
+// other user: under a user of its own, Fipni's program must not be a file that
+// the person's user, which agents run as, can write to.
+func programChangeable() (path string, err error) {
+	file, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return whocan.Changeable(file)
 }

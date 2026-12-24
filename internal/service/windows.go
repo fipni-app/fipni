@@ -22,6 +22,7 @@ import (
 	"golang.org/x/sys/windows/svc/mgr"
 
 	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/whocan"
 )
 
 // This is what only Windows has: lists of who may do what with a file (access.go), a list
@@ -217,7 +218,7 @@ func makeFolder(path, list string, refused error, known ...string) error {
 	defer windows.CloseHandle(at)
 	if a, folder, err := openAccess(at, path); err != nil {
 		return err
-	} else if !folder || a.lets(mayChange, known...) {
+	} else if !folder || a.Lets(mayChange, known...) {
 		return refused
 	}
 	const what = windows.OWNER_SECURITY_INFORMATION | windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
@@ -249,10 +250,10 @@ func ownFolder(home string) (closed bool, err error) {
 		return false, err
 	}
 	fipni := serviceUser(Name)
-	if !folder || a.lets(mayChange, fipni) {
+	if !folder || a.Lets(mayChange, fipni) {
 		return false, i18n.Err("err_service_folder_open", home)
 	}
-	return !a.lets(mayAnything, fipni), nil
+	return !a.Lets(mayAnything, fipni), nil
 }
 
 // known are the users who may change the installed program, next to the administrators: for
@@ -294,7 +295,7 @@ func (s *installer) topAlone() error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if err == nil && (!folder || a.lets(mayChange)) {
+	if err == nil && (!folder || a.Lets(mayChange)) {
 		return i18n.Err("err_service_top_open", s.Top)
 	}
 	open, err := openInside(s.Home)
@@ -321,7 +322,7 @@ func (s *installer) mineAlone(folder string) error {
 	if err != nil {
 		return err
 	}
-	if !is || a.lets(mayChange, known...) {
+	if !is || a.Lets(mayChange, known...) {
 		return i18n.Err("err_service_mine_open", folder)
 	}
 	return nil
@@ -381,12 +382,12 @@ func openInside(folder string) (open string, err error) {
 		}
 		var a access
 		if err == nil {
-			a, err = accessOf(path)
+			a, err = whocan.Of(path)
 		}
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil // a Fipni that runs has removed it since
 		}
-		if err == nil && a.held().lets(mayAnything, fipni) {
+		if err == nil && a.Held().Lets(mayAnything, fipni) {
 			open, err = path, fs.SkipAll
 		}
 		return err
@@ -456,8 +457,8 @@ func (s *installer) unchangeable(info fs.FileInfo) bool {
 	if err != nil {
 		return false
 	}
-	a, err := accessOf(s.Program)
-	return err == nil && !a.lets(mayChange, known...)
+	a, err := whocan.Of(s.Program)
+	return err == nil && !a.Lets(mayChange, known...)
 }
 
 // ---- a program that runs

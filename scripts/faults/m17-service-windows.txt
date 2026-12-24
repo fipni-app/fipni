@@ -37,20 +37,20 @@ internal/service/scm.go|s/return lastLines\(f, w.from\)/return lastLines(f, 0)/|
 internal/service/scm.go|s/at.aside = at.Home/at.aside = ""/|what is kept goes into the folder that the command is typed in
 internal/service/installer.go|s/ \&\& len\(setAside\(program\)\) == 0//|a program that was set aside counts as the newer one
 internal/service/installer.go|s/if strings.HasPrefix\(e.Name\(\), aside\) \{/if strings.HasPrefix(e.Name(), "") {/|the installed program is removed too
-internal/service/access.go|s/if a.none \{/if false {/|a folder without a list counts as closed
-internal/service/access.go|s/return line.may\&may != 0 \&\& /return line.may\&may == may \&\& /|only who may do all of it counts
-internal/service/access.go|s/ \x7c\x7c !slices.Contains\(known, a.owner\) .*//|a folder of somebody else's counts as closed
-internal/service/access.go|s/return line.below \}\)/return !line.below })/|the wrong lines are left out for a folder on the way
-internal/service/access.go|s/slices.DeleteFunc\(slices.Clone\(a.lines\)/slices.DeleteFunc(a.lines/|looking at a list changes it
-internal/service/access.go|s/line.who != whoeverOwnsIt \x7c\x7c line.below \{/line.who != whoeverOwnsIt {/|a line for what is below holds the owner
-internal/service/access.go|s/if line.may\&\^little != 0 \{/if line.may\&mayChange != 0 {/|an owner who may read a file of Fipni's counts as held
-internal/service/access.go|s/if line.may\&\^little != 0 \{\n\t\t\treturn a\n/if line.may\&^little != 0 {\n\t\t\tcontinue\n/|one line about the owner hides another that allows more
-internal/service/access.go|s/\tif holds \{/\tif holds \x7c\x7c true {/|an owner whom no line holds counts as held
-internal/service/access.go|s/0x20000 \x7c 0x100000 \/\//0x20000 \/\//|Fipni's own files count as open when a program noted that one may wait for them
-internal/service/access.go|s/mayChange = 0x2 \x7c 0x4 \x7c/mayChange = 0x2 \x7c/|somebody who may add folders counts as harmless
-internal/service/access.go|s/0x10 \x7c 0x100 \x7c mayReplace/0x100 \x7c mayReplace/|somebody who may note things about a file counts as harmless
-internal/service/access.go|s/mayReplace = 0x40 \x7c/mayReplace =/|somebody who may delete what is in a folder counts as harmless
-internal/service/access.go|s/0x10000 \x7c 0x40000 \x7c 0x80000/0x10000 \x7c 0x80000/|somebody who may change the list counts as harmless
+internal/whocan/whocan.go|s/if a.None \{/if false {/|a folder without a list counts as closed
+internal/whocan/whocan.go|s/return line.May\&may != 0 \&\& /return line.May\&may == may \&\& /|only who may do all of it counts
+internal/whocan/whocan.go|s/ \x7c\x7c !slices.Contains\(known, a.Owner\) .*//|a folder of somebody else's counts as closed
+internal/whocan/whocan.go|s/return line.Below \}\)/return !line.Below })/|the wrong lines are left out for a folder on the way
+internal/whocan/whocan.go|s/slices.DeleteFunc\(slices.Clone\(a.Lines\)/slices.DeleteFunc(a.Lines/|looking at a list changes it
+internal/whocan/whocan.go|s/line.Who != WhoeverOwnsIt \x7c\x7c line.Below \{/line.Who != WhoeverOwnsIt {/|a line for what is below holds the owner
+internal/whocan/whocan.go|s/if line.May\&\^little != 0 \{/if line.May\&MayChange != 0 {/|an owner who may read a file of Fipni's counts as held
+internal/whocan/whocan.go|s/if line.May\&\^little != 0 \{\n\t\t\treturn a\n/if line.May\&^little != 0 {\n\t\t\tcontinue\n/|one line about the owner hides another that allows more
+internal/whocan/whocan.go|s/\tif holds \{/\tif holds \x7c\x7c true {/|an owner whom no line holds counts as held
+internal/whocan/whocan.go|s/0x20000 \x7c 0x100000 \/\//0x20000 \/\//|Fipni's own files count as open when a program noted that one may wait for them
+internal/whocan/whocan.go|s/MayChange = 0x2 \x7c 0x4 \x7c/MayChange = 0x2 \x7c/|somebody who may add folders counts as harmless
+internal/whocan/whocan.go|s/0x10 \x7c 0x100 \x7c MayReplace/0x100 \x7c MayReplace/|somebody who may note things about a file counts as harmless
+internal/whocan/whocan.go|s/MayReplace = 0x40 \x7c/MayReplace =/|somebody who may delete what is in a folder counts as harmless
+internal/whocan/whocan.go|s/0x10000 \x7c 0x40000 \x7c 0x80000/0x10000 \x7c 0x80000/|somebody who may change the list counts as harmless
 internal/service/access.go|s/\(A;;0x1201bf;;;/(A;;0x1301bf;;;/|Fipni may delete its own folder, and put a link there
 internal/service/access.go|s/"D:P\(A;OICI;FA;;;"/"D:(A;OICI;FA;;;"/|the folder gets the rights that everybody has in the one above
 internal/service/access.go|s/\)\(A;OICI;RC;;;" \+ whoeverOwnsIt \+ "\)"/)"/|whoever makes a file there may open it to others
