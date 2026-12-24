@@ -188,18 +188,19 @@ esac
 		t.Fatal(err)
 	}
 
-	var said bytes.Buffer
-	start := func() *exec.Cmd {
+	// Each icon has a place of its own for its words: two that write at the same moment into one is a race.
+	start := func() (*exec.Cmd, *bytes.Buffer) {
 		c := exec.Command(program)
 		c.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME=", "FIPNI_LANG=en", "TZ=UTC",
 			"DBUS_SESSION_BUS_ADDRESS="+at, "PATH="+tools+":"+os.Getenv("PATH"))
-		c.Stderr = &said
+		said := new(bytes.Buffer)
+		c.Stderr = said
 		if err := c.Start(); err != nil {
 			t.Fatal(err)
 		}
-		return c
+		return c, said
 	}
-	icon := start()
+	icon, said := start()
 	over := make(chan error, 1)
 	go func() { over <- icon.Wait() }()
 	defer func() { _ = icon.Process.Kill() }()
@@ -266,13 +267,13 @@ esac
 		t.Error("the entry is still there")
 	}
 
-	second := start()
+	second, secondSaid := start()
 	ended := make(chan error, 1)
 	go func() { ended <- second.Wait() }()
 	select {
 	case err := <-ended:
-		if err != nil || !strings.Contains(said.String(), "The icon is there already.") {
-			t.Errorf("a second icon: %v, %q", err, said.String())
+		if err != nil || !strings.Contains(secondSaid.String(), "The icon is there already.") {
+			t.Errorf("a second icon: %v, %q", err, secondSaid.String())
 		}
 	case <-time.After(10 * time.Second):
 		_ = second.Process.Kill()
