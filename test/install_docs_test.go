@@ -1,9 +1,12 @@
 package test
 
 import (
+	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -39,6 +42,55 @@ func TestTheGuideNamesTheFiles(t *testing.T) {
 				t.Errorf("%s does not name the file fipni-v0.1.0-%s", file, name)
 			}
 		}
+	}
+}
+
+// The guide's command for the checksum looks at the file that a person has, whichever it is.
+func TestTheGuidesCommandForTheChecksum(t *testing.T) {
+	commands := map[string]string{"linux": "sha256sum -c --ignore-missing SHA256SUMS", "darwin": "shasum -a 256 -c --ignore-missing SHA256SUMS"}
+	for _, file := range []string{"../docs/install.md", "../docs/es/install.md"} {
+		for system, command := range commands {
+			if !strings.Contains(read(t, file), "\n"+command+"\n") {
+				t.Errorf("%s does not have the command for %s: %s", file, system, command)
+			}
+		}
+	}
+	command, ok := commands[runtime.GOOS]
+	if !ok {
+		t.Skip("on Windows a person compares two numbers")
+	}
+	files, err := packedOnce()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const from = "download/v0.0.9/"
+	try := func(name string, data []byte) (string, error) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "SHA256SUMS"), files[from+"SHA256SUMS"], 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if name != "" {
+			if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cmd := exec.Command("sh", "-c", command)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	for _, kind := range archives {
+		name := "fipni-v0.0.9-" + kind
+		data := files[from+name]
+		if out, err := try(name, data); err != nil || out != name+": OK\n" {
+			t.Errorf("%s: %v, %s", name, err, out)
+		}
+		if out, err := try(name, append(slices.Clone(data), 0)); err == nil {
+			t.Errorf("%s with one byte more: %s", name, out)
+		}
+	}
+	if out, err := try("", nil); err == nil {
+		t.Errorf("without a file: %s", out)
 	}
 }
 

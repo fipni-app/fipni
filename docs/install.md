@@ -48,13 +48,20 @@ On [the page with the releases](https://github.com/fipni-app/fipni/releases), do
 | Mac with an Intel processor | `fipni-v0.1.0-macos-amd64.tar.gz` |
 | Windows, Intel or AMD | `fipni-v0.1.0-windows-amd64.zip` |
 
-Check it, in the folder with both files. On Linux, and on a Mac with `shasum -a 256` in place of `sha256sum`:
+Check it, in the folder with both files. On Linux:
 
 ```bash
-grep linux-amd64 SHA256SUMS | sha256sum -c
+sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-Success is the file's name and `OK`. In PowerShell, compare what this shows with the line in `SHA256SUMS`; capital letters do not matter:
+On a Mac:
+
+```bash
+shasum -a 256 -c --ignore-missing SHA256SUMS
+```
+
+Success is the file's name and `OK`. The list has a line for every computer's file, and `--ignore-missing` leaves out those that you did not
+download. In PowerShell, compare what this shows with the line in `SHA256SUMS`; capital letters do not matter:
 
 ```powershell
 Get-FileHash .\fipni-v0.1.0-windows-amd64.zip
