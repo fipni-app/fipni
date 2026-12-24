@@ -204,19 +204,19 @@ se hizo desde la actualización. Lee `fipni log` antes de detener el Fipni nuevo
   `redact` o `transfer-owner`), **o no estás seguro:** restaura la copia de seguridad hecha justo antes de
   actualizar, con el Fipni anterior ([Restaurar](#restaurar)). Cancela todas las claves de agente, y
   los secretos necesitan tu clave de recuperación. Con la base de datos guardada y un Fipni anterior
-  a M13, una página editada se quedaría atascada: `fipni accept` la rechaza ("ya existe con otro
+  al 2026-12-20, el día del primero público, una página editada se quedaría atascada: `fipni accept` la rechaza ("ya existe con otro
   contenido"), y después de `fipni revert` no sale adelante ningún cambio posterior en ella. Desde
-  M13, `fipni accept` y `fipni revert` arreglan esa página
+  entonces, `fipni accept` y `fipni revert` arreglan esa página
   ([problems.md](problems.md#después-de-volver-a-un-fipni-anterior)). Una copia de seguridad hecha
   después de la actualización no sirve aquí: el Fipni anterior la rechaza. **Cuando el Fipni
-  anterior es M13 o posterior,** la base de datos guardada sirve también con páginas editadas: antes
+  anterior es del 2026-12-20 o posterior,** la base de datos guardada sirve también con páginas editadas: antes
   de arrancarlo, ejecuta `fipni check` con él y luego arregla cada página editada que nombre con
   `fipni accept` o `fipni revert` ([problems.md](problems.md#después-de-volver-a-un-fipni-anterior)
   dice cuál).
 
-**Un Fipni anterior puede perder lo que no conoce, sin decir nada.** Uno de antes de M14 lee una página cuyas fuentes tienen
+**Un Fipni anterior puede perder lo que no conoce, sin decir nada.** Uno anterior al 2026-12-20 lee una página cuyas fuentes tienen
 [citas](knowledge.md#fuentes), pero cuando vuelve a guardar esa página, por lo que sea, las citas desaparecen de ella. Siguen en la versión
-anterior de la página. M14 no cambia nada en la base de datos, así que nada impide arrancar el Fipni anterior con los mismos datos: usa la copia de
+anterior de la página. Las citas no cambiaron nada en la base de datos, así que nada impide arrancar ese Fipni anterior con los mismos datos: usa la copia de
 seguridad hecha justo antes de actualizar, o vuelve a mirar esas páginas más tarde.
 
 De las dos formas, todo lo hecho desde la actualización desaparece de Fipni. Los archivos de las
@@ -269,7 +269,7 @@ tiempo, `fipni stop` deja antes fuera a todos los agentes hasta `fipni resume`.
 
 - `fipni agents`: ejecuta otra vez `fipni revoke NOMBRE` para cada agente que no deba tener acceso
   (cancela también una invitación abierta), y `fipni invite --replace --rights LISTA NOMBRE` para cada
-  uno que necesite una clave nueva. **Pon tú los permisos:** antes de M13, una invitación sin
+  uno que necesite una clave nueva. **Pon tú los permisos:** con un Fipni anterior al 2026-12-20, una invitación sin
   `--rights` es para todos los permisos, también después de una restauración. La primera línea dice
   si Fipni está detenido, y la línea de un agente en pausa dice "EN PAUSA".
 - `fipni approvals`: `fipni deny NÚMERO` para cada solicitud que no quieras. Una ya aprobada no se
@@ -282,5 +282,5 @@ tiempo, `fipni stop` deja antes fuera a todos los agentes hasta `fipni resume`.
 Después de restaurar una copia de seguridad vale la misma lista, salvo las claves, las invitaciones
 y las solicitudes de aprobación: una restauración las cancela todas.
 
-Se probó el 2026-12-14, de M13 a M12, de las dos formas, con un cambio de cada tipo hecho después
-de actualizar; y otra vez con el M13 que arregla las páginas editadas.
+Se probó el 2026-12-14, antes de que Fipni fuera público, de una versión a la anterior, de las dos formas, con un cambio de cada
+tipo hecho después de actualizar; y otra vez con la versión que arregla las páginas editadas.

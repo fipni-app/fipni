@@ -221,7 +221,7 @@ The version of Fipni with the helper adds one table to the database (migration 1
 not you turn the helper on**. Turning the helper off is not going back: Fipni without it works
 the same with the table there.
 
-To go back to the version before (M10), you need the copy of the database that Fipni makes
+To go back to a version from before the helper, you need the copy of the database that Fipni makes
 before changing it, **`fipni.db.before-upgrade-from-14`** in the data folder. Keep the older
 program before upgrading, then follow [backups.md](backups.md#going-back-to-an-older-fipni):
 stop Fipni, copy the whole data folder somewhere safe, move `fipni.db`, `fipni.db-wal` and

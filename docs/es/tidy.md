@@ -211,16 +211,16 @@ descartes se conservan, y no tienes que hacer nada: cada uno vale hasta el próx
 página, y entonces el aviso vuelve a aparecer una vez más. Descártalo otra vez y valdrá la regla nueva.
 Lo guardado no dice qué día se había comprobado la fuente entonces.
 
-### Avisos descartados antes de M13
+### Avisos descartados antes del 2026-12-14
 
-Antes de M13, un dato escrito dos veces era un aviso por cada pareja de páginas que lo tenía,
+Antes de ese día, un dato escrito dos veces era un aviso por cada pareja de páginas que lo tenía,
 así que un aviso de importación en 93 páginas daba 4.278 avisos. **Esos descartes ya no
 coinciden con nada:** cada dato aparece ahora una vez, como un solo aviso con un código nuevo.
 Descártalo otra vez si sigue bien. Los descartes antiguos se quedan en la base de datos, sin
 usar y sin hacer daño; `fipni tidy undismiss CÓDIGO` todavía quita uno, con su código antiguo.
 
 **Las páginas huérfanas se conservan:** sus códigos no han cambiado, y una huérfana descartada
-coincide ahora solo por su código. Así, una huérfana que descartaste antes de M13, y que volvió
+coincide ahora solo por su código. Así, una huérfana que descartaste antes, y que volvió
 a aparecer porque se editó su página, vuelve a quedar oculta.
 
 **Solo tú puedes descartar.** Ninguna dirección REST ni herramienta MCP lo hace. En la página

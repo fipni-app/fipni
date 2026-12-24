@@ -1,6 +1,7 @@
 # License check
 
-Done 2026-12-01 for the approved libraries, at the versions chosen then.
+Done 2026-12-01 for the approved libraries, at the versions chosen then. This page is a record. M0, M1 and so on are the steps in
+which Fipni was built, one after the other.
 
 **How:** a temporary project outside this repository imported all five libraries (for the MCP
 library, its `mcp` package). `go list -deps` listed the modules compiled in for linux/amd64,

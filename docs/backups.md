@@ -186,18 +186,18 @@ done since the upgrade. Read `fipni log` before you stop the newer Fipni: it sho
 - **Pages were edited since** (anything that saved a new version: a new text, title or tags, a link
   fixed after a move, `fipni undo`, `accept`, `redact` or `transfer-owner`), **or you are not sure:** restore the backup
   made just before the upgrade, with the older Fipni ([Restoring](#restoring)). It cancels every agent key, and secrets need your recovery key. With
-  the saved database and an older Fipni from before M13, an edited page would be stuck: `fipni
+  the saved database and a Fipni from before 2026-12-20, the day of the first public one, an edited page would be stuck: `fipni
   accept` refuses it ("already exists with other content"), and after `fipni revert` no later change
-  to it goes ahead. From M13 on, `fipni accept` and `fipni revert` settle such a page
+  to it goes ahead. Since then, `fipni accept` and `fipni revert` settle such a page
   ([problems.md](problems.md#after-going-back-to-an-older-fipni)). A backup made after the upgrade
-  does not work here: the older Fipni refuses it. **When the older Fipni is M13 or later,** the saved
+  does not work here: the older Fipni refuses it. **When the older Fipni is from 2026-12-20 or later,** the saved
   database works for edited pages too: before starting it, run `fipni check` with it, then settle
   each edited page it names with `fipni accept` or `fipni revert`
   ([problems.md](problems.md#after-going-back-to-an-older-fipni) says which).
 
-**An older Fipni can drop what it does not know, without a word.** One from before M14 reads a page whose sources have
+**An older Fipni can drop what it does not know, without a word.** One from before 2026-12-20 reads a page whose sources have
 [quotes](knowledge.md#sources), but when it saves that page again, for any reason, the quotes are gone from it. They are still in the page's version
-before. M14 changes nothing in the database, so nothing stops you from starting the older Fipni on the same data: use the backup made just before the
+before. Quotes changed nothing in the database, so nothing stops you from starting such an older Fipni on the same data: use the backup made just before the
 upgrade, or look at those pages again later.
 
 Either way, everything done since the upgrade is gone from Fipni. The page files, as they were, are
@@ -245,7 +245,7 @@ stop` first keeps every agent out until `fipni resume`.
 
 - `fipni agents`: run `fipni revoke NAME` again for each agent that should have no access (it cancels
   an open invite too), and `fipni invite --replace --rights LIST NAME` for each that needs a new key.
-  **Give the rights yourself:** before M13, an invite without `--rights` is for every right, also
+  **Give the rights yourself:** with a Fipni from before 2026-12-20, an invite without `--rights` is for every right, also
   after a restore. The first line says so when Fipni is stopped, and a paused agent's line says
   "PAUSED".
 - `fipni approvals`: `fipni deny NUMBER` for each request you do not want. One already approved cannot
@@ -258,5 +258,5 @@ stop` first keeps every agent out until `fipni resume`.
 After restoring a backup the same list holds, except for keys, invites and approval requests: a
 restore cancels all of them.
 
-Tried on 2026-12-14, from M13 back to M12, both ways, with a change of each kind made after the
-upgrade; and again with the M13 that settles edited pages.
+Tried on 2026-12-14, before Fipni was public, from one version back to the one before it, both ways, with a change of each kind
+made after the upgrade; and again with the version that settles edited pages.

@@ -200,16 +200,16 @@ and there is nothing to do: each holds until the next edit of its page, and then
 once more. Dismiss it again, and the new rule holds. What was saved does not tell which day the
 source was checked then.
 
-### Dismissals made before M13
+### Dismissals made before 2026-12-14
 
-Before M13, a fact written twice was one warning for each pair of pages that shared it, so a
+Before that day, a fact written twice was one warning for each pair of pages that shared it, so a
 banner on 93 pages made 4,278 warnings. **Those dismissals no longer match anything:** each
 fact now shows once, as one warning with a new code. Dismiss it again if it is still fine.
 The old dismissals stay in the database, unused and harmless; `fipni tidy undismiss CODE`
 still removes one, with its old code.
 
 **Orphan pages carry over:** their codes have not changed, and a dismissed orphan is now
-matched by its code alone. So an orphan you dismissed before M13, which came back because its
+matched by its code alone. So an orphan you dismissed before then, which came back because its
 page was edited, is hidden again.
 
 **Only you can dismiss.** No REST address or MCP tool does it. On the health page, while you

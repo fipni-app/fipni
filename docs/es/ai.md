@@ -237,7 +237,7 @@ La versión de Fipni con el ayudante añade una tabla a la base de datos (la mig
 actives o no**. Desactivar el ayudante no es volver atrás: Fipni sin él funciona igual con la
 tabla ahí.
 
-Para volver a la versión anterior (M10), necesitas la copia de la base de datos que Fipni hace
+Para volver a una versión anterior al ayudante, necesitas la copia de la base de datos que Fipni hace
 antes de cambiarla, **`fipni.db.before-upgrade-from-14`** en la carpeta de datos. Guarda el
 programa anterior antes de actualizar, y después sigue
 [backups.md](backups.md#volver-a-una-versión-anterior-de-fipni): para Fipni, copia la carpeta de

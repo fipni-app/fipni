@@ -34,18 +34,18 @@ Siempre que `accept` o `revert` sustituyen un archivo, la otra versión se guard
 
 Con la base de datos guardada ([backups.md](backups.md#volver-a-una-versión-anterior-de-fipni)), una
 página editada desde la actualización aparece como cambiada fuera de Fipni, y sus versiones guardadas
-de después de la actualización siguen en `revisions/` (un Fipni desde M13 también las señala). Fipni
+de después de la actualización siguen en `revisions/` (un Fipni del 2026-12-20 o posterior, desde el primero público, también las señala). Fipni
 nunca escribe encima de una versión guardada, así que no se puede guardar ninguna nueva mientras estén ahí.
 
-- **Desde M13,** `fipni accept` y `fipni revert` mueven primero esas versiones posteriores a
+- **Desde entonces,** `fipni accept` y `fipni revert` mueven primero esas versiones posteriores a
   `conflicts/`, nombran cada una y luego hacen lo de siempre. No se borra nada.
-- **Antes de M13,** ninguno de los dos comandos arregla del todo esa página. Se queda como está, sin
-  perder nada, hasta que un Fipni desde M13 ejecute uno de ellos.
-- **Una página recuperada con `revert` por un Fipni anterior a M13** coincide con la base de datos,
+- **Antes del 2026-12-20,** ninguno de los dos comandos arregla del todo esa página. Se queda como está, sin
+  perder nada, hasta que un Fipni más nuevo ejecute uno de ellos.
+- **Una página recuperada con `revert` por un Fipni anterior al 2026-12-20** coincide con la base de datos,
   pero el siguiente cambio de un agente en ella se rechaza ("... ya existe con otro contenido").
-  Desde M13 la comprobación la señala ("hay en revisions/ versiones guardadas más nuevas"); ejecuta
-  `fipni revert` en ella (`fipni accept` dice que el archivo ya coincide). Antes de M13 la
-  comprobación la daba por buena.
+  La comprobación de un Fipni más nuevo la señala ("hay en revisions/ versiones guardadas más nuevas"); ejecuta
+  `fipni revert` en ella (`fipni accept` dice que el archivo ya coincide). La
+  comprobación antigua la daba por buena.
 - **Una página a la que se le quitó un secreto (`redact`) desde la actualización** no se puede
   recuperar con `revert`: su versión guardada antigua se reescribió. `fipni accept` funciona.
 
@@ -75,7 +75,7 @@ cuenta. La comprobación es `quick_check`, de SQLite: lee el archivo entero, per
    datos: ..."), hay datos que no se pueden leer. Las copias programadas también fallan, y la
    página de estado lo muestra. `fipni backups` muestra las copias anteriores: restaura la más
    nueva que tenga "problemas 0". Al restaurar se vuelve a comprobar la base de datos, lo que
-   importa para una copia hecha antes de que Fipni la mirara (antes de M13). Lo que cambió después
+   importa para una copia hecha antes de que Fipni la mirara (antes del 2026-12-20). Lo que cambió después
    de la copia no está en ella, pero los archivos de las páginas siguen en la carpeta a la que
    cambiaste el nombre, en `pages/`.
 

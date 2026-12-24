@@ -30,17 +30,17 @@ Fipni never deletes anything there.
 
 With the saved database ([backups.md](backups.md#going-back-to-an-older-fipni)), a page edited since
 the upgrade is reported as changed outside Fipni, and its saved versions from after the upgrade are
-still in `revisions/` (a Fipni from M13 on reports those too). Fipni never writes over a saved version,
+still in `revisions/` (a Fipni from 2026-12-20 on, the day of the first public one, reports those too). Fipni never writes over a saved version,
 so no new one can be saved until they are out of the way.
 
-- **From M13 on,** `fipni accept` and `fipni revert` first move those later versions into
+- **Since then,** `fipni accept` and `fipni revert` first move those later versions into
   `conflicts/`, name each one, then work as usual. Nothing is deleted.
-- **Before M13,** neither command settles such a page fully. It stays as it is, and nothing is lost,
-  until a Fipni from M13 on runs one of them.
-- **A page reverted by a Fipni from before M13** matches the database, but an agent's next change to
-  it is refused ("... already exists with other content"). From M13 on the check reports it ("saved
+- **Before 2026-12-20,** neither command settles such a page fully. It stays as it is, and nothing is lost,
+  until a newer Fipni runs one of them.
+- **A page reverted by a Fipni from before 2026-12-20** matches the database, but an agent's next change to
+  it is refused ("... already exists with other content"). A newer Fipni's check reports it ("saved
   versions newer than Fipni's database"); run `fipni revert` on it (`fipni accept` says the file
-  already matches). Before M13 the check passed it.
+  already matches). The older check passed it.
 - **A page redacted since the upgrade** cannot be reverted: its old saved version was rewritten.
   `fipni accept` works.
 
@@ -68,7 +68,7 @@ whether a well-formed value is the right one.
 3. **If it fails** ("copying the database: ... malformed"), part of the data itself cannot be read.
    Scheduled backups fail too, and the health page shows it. `fipni backups` lists the
    earlier backups: restore the newest one with "problems 0". The restore checks the database
-   again, which matters for a backup made before Fipni looked at it (before M13). What changed
+   again, which matters for a backup made before Fipni looked at it (before 2026-12-20). What changed
    after the backup is not in it, but the page files are still in the folder you renamed, under
    `pages/`.
 

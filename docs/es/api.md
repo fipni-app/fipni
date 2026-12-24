@@ -358,7 +358,7 @@ se muestran como en las demás listas.
   como los datos: lo más probable, un aviso o un pie de página repetido. `pages_total` es en
   cuántas páginas está, `examples` las 3 primeras, `wording` su redacción en más páginas, y
   `wordings_total` cuántas tiene. Las de más páginas primero.
-- **Cambiado en M13:** `facts_twice` tenía parejas de páginas (`a`, `b`, `sentences`, `score`,
+- **Cambiado el 2026-12-14:** `facts_twice` tenía parejas de páginas (`a`, `b`, `sentences`, `score`,
   `sentence_a`, `sentence_b`); ahora tiene datos como arriba, y las líneas en 5 páginas o más
   están en `boilerplate`.
 - `dismissed`: cuántos avisos ha descartado la persona porque están bien, con `fipni tidy

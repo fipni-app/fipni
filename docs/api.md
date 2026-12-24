@@ -331,7 +331,7 @@ other lists.
   facts are: most likely a banner or footer. `pages_total` is how many pages it is on,
   `examples` the first 3 of them, `wording` its wording on the most pages, `wordings_total`
   how many it has. The most pages first.
-- **Changed in M13:** `facts_twice` held pairs of pages (`a`, `b`, `sentences`, `score`,
+- **Changed on 2026-12-14:** `facts_twice` held pairs of pages (`a`, `b`, `sentences`, `score`,
   `sentence_a`, `sentence_b`); it now holds facts as above, and lines on 5 or more pages are
   in `boilerplate`.
 - `dismissed`: how many warnings the person dismissed as fine, with `fipni tidy dismiss`. They

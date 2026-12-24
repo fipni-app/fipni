@@ -56,7 +56,7 @@ de entrada de un agente son sus traspasos sin terminar y lo que ha tomado.
 
 - **Toma** una que sea para ti, o para cualquier agente; **devuélvela** o márcala como
   **hecha** una vez que la tomaste; **cancela** solo una que creaste tú. Todo lo demás se
-  rechaza. **Nada espera tu aprobación** (lo elegiste en el plan de M7): cada agente solo
+  rechaza. **Nada espera tu aprobación**: cada agente solo
   cambia su propia parte.
 - Si el agente al que va dirigida una tarea, o el que la tomó, ya no tiene clave, cualquier
   agente puede tomarla, como con las páginas.

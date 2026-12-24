@@ -53,7 +53,7 @@ unfinished handoffs and what it took.
 
 - **Take** one that is for you, or for any agent; **give it back** or mark it **done** once you
   took it; **cancel** only one you made. Anything else is refused. **Nothing waits for your
-  approval** (your choice at the M7 plan): each agent only ever changes its own part.
+  approval**: each agent only ever changes its own part.
 - If the agent a to-do is for, or the one that took it, no longer has a key, any agent may
   take it, as with pages.
 - Nothing is deleted: done and cancelled to-dos stay on the list.
