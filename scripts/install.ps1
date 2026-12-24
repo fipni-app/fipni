@@ -139,7 +139,7 @@ porque FIPNI_DOWNLOADS tiene un valor. Si no has sido t&uacute;, para aqu&iacute
 		[IO.Compression.ZipFile]::ExtractToDirectory($zip, $work)
 		# It must start here, too. Fipni says its version and does nothing else.
 		$says = ''
-		try { $says = "$(& (Join-Path (Join-Path $work $name) 'fipni.exe') version)" } catch { }
+		try { $says = "$(& (Join-Path (Join-Path $work $name) 'fipni.exe') version)"; if ($LASTEXITCODE -ne 0) { $says = '' } } catch { }
 		if (-not $says.EndsWith(" $version")) {
 			Fail 'The download is right, but this Fipni does not start on this computer. Nothing was kept. Windows may have blocked it, as it is not signed: see the guide, https://github.com/fipni-app/fipni/blob/main/docs/install.md' `
 				'La descarga es correcta, pero este Fipni no arranca en este ordenador. No se ha guardado nada. Puede que Windows lo haya bloqueado, porque no est&aacute; firmado: mira la gu&iacute;a, https://github.com/fipni-app/fipni/blob/main/docs/es/install.md'

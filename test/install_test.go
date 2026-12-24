@@ -37,8 +37,8 @@ const (
 // The systems of a release, as the archives are called.
 var archives = []string{"linux-amd64.tar.gz", "linux-arm64.tar.gz", "macos-arm64.tar.gz", "macos-amd64.tar.gz", "windows-amd64.zip"}
 
-// standIn is a program that says which version it is, by the folder it is in, or
-// anything else when STAND_IN says so.
+// standIn is a program that says which version it is, by the folder it is in. STAND_IN has it
+// say another one, or "nothing" at all, or the right one and then end with an error ("fails").
 var standIn = sync.OnceValues(func() ([]byte, error) {
 	dir, err := os.MkdirTemp("", "fipni-stand-in-")
 	if err != nil {
@@ -50,8 +50,11 @@ import ("fmt"; "os"; "path/filepath"; "strings")
 func main() {
 	file, _ := os.Executable()
 	version := strings.TrimPrefix(filepath.Base(filepath.Dir(file)), "fipni-")
-	if other := os.Getenv("STAND_IN"); other != "" { version = other }
+	other := os.Getenv("STAND_IN")
+	if other == "nothing" { os.Exit(1) }
+	if other != "" && other != "fails" { version = other }
 	fmt.Println("Fipni version", version)
+	if other == "fails" { os.Exit(3) }
 }`
 	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o600); err != nil {
 		return nil, err
@@ -456,6 +459,7 @@ func TestInstallScriptsRefuse(t *testing.T) {
 		{name: "only a number", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=80"}},
 		{name: "a file of this computer", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=file:///tmp"}},
 		{name: "a program that does not start", says: "this Fipni does not start on this computer. Nothing was kept.", env: []string{"STAND_IN=nothing"}, fetches: 2},
+		{name: "a program that ends with an error", says: "this Fipni does not start on this computer. Nothing was kept.", env: []string{"STAND_IN=fails"}, fetches: 2},
 		{name: "a program that says another version", says: "this Fipni does not start on this computer. Nothing was kept.", env: []string{"STAND_IN=v0.0.99"}, fetches: 2},
 		{name: "the folder is there", says: "fipni-v0.0.9 is here already", fetches: 1, before: func(t *testing.T, dir string) {
 			if err := os.Mkdir(filepath.Join(dir, "fipni-v0.0.9"), 0o700); err != nil {

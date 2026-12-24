@@ -90,7 +90,7 @@ main() {
 			"Este ordenador no tiene ningún programa para comprobar la descarga (sha256sum o shasum), así que no se ha descargado nada."
 	fi
 
-	# A folder for the work, here, so that the last step is only a new name. It is deleted
+	# A folder for the work, here, so that the last step only gives new names. It is deleted
 	# however this ends.
 	work=$(mktemp -d ./.fipni-download-XXXXXX 2>/dev/null) ||
 		fail "Cannot make a folder here ($(pwd)). Go to a folder of your own first: cd" "No se puede crear una carpeta aquí ($(pwd)). Ve antes a una carpeta tuya: cd"
@@ -113,10 +113,7 @@ main() {
 	fi
 	version=$found
 	folder=fipni-$version
-	if [ -e "$folder" ] || [ -L "$folder" ]; then
-		fail "$folder is here already ($(pwd)). Delete it or give it another name, or go to another folder." \
-			"$folder ya está aquí ($(pwd)). Bórralo o cámbiale el nombre, o ve a otra carpeta."
-	fi
+	if [ -e "$folder" ] || [ -L "$folder" ]; then here_already; fi
 
 	say "Downloading Fipni $version ($system-$processor)..." "Descargando Fipni $version ($system-$processor)..."
 	get "$from/download/$version/$archive" "$work/archive"
@@ -128,14 +125,19 @@ main() {
 
 	tar -xzof "$work/archive" -C "$work"
 	# It must start here, too. Fipni says its version and does nothing else.
-	case $("$work/$folder/fipni" version 2>&1 || true) in
+	says=$("$work/$folder/fipni" version 2>&1) || says=
+	case $says in
 	*" $version") ;;
 	*)
 		fail "The download is right, but this Fipni does not start on this computer. Nothing was kept." \
 			"La descarga es correcta, pero este Fipni no arranca en este ordenador. No se ha guardado nada."
 		;;
 	esac
-	mv "$work/$folder" "$folder"
+	# Something may have the name by now. "mv" would put Fipni inside it, and "mkdir" refuses.
+	(umask go-w && mkdir "$folder" 2>/dev/null) || here_already
+	trap 'rm -rf "$work" "$folder"' EXIT
+	mv "$work/$folder"/* "$folder/"
+	trap 'rm -rf "$work"' EXIT
 
 	icon='' icono=''
 	if [ $system = linux ]; then
@@ -185,6 +187,10 @@ as FIPNI_DOWNLOADS is set. If that was not you, stop here and install nothing.
 ATENCIÓN: esto NO viene de GitHub, sino de $from
 porque FIPNI_DOWNLOADS tiene un valor. Si no has sido tú, para aquí y no instales nada.
 "
+}
+here_already() {
+	fail "$folder is here already ($(pwd)). Delete it or give it another name, or go to another folder." \
+		"$folder ya está aquí ($(pwd)). Bórralo o cámbiale el nombre, o ve a otra carpeta."
 }
 wrong_version() {
 	fail "FIPNI_VERSION must be like v0.1.0." "FIPNI_VERSION debe ser como v0.1.0."
