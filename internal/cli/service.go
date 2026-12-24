@@ -286,6 +286,8 @@ func (e env) serviceStop(ctx context.Context, s service.Service) int {
 	on := installedProgram(where) + " service restart"
 	if where.Own && where.Words == "" {
 		on = "sudo " + on
+	} else if where.Stays {
+		on += " --just-me" // the administrator's window may have both kinds
 	}
 	e.say("service_turn_on", on)
 	return exitOK

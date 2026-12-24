@@ -564,6 +564,16 @@ func TestServiceStopSays(t *testing.T) {
 			t.Errorf("exit %d, %q, %q", code, out, errs)
 		}
 	}
+	// One that does not stop was not to be removed, so nothing is said of that.
+	for lang, want := range map[string]string{"en": "it still runs (process 7)", "es": "sigue en marcha (proceso 7)"} {
+		s := fakeServices(t, true)
+		s.lang = lang
+		s.own.install()
+		s.own.err = i18n.Err("err_service_still_running", 7)
+		if code, _, errs := s.run("stop"); code != exitFailed || !strings.Contains(errs, want) || strings.Contains(errs, "left in place") || strings.Contains(errs, "se ha dejado en su sitio") {
+			t.Errorf("exit %d, %s", code, errs)
+		}
+	}
 	// Without sudo, the one under its own user is not stopped, and it says what to type.
 	s := fakeServices(t, false)
 	s.own.install()
@@ -840,6 +850,10 @@ func TestServiceOnWindows(t *testing.T) {
 		says(s, "install --just-me", `cd 'C:\Users\it''s me\AppData\Local\Programs\Fipni'`+"\n", ".\\fipni setup questions\n", ".\\fipni service restart\n", ".\\fipni web password --user admin\n", ".\\fipni invite "+name+"\n", `"Fipni-S-1-5-21-1"`)
 		s.mine.install()
 		says(s, "restart", ":\n  netsh mine localport=8766\n")
+		// An administrator's window has both kinds at hand, and means the other one without the word.
+		for _, words := range []string{"stop", "stop --just-me"} {
+			says(s, words, ": "+program+" service restart --just-me\n")
+		}
 		s.mine.kept = "y.old"
 		says(s, "uninstall", `"Fipni-S-1-5-21-1"`, " y.old.\n", ` C:\Users\it's me\AppData\Local\Programs\Fipni\fipni.exe`+"\n", ": "+program+" service install --just-me\n")
 		s.mine.where.Data = `D:\it's mine`

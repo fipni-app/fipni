@@ -427,6 +427,7 @@ cd "$env:LOCALAPPDATA\Programs\Fipni"
 .\fipni setup questions
 .\fipni service status
 .\fipni service restart
+.\fipni service stop
 .\fipni service uninstall
 ```
 
@@ -437,7 +438,7 @@ Los datos están en `.fipni`, en tu carpeta personal (`--data CARPETA` elige otr
   inicies sesión, y el comando lo dice.
 - **Puede verse una ventana negra un momento** cuando Fipni arranca. Se cierra sola.
 - **Después de un error,** Windows vuelve a iniciar Fipni antes de un minuto. El botón "Finalizar" del Programador de tareas no sirve para más tiempo que ese.
-  Para detener Fipni, usa `service uninstall`.
+  Para detener Fipni, usa `service stop`: se queda apagado hasta que vuelvas a iniciar sesión, o hasta `service restart`.
 - **`service restart`, una actualización y `service uninstall` dejan que Fipni termine lo que está haciendo.** Al que no se ha detenido después de 90 segundos
   se le pone fin. Cuando **cierras la sesión o apagas el ordenador**, Windows termina Fipni de golpe, como un corte de luz: lo guardado está a salvo, y una
   petición de ese mismo momento se puede perder.

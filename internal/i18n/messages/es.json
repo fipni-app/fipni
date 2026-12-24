@@ -1249,7 +1249,7 @@
   "err_service_folder_name": "este nombre de carpeta no puede ir en un archivo de servicio: %s",
   "err_service_settings": "%v. Fipni no arrancaría con estos ajustes, así que no se ha cambiado nada",
   "err_service_settings_read": "%v. Como administrador, Fipni solo lee sus ajustes de un archivo normal, y no sigue ningún enlace que salga de %s. No se ha cambiado nada",
-  "err_service_still_running": "Fipni sigue en marcha (proceso %d), así que el servicio se ha dejado en su sitio",
+  "err_service_still_running": "Fipni no se ha detenido: sigue en marcha (proceso %d), y sigue instalado",
   "err_service_leaving": "Se le ha dicho a Windows que quite el servicio, y todavía lo tiene, porque alguna ventana lo está mirando, como Servicios o el Administrador de tareas. Cierra esas ventanas y vuelve a escribir el mismo comando",
   "err_service_just_me_root": "--just-me es para ti, no para el administrador: ejecútalo sin sudo. No se ha cambiado nada",
   "err_service_data": "--data solo va con --just-me. Con su propio usuario, Fipni guarda sus datos en %s. No se ha cambiado nada",

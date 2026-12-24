@@ -414,6 +414,7 @@ cd "$env:LOCALAPPDATA\Programs\Fipni"
 .\fipni setup questions
 .\fipni service status
 .\fipni service restart
+.\fipni service stop
 .\fipni service uninstall
 ```
 
@@ -424,7 +425,7 @@ The data is in `.fipni` in your home folder (`--data FOLDER` chooses another pla
   login, and the command says so.
 - **A black window may show for a moment** when Fipni starts. It closes by itself.
 - **After an error,** Windows starts Fipni again within a minute. The button "End" in the Task Scheduler does not help for longer than that.
-  To stop Fipni, use `service uninstall`.
+  To stop Fipni, use `service stop`: it stays off until the next login, or until `service restart`.
 - **`service restart`, an upgrade and `service uninstall` let Fipni finish what it is doing.** One that has not stopped after 90 seconds is
   ended. When **you log out or turn the computer off**, Windows ends Fipni at once, as a power cut does: what was saved is safe, and a
   request in that very moment can be lost.
