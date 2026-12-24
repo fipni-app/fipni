@@ -97,8 +97,8 @@ but only your `fipni approve` saves it, and only you turn it on.
 fipni rules                              # the packs, and whom each is on for
 fipni rules show careful                 # read one
 fipni rules on handoffs                  # on for every agent
-fipni rules on --agent pc-pilot careful  # on for one agent
-fipni rules off --agent pc-pilot careful # off again
+fipni rules on --agent my-agent careful  # on for one agent
+fipni rules off --agent my-agent careful # off again
 fipni rules set house < house-rules.md   # a pack of your own, from a file
 fipni rules remove house                 # delete one of your own
 ```
@@ -127,7 +127,7 @@ a pack, or new text for one of yours, with its reason. It always waits for you, 
 fipni approvals                          # the proposal is listed with the other requests
 fipni show 14                            # the agent's reason, and the text against the pack now
 fipni approve 14                         # shows it, asks y/N, then saves it; turns it on for nobody
-fipni rules on --agent pc-pilot house    # then turn it on, if you want it
+fipni rules on --agent my-agent house    # then turn it on, if you want it
 fipni deny 14                            # or say no
 ```
 

@@ -226,7 +226,7 @@ for your yes, even for their own pages. Turn it on for every agent, or for one:
 
 ```bash
 fipni rules on cleanup
-fipni rules on --agent pc-pilot cleanup
+fipni rules on --agent my-agent cleanup
 ```
 
 More on rule packs in [working-together.md](working-together.md#rule-packs). Agents fix with

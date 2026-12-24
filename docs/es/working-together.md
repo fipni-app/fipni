@@ -105,8 +105,8 @@ trabajan diga otra cosa.
 fipni rules                              # los paquetes, y para quién está activo cada uno
 fipni rules show careful                 # leer uno
 fipni rules on handoffs                  # activo para todos los agentes
-fipni rules on --agent pc-pilot careful  # activo para un agente
-fipni rules off --agent pc-pilot careful # desactivarlo de nuevo
+fipni rules on --agent my-agent careful  # activo para un agente
+fipni rules off --agent my-agent careful # desactivarlo de nuevo
 fipni rules set house < house-rules.md   # un paquete tuyo, desde un archivo
 fipni rules remove house                 # borrar uno tuyo
 ```
@@ -135,7 +135,7 @@ espera a ti, diga lo que diga `approval_for`:
 fipni approvals                          # la propuesta aparece con las demás solicitudes
 fipni show 14                            # el motivo del agente, y el texto frente al paquete actual
 fipni approve 14                         # la muestra, pregunta s/N, y la guarda; no la activa para nadie
-fipni rules on --agent pc-pilot house    # después actívala, si la quieres
+fipni rules on --agent my-agent house    # después actívala, si la quieres
 fipni deny 14                            # o di que no
 ```
 

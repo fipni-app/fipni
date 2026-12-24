@@ -962,7 +962,7 @@
   "err_not_ordinary_file": "%s is not an ordinary file",
   "err_exists_other_content": "%v: %s already exists with other content",
   "err_no_rule_pack": "no such rule pack",
-  "err_share_everything": "name a folder, such as games/arcfall: the whole wiki cannot be shared",
+  "err_share_everything": "name a folder, such as notes/recipes: the whole wiki cannot be shared",
   "err_not_shared": "that folder is not shared with that agent",
   "err_not_shared_with": "%v: %q, %s",
   "err_rules_not_on": "that rule pack is not on for them",

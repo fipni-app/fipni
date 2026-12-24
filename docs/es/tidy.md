@@ -237,7 +237,7 @@ los agentes, o para uno:
 
 ```bash
 fipni rules on cleanup
-fipni rules on --agent pc-pilot cleanup
+fipni rules on --agent my-agent cleanup
 ```
 
 Más sobre los paquetes de reglas en [working-together.md](working-together.md#paquetes-de-reglas).

@@ -58,8 +58,8 @@ may then edit any page in it, and in its subfolders, without waiting for you:
 
 ```bash
 fipni share                           # the shared folders, and with whom
-fipni share on games/arcfall bot-name    # share one folder with one agent
-fipni share off games/arcfall bot-name   # take it back, from the agent's next change on
+fipni share on notes/recipes bot-name    # share one folder with one agent
+fipni share off notes/recipes bot-name   # take it back, from the agent's next change on
 ```
 
 **A folder you did not share works as before**, so there is nothing to set for the ones you want
@@ -71,13 +71,13 @@ strict. In a shared folder:
 | Trashes, moves or brings back another agent's page | Waits for you, as everywhere |
 | Changes who owns another agent's page | Refused, as everywhere |
 
-- **The folder is everything below its path.** `games/arcfall` does not take in
-  `games/arcfall-old`, nor a page whose own path is `games/arcfall`.
+- **The folder is everything below its path.** `notes/recipes` does not take in
+  `notes/recipes-old`, nor a page whose own path is `notes/recipes`.
 - **A strict folder inside a shared one is not possible.** Share its neighbours one by one instead.
   The whole wiki cannot be shared.
 - **Sharing is for editing.** With the default settings, any agent whose key may write pages can
   make a *new* page in any folder without asking, shared or not.
-- The log and the page's history say "shared folder games/arcfall" for each edit that did not wait
+- The log and the page's history say "shared folder notes/recipes" for each edit that did not wait
   because of it. `share_on` and `share_off` are in the log too, as yours. `fipni undo` puts such edits
   back like any other.
 - The rest holds as everywhere: the agent's rights, the brake, the kill switch, and the scanner for
@@ -179,8 +179,8 @@ agents follow what they are told.
 fipni rules                              # the packs, and whom each is on for
 fipni rules show careful                 # read one
 fipni rules on handoffs                  # on for every agent
-fipni rules on --agent pc-pilot careful  # on for one agent
-fipni rules off --agent pc-pilot careful # off again
+fipni rules on --agent my-agent careful  # on for one agent
+fipni rules off --agent my-agent careful # off again
 fipni rules set house < house-rules.md   # a pack of your own, from a file
 fipni rules remove house                 # delete one of your own
 ```

@@ -64,8 +64,8 @@ esperarte:
 
 ```bash
 fipni share                           # las carpetas compartidas, y con quién
-fipni share on games/arcfall bot-name    # comparte una carpeta con un agente
-fipni share off games/arcfall bot-name   # lo retira, desde el próximo cambio del agente
+fipni share on notes/recipes bot-name    # comparte una carpeta con un agente
+fipni share off notes/recipes bot-name   # lo retira, desde el próximo cambio del agente
 ```
 
 **Una carpeta que no compartiste funciona como antes**, así que no hay nada que ajustar en las que
@@ -77,13 +77,13 @@ quieras estrictas. En una carpeta compartida:
 | Manda a la papelera, mueve o recupera la página de otro agente | Te espera, como en todas partes |
 | Cambia los dueños de la página de otro agente | Se rechaza, como en todas partes |
 
-- **La carpeta es todo lo que hay por debajo de su ruta.** `games/arcfall` no incluye
-  `games/arcfall-old`, ni una página cuya propia ruta sea `games/arcfall`.
+- **La carpeta es todo lo que hay por debajo de su ruta.** `notes/recipes` no incluye
+  `notes/recipes-old`, ni una página cuya propia ruta sea `notes/recipes`.
 - **No puede haber una carpeta estricta dentro de una compartida.** Comparte en su lugar las carpetas
   vecinas una a una. No se puede compartir la wiki entera.
 - **Compartir es para editar.** Con los ajustes por defecto, cualquier agente cuya clave pueda
   escribir páginas puede crear una página *nueva* en cualquier carpeta sin preguntar, compartida o no.
-- El registro y el historial de la página dicen "shared folder games/arcfall" en cada edición que no
+- El registro y el historial de la página dicen "shared folder notes/recipes" en cada edición que no
   esperó por este motivo. `share_on` y `share_off` también están en el registro, como tuyos.
   `fipni undo` deshace esas ediciones como cualquier otra.
 - Lo demás vale como en todas partes: los permisos del agente, el freno de cambios, el interruptor
@@ -192,8 +192,8 @@ pena tenerlos, porque la mayoría de los agentes siguen lo que se les dice.
 fipni rules                              # los paquetes, y para quién está activo cada uno
 fipni rules show careful                 # leer uno
 fipni rules on handoffs                  # activo para todos los agentes
-fipni rules on --agent pc-pilot careful  # activo para un agente
-fipni rules off --agent pc-pilot careful # desactivarlo de nuevo
+fipni rules on --agent my-agent careful  # activo para un agente
+fipni rules off --agent my-agent careful # desactivarlo de nuevo
 fipni rules set house < house-rules.md   # un paquete tuyo, desde un archivo
 fipni rules remove house                 # borrar uno tuyo
 ```

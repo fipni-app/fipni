@@ -962,7 +962,7 @@
   "err_not_ordinary_file": "%s no es un archivo normal",
   "err_exists_other_content": "%v: %s ya existe con otro contenido",
   "err_no_rule_pack": "no existe ese paquete de reglas",
-  "err_share_everything": "indica una carpeta, como games/arcfall: no se puede compartir la wiki entera",
+  "err_share_everything": "indica una carpeta, como notes/recipes: no se puede compartir la wiki entera",
   "err_not_shared": "esa carpeta no está compartida con ese agente",
   "err_not_shared_with": "%v: %q, %s",
   "err_rules_not_on": "ese paquete de reglas no está activado para ellos",
