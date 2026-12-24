@@ -28,6 +28,9 @@ scripts/release.sh|s/ -trimpath//|the program names folders of the computer that
 scripts/release.sh|s/\tfind "\$folder" -exec touch[^\n]*\n//|the same commit gives other bytes each time
 scripts/release.sh|s/ --owner=0 --group=0 --numeric-owner//|the archives name the account that built them
 scripts/release.sh|s/beside='LICENSE NOTICES /beside='LICENSE /|the archives go without other people's licenses
+scripts/release.sh|s/ logo\/wordmark-dark\.svg//|the README in the download has no logo in a dark theme
+scripts/release.sh|s/ internal\/service\/fipni\.plist//|a guide in the download leads to a file that is not there
+scripts/release.sh|s/cp -r --parents /cp -r /|the files are not in their folders
 scripts/release.sh|s/sha256sum \*/sha256sum *.gz/|the archive for Windows is not in the list of checksums
 scripts/release.sh|s/cli\.version=\$version/cli.version=/|the program does not know its version
 scripts/release.sh|s/darwin\/amd64 macos-amd64\n//|no archive for Macs with Intel

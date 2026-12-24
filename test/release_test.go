@@ -33,6 +33,8 @@ func smallProject(t *testing.T) string {
 		"LICENSE":                 "the license\n", "NOTICES": "the notices\n", "README.md": "# Fipni\n", "CHANGELOG.md": "# Changes\n",
 		"ROADMAP.md": "# Plan\n", "CONTRIBUTING.md": "# Help\n", "SECURITY.md": "# Holes\n", "docker-compose.yml": "name: fipni\n",
 		"docs/own-user.md": "# A guide\n", "docs/es/own-user.md": "# Una guía\n",
+		"logo/wordmark-light.svg": "<svg/>\n", "logo/wordmark-dark.svg": "<svg/>\n", "logo/logo.svg": "<svg/>\n",
+		"internal/service/fipni.service": "[Unit]\n", "internal/service/fipni.plist": "<plist/>\n",
 		".gitignore": "/data/\n",
 	} {
 		write(t, filepath.Join(dir, name), text)
@@ -180,7 +182,8 @@ func TestReleaseFiles(t *testing.T) {
 			}
 		}
 		slices.Sort(got)
-		inside := []string{"CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "NOTICES", "README.md", "ROADMAP.md", "SECURITY.md", "docker-compose.yml", "docs/es/own-user.md", "docs/own-user.md", program}
+		inside := []string{"CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "NOTICES", "README.md", "ROADMAP.md", "SECURITY.md", "docker-compose.yml", "docs/es/own-user.md", "docs/own-user.md",
+			"internal/service/fipni.plist", "internal/service/fipni.service", "logo/wordmark-dark.svg", "logo/wordmark-light.svg", program}
 		if icon != "" {
 			inside = append(inside, icon)
 		}

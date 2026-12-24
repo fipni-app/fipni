@@ -22,8 +22,9 @@ darwin/amd64 macos-amd64
 windows/amd64 windows-amd64'
 
 # What is in an archive next to the program. NOTICES has the licenses of other people's
-# code in it, and must go along. Fipni's own messages name the guides.
-beside='LICENSE NOTICES README.md CHANGELOG.md ROADMAP.md CONTRIBUTING.md SECURITY.md docker-compose.yml docs'
+# code in it, and must go along. Fipni's own messages name the guides. The last four are what
+# the README shows at its top, and what a guide leads to.
+beside='LICENSE NOTICES README.md CHANGELOG.md ROADMAP.md CONTRIBUTING.md SECURITY.md docker-compose.yml docs logo/wordmark-light.svg logo/wordmark-dark.svg internal/service/fipni.service internal/service/fipni.plist'
 
 version=${1:-} out=${2:-}
 if [ $# -ne 2 ] || ! [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z]+(\.[0-9]+)?)?$ ]]; then
@@ -64,7 +65,8 @@ while read -r system name; do
 		(cd "$work/source" && CGO_ENABLED=0 GOOS="${system%/*}" GOARCH="${system#*/}" go build -trimpath -buildvcs=false \
 			-ldflags "-s -w$([[ $system == windows/* ]] && echo ' -H=windowsgui')" -o "$work/$name/$folder/${program/fipni/fipni-tray}" ./cmd/fipni-tray)
 	fi
-	for file in $beside; do cp -r "$work/source/$file" "$work/$name/$folder/"; done
+	# shellcheck disable=SC2086 # a list of names without spaces
+	(cd "$work/source" && cp -r --parents $beside "$work/$name/$folder/")
 	cd "$work/$name"
 	chmod -R u=rwX,go=rX "$folder"
 	find "$folder" -exec touch -d "@$moment" {} +

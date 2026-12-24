@@ -160,8 +160,7 @@ func TestNoReleaseYetIsMarked(t *testing.T) {
 	t.Logf("%d files say that there is no release yet", marked)
 }
 
-// The guides in an archive lead to files that are in it too, but for the two that tell the
-// system how to start Fipni: those are only in the source.
+// The guides in an archive lead to files that are in it too, and so do their pictures.
 func TestLinksInAReleaseLeadSomewhere(t *testing.T) {
 	list := regexp.MustCompile(`(?m)^beside='([^']*)'$`).FindStringSubmatch(read(t, "../scripts/release.sh"))
 	if list == nil {
@@ -170,21 +169,28 @@ func TestLinksInAReleaseLeadSomewhere(t *testing.T) {
 	beside := strings.Fields(list[1])
 	english, _ := filepath.Glob("../docs/*.md")
 	spanish, _ := filepath.Glob("../docs/es/*.md")
-	link := regexp.MustCompile(`\]\(([^)\s#]+)[^)\s]*\)`)
+	link := regexp.MustCompile(`\]\(([^)\s#]+)[^)\s]*\)|<(?:a|img|source)\s[^>]*(?:href|src|srcset)="([^"#]+)`)
+	pictures := 0
 	for _, file := range append(append(english, spanish...), "../README.md", "../CHANGELOG.md", "../SECURITY.md", "../CONTRIBUTING.md", "../ROADMAP.md") {
 		switch filepath.Base(file) {
 		case "PLAN.md", "decisions.md", "cleanup-review.md":
 			continue
 		}
 		for _, m := range link.FindAllStringSubmatch(read(t, file), -1) {
+			m[1] += m[2] // one of the two is empty
 			if strings.Contains(m[1], "://") || strings.HasPrefix(m[1], "/") || m[1] == "..." {
 				continue
 			}
 			to := path.Join(path.Dir(strings.TrimPrefix(filepath.ToSlash(file), "../")), m[1])
-			first, _, _ := strings.Cut(to, "/")
-			if !slices.Contains(beside, first) && to != "internal/service/fipni.service" && to != "internal/service/fipni.plist" {
+			if strings.HasPrefix(to, "logo/") {
+				pictures++
+			}
+			if !slices.ContainsFunc(beside, func(in string) bool { return to == in || strings.HasPrefix(to, in+"/") }) {
 				t.Errorf("%s leads to %s, which is not in a release", file, to)
 			}
 		}
+	}
+	if pictures != 4 { // a light and a dark one at the top of each README
+		t.Errorf("%d pictures of the logo were looked at, want 4: the search is broken", pictures)
 	}
 }
