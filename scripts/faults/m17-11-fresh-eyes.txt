@@ -3,4 +3,7 @@ internal/cli/service.go|s/\} else if warning := e\.programWarning\(where\); warn
 internal/cli/service.go|s/\} else if warning := e\.programWarning\(where\); warning != "" \{\n\t\tfmt/} else if warning := e.programWarning(where); false \&\& warning != "" {\n\t\tfmt/|an install does not say that others can change the program
 internal/cli/service.go|s/if !where\.Own \{\n\t\treturn ""\n\t\}/if false {\n\t\treturn ""\n\t}/|a person's own service warns of its own person
 internal/cli/service.go|s/if err != nil \x7c\x7c path == "" \{\n\t\treturn ""/if err != nil {\n\t\treturn ""/|every program is said to be open to others
+internal/web/static/style.css|s/ overflow-wrap: break-word;//|a long word makes the web page wider than the window
+internal/web/static/style.css|s/ overflow-wrap: anywhere; \}/ }/|a long title makes the breadcrumbs wider than a narrow window
+internal/web/static/style.css|s/grid-template-columns: minmax\(0, 1fr\);/grid-template-columns: 1fr;/|a long title in the menu makes the web page wider than a narrow window
 .github/workflows/release.yml|s/ \x7c\x7c true; \} \x7c sort -V/; } \x7c sort -V/|a rehearsal before the first release fails when the step names its shell

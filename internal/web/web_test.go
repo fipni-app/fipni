@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -291,6 +292,20 @@ func TestAClosedMenuKeepsItsButton(t *testing.T) {
 	page := s.get("GET", "/web/", s.login()).Body.String()
 	if !strings.Contains(page, `<details class="menu" open>`) {
 		t.Errorf("the menu does not start open:\n%s", page)
+	}
+}
+
+// A word that is too long for its line goes on in the next one: it does not make the whole
+// page wider than the window. The breadcrumbs and, in a narrow window, the only column get
+// their width from the words in them, unless they are told not to. Only a browser shows it
+// for certain.
+func TestALongWordStaysInThePage(t *testing.T) {
+	css := newSite(t).get("GET", "/web/style.css", "").Body.String()
+	for _, rule := range []string{`(?m)^body \{[^}]*overflow-wrap: break-word;`, `(?m)^\.crumbs \{[^}]*overflow-wrap: anywhere;`,
+		`(?s)@media \(max-width: 800px\) \{\s*\.shell \{ grid-template-columns: minmax\(0, 1fr\); \}`} {
+		if !regexp.MustCompile(rule).MatchString(css) {
+			t.Errorf("the style sheet has nothing like %s", rule)
+		}
 	}
 }
 
