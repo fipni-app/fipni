@@ -173,6 +173,14 @@ function Mine {
 }
 function MinePid { (Get-CimInstance Win32_Process -Filter "Name='fipni.exe'" | Where-Object { $_.ExecutablePath -eq $mineProgram -and $_.CommandLine -like '* as-task *' }).ProcessId }
 function MineStopped { ([regex]::Matches((Log $mineLog), '(?m)^Fipni stopped\.')).Count }
+# MineOpen is how many were started and did not say goodbye. The one that runs is among them, so a
+# restart leaves the number as it was, and one that was killed makes it one more. The goodbyes alone
+# do not tell: every minute Windows starts Fipni when none runs, also in the moment between the old
+# one and the new one, and then that one is stopped too and says goodbye as well.
+function MineOpen {
+	$text = Log $mineLog
+	[regex]::Matches($text, '(?m)^Fipni is running at ').Count - [regex]::Matches($text, '(?m)^Fipni stopped\.').Count
+}
 function NothingOfMine($title) {
 	if (Find-Mine) {
 		Bad "${title}: something was made" (Get-Item $mineTop, $mineKeeps, $mineData -Force -ErrorAction Ignore | Out-String)
@@ -737,12 +745,13 @@ Has 'another data folder: refused' $out "the service uses another data folder: $
 Mine invite bot
 Is 'invite' $code 0
 $stops = MineStopped
+$open = MineOpen
 Run $New service install --just-me
 Is 'a newer program' $code 0
 HasNot 'the task is as Fipni wrote it' $out 'It was left as it is'
 Is 'it is in place' (& $mineProgram version) (& $New version)
 if ((MinePid) -eq $is) { Bad 'still the old process' } else { Ok 'started again' }
-Is 'the old one ended cleanly' (MineStopped) ($stops + 1)
+Is 'the old one ended cleanly' (MineOpen) $open
 Is 'and is gone' (Get-ChildItem $mineTop -Force).Count 1
 Mine agents
 Has 'the data stayed' $out 'bot'
@@ -750,7 +759,8 @@ foreach ($n in 1..3) {
 	Mine service restart
 	Is 'a restart right after another' $code 0
 }
-Is 'each ended cleanly' (MineStopped) ($stops + 4)
+Is 'each ended cleanly' (MineOpen) $open
+if ((MineStopped) -ge $stops + 4) { Ok 'and there was one each time' } else { Bad "only $((MineStopped) - $stops) of 4 have ended" }
 $is = MinePid
 icacls.exe $mineProgram /grant '*S-1-5-32-545:M' | Out-Null
 Mine service restart
@@ -832,14 +842,14 @@ Is 'a restart of one that has stopped' $code 0
 $null = Add-Type -Namespace Fipni -Name Nt -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr process);'
 $is = MinePid
 Is 'it is frozen' ([Fipni.Nt]::NtSuspendProcess((Get-Process -Id $is).Handle)) 0
-$stops = MineStopped
+$open = MineOpen
 $begun = Get-Date
 Mine service restart
 Is 'a restart works all the same' $code 0
 $took = [int]((Get-Date) - $begun).TotalSeconds
 if ($took -ge 85 -and $took -lt 130) { Ok "and has waited for it ($took seconds)" } else { Bad "it waited $took seconds" }
 if ((MinePid) -and (MinePid) -ne $is) { Ok 'the frozen one was ended' } else { Bad 'the frozen one is still there' }
-Is 'and could not say goodbye' (MineStopped) $stops
+Is 'and could not say goodbye' (MineOpen) ($open + 1)
 Mine agents
 Has 'the data is whole' $out 'bot'
 
