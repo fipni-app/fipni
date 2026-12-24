@@ -24,6 +24,9 @@ administrador.
 **En Windows** necesitas dos ventanas de PowerShell: una normal, desde el menú Inicio, y **la del administrador**: clic derecho en Inicio, y después
 "Terminal (Administrador)" o "Windows PowerShell (Administrador)". Cada paso dice cuál.
 
+**Para que Fipni hable español en Windows,** escribe `$env:FIPNI_LANG = 'es'` lo primero en cada una de las dos ventanas. Si no, habla inglés, y las
+palabras que salen no son las de esta página. El idioma del paso 2 es también el de la página web, y para cambiarlo después hay que desinstalar Fipni antes.
+
 ## 1. Consigue el programa
 
 Ve antes a una carpeta tuya, como tu carpeta personal.
@@ -196,7 +199,7 @@ Si eso no ayuda, [cuéntanoslo](https://github.com/fipni-app/fipni/issues). Sin 
   texto. Es corto, y dice lo que hace.
 - **Otra versión que no sea la más nueva:** en Linux y en un Mac, pon `FIPNI_VERSION=v0.1.0` delante de `sh`; en Windows, escribe
   antes `$env:FIPNI_VERSION = 'v0.1.0'`.
-- **En español:** lo mismo con `FIPNI_LANG`, y `es`. En Linux y en un Mac sigue por sí solo el idioma de tu sistema.
+- **En español:** lo mismo con `FIPNI_LANG`, y `es`; en Windows, [en las dos ventanas](#antes-de-empezar). En Linux y en un Mac sigue por sí solo el idioma de tu sistema.
 
 ## A mano
 
