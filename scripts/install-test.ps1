@@ -1,12 +1,15 @@
 # Installs a trial release for real on Windows, as the guide says (docs/install.md): the
 # one-line command, in Windows' own PowerShell and in PowerShell 7, then the commands that it
-# prints, up to a Fipni that answers. The files come from this computer itself, under the same
-# addresses as on GitHub. The same as install-test.sh does on Linux and a Mac. GitHub runs it
-# at every push, on a computer that is thrown away afterwards.
+# prints, then an invite, the key for it and a first page. No agent's program is tried: the page
+# is saved over REST. The files come from this computer itself, under the same addresses as on
+# GitHub. The same as install-test.sh does on Linux and a Mac. GitHub runs it at every push, on a
+# computer that is thrown away afterwards.
 #
 # ONLY FOR A COMPUTER THAT IS THROWN AWAY AFTERWARDS: it installs Fipni as a service, and
 # leaves the data there. So it starts only when FIPNI_THROWAWAY=yes is set and no Fipni is
 # installed.
+#
+# Never print what "invite" says, nor the key: GitHub's logs are public.
 #
 # Usage: $env:FIPNI_THROWAWAY = 'yes'; pwsh scripts/install-test.ps1 FOLDER VERSION
 #
@@ -17,7 +20,7 @@ param([string]$Files, [string]$Version)
 $ErrorActionPreference = 'Stop'
 $program = "$env:ProgramFiles\Fipni\fipni.exe"
 if ($env:FIPNI_THROWAWAY -ne 'yes' -or -not $IsWindows -or -not $Version -or -not $Files -or -not (Test-Path "$Files/SHA256SUMS")) {
-	Get-Content $PSCommandPath | Select-Object -First 14 | ForEach-Object { $_ -replace '^# ?', '' }
+	Get-Content $PSCommandPath | Select-Object -First 17 | ForEach-Object { $_ -replace '^# ?', '' }
 	exit 2
 }
 if ((Test-Path "$env:ProgramFiles\Fipni") -or (Test-Path "$env:ProgramData\Fipni")) {
@@ -125,6 +128,32 @@ try {
 	Has 'Fipni runs' $out 'Fipni is running.'
 	Is 'the installed program' (& $program version) "Fipni version $Version"
 	Is 'it answers, and asks for a key' (curl.exe -s -m 5 -o NUL -w '%{http_code}' http://127.0.0.1:8765/api/v1/pages) 401
+
+	'== an agent, and its first page'
+	$guide = @(Get-Content "$work\pwsh\fipni-$Version\docs\install.md" -Encoding utf8)
+	$typed = 'cd "C:\Program Files\Fipni"', '.\fipni invite my-agent'
+	foreach ($line in $typed) { if ($guide -ccontains $line) { Ok "the guide has: $line" } else { Bad "the guide does not have: $line" } }
+	$invited = @(& powershell -NoProfile -NonInteractive -Command (($typed -join '; ') + '; exit $LASTEXITCODE') 2>&1 | ForEach-Object { "$_" })
+	Is 'it makes an invite' $LASTEXITCODE 0
+	# Its lines that are set in: the code alone, and the command that asks for it.
+	$env:FIPNI_TEST_CODE = "$($invited -match '^    \S+$')".Trim()
+	$connect = "$($invited -match '^    .* connect ')".Trim() + ' --for claude'
+	Is 'the command that it printed' $connect "& '$program' connect --url http://127.0.0.1:8765 --save ~/my-agent.key --for claude"
+	$out = (& powershell -NoProfile -NonInteractive -Command "`$env:FIPNI_TEST_CODE | $connect; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { "$_" }) -join "`n"
+	Is 'it works' $LASTEXITCODE 0
+	$env:FIPNI_TEST_CODE = $null
+	Has 'the key works' $out 'The key works at http://127.0.0.1:8765, for MCP and for REST.'
+	Has 'it says what to paste' $out 'claude mcp add'
+	$headers = @{ Authorization = "Bearer $((Get-Content -Raw "$HOME\my-agent.key").Trim())" }
+	$page = @{ path = 'notes/first-page'; title = 'First page'; content = 'hello' } | ConvertTo-Json
+	$saved = Invoke-RestMethod http://127.0.0.1:8765/api/v1/pages -Method Post -Headers $headers -ContentType 'application/json' -Body $page
+	Is 'a page is saved' $saved.revision 1
+	$there = Invoke-RestMethod http://127.0.0.1:8765/api/v1/pages/notes/first-page -Headers $headers
+	Is 'it is there' $there.content 'hello'
+	Is 'its owner' $there.owner 'my-agent'
+	Remove-Item "$HOME\my-agent.key" -ErrorAction SilentlyContinue
+
+	'== taking it off'
 	$out = (& $program service uninstall 2>&1 | ForEach-Object { "$_" }) -join "`n"
 	if ($LASTEXITCODE -eq 0) { Ok 'it can be taken off' } else { Bad 'it cannot be taken off' $out }
 } finally {

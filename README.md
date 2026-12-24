@@ -156,7 +156,7 @@ The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files a
 
 `./scripts/service-test.sh` installs, upgrades and uninstalls `fipni service` for real. It is **only for a computer that is thrown away afterwards**, and refuses to start on any other; GitHub runs it on Linux at the same times, and its counterparts `service-test-mac.sh` and `service-test-windows.ps1` on a Mac and on Windows.
 
-`./scripts/release.sh v0.0.0-trial FOLDER` builds the files of a release from the last commit, and publishes nothing. GitHub does that at every push too, and installs them with the real scripts on Linux, a Mac and Windows (`install-test.sh` and `install-test.ps1`, also **only for a computer that is thrown away afterwards**). Only when a version's tag is pushed, and every check has passed, are they published ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
+`./scripts/release.sh v0.0.0-trial FOLDER` builds the files of a release from the last commit, and publishes nothing. GitHub does that at every push too, and installs them with the real scripts on Linux, a Mac and Windows, up to a first saved page (`install-test.sh` and `install-test.ps1`, also **only for a computer that is thrown away afterwards**). Only when a version's tag is pushed, and every check has passed, are they published ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
 
 <details>
 <summary>More testing & contributor commands</summary>

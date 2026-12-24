@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Installs a trial release for real on Linux or a Mac, as the guide says (docs/install.md):
-# the one-line command, then the commands that it prints, up to a Fipni that answers. The
-# files come from this computer itself, under the same addresses as on GitHub. GitHub runs
-# it at every push, on computers that are thrown away afterwards.
+# the one-line command, then the commands that it prints, then an invite, the key for it and
+# a first page. No agent's program is tried: the page is saved over REST. The files come from
+# this computer itself, under the same addresses as on GitHub. GitHub runs it at every push,
+# on computers that are thrown away afterwards.
 #
 # ONLY FOR A COMPUTER THAT IS THROWN AWAY AFTERWARDS: it installs Fipni as a service, with a
 # user of its own, and leaves that user and the data there. So it starts only when
 # FIPNI_THROWAWAY=yes is set and no Fipni is installed.
+#
+# Never print what "invite" says, nor the key: GitHub's logs are public.
 #
 # Usage: FIPNI_THROWAWAY=yes scripts/install-test.sh FOLDER VERSION
 #
@@ -107,6 +110,36 @@ if out=$(sh -e "$work/typed" 2>&1 </dev/null); then ok "they work"; else bad "th
 has "Fipni runs" "$out" "Fipni is running."
 is "the installed program" "$($program version 2>&1)" "Fipni version $version"
 is "it answers, and asks for a key" "$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/v1/pages)" 401
+
+echo "== an agent, and its first page"
+guide=$work/here/fipni-$version/docs/install.md
+in_guide() { if grep -qxF -- "$1" "$guide"; then ok "the guide has: $1"; else bad "the guide does not have: $1"; fi; }
+invite="sudo -u fipni $program invite my-agent"
+[ "$(uname)" = Darwin ] && invite="sudo -H -u fipni $program invite my-agent"
+in_guide "$invite"
+invited=$(sh -c "$invite" 2>&1 </dev/null)
+is "it makes an invite" "$?" 0
+# Its lines that are set in: the code alone, and the command that asks for it.
+code=$(echo "$invited" | sed -n 's/^    \([^ ][^ ]*\)$/\1/p')
+connect="$(echo "$invited" | sed -n 's/^    \(.* connect .*\)$/\1/p') --for claude"
+is "the command that it printed" "$connect" "$program connect --url http://127.0.0.1:8765 --save ~/my-agent.key --for claude"
+[ "$(uname)" = Linux ] && in_guide "$connect" # the guide shows this one only for Linux
+out=$(echo "$code" | sh -c "$connect" 2>&1)
+is "it works" "$?" 0
+has "the key works" "$out" "The key works at http://127.0.0.1:8765, for MCP and for REST."
+has "it says what to paste" "$out" "claude mcp add-json"
+# ask PATH [PAGE]: over REST. The key goes in by standard input, where no list of programs shows it.
+ask() {
+	printf 'header = "Authorization: Bearer %s"\n' "$(cat ~/my-agent.key)" |
+		curl -q -s -m 10 -K - ${2:+-d "$2"} "http://127.0.0.1:8765/api/v1/$1" 2>&1
+}
+has "a page is saved" "$(ask pages '{"path":"notes/first-page","title":"First page","content":"hello"}')" '"revision":1'
+page=$(ask pages/notes/first-page)
+has "it is there" "$page" '"content":"hello"'
+has "its owner" "$page" '"owner":"my-agent"'
+rm -f ~/my-agent.key
+
+echo "== taking it off"
 if out=$(sudo $program service uninstall 2>&1 </dev/null); then ok "it can be taken off"; else bad "it cannot be taken off" "$out"; fi
 
 if [ $fails -gt 0 ]; then

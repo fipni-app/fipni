@@ -160,7 +160,7 @@ El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Act
 
 `./scripts/service-test.sh` instala, actualiza y desinstala `fipni service` de verdad. Es **solo para un ordenador que se tira después**, y se niega a empezar en cualquier otro; GitHub lo ejecuta en Linux en los mismos momentos, y sus equivalentes `service-test-mac.sh` y `service-test-windows.ps1` en un Mac y en Windows.
 
-`./scripts/release.sh v0.0.0-trial CARPETA` construye los archivos de una versión a partir del último commit, y no publica nada. GitHub también lo hace en cada envío (push), y los instala con los scripts de verdad en Linux, un Mac y Windows (`install-test.sh` e `install-test.ps1`, también **solo para un ordenador que se tira después**). Solo cuando se envía la etiqueta de una versión, y han pasado todas las comprobaciones, se publican ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
+`./scripts/release.sh v0.0.0-trial CARPETA` construye los archivos de una versión a partir del último commit, y no publica nada. GitHub también lo hace en cada envío (push), y los instala con los scripts de verdad en Linux, un Mac y Windows, hasta una primera página guardada (`install-test.sh` e `install-test.ps1`, también **solo para un ordenador que se tira después**). Solo cuando se envía la etiqueta de una versión, y han pasado todas las comprobaciones, se publican ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
 
 <details>
 <summary>Más pruebas y comandos para quien contribuye</summary>
