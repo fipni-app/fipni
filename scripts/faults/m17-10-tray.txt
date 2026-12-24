@@ -26,7 +26,7 @@ internal/tray/tray.go|s/if errors\.Is\(err, errNobody\)/if false/|it does not sa
 internal/tray/tray.go|s/if a\.want != "" && is\.state\.Is == a\.want/if false/|what to type stays after it was done
 internal/tray/tray.go|s/v\.icon, v\.line, v\.turn = logo\.Stopped/v.icon, v.line, v.turn = logo.Off/|one that failed looks as if it were off
 internal/tray/tray.go|s/case opened:\n\t\t\t\tlook\(\)/case opened:/|opening the menu asks nothing
-internal/tray/tray.go|s/case <-tick\.C:\n\t\t\tlook\(\)/case <-tick.C:/|how Fipni is gets asked only once
+internal/tray/tray.go|s/(if !looking \{ \/\/ an answer[^\n]*\n)\t\t\t\tlook\(\)\n/$1/|how Fipni is gets asked only once
 internal/tray/tray.go|s/ && t\.Year\(\) == now\.Year\(\)//|a time of another year is shown without its day
 internal/tray/login.go|s/if _, this := l\.has\(l\.place\); this \{/if true {/|a copy is made that nobody asked for
 internal/tray/login.go|s/case !there\.Mode\(\)\.IsRegular\(\):/case false:/|what is no file is not refused by name
@@ -42,14 +42,14 @@ internal/tray/linux.go|s/tell\(ctx, line, text\.Error\(err\)\)/_ = text/|nobody 
 internal/tray/linux.go|s/if os\.Getenv\("DISPLAY"\) == "" && os\.Getenv\("WAYLAND_DISPLAY"\) == "" \{/if false {/|a login without a screen counts as a desktop without a place for icons
 internal/tray/linux.go|s/if os\.Getenv\("DISPLAY"\) == "" && os\.Getenv/if os.Getenv/|a desktop of the older kind (X11) counts as none
 internal/tray/linux.go|s/ && os\.Getenv\("WAYLAND_DISPLAY"\) == ""//|a desktop of the newer kind (Wayland) counts as none
-internal/tray/linux.go|s/(0, showsThem\)\.Store\(&there\); err != nil \{\n\t\t\treturn )noDesktop/$1err/|a login that ends in the meantime is told in the library's words
+internal/tray/linux.go|s/(0, showsThem\)\.Store\(&there\); err != nil \{\n\t\t\treturn )errNoDesktop/$1err/|a login that ends in the meantime is told in the library's words
 internal/tray/linux.go|s/(\t\tif there \{\n\t\t\treturn nil\n\t\t\}\n)(.*?)(\t\tif time\.Now)/$2$1$3/s|a place for the icon is not seen from a login without a screen
 internal/tray/linux.go|s/case <-line\.Context\(\)\.Done\(\):[^\n]*\n//|the icon's program goes on after the login is over
 internal/tray/linux.go|s/const underlines = "_"/const underlines = "~"/|the menu swallows a letter of a path
 internal/tray/linux.go|s/ownProgram = "\/usr\/local\/bin\/fipni"/ownProgram = "\/usr\/bin\/fipni"/|the icon looks for Fipni in another place than it is put
 internal/tray/menu.go|s/able\(m\.web, v\.web != ""\)/able(m.web, true)/|a page can be opened that is not there
 internal/tray/menu.go|s/able\(m\.turn, v\.turn != "" && !v\.busy\)/able(m.turn, false)/|the entry that turns Fipni off cannot be clicked
-internal/tray/menu.go|s/if errors\.Is\(err, errAlready\) \{\n\t\tfailed\(err\)\n\t\treturn 0/if errors.Is(err, errAlready) {\n\t\tfailed(err)\n\t\treturn 1/|a second icon ends with an error
+internal/tray/menu.go|s/("err_tray_already", words\)\)\)\n\t\treturn )0/${1}1/|a second icon ends with an error
 internal/tray/tray.go|s/"github.com\/fipni-app\/fipni\/logo"\n\)/"github.com\/fipni-app\/fipni\/logo"\n\t_ "github.com\/fipni-app\/fipni\/internal\/secrets"\n)/|the icon's program has Fipni's secrets part in it
 cmd/fipni-tray/main.go|s/\tsignal\.Ignore\(syscall\.SIGHUP\)\n//|the icon goes with the terminal that it was started from
 logo/logo.go|s/file\(name \+ "\.png"\)/file("on.png")/|every picture is the same

@@ -339,7 +339,9 @@ func TestASlowAnswerIsShown(t *testing.T) {
 		if v := at(); v.line != "" {
 			t.Errorf("nothing is known yet: %+v", v)
 		}
-		time.Sleep(d.slow)
+		time.Sleep(time.Second)
+		clicks <- opened // somebody who opens the menu in that time does not wait longer for it
+		time.Sleep(d.slow - time.Second)
 		if v := at(); v.line != "Fipni is running, since 17:20" {
 			t.Errorf("it answered: %+v", v)
 		}

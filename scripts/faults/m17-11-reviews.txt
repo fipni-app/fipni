@@ -1,0 +1,31 @@
+scripts/install.sh|s/\tfi\n\tnot_github\n/\tfi\n/|a trial is downloaded without a word about where from
+scripts/install.sh|s/\tnot_github\n\}\n/}\n/|a trial ends as if it came from GitHub
+scripts/install.sh|s/\(umask go-w && mkdir "\$folder" 2>\/dev\/null\) \x7c\x7c here_already/mkdir -p "\$folder"/|Fipni goes into a folder that came meanwhile
+scripts/install.sh|s/ version 2>&1\) \x7c\x7c says=\n/ version 2>&1) \x7c\x7c :\n/|a program that ends with an error is kept
+README.md|s/curl --proto '=https' -fsSL/curl -fsSL/|the README's line can be led to an address without encryption
+docs/install.md|s/\nsha256sum -c --ignore-missing/\nsha256sum -c/|the guide's command fails for a right download
+docs/es/install.md|s/\nshasum -a 256 -c --ignore-missing/\nshasum -c --ignore-missing/|the Spanish guide has another command for a Mac
+.github/workflows/release.yml|s/\*-\* \x7c "\$newest"\) ;;/*) ;;/|a tag for an older version becomes the newest release
+.github/workflows/release.yml|s/\*-\* \x7c "\$newest"\) ;;/"\$newest") ;;/|a rehearsal of an older version is refused
+.github/workflows/release.yml|s/ \x7c sort -V \x7c/ \x7c sort \x7c/|v0.9 counts as newer than v0.10
+.github/workflows/release.yml|s/ \x7c grep -E '\^v\[0-9\][^\n]* \x7c sort -V/ \x7c sort -V/|a rehearsal or another tag counts as the newest version
+.github/workflows/release.yml|s/login-action\@[0-9a-f]{40} # v4\.8\.0/login-action\@v4/|the step that gets the key can be exchanged by others
+.github/workflows/linux.yml|s/checkout\@[0-9a-f]{40}/checkout\@0000000000000000000000000000000000000000/|one workflow runs another version than the rest
+internal/cli/service.go|s/\} else if where\.Stays \{/} else if false {/|the command that turns the person's own one on means the other one
+internal/i18n/messages/en.json|s/did not stop: it still runs \(process %d\), and is still installed/still runs (process %d), so the service was left in place/|a Fipni that did not stop is told as one that was to be removed
+internal/tray/fipni.go|s/return status\{state: state\{Is: byHand\}\}\n/return status{state: state{Is: byHand}, web: page(usual)}\n/|the icon opens the page of whatever answers in the place of a Fipni that is off
+internal/tray/fipni.go|s/\t\t\tfunc\(s state\) bool \{ return of\(s, programs\)\.path != "" \},\n//|a service without a program hides the person's own one
+internal/tray/tray.go|s/late, more := old, again/late, more := old \x7c\x7c again, again/|an answer is thrown away when somebody opens the menu
+internal/tray/tray.go|s/late, more := old, again/late, more := old \&\& false, again/|an answer from before Fipni was turned off is shown
+internal/tray/tray.go|s/\t\t\t\t\told = looking\n/\t\t\t\t\told = false\n/|nobody notes that a question is older than the click
+internal/tray/tray.go|s/if more \{\n\t\t\t\tlook\(\)/if more {/|who opens the menu while it is asked sees the older answer
+internal/tray/tray.go|s/\tif p\.own \{\n\t\tif path, err := changeable/\tif false {\n\t\tif path, err := changeable/|a program that others can change is run as the administrator
+internal/tray/tray.go|s/\tif p\.own \{\n\t\tif path, err := changeable/\tif true {\n\t\tif path, err := changeable/|the person's own Fipni is refused
+internal/tray/tray.go|s/(changeable\(p\.path\); err != nil \{\n\t\t\treturn )err\n/$1a.desk.do(p, a.command(p, word)...)\n/|what cannot be told counts as fine
+internal/tray/tray.go|s/var changeable = whocan\.Changeable/var changeable = func(p string) (string, error) { _, err := whocan.Changeable(p); return "", err }/|the icon does not look at the real program
+internal/tray/tray.go|s/a\.text\.T\("tray_changeable", string\(others\)\)/a.text.T("tray_changeable", a.typed(a.is.program, word))/|the menu gives the command that would run the same program
+internal/tray/linux.go|s/return err \/\/ it says when there is no browser/_ = err\n\t\treturn nil/|nobody hears that no browser opened
+internal/tray/linux.go|s/time\.After\(2 \* time\.Second\)/time.After(20 * time.Second)/|the menu waits until the browser is closed
+internal/tray/menu.go|s/\tcase <-ctx\.Done\(\):\n\tcase <-time\.After\(readyWait\)/\tcase <-time.After(readyWait)/|who stops the icon at its start has to wait
+internal/tray/menu.go|s/case <-time\.After\(readyWait\):/case <-time.After(1000 * readyWait):/|an icon that never comes is waited for without an end
+internal/i18n/messages/es.json|s/Tu sistema no ha dado los derechos del administrador\. Escribe/Aquí ninguna ventana puede pedir tu contraseña. Escribe/|a wrong password is told as a missing window

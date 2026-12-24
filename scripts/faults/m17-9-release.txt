@@ -4,8 +4,8 @@ scripts/install.sh|s/\{64\}/{1,64}/|a checksum that is too short is taken
 scripts/install.sh|s/  if \[ -n "\$version" \] && \[ "\$version" != "\$found" \]; then/  if false; then/; s/\tif \[ -n "\$version" \] && \[ "\$version" != "\$found" \]; then/\tif false; then/|the list may be for another version than the one asked for
 scripts/install.sh|s/if \[ -e "\$folder" \] \x7c\x7c \[ -L "\$folder" \]; then/if false; then/|a folder that is there already is written into
 scripts/install.sh|s/ \x7c\x7c \[ -L "\$folder" \]//|a link that leads nowhere counts as a free name
-scripts/install.sh|s/http:\/\/127\.0\.0\.1:\*\)/http:\/\/*)/|downloads without encryption, from anywhere
-scripts/install.sh|s/http:\/\/127\.0\.0\.1:\*\)/http:\/\/127.0.0.1*)/|a name that begins like this computer's address counts as this computer
+scripts/install.sh|s/case \$from in http:\/\/127\.0\.0\.1:\*\) port=\$\{from#http:\/\/127\.0\.0\.1:\}/case \$from in http:\/\/*:*) port=\${from##*:}/|a trial comes from another computer
+scripts/install.sh|s/\t\t'' \x7c \*\[!0-9\]\*\)\n/\t\t'')\n/|a name in front of another computer's address counts as this computer
 scripts/install.sh|s/ --proto "\$protocol"//|curl may be led to an address without encryption
 scripts/install.sh|s/\ttrap 'rm -rf "\$work"' EXIT\n//|what was downloaded stays behind
 scripts/install.sh|s/\t\*\[!0-9a-z\.-\]\*\) wrong_version ;;\n//|a version can lead to another address
