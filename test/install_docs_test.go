@@ -101,7 +101,7 @@ func TestNoReleaseYetIsMarked(t *testing.T) {
 	spanish, _ := filepath.Glob("../docs/es/*.md")
 	words := regexp.MustCompile(`(?i)from v0\.1\.0 on|first release|no releases yet|nothing is released yet|a partir de la v0\.1\.0|primera versión`)
 	marked := 0
-	for _, file := range append(append(english, spanish...), "../README.md", "../SECURITY.md", "../CHANGELOG.md") {
+	for _, file := range append(append(english, spanish...), "../README.md", "../SECURITY.md", "../CHANGELOG.md", "../ROADMAP.md") {
 		switch filepath.Base(file) {
 		case "PLAN.md", "decisions.md", "cleanup-review.md":
 			continue // local notes, not in the repository

@@ -1,0 +1,5 @@
+README.md|s/\[All guides\]\(#documentation\)/[All guides](#guides)/|a quick link leads to a heading that the README does not have
+docs/es/README.md|s/\[Conectar un agente\]\(connect\.md\)/[Conectar un agente](conectar.md)/|a Spanish quick link leads to a page that does not exist
+ROADMAP.md|s/\(docs\/tray\.md\)/(docs\/icon.md)/|the roadmap links to a page that does not exist
+CHANGELOG.md|s/\(docs\/network\.md#on-a-mac\)/(docs\/network.md#a-mac)/|the changelog links to a heading that does not exist
+ROADMAP.md|s/<!-- until the first release -->\n//|a real release could carry a roadmap that says nothing is released yet

@@ -250,11 +250,11 @@ func docShape(text string) shape {
 }
 
 // Every relative link in the docs, English and Spanish, and in the files at
-// the top for contributors, leads to a file that exists.
+// the top of the repository, leads to a file that exists.
 func TestDocLinksLeadSomewhere(t *testing.T) {
 	files, _ := filepath.Glob("../docs/*.md")
 	spanish, _ := filepath.Glob("../docs/es/*.md")
-	files = append(append(files, spanish...), "../README.md", "../SECURITY.md", "../CONTRIBUTING.md")
+	files = append(append(files, spanish...), "../README.md", "../CHANGELOG.md", "../ROADMAP.md", "../SECURITY.md", "../CONTRIBUTING.md")
 	link := regexp.MustCompile(`\]\(([^)\s]+)\)`)
 	checked := 0
 	for _, file := range files {
