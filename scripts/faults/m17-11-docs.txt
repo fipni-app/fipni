@@ -9,3 +9,10 @@ internal/i18n/messages/en.json|s/"For an agent on this computer, type:"/"For an 
 scripts/install.sh|s/say "The checksum is right\. Fipni/say "The checksum is good. Fipni/|the script prints other words than the guide tells a person to look for
 docs/es/install.md|s/\n\.\\fipni invite my-agent\n/\n.\\fipni invite mi-agente\n/|the Spanish guide has another command for Windows than the English one
 docs/install.md|s/\n## 4\. Connect it\n/\n## Connect it\n/|the guide loses a step
+README.md|s/srcset="logo\/wordmark-dark\.svg"/srcset="logo\/wordmark-light.svg"/|on GitHub's dark theme the word is dark
+docs/es/README.md|s/src="\.\.\/\.\.\/logo\//src="..\/logo\//|the Spanish README has a picture that does not exist
+README.md|s/ alt="Fipni"//|whoever cannot see the logo finds a README without a title
+docs/es/README.md|s/\n<\/div>\n\n(\[English\][^\n]*\n)/\n$1\n<\/div>\n/|the two READMEs have another layout
+logo/wordmark-dark.svg|s/#ffffff/#15171c/|the word for a dark page is dark
+logo/wordmark-light.svg|s/E0603A/2080FF/|the header has another key than the logo
+logo/make.sh|s/word_after=144/word_after=99/|the header was changed and not made again

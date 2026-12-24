@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/png"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -38,6 +39,32 @@ func TestThePicturesAreMadeFromThisLogo(t *testing.T) {
 
 // plain undoes what Git does to the ends of lines on Windows.
 func plain(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }
+
+// The header of the READMEs is the logo, unchanged, and the word next to it: dark letters for a
+// light page, white ones for a dark page. It needs no font, and has no background.
+func TestTheWordmarks(t *testing.T) {
+	texts := map[string]string{}
+	for _, name := range []string{"logo", "wordmark-light", "wordmark-dark"} {
+		b, err := os.ReadFile(name + ".svg")
+		if err != nil {
+			t.Fatal(err)
+		}
+		texts[name] = plain(b)
+	}
+	shapes := regexp.MustCompile(`(?s)<svg[^>]*>(.*)</svg>`).FindStringSubmatch(strings.TrimSpace(texts["logo"]))[1]
+	for name, color := range map[string]string{"wordmark-light": "#15171c", "wordmark-dark": "#ffffff"} {
+		before, after, ok := strings.Cut(texts[name], shapes+"</svg>")
+		if !ok || strings.Count(before, "<") != 2 || strings.Count(after, "<") != 2 {
+			t.Errorf("%s.svg is not the logo of logo.svg and one shape, the word: run logo/make.sh", name)
+		}
+		if !strings.HasPrefix(after, `<path fill="`+color+`"`) {
+			t.Errorf("%s.svg: the word is not %s", name, color)
+		}
+	}
+	if strings.Replace(texts["wordmark-light"], "#15171c", "#ffffff", 1) != texts["wordmark-dark"] {
+		t.Error("the two differ in more than the color of the word")
+	}
+}
 
 func decoded(t *testing.T, name string) image.Image {
 	t.Helper()

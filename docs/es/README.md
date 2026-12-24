@@ -1,4 +1,13 @@
-# Fipni
+<div align="center">
+
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../logo/wordmark-dark.svg">
+    <img src="../../logo/wordmark-light.svg" alt="Fipni" height="64">
+  </picture>
+</h1>
+
+**Enlaces rápidos:** [Instalar](install.md) · [Inicio rápido](#inicio-rápido-60-segundos) · [Conectar un agente](connect.md) · [Docker](docker.md) · [Todas las guías](#documentación) · [Cambios](../../CHANGELOG.md) (en inglés) · [Hoja de ruta](../../ROADMAP.md) (en inglés)
 
 **Memoria compartida, wiki y capa de seguridad para agentes de IA, en tu propio ordenador.**
 
@@ -9,9 +18,9 @@
 [![Licencia: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](../../LICENSE)
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8.svg)](https://go.dev/dl/)
 
-[English](../../README.md) | **Español**
+</div>
 
-**Enlaces rápidos:** [Instalar](install.md) · [Inicio rápido](#inicio-rápido-60-segundos) · [Conectar un agente](connect.md) · [Docker](docker.md) · [Todas las guías](#documentación) · [Cambios](../../CHANGELOG.md) (en inglés) · [Hoja de ruta](../../ROADMAP.md) (en inglés)
+[English](../../README.md) | **Español**
 
 ![La página web de Fipni, con la lista de carpetas a la izquierda y una guía de ejemplo abierta a la derecha.](../images/fipni-web.png)
 

@@ -1,4 +1,13 @@
-# Fipni
+<div align="center">
+
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/wordmark-dark.svg">
+    <img src="logo/wordmark-light.svg" alt="Fipni" height="64">
+  </picture>
+</h1>
+
+**Quick links:** [Install](docs/install.md) · [Quick start](#quick-start-60-seconds) · [Connect an agent](docs/connect.md) · [Docker](docs/docker.md) · [All guides](#documentation) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 **Self-hosted shared memory, wiki, and safety layer for AI agents.**
 
@@ -9,9 +18,9 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8.svg)](https://go.dev/dl/)
 
-**English** | [Español](docs/es/README.md)
+</div>
 
-**Quick links:** [Install](docs/install.md) · [Quick start](#quick-start-60-seconds) · [Connect an agent](docs/connect.md) · [Docker](docs/docker.md) · [All guides](#documentation) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+**English** | [Español](docs/es/README.md)
 
 ![Fipni's web page, with a folder list on the left and a sample guide open on the right.](docs/images/fipni-web.png)
 

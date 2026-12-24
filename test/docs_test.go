@@ -249,16 +249,17 @@ func docShape(text string) shape {
 	return s
 }
 
-// Every relative link in the docs, English and Spanish, and in the files at
-// the top of the repository, leads to a file that exists.
+// Every relative link and picture in the docs, English and Spanish, and in the
+// files at the top of the repository, leads to a file that exists.
 func TestDocLinksLeadSomewhere(t *testing.T) {
 	files, _ := filepath.Glob("../docs/*.md")
 	spanish, _ := filepath.Glob("../docs/es/*.md")
 	files = append(append(files, spanish...), "../README.md", "../CHANGELOG.md", "../ROADMAP.md", "../SECURITY.md", "../CONTRIBUTING.md")
-	link := regexp.MustCompile(`\]\(([^)\s]+)\)`)
+	link := regexp.MustCompile(`\]\(([^)\s]+)\)|<(?:a|img|source)\s[^>]*(?:href|src|srcset)="([^"]+)"`)
 	checked := 0
 	for _, file := range files {
 		for _, m := range link.FindAllStringSubmatch(read(t, file), -1) {
+			m[1] += m[2] // one of the two is empty
 			target, anchor, _ := strings.Cut(m[1], "#")
 			if target == "..." || strings.Contains(target, "://") || strings.HasPrefix(target, "/") {
 				continue // the web, or a page path in an example
@@ -277,6 +278,35 @@ func TestDocLinksLeadSomewhere(t *testing.T) {
 	}
 	if checked < 30 {
 		t.Errorf("only %d links checked: the search is broken", checked)
+	}
+}
+
+// Both READMEs begin with the logo, which is their title: its words are there for whoever
+// cannot see it. GitHub shows the one with white letters in its dark theme. Under it, also in
+// the middle of the page, are the quick links, what Fipni is, and the badges.
+func TestReadmesBeginWithTheLogo(t *testing.T) {
+	for file, c := range map[string]struct{ up, links, what string }{
+		"../README.md":         {"", "**Quick links:** [", "**Self-hosted "},
+		"../docs/es/README.md": {"../../", "**Enlaces rápidos:** [", "**Memoria compartida"},
+	} {
+		text := read(t, file)
+		title := `<div align="center">
+
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="` + c.up + `logo/wordmark-dark.svg">
+    <img src="` + c.up + `logo/wordmark-light.svg" alt="Fipni" height="64">
+  </picture>
+</h1>
+
+` + c.links
+		if !strings.HasPrefix(text, title) {
+			t.Errorf("%s begins with\n%.420s\nwant\n%s", file, text, title)
+		}
+		middle, _, _ := strings.Cut(text, "\n\n</div>\n\n") // without the empty lines GitHub shows Markdown as it is typed
+		if parts := strings.Split(middle, "\n\n"); len(parts) != 5 || !strings.HasPrefix(parts[3], c.what) || strings.Count(parts[4], "\n[![") != 5 {
+			t.Errorf("%s: in the middle are %q", file, parts)
+		}
 	}
 }
 
