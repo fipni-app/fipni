@@ -357,6 +357,14 @@ func TestInstallScripts(t *testing.T) {
 				if runtime.GOOS == "windows" && c.name != "the newest" { // the console's old alphabet: not the script's doing
 					wanted = slices.DeleteFunc(wanted, func(s string) bool { return strings.ContainsAny(s, "óá") })
 				}
+				// At the beginning, and again as the last thing.
+				loud := "ATTENTION: this does NOT come from GitHub, but from " + d.url
+				if strings.Contains(c.name, "Spanish") {
+					loud = "NO viene de GitHub, sino de " + d.url
+				}
+				if n := strings.Count(flat(text), flat(loud)); n != 2 {
+					t.Errorf("it says %d times that this is not from GitHub:\n%s", n, out)
+				}
 				for _, want := range wanted {
 					if !says(text, want) {
 						t.Errorf("it does not say %q:\n%s", want, out)
@@ -410,6 +418,7 @@ func TestInstallScriptsRefuse(t *testing.T) {
 		}
 	}
 	const noLine = "The list of checksums has no single line for this computer"
+	const onlyHere = "FIPNI_DOWNLOADS is only for trying a release from this computer itself, like http://127.0.0.1:8000."
 	cases := []refusal{
 		{name: "one byte was changed", says: "THE CHECKSUM IS WRONG.", fetches: 2, change: func(d *downloads, own string) {
 			data := slices.Clone(d.files[archive+own])
@@ -439,9 +448,13 @@ func TestInstallScriptsRefuse(t *testing.T) {
 		{name: "a version without v", says: "FIPNI_VERSION must be like v0.1.0.", env: []string{"FIPNI_VERSION=0.0.9"}},
 		{name: "a version that leads elsewhere", says: "FIPNI_VERSION must be like v0.1.0.", env: []string{"FIPNI_VERSION=v0/../../x"}},
 		{name: "a version with a space", says: "FIPNI_VERSION must be like v0.1.0.", env: []string{"FIPNI_VERSION=v0.0.9 x"}},
-		{name: "an address without encryption", says: "FIPNI_DOWNLOADS must begin with https://", env: []string{"FIPNI_DOWNLOADS=http://localhost:1/x"}},
-		{name: "a name that only looks like this computer", says: "FIPNI_DOWNLOADS must begin with https://", env: []string{"FIPNI_DOWNLOADS=http://127.0.0.1.example.test/x"}},
-		{name: "a file of this computer", says: "FIPNI_DOWNLOADS must begin with https://", env: []string{"FIPNI_DOWNLOADS=file:///tmp"}},
+		{name: "another computer", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=https://localhost:1/x"}},
+		{name: "another name for this one", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=http://localhost:1/x"}},
+		{name: "a name that only looks like this computer", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=http://127.0.0.1.example.test/x"}},
+		{name: "this computer as somebody's name", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=http://127.0.0.1:1@localhost:1/x"}},
+		{name: "this computer without a number", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=http://127.0.0.1:/x"}},
+		{name: "only a number", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=80"}},
+		{name: "a file of this computer", says: onlyHere, env: []string{"FIPNI_DOWNLOADS=file:///tmp"}},
 		{name: "a program that does not start", says: "this Fipni does not start on this computer. Nothing was kept.", env: []string{"STAND_IN=nothing"}, fetches: 2},
 		{name: "a program that says another version", says: "this Fipni does not start on this computer. Nothing was kept.", env: []string{"STAND_IN=v0.0.99"}, fetches: 2},
 		{name: "the folder is there", says: "fipni-v0.0.9 is here already", fetches: 1, before: func(t *testing.T, dir string) {
@@ -627,8 +640,8 @@ func TestInstallScriptOnOtherComputers(t *testing.T) {
 			"FIPNI_VERSION=v0.1.0": releases + "/download/v0.1.0/SHA256SUMS",
 		} {
 			os.Remove(said)
-			if out, err := i.run(t, d, dir, `sh <"$SCRIPT"`, path, "FIPNI_DOWNLOADS=", "SAID="+said, "SCRIPT="+script, env); err == nil {
-				t.Errorf("it went on without a list:\n%s", out)
+			if out, err := i.run(t, d, dir, `sh <"$SCRIPT"`, path, "FIPNI_DOWNLOADS=", "SAID="+said, "SCRIPT="+script, env); err == nil || strings.Contains(out, "ATTENTION") {
+				t.Errorf("it went on without a list, or warns of GitHub: %v\n%s", err, out)
 			}
 			asked := read(t, said)
 			if !strings.HasSuffix(asked, " "+want+"\n") || !strings.Contains(asked, " --proto =https ") || strings.Count(asked, "\n") != 1 {

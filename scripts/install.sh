@@ -29,13 +29,22 @@ main() {
 	esac
 
 	# Where the releases are. FIPNI_DOWNLOADS is for trying a release that is not published
-	# yet, from this computer itself; everything else must be encrypted.
+	# yet, from this computer itself and from nowhere else. It is said loudly, as the checksums
+	# come from the same place, so they say nothing about where that is.
 	from=${FIPNI_DOWNLOADS:-https://github.com/fipni-app/fipni/releases}
-	case $from in
-	https://*) protocol='=https' ;;
-	http://127.0.0.1:*) protocol='=http' ;;
-	*) fail "FIPNI_DOWNLOADS must begin with https://" "FIPNI_DOWNLOADS debe empezar por https://" ;;
-	esac
+	protocol='=https'
+	if [ -n "${FIPNI_DOWNLOADS:-}" ]; then
+		port=
+		case $from in http://127.0.0.1:*) port=${from#http://127.0.0.1:} port=${port%%/*} ;; esac
+		case $port in
+		'' | *[!0-9]*)
+			fail "FIPNI_DOWNLOADS is only for trying a release from this computer itself, like http://127.0.0.1:8000. To get Fipni from GitHub, take it away: unset FIPNI_DOWNLOADS" \
+				"FIPNI_DOWNLOADS es solo para probar una versión desde este mismo ordenador, como http://127.0.0.1:8000. Para descargar Fipni de GitHub, quítalo: unset FIPNI_DOWNLOADS"
+			;;
+		esac
+		protocol='=http'
+	fi
+	not_github
 
 	version=${FIPNI_VERSION:-}
 	case $version in
@@ -155,6 +164,7 @@ Para instalarlo, o para actualizar el que ya está instalado (haz antes una copi
 
 Eso le da a Fipni un usuario propio, para que los agentes no puedan aprobar sus propios cambios. La guía,
 también para una manera más sencilla, sin sudo: $folder/docs/es/own-user.md$icono"
+	not_github
 }
 
 # say ENGLISH SPANISH; fail is the same, and ends the script.
@@ -164,6 +174,17 @@ say() {
 fail() {
 	say "$1" "$2" >&2
 	exit 1
+}
+# not_github warns when this is no release from GitHub, first and last.
+not_github() {
+	if [ -z "${FIPNI_DOWNLOADS:-}" ]; then return; fi
+	say "
+ATTENTION: this does NOT come from GitHub, but from $from
+as FIPNI_DOWNLOADS is set. If that was not you, stop here and install nothing.
+" "
+ATENCIÓN: esto NO viene de GitHub, sino de $from
+porque FIPNI_DOWNLOADS tiene un valor. Si no has sido tú, para aquí y no instales nada.
+"
 }
 wrong_version() {
 	fail "FIPNI_VERSION must be like v0.1.0." "FIPNI_VERSION debe ser como v0.1.0."

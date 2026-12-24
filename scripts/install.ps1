@@ -44,12 +44,33 @@
 	}
 
 	# Where the releases are. FIPNI_DOWNLOADS is for trying a release that is not published yet,
-	# from this computer itself; everything else must be encrypted.
+	# from this computer itself and from nowhere else. It is said loudly, as the checksums come from
+	# the same place, so they say nothing about where that is.
 	$from = 'https://github.com/fipni-app/fipni/releases'
-	if ($env:FIPNI_DOWNLOADS) { $from = $env:FIPNI_DOWNLOADS }
-	if ($from -notmatch '^(https://|http://127\.0\.0\.1:)') {
-		Fail 'FIPNI_DOWNLOADS must begin with https://' 'FIPNI_DOWNLOADS debe empezar por https://'
+	if ($env:FIPNI_DOWNLOADS) {
+		$from = $env:FIPNI_DOWNLOADS
+		if ($from -notmatch '\Ahttp://127\.0\.0\.1:[0-9]+(/|\z)') {
+			Fail 'FIPNI_DOWNLOADS is only for trying a release from this computer itself, like http://127.0.0.1:8000. To get Fipni from GitHub, take it away: $env:FIPNI_DOWNLOADS = ""' `
+				'FIPNI_DOWNLOADS es solo para probar una versi&oacute;n desde este mismo ordenador, como http://127.0.0.1:8000. Para descargar Fipni de GitHub, qu&iacute;talo: $env:FIPNI_DOWNLOADS = ""'
+		}
 	}
+	# NotGitHub warns when this is no release from GitHub, first and last.
+	function NotGitHub {
+		if ($env:FIPNI_DOWNLOADS) {
+			Write-Host (Text @'
+
+ATTENTION: this does NOT come from GitHub, but from {0}
+as FIPNI_DOWNLOADS is set. If that was not you, stop here and install nothing.
+
+'@ @'
+
+ATENCI&Oacute;N: esto NO viene de GitHub, sino de {0}
+porque FIPNI_DOWNLOADS tiene un valor. Si no has sido t&uacute;, para aqu&iacute; y no instales nada.
+
+'@ $from)
+		}
+	}
+	NotGitHub
 	$version = $env:FIPNI_VERSION
 	$list = "$from/latest/download/SHA256SUMS"
 	if ($version) {
@@ -164,4 +185,5 @@ Eso le da a Fipni un usuario propio, para que los agentes no puedan aprobar sus 
 tambi&eacute;n para una manera m&aacute;s sencilla, sin administrador: {1}\docs\es\own-user.md
 Tambi&eacute;n hay un icono para la barra de tareas, fipni-tray.exe, en la misma carpeta. Su gu&iacute;a: {1}\docs\es\tray.md
 '@ $version, $folder, $typed)
+	NotGitHub
 }
