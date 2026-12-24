@@ -1,0 +1,206 @@
+//go:build linux || windows
+
+package tray
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+
+	"fyne.io/systray"
+
+	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/logo"
+)
+
+// errAlready is no mistake: what the person wanted is there.
+var errAlready = i18n.Err("err_tray_already")
+
+// How long the icon may take to come, once there is a place for it.
+const readyWait = 15 * time.Second
+
+// Main shows the icon until the person closes it, or logs out. It gives the exit code.
+func Main(ctx context.Context, args []string, getenv func(string) string, stderr io.Writer) int {
+	text := i18n.New(language(getenv))
+	if len(args) > 0 {
+		fmt.Fprintln(stderr, text.T("tray_usage"))
+		return 2
+	}
+	failed := func(err error) int {
+		fmt.Fprintln(stderr, text.Error(err))
+		return 1
+	}
+	desk, err := thisDesktop(text)
+	if err != nil {
+		return failed(err)
+	}
+	ctx, end, err := begin(ctx, text)
+	if errors.Is(err, errAlready) {
+		failed(err)
+		return 0
+	}
+	if err != nil {
+		return failed(err)
+	}
+	defer end()
+	if err := desk.renew(); err != nil {
+		failed(err) // the older copy goes on
+	}
+
+	clicks := make(chan click, 1)
+	a := &app{desk: desk, text: text, now: time.Now, answers: answers}
+	ready := make(chan bool)
+	go func() {
+		// Without a place for it, the library waits for ever, with no icon and no word. And one
+		// that nobody sees would keep the next one away.
+		select {
+		case <-ready:
+		case <-time.After(readyWait):
+			os.Exit(failed(i18n.Err("err_tray_no_desktop")))
+		}
+	}()
+	systray.SetTitle("Fipni") // before the rest: it is also what the desktop knows the icon by
+	systray.Run(func() {
+		close(ready)
+		m := newMenu(text, clicks, end)
+		go a.run(ctx, clicks, m.show)
+		go func() {
+			// What is set while the library still connects to the desktop is lost now and then.
+			time.Sleep(2 * time.Second)
+			m.again()
+		}()
+		go func() {
+			<-ctx.Done()
+			systray.Quit()
+		}()
+	}, nil)
+	return 0
+}
+
+// menu is what the desktop shows. Only what changed is given to it, as an open menu may
+// flicker or close otherwise.
+type menu struct {
+	text i18n.Printer
+
+	mu                           sync.Mutex
+	last                         view
+	line, note, web, turn, login *systray.MenuItem
+}
+
+func newMenu(text i18n.Printer, clicks chan<- click, end func()) *menu {
+	m := &menu{text: text, last: view{icon: logo.Off, line: text.T("tray_asking")}}
+	m.line = systray.AddMenuItem(m.last.line, "")
+	m.line.Disable()
+	m.note = systray.AddMenuItem("", "")
+	m.note.Disable()
+	m.note.Hide()
+	systray.AddSeparator()
+	m.web = systray.AddMenuItem(text.T("tray_open"), "")
+	m.web.Disable()
+	m.turn = systray.AddMenuItem(text.T("tray_turn_on"), "")
+	m.turn.Disable()
+	m.login = systray.AddMenuItemCheckbox(text.T("tray_login"), "", false)
+	systray.AddSeparator()
+	closing := systray.AddMenuItem(text.T("tray_close"), "")
+	setIcon(m.last.icon)
+	systray.SetTooltip(m.last.line)
+
+	// The library drops a click that nobody waits for. So each has its own that does.
+	on := func(from <-chan struct{}, what click) {
+		for range from {
+			select {
+			case clicks <- what:
+			case <-time.After(time.Second): // whoever takes them is gone
+			}
+		}
+	}
+	go on(m.web.ClickedCh, clickWeb)
+	go on(m.turn.ClickedCh, clickTurn)
+	go on(m.login.ClickedCh, clickLogin)
+	go on(systray.TrayOpenedCh, opened)
+	go func() {
+		<-closing.ClickedCh
+		end()
+	}()
+	return m
+}
+
+func (m *menu) show(v view) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	was := m.last
+	m.last = v
+	if v.icon != was.icon {
+		setIcon(v.icon)
+	}
+	if v.line != was.line {
+		m.line.SetTitle(plain(v.line))
+		systray.SetTooltip(v.line)
+	}
+	if v.note != was.note {
+		m.note.SetTitle(plain(v.note))
+		if v.note == "" {
+			m.note.Hide()
+		} else {
+			m.note.Show()
+		}
+	}
+	able(m.web, v.web != "")
+	if v.turn != "" && v.turn != was.turn {
+		m.turn.SetTitle(m.text.T(map[string]string{turnOn: "tray_turn_on", turnOff: "tray_turn_off"}[v.turn]))
+	}
+	able(m.turn, v.turn != "" && !v.busy)
+	if v.login != m.login.Checked() {
+		if v.login {
+			m.login.Check()
+		} else {
+			m.login.Uncheck()
+		}
+	}
+}
+
+// again gives the desktop the picture and its words once more.
+func (m *menu) again() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	setIcon(m.last.icon)
+	systray.SetTooltip(m.last.line)
+}
+
+// plain has a menu show a text as it is. In a menu, one character has the next one underlined,
+// and is not shown itself: it could be one of a command that the person is to type.
+func plain(text string) string { return strings.ReplaceAll(text, underlines, underlines+underlines) }
+
+func able(item *systray.MenuItem, is bool) {
+	switch {
+	case is && item.Disabled():
+		item.Enable()
+	case !is && !item.Disabled():
+		item.Disable()
+	}
+}
+
+func setIcon(name string) {
+	if runtime.GOOS == "windows" {
+		systray.SetIcon(logo.ICO(name))
+		return
+	}
+	systray.SetIcon(logo.PNG(name))
+}
+
+// there are those of the two programs that are installed.
+func there(own, mine string) []program {
+	var all []program
+	for _, p := range []program{{own, true}, {mine, false}} {
+		if is, err := os.Stat(p.path); err == nil && is.Mode().IsRegular() {
+			all = append(all, p)
+		}
+	}
+	return all
+}

@@ -37,7 +37,9 @@ go test -race -count=1 ./...
 echo "== builds without C code, for each system"
 for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64; do
 	echo "   $target"
-	CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go build -o /dev/null ./cmd/fipni
+	for program in fipni fipni-tray; do
+		CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go build -o /dev/null "./cmd/$program"
+	done
 done
 
 echo "== known security holes that Fipni's code reaches (govulncheck; needs the internet)"

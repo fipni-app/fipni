@@ -14,7 +14,7 @@ done
 
 modules=$(for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64; do
 	CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go list -deps \
-		-f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./cmd/fipni
+		-f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./cmd/fipni ./cmd/fipni-tray
 done | sed '/^$/d' | sort -u)
 
 out=$(mktemp)
@@ -25,7 +25,7 @@ NOTICES
 
 Fipni is licensed under the GNU Affero General Public License, version 3 or (at
 your option) any later version: AGPL-3.0-or-later (see LICENSE). A built Fipni
-program also contains code by others. Their notices are below. Every release
+program, and its icon fipni-tray, also contain code by others. Their notices are below. Every release
 must ship this file.
 
 Made by scripts/notices.sh; do not edit by hand. It copies the license, notice

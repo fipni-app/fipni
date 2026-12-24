@@ -1,0 +1,252 @@
+//go:build linux
+
+package tray
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+
+	"github.com/fipni-app/fipni/internal/i18n"
+	"github.com/fipni-app/fipni/internal/service"
+)
+
+func TestTheProgramsAreWhereTheServicePutsThem(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	d, err := thisDesktop(i18n.New("en"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, program := service.Typed(); d.(linux).own != program {
+		t.Errorf("under its own user it is %s, and the tray looks at %s", program, d.(linux).own)
+	}
+	me, err := service.JustMe(os.Getenv)
+	if err != nil {
+		t.Skip(err)
+	}
+	if at := me.Where().Program; d.(linux).mine != at {
+		t.Errorf("for one person it is %s, and the tray looks at %s", at, d.(linux).mine)
+	}
+}
+
+func script(t *testing.T, name, text string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+text+"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// The administrator's rights are only asked for the installed program, and with the system's
+// own window.
+func TestAskingForThePassword(t *testing.T) {
+	was := pkexec
+	defer func() { pkexec = was }()
+	said := filepath.Join(t.TempDir(), "said")
+	own := program{"/usr/local/bin/fipni", true}
+	for code, want := range map[string]error{"0": nil, "126": errDismissed, "127": errNobody} {
+		pkexec = script(t, "pkexec", `echo "$@" >'`+said+`'; exit `+code)
+		if err := (linux{}).do(own, "service", "stop"); !errors.Is(err, want) {
+			t.Errorf("it ended with %s: %v", code, err)
+		}
+	}
+	if text, _ := os.ReadFile(said); string(text) != "--disable-internal-agent /usr/local/bin/fipni service stop\n" {
+		t.Errorf("it was asked for %q", text)
+	}
+	pkexec = script(t, "pkexec", "exit 1")
+	if err := (linux{}).do(own, "service", "stop"); err == nil || errors.Is(err, errDismissed) || errors.Is(err, errNobody) {
+		t.Errorf("Fipni did not stop: %v", err)
+	}
+	pkexec = "/not/there"
+	if err := (linux{}).do(own, "service", "stop"); !errors.Is(err, errNobody) {
+		t.Errorf("a system without it: %v", err)
+	}
+	// One's own needs nobody's rights.
+	os.Remove(said)
+	pkexec = script(t, "pkexec", `echo asked >'`+said+`'`)
+	if err := (linux{}).do(program{script(t, "fipni", `[ "$*" = "service stop --just-me" ]`), false}, "service", "stop", "--just-me"); err != nil {
+		t.Error(err)
+	}
+	if _, err := os.Stat(said); err == nil {
+		t.Error("it asked for a password to stop the person's own Fipni")
+	}
+}
+
+func TestAskTheProgram(t *testing.T) {
+	text, err := linux{}.ask(t.Context(), program{script(t, "fipni", `echo "$@"; echo a warning >&2`), true}, "service", "status", "--json")
+	if err != nil || string(text) != "service status --json\n" {
+		t.Errorf("%q, %v", text, err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := (linux{}).ask(ctx, program{script(t, "fipni", "sleep 20"), true}); err == nil {
+		t.Error("it waits for one that does not answer")
+	}
+}
+
+func TestWhatToType(t *testing.T) {
+	for want, got := range map[string]string{
+		"sudo /usr/local/bin/fipni service stop":    typed(program{"/usr/local/bin/fipni", true}, true, "service stop"),
+		"/usr/local/bin/fipni service status":       typed(program{"/usr/local/bin/fipni", true}, false, "service status"),
+		"/home/me/.local/bin/fipni service restart": typed(program{"/home/me/.local/bin/fipni", false}, true, "service restart"),
+		`'/home/it'\''s me/fipni' service stop`:     typed(program{"/home/it's me/fipni", false}, true, "service stop"),
+	} {
+		if got != want {
+			t.Errorf("%s, want %s", got, want)
+		}
+	}
+}
+
+func TestTheFileForTheLogin(t *testing.T) {
+	a := autostart{filepath.Join(t.TempDir(), "new", "autostart", "fipni-tray.desktop"), i18n.New("en")}
+	const program = `/home/me/a "b" $c 100% \d/fipni-tray`
+	is := func(when string, something, this bool) {
+		t.Helper()
+		if s, own := a.has(program); s != something || own != this {
+			t.Errorf("%s: something %v, this %v", when, s, own)
+		}
+	}
+	is("no file", false, false)
+	if err := a.remove(); err != nil {
+		t.Errorf("there is nothing to remove: %v", err)
+	}
+	if err := a.write(program); err != nil {
+		t.Fatal(err)
+	}
+	is("written", true, true)
+	text, err := os.ReadFile(a.file)
+	if err != nil || !strings.Contains(string(text), "\n"+`Exec="/home/me/a \\"b\\" \\$c 100%% \\\\d/fipni-tray"`+"\n") {
+		t.Errorf("%v\n%s", err, text)
+	}
+	for how, change := range map[string]string{"KDE": "Hidden=true", "GNOME": "X-GNOME-Autostart-enabled=false"} {
+		if err := os.WriteFile(a.file, append(text, change+"\n"...), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		is("turned off by "+how, false, false)
+	}
+	if err := os.WriteFile(a.file, []byte("[Desktop Entry]\nExec=/another\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	is("the person's own entry", true, false)
+	if err := a.write("/home/me\nExec=/bin/evil"); err == nil {
+		t.Error("a name with a line break is written into the file")
+	}
+	if err := a.remove(); err != nil {
+		t.Error(err)
+	}
+	is("removed", false, false)
+}
+
+func TestNoDesktop(t *testing.T) {
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/not/there")
+	var said strings.Builder
+	if code := Main(t.Context(), nil, func(string) string { return "" }, &said); code != 1 || said.String() != "There is no desktop here to show an icon on.\n" {
+		t.Errorf("exit %d, %q", code, said.String())
+	}
+	said.Reset()
+	if code := Main(t.Context(), []string{"--help"}, func(string) string { return "" }, &said); code != 2 || !strings.HasPrefix(said.String(), "Usage: fipni-tray\n") {
+		t.Errorf("exit %d, %q", code, said.String())
+	}
+}
+
+// bus starts a line between programs (D-Bus) that only this test uses, and connects to it.
+func bus(t *testing.T) (daemon *exec.Cmd, line *dbus.Conn) {
+	t.Helper()
+	path, err := exec.LookPath("dbus-daemon")
+	if err != nil {
+		t.Skip("this needs dbus-daemon")
+	}
+	at := filepath.Join(t.TempDir(), "bus")
+	daemon = exec.Command(path, "--session", "--nofork", "--nopidfile", "--address=unix:path="+at)
+	if err := daemon.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = daemon.Process.Kill(); _ = daemon.Wait() })
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+at)
+	for range 100 {
+		if line, err = dbus.Connect("unix:path=" + at); err == nil {
+			t.Cleanup(func() { line.Close() })
+			return daemon, line
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal(err)
+	return nil, nil
+}
+
+// notes is a stand-in for what shows messages on a desktop.
+type notes chan string
+
+func (n notes) Notify(_ string, _ uint32, _, title, text string, _ []string, _ map[string]dbus.Variant, _ int32) (uint32, *dbus.Error) {
+	n <- title + ": " + text
+	return 1, nil
+}
+
+func TestAPlaceForTheIcon(t *testing.T) {
+	was := placeWait
+	defer func() { placeWait = was }()
+	daemon, line := bus(t)
+	text := i18n.New("en")
+	shown := make(notes, 1)
+	if err := line.Export(shown, "/org/freedesktop/Notifications", "org.freedesktop.Notifications"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := line.RequestName("org.freedesktop.Notifications", 0); err != nil {
+		t.Fatal(err)
+	}
+
+	placeWait = 200 * time.Millisecond
+	if _, _, err := begin(t.Context(), text); err == nil || !strings.Contains(err.Error(), "has no place for icons") {
+		t.Fatalf("no place: %v", err)
+	}
+	select {
+	case said := <-shown:
+		if !strings.HasPrefix(said, "Fipni: This desktop has no place") {
+			t.Errorf("it says %q", said)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("nothing is said on the desktop")
+	}
+
+	// It comes a moment later, as at a login.
+	placeWait = 20 * time.Second
+	go func() {
+		time.Sleep(300 * time.Millisecond)
+		_, _ = line.RequestName(showsThem, 0)
+	}()
+	ctx, end, err := begin(t.Context(), text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := begin(t.Context(), text); !errors.Is(err, errAlready) {
+		t.Errorf("a second one: %v", err)
+	}
+	end()
+	for range 100 { // the name is free a moment after the first one is gone
+		if ctx, end, err = begin(t.Context(), text); err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatalf("the first one is gone: %v", err)
+	}
+	defer end()
+	if ctx.Err() != nil {
+		t.Error("it is over at once")
+	}
+	_ = daemon.Process.Kill()
+	select {
+	case <-ctx.Done():
+	case <-time.After(5 * time.Second):
+		t.Error("the person logged out, and it goes on")
+	}
+}

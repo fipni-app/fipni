@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Every library compiled into Fipni, on any system we build for, must be listed
+// Every library compiled into Fipni or its icon, on any system we build for, must be listed
 // in NOTICES with its exact version.
 func TestNoticesListEveryCompiledLibrary(t *testing.T) {
 	notices, err := os.ReadFile("../NOTICES")
@@ -20,7 +20,7 @@ func TestNoticesListEveryCompiledLibrary(t *testing.T) {
 	for _, target := range []string{"linux/amd64", "linux/arm64", "darwin/arm64", "darwin/amd64", "windows/amd64"} {
 		goos, goarch, _ := strings.Cut(target, "/")
 		cmd := exec.Command("go", "list", "-deps", "-f",
-			`{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}`, "../cmd/fipni")
+			`{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}`, "../cmd/fipni", "../cmd/fipni-tray")
 		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+goos, "GOARCH="+goarch)
 		out, err := cmd.Output()
 		if err != nil {

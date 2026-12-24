@@ -14,6 +14,9 @@ prevents releasing Fipni under its license, provided releases ship the notices.
 **Added 2026-12-23:** the releases also have a program for Macs with an Intel processor (darwin/amd64). It
 has the same libraries as the one for Apple silicon. Every archive of a release has `LICENSE` and `NOTICES` in it.
 
+**Added 2026-12-23, the icon:** `fipni-tray` is a program of its own, for Linux and Windows. It has two libraries that Fipni itself
+does not have, the last two rows below, and beside them only `golang.org/x/sys`. Both were read at the versions in `go.mod`. A release has one `NOTICES` for both programs.
+
 | Compiled in | License |
 |---|---|
 | `github.com/modelcontextprotocol/go-sdk` | Apache-2.0 and MIT (changing from MIT) |
@@ -27,6 +30,8 @@ has the same libraries as the one for Apple silicon. Every archive of a release 
 | `filippo.io/age`, `filippo.io/hpke` | BSD |
 | `github.com/google/uuid`, `remyoudompheng/bigfft`, `yosida95/uritemplate/v3` | BSD |
 | `golang.org/x/crypto`, `oauth2`, `sync`, `sys`, `term`, `time` | BSD; license folder also has PATENTS where Go provides it |
+| `fyne.io/systray` (only in `fipni-tray`) | Apache-2.0 |
+| `github.com/godbus/dbus/v5` (only in `fipni-tray`, on Linux) | BSD-2-Clause |
 
 **Not compiled in**
 - `github.com/hashicorp/golang-lru/v2` is MPL-2.0 (and BSD). It is only in the wider list of
