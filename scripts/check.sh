@@ -22,7 +22,13 @@ echo "== common mistakes (go vet)"
 go vet ./...
 
 echo "== more mistakes, and code that does nothing (staticcheck)"
-go run "$staticcheck" ./...
+# As it is on Linux and as it is on a Mac, wherever this runs: what only one of them uses
+# is code that does nothing on the other, and a push should not be the first to say so.
+# "-exec env" gives the system to staticcheck alone; "go run" would build it for that one.
+for system in linux darwin; do
+	echo "   $system"
+	go run -exec "env GOOS=$system" "$staticcheck" ./...
+done
 
 echo "== tests"
 # -count=1 runs the tests again instead of reusing an earlier result.

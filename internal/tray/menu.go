@@ -83,6 +83,10 @@ func Main(ctx context.Context, args []string, getenv func(string) string, stderr
 	return 0
 }
 
+// answers says whether a Fipni takes connections at the usual address. It is in this file, as
+// on a Mac nothing asks yet.
+func answers(ctx context.Context) bool { return answersAt(ctx, "http://"+usual) }
+
 // menu is what the desktop shows. Only what changed is given to it, as an open menu may
 // flicker or close otherwise.
 type menu struct {

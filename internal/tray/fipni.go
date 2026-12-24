@@ -137,13 +137,9 @@ func page(listens string) string {
 	return "http://" + at.String() + "/web/"
 }
 
-// answers says whether a Fipni takes connections at the usual address, on this computer. It is
-// asked without a key, as there is none here, and refuses in the way that only Fipni does. It
-// writes nothing down about that, and counts it as no wrong try.
-func answers(ctx context.Context) bool {
-	return answersAt(ctx, "http://"+usual)
-}
-
+// answersAt says whether a Fipni takes connections at an address of this computer. It is asked
+// without a key, as there is none here, and refuses in the way that only Fipni does. It writes
+// nothing down about that, and counts it as no wrong try.
 func answersAt(ctx context.Context, address string) bool {
 	client := http.Client{
 		Timeout:   3 * time.Second,
