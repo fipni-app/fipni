@@ -196,7 +196,7 @@ Approvals use the `fipni approve` command. **For that, and secrets, to be real p
 
 Found a security hole? Please do not open a public issue: [SECURITY.md](SECURITY.md) says how to report it privately.
 
-Fipni is made with **Claude Code**, **Grok Bot**, and **Grok Build**, guided and tested in daily use by its maintainer. The repository's automated test and security checks (`./scripts/check.sh`) back that work.
+Fipni is made with **Claude Code**, **Grok Bot** and **Grok Build**, with outside code reviews by **Codex** and **Google Antigravity**, guided and tested in daily use by its maintainer. The repository's automated test and security checks (`./scripts/check.sh`) back that work.
 
 ## License
 
