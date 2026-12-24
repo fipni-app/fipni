@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"strings"
 
@@ -102,11 +101,11 @@ func (e env) setTemplate(a *store.Access, name string) int {
 			fmt.Fprintln(e.stderr, e.text.T("templates_reading", name))
 		}
 	}
-	data, err := io.ReadAll(io.LimitReader(e.stdin, core.MaxTemplateBytes+1))
+	text, err := e.typedText(core.MaxTemplateBytes)
 	if err != nil {
 		return e.failed(err)
 	}
-	t, err := core.SetTemplate(a, name, string(data))
+	t, err := core.SetTemplate(a, name, text)
 	if err != nil {
 		return e.failed(err)
 	}

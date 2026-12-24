@@ -69,7 +69,7 @@ func approveKinds(t *testing.T) []struct {
 }
 
 func TestApproveShowsTheRequestAndAsksFirst(t *testing.T) {
-	for _, typed := range []string{"", "\n", "n\n", "no\n", "N\n", "yes please\n", "s\n", "approve\n"} {
+	for _, typed := range []string{"", "\n", "n\n", "no\n", "N\n", "yes please\n", "s\n", "approve\n", mark, mark + "n\r\n"} {
 		for _, k := range approveKinds(t) {
 			id := strconv.FormatInt(k.id, 10)
 			code, out, errs := k.in.fipniInput(typed, "en", "approve", id)
@@ -90,7 +90,7 @@ func TestApproveShowsTheRequestAndAsksFirst(t *testing.T) {
 		}
 	}
 
-	for _, typed := range []string{"y\n", "Y\n", "yes\n", " y \n"} {
+	for _, typed := range []string{"y\n", "Y\n", "yes\n", " y \n", mark + "y\r\n"} {
 		for _, k := range approveKinds(t) {
 			id := strconv.FormatInt(k.id, 10)
 			code, out, errs := k.in.fipniInput(typed, "en", "approve", id)

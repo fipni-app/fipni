@@ -3,7 +3,6 @@ package cli
 import (
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"slices"
 	"strings"
@@ -162,11 +161,11 @@ func (e env) setRules(a *store.Access, lang, name string) int {
 			fmt.Fprintln(e.stderr, e.text.T("rules_reading", name))
 		}
 	}
-	data, err := io.ReadAll(io.LimitReader(e.stdin, core.MaxRulePackBytes+1))
+	text, err := e.typedText(core.MaxRulePackBytes)
 	if err != nil {
 		return e.failed(err)
 	}
-	p, err := core.SetRulePack(a, name, string(data))
+	p, err := core.SetRulePack(a, name, text)
 	if err != nil {
 		return e.failed(err)
 	}

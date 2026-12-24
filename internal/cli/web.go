@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"errors"
 	"flag"
 	"fmt"
@@ -162,9 +161,6 @@ var terminal = func(stream any) (fd int, ok bool) {
 // readHidden reads one line from a terminal without showing it.
 var readHidden = term.ReadPassword
 
-// maxPasswordLine is the most read for a password sent on standard input.
-const maxPasswordLine = 4 << 10
-
 // webPassword is "fipni web password": set or change the web page's name and
 // password. The name is --user, or the one set before. The password is typed
 // twice, not shown, when a person types at a terminal; a script sends it on
@@ -222,12 +218,11 @@ func (e env) webPassword(dir string, user typed) int {
 		// Some terminals look like a pipe to a program, such as Git Bash's on
 		// Windows: without this line the command would just sit there.
 		fmt.Fprintln(e.stderr, e.text.T("web_password_reading"))
-		line, err := bufio.NewReader(io.LimitReader(e.stdin, maxPasswordLine)).ReadString('\n')
+		line, err := e.typedLine()
 		if err != nil && !errors.Is(err, io.EOF) {
 			return e.failed(err)
 		}
 		password = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
-		password = strings.TrimPrefix(password, "\ufeff")
 		if password == "" {
 			fmt.Fprintln(e.stderr, e.text.T("web_password_none"))
 			return exitFailed

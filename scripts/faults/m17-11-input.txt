@@ -1,0 +1,8 @@
+internal/cli/input.go|s/strings\.TrimPrefix\(line, mark\)/line/|the mark that Windows PowerShell puts before a line is taken for a part of it
+internal/cli/input.go|s/strings\.TrimPrefix\(line, mark\)/strings.TrimLeft(line, mark)/|more than the one mark is left out
+internal/cli/input.go|s/strings\.TrimPrefix\(string\(data\), mark\)/string(data)/|a rule pack or template is saved with the mark
+internal/cli/input.go|s/most\+len\(mark\)\+1/most+1/|behind the mark, a text that is too big is cut short and saved
+internal/cli/agents.go|s/line, err := e\.typedLine\(\)/raw, err := io.ReadAll(e.stdin); line := string(raw)/|a right invite code with the mark is refused
+internal/cli/approvals.go|s/import \(\n/import (\n\t"io"\n/; s/line, err := e\.typedLine\(\)/raw, err := io.ReadAll(e.stdin); line := string(raw)/|a yes with the mark approves nothing
+internal/cli/secrets.go|s/(allow_run_ask[^\n]*\n\t)line, err := e\.typedLine\(\)/$1raw, err := io.ReadAll(e.stdin); line := string(raw)/|a yes with the mark allows no secret for fipni run
+internal/cli/secrets.go|s/(secrets_recover_ask[^\n]*\n\t)line, err := e\.typedLine\(\)/$1raw, err := io.ReadAll(e.stdin); line := string(raw)/|the right recovery key with the mark is refused

@@ -1,11 +1,9 @@
 package cli
 
 import (
-	"bufio"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"slices"
 	"strconv"
 	"strings"
@@ -331,7 +329,7 @@ func (e env) askApprove(dir string, a *store.Access, p store.Approval) int {
 	}
 	fmt.Fprintln(e.stdout)
 	fmt.Fprint(e.stderr, e.text.T("approve_ask", p.ID))
-	line, err := bufio.NewReader(io.LimitReader(e.stdin, 4096)).ReadString('\n')
+	line, err := e.typedLine()
 	if err != nil {
 		fmt.Fprintln(e.stderr) // nothing typed ended the line
 	}

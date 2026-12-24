@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"io"
@@ -187,7 +186,7 @@ func (e env) allowRun(a *store.Access, name string) int {
 		e.say("allow_run_hint", name, name)
 	}
 	fmt.Fprintln(e.stderr, e.text.T("allow_run_ask", name))
-	line, err := bufio.NewReader(io.LimitReader(e.stdin, 4096)).ReadString('\n')
+	line, err := e.typedLine()
 	if line == "" {
 		// Nothing was typed at all: there was nobody to ask.
 		return e.failed(errors.Join(i18n.Err("err_nothing_typed"), ignoreEOF(err)))
@@ -239,7 +238,7 @@ func (e env) initSecrets(dir string, a *store.Access) int {
 // shell's history) and unlocks locked secrets with it.
 func (e env) recoverSecrets(dir string, a *store.Access) int {
 	fmt.Fprintln(e.stderr, e.text.T("secrets_recover_ask"))
-	line, err := bufio.NewReader(io.LimitReader(e.stdin, 4096)).ReadString('\n')
+	line, err := e.typedLine()
 	if strings.TrimSpace(line) == "" {
 		return e.failed(errors.Join(i18n.Err("err_no_recovery_key"), err))
 	}

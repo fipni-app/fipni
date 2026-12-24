@@ -27,7 +27,7 @@ internal/cli/rules.go|s/if err := core.StopRules\(a, names\[0\], agent\); err !=
 internal/cli/rules.go|s/ \x7c\x7c \(agent != "" && word != "on" && word != "off"\)//|--agent is accepted where it means nothing
 internal/cli/rules.go|s/\t\treturn e.stillOn\(a, lang, names\[0\]\)/\t\treturn exitOK/|turning off does not say it is still on for others
 internal/cli/rules.go|s/\t\treturn e.warnHeavy\(a, lang\)\n\tcase "off":/\t\treturn exitOK\n\tcase "off":/|no warning when turning a heavy pack on
-internal/cli/rules.go|s/io.LimitReader\(e.stdin, core.MaxRulePackBytes\+1\)/io.LimitReader(e.stdin, core.MaxRulePackBytes)/|an oversized pack is cut short and saved
+internal/cli/rules.go|s/e\.typedText\(core\.MaxRulePackBytes\)/e.typedText(core.MaxRulePackBytes - 10)/|an oversized pack is cut short and saved
 internal/cli/rules.go|s/fmt.Fprintln\(e.stdout, "  \x7c "\+visible\(line\)\)/fmt.Fprintln(e.stdout, "  \x7c "+line)/|a pack is shown with hidden characters as they are
 internal/cli/rules.go|s/\t\te.say\("rules_turn_on", name\)\n//|no hint to turn a new pack on
 internal/mcp/mcp.go|s/\n\/\/ instructions are given to every agent when it connects./\nvar _ = core.SetRulePack\n\n\/\/ instructions are given to every agent when it connects./|MCP names a rule-changing function

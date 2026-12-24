@@ -27,7 +27,7 @@ internal/cli/templates.go|s/wanted, known := map\[string\]int\{"": 0, "show": 1,
 internal/cli/templates.go|s/\t\t\tfmt.Fprintln\(e.stdout, "  \x7c "\+visible\(line\)\)/\t\t\tfmt.Fprintln(e.stdout, "  \x7c "+line)/|fipni templates show prints hidden characters as they are
 internal/cli/templates.go|s/\t\tif t.Description != "" \{\n\t\t\tfmt.Fprintln/\t\tif false {\n\t\t\tfmt.Fprintln/|fipni templates show leaves out the description
 internal/cli/templates.go|s/\t\tif t.BuiltIn \{\n\t\t\tkind = "templates_builtin"/\t\tif !t.BuiltIn {\n\t\t\tkind = "templates_builtin"/|fipni templates calls built-in ones yours
-internal/cli/templates.go|s/t, err := core.SetTemplate\(a, name, string\(data\)\)/t, err := core.SetTemplate(a, name, string(data)+"")\n\tt.Version = 0/|fipni templates set does not say the version
+internal/cli/templates.go|s/t, err := core.SetTemplate\(a, name, text\)/t, err := core.SetTemplate(a, name, text)\n\tt.Version = 0/|fipni templates set does not say the version
 internal/cli/cli.go|s/\tcase "templates":\n\t\treturn e.templatesCommand\(rest\)\n//|there is no fipni templates command
 internal/mcp/mcp.go|s/t.core.Templates\(t.who, t.text.Lang\(\)\)/t.core.Templates(t.who, "en")/|MCP lists templates in English whatever the language
 internal/mcp/mcp.go|s/tpl, err := t.core.Template\(t.who, in.Name, t.text.Lang\(\)\)/tpl, err := t.core.Template(t.who, in.Name, "en")/|MCP gives a template in English whatever the language

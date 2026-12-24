@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"crypto/tls"
@@ -404,7 +403,7 @@ func (e env) warnOpen(save string) {
 // new file, without showing it. command is what was typed, for the words of an error.
 func (e env) trade(ctx context.Context, client *http.Client, address, command, save string) (agent, key string, err error) {
 	fmt.Fprintln(e.stderr, e.text.T("join_ask"))
-	line, err := bufio.NewReader(io.LimitReader(e.stdin, 4096)).ReadString('\n')
+	line, err := e.typedLine()
 	code := strings.TrimSpace(line)
 	if code == "" {
 		return "", "", errors.Join(i18n.Err("err_no_invite_code"), err)
