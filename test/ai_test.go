@@ -217,7 +217,14 @@ func TestAIHelperSendsPages(t *testing.T) {
 	// REST search: by_meaning beside the word results, closest first (the
 	// fake model's numbers are the text's length, so the query's length
 	// decides), with the similarity; the query was sent too.
-	status, body, err := server.request("GET", "/api/v1/search?q=nightly", nil)
+	// The model has the page a moment before Fipni has saved its answer.
+	var status int
+	var body map[string]any
+	var err error
+	waitFor(t, func() bool {
+		status, body, err = server.request("GET", "/api/v1/search?q=nightly", nil)
+		return err != nil || status != 200 || body["meaning_note"] == nil
+	}, "both pages counted by meaning")
 	if err != nil || status != 200 {
 		t.Fatalf("search: %d %v", status, err)
 	}
