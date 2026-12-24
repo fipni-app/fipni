@@ -122,8 +122,8 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     uses: ./.github/workflows/docker.yml
 
-  # First the image and then the release, so that a release always has its image. GitHub makes
-  # a new package private: after the very first one, a person has to make it public, once.
+  # First the image and then the release, so that a release always has its image. The package is
+  # public, as the repository is: nobody had to change that after the very first one.
   image:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: [files, install, linux, macos, windows, docker]
