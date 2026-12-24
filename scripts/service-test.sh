@@ -191,6 +191,27 @@ sudo install -o fipni -g fipni -m 0600 /tmp/fipni-config-kept $home/.fipni/confi
 for _ in 1 2 3 4 5 6; do run sudo $program service restart; done
 is "the sixth restart in a row" "$code" 0
 
+echo "== turned off for a while"
+# As the tray sees it: another program, and a person without sudo.
+run $program service status --json
+has "status for another program, without sudo" "$out" '[{"own":true,"is":"running","since":"'
+has "and where it takes connections, which only the system told" "$out" '"starts":"with_computer","listens":["127.0.0.1:8765"]}]'
+run $program service stop
+is "turned off without sudo: refused" "$code" 1
+has "it shows the command" "$out" "sudo $program service stop"
+run sudo $program service stop
+is "turned off" "$code" 0
+has "it says until when" "$out" "It starts with the computer."
+has "it says how to turn it on" "$out" "sudo $program service restart"
+is "nothing answers" "$(asked)" 000
+run $program service status --json
+has "status for another program: off" "$out" '[{"own":true,"is":"stopped","starts":"with_computer"}]'
+run sudo $program service stop
+is "turned off once more" "$code" 0
+run sudo $program service restart
+is "turned on again" "$code" 0
+is "it answers" "$(asked)" 401
+
 echo "== it comes back after a crash"
 pid=$(prop MainPID)
 if [ "$pid" = 0 ]; then bad "Fipni does not run, so nothing can crash"; else sudo kill -9 "$pid"; fi
@@ -297,6 +318,13 @@ else
 	has "with another folder in FIPNI_DATA: only an upgrade" "$out" "Nothing was changed."
 	run "$mine" service restart
 	is "restart" "$code" 0
+	run "$mine" service stop
+	is "turned off" "$code" 0
+	is "nothing answers" "$(asked)" 000
+	run "$mine" service status --json
+	has "status for another program" "$out" '[{"own":false,"is":"stopped","starts":"'
+	run "$mine" service restart
+	is "turned on again" "$code" 0
 	run sudo "$old" service install
 	has "one under its own user next to it" "$out" "cannot be used"
 	run "$mine" service uninstall

@@ -784,6 +784,9 @@ func (l windowsList) start() error {
 	})
 }
 
+// rest is only for a task.
+func (l windowsList) rest() error { return l.stop() }
+
 func (l windowsList) stop() error {
 	return l.with(windows.SERVICE_STOP, "ControlService", func(s *mgr.Service) error {
 		// It may have ended by itself in the meantime.

@@ -609,6 +609,83 @@ func TestRestart(t *testing.T) {
 	}
 }
 
+func TestStop(t *testing.T) {
+	m := newMachine(t, true)
+	if err := m.s.Stop(t.Context()); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("not installed: %v", err)
+	}
+	m.did("not installed")
+	for _, own := range []bool{true, false} {
+		m = installed(t, own)
+		if err := m.s.Stop(t.Context()); err != nil || m.pid != 0 || !m.enabled {
+			t.Errorf("%v, process %d, starts by itself: %v", err, m.pid, m.enabled)
+		}
+		m.did("stop", "systemctl stop fipni.service", "systemctl reset-failed fipni.service")
+		if state, err := m.s.State(t.Context()); err != nil || state.Is != Stopped || state.Starts == Never {
+			t.Errorf("%+v, %v", state, err)
+		}
+		if at, err := m.s.Restart(t.Context()); err != nil || !slices.Equal(at, m.at) || m.pid == 0 {
+			t.Errorf("turned on again: %q, %v", at, err)
+		}
+	}
+	// One that had failed is off now, and does not count as failed any more.
+	for _, sub := range []string{"failed", "auto-restart"} {
+		m = installed(t, true)
+		m.sub = sub
+		if err := m.s.Stop(t.Context()); err != nil {
+			t.Errorf("%s: %v", sub, err)
+		}
+	}
+	m = installed(t, true)
+	m.fail = "systemctl stop"
+	if err := m.s.Stop(t.Context()); err == nil || m.pid == 0 {
+		t.Errorf("systemd refuses: %v", err)
+	}
+	// What the system says counts, not that it took the wish.
+	m = installed(t, true)
+	stuck := *m.s
+	stuck.system = deafSystem{m.s.system}
+	if err := stuck.Stop(t.Context()); !isErr(err, "err_service_still_running") {
+		t.Errorf("it still runs: %v", err)
+	}
+}
+
+// deafSystem says that it stopped Fipni, and did not.
+type deafSystem struct{ system }
+
+func (deafSystem) down(context.Context) error { return nil }
+
+func TestListensOnlyWhileItRuns(t *testing.T) {
+	m := installed(t, true)
+	state, err := m.s.State(t.Context())
+	if err != nil || !slices.Equal(m.s.Listens(state), m.at) {
+		t.Errorf("%q, %v", m.s.Listens(state), err)
+	}
+	for _, is := range []string{Starting, Retrying, Failed, Stopped} {
+		state.Is = is
+		if at := m.s.Listens(state); at != nil {
+			t.Errorf("%s: %q", is, at)
+		}
+	}
+}
+
+// Fipni's own user has no other program, so its connections can be told by the user.
+func TestListening(t *testing.T) {
+	net := t.TempDir()
+	line := func(at, state, user string) string {
+		return "   0: " + at + " 00000000:0000 " + state + " 00000000:00000000 00:00000000 00000000   " + user + "        0 31337 1 0000000000000000 100 0 0 10 0\n"
+	}
+	head := "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+	if err := os.WriteFile(filepath.Join(net, "tcp"), []byte(head+line("0100007F:223D", "0A", "977")+line("0100007F:1F90", "0A", "1000")+line("0100007F:223D", "01", "977")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// There is no tcp6, as on a computer without it.
+	at, err := listening(net, func(f []string) bool { return f[7] == "977" })
+	if want := address("0100007F:223D"); err != nil || !slices.Equal(at, []string{want}) {
+		t.Errorf("%q, %v, want %s", at, err, want)
+	}
+}
+
 // A person's own lines in the service file, or a file from an older Fipni, do not
 // move the data. Only where they may do so is the folder not known.
 func TestWhereTheDataIs(t *testing.T) {

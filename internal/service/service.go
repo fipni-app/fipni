@@ -79,6 +79,12 @@ type Service interface {
 	// Restart starts Fipni again, or for the first time, and waits until it takes
 	// connections. It gives the addresses.
 	Restart(ctx context.Context) ([]string, error)
+	// Stop stops Fipni until somebody starts it, or until the computer does, or the
+	// person's next login.
+	Stop(ctx context.Context) error
+	// Listens gives the addresses that a Fipni in this state takes connections at, or
+	// none when that cannot be told.
+	Listens(state State) []string
 	// Uninstall stops Fipni for good and removes the service file, and nothing
 	// else. When a person had changed that file it is kept under another name.
 	Uninstall(ctx context.Context) (kept string, err error)

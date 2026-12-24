@@ -607,6 +607,28 @@ func TestMacRestart(t *testing.T) {
 
 // The folder with the program and the messages is the administrator's alone at a
 // restart too, not only when it is made.
+func TestMacStop(t *testing.T) {
+	for _, own := range []bool{true, false} {
+		m := installedMac(t, own)
+		m.slow = 3
+		if err := m.s.Stop(t.Context()); err != nil || m.pid != 0 || m.loaded || !m.there(m.s.File) {
+			t.Errorf("%v, process %d, launchd has it: %v", err, m.pid, m.loaded)
+		}
+		m.did("stop", m.drops())
+		m.calls = nil
+		if state, err := m.s.State(t.Context()); err != nil || !state.Installed || state.Is != Stopped || state.Starts == Never {
+			t.Errorf("%+v, %v", state, err)
+		}
+		if err := m.s.Stop(t.Context()); err != nil {
+			t.Errorf("once more: %v", err)
+		}
+		m.did("once more")
+		if _, err := m.s.Restart(t.Context()); err != nil || m.pid == 0 {
+			t.Errorf("turned on again: %v", err)
+		}
+	}
+}
+
 func TestMacRestartLooksAtItsFolder(t *testing.T) {
 	for what, change := range map[string]func(m *mac){
 		"a group may change it":  func(m *mac) { os.Chmod(m.s.Top, 0o775) },

@@ -31,6 +31,7 @@ type pc struct {
 	deaf    int  // how many times it takes no wish to stop, as one that is starting
 	watched int  // how many times it is still in the list after it was removed
 	removed bool // it was, and somebody still looks at it
+	resting bool // its program is to stay
 }
 
 func init() {
@@ -122,7 +123,11 @@ func (m *pc) now() (moment, error) {
 	m.asked()
 	if m.is == isStopping && !m.never {
 		if m.slow--; m.slow < 0 {
-			m.stopped(0)
+			if m.resting {
+				m.is, m.resting = isPaused, false
+			} else {
+				m.stopped(0)
+			}
 		}
 	}
 	// Fipni goes on running when its task is deleted, and once it has ended, nothing is left
@@ -207,6 +212,18 @@ func (m *pc) stop() error {
 		m.deaf--
 		return errors.New("The service cannot accept control messages at this time.")
 	}
+	m.is = isStopping
+	return nil
+}
+
+func (m *pc) rest() error {
+	if err := m.called("rest"); err != nil {
+		return err
+	}
+	if m.s.Own {
+		m.t.Error("only a task's program can stay without Fipni in it")
+	}
+	m.resting = true
 	m.is = isStopping
 	return nil
 }
@@ -867,6 +884,141 @@ func TestTaskDeletedWhileItRuns(t *testing.T) {
 		t.Errorf("install: %+v, %v", done, err)
 	}
 	m.did("install", "add", "stop", "start")
+}
+
+// A task would start Fipni again within a minute. So its program stays, and does nothing.
+func TestTaskStop(t *testing.T) {
+	m := readyPC(t, false)
+	pid := m.pid
+	m.slow = 3
+	if err := m.s.Stop(t.Context()); err != nil || m.pid != pid || m.is != isPaused {
+		t.Fatalf("%v, process %d, %d", err, m.pid, m.is)
+	}
+	if state, err := m.s.State(t.Context()); err != nil || state.Is != Stopped || state.Starts != AtLogin || !state.Since.IsZero() || m.s.Listens(state) != nil {
+		t.Errorf("%+v, %v", state, err)
+	}
+	m.did("stop", "rest")
+	m.calls = nil
+	if err := m.s.Stop(t.Context()); err != nil {
+		t.Errorf("once more: %v", err)
+	}
+	m.did("once more")
+
+	// Whatever comes next ends that program first.
+	for word, want := range map[string][]string{"restart": {"stop", "start"}, "uninstall": {"turn off", "stop", "remove"}} {
+		m := readyPC(t, false)
+		pid := m.pid
+		if err := m.s.Stop(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		m.calls = nil
+		var err error
+		if word == "restart" {
+			_, err = m.s.Restart(t.Context())
+		} else {
+			_, err = m.s.Uninstall(t.Context())
+		}
+		if err != nil || m.pid == pid || (m.pid != 0) != (word == "restart") {
+			t.Errorf("%s: %v, process %d", word, err, m.pid)
+		}
+		m.did(word, want...)
+	}
+
+	// Without what starts it again, there is nothing to wait for.
+	for what, change := range map[string]func(*pc){
+		"no minute":         func(m *pc) { m.change("PT1M", never) },
+		"it is turned off":  func(m *pc) { m.when = turnedOff },
+		"nothing starts it": func(m *pc) { m.when = byItself },
+	} {
+		m := readyPC(t, false)
+		change(m)
+		if err := m.s.Stop(t.Context()); err != nil || m.pid != 0 {
+			t.Errorf("%s: %v, process %d", what, err, m.pid)
+		}
+		m.did(what, "stop")
+		m.calls = nil
+		if err := m.s.Stop(t.Context()); err != nil {
+			t.Errorf("%s, once more: %v", what, err)
+		}
+		m.did(what + ", once more")
+	}
+
+	// Its task was deleted: nothing starts it again either.
+	m = readyPC(t, false)
+	os.Remove(m.s.File)
+	if err := m.s.Stop(t.Context()); err != nil || m.pid != 0 {
+		t.Errorf("deleted: %v, process %d", err, m.pid)
+	}
+
+	// One that does not stop is told of, not waited for without end, and not ended: Windows
+	// would start the next one.
+	m = readyPC(t, false)
+	m.never, m.w.leave = true, 20*time.Millisecond
+	if err := m.s.Stop(t.Context()); !isErr(err, "err_service_still_running") || m.pid == 0 || slices.Contains(m.calls, "end") {
+		t.Errorf("it does not stop: %v, %q", err, m.calls)
+	}
+	m = readyPC(t, false)
+	m.fail, m.w.leave = "rest", 20*time.Millisecond
+	if err := m.s.Stop(t.Context()); err == nil || !strings.Contains(err.Error(), "does not work") {
+		t.Errorf("it cannot be asked: %v", err)
+	}
+	m = readyPC(t, false)
+	m.never = true
+	ctx, cancel := context.WithCancel(t.Context())
+	m.asked = func() {
+		if len(m.calls) > 0 {
+			cancel()
+		}
+	}
+	if err := m.s.Stop(ctx); !errors.Is(err, context.Canceled) {
+		t.Errorf("Ctrl+C: %v", err)
+	}
+}
+
+// A service that was asked to stop stays stopped. One that ended with an error does not, and
+// nor does a task that ended in any way: "off" would be a lie.
+func TestWindowsStop(t *testing.T) {
+	m := installedPC(t)
+	if err := m.s.Stop(t.Context()); err != nil || m.pid != 0 || m.when != withComputer {
+		t.Errorf("%v, process %d, starts %d", err, m.pid, m.when)
+	}
+	m.did("stop", "stop")
+	m.calls = nil
+	if state, err := m.s.State(t.Context()); err != nil || state.Is != Stopped || state.Starts != WithComputer {
+		t.Errorf("%+v, %v", state, err)
+	}
+	if err := m.s.Stop(t.Context()); err != nil {
+		t.Errorf("once more: %v", err)
+	}
+	m.did("once more")
+	if err := newPC(t, true).s.Stop(t.Context()); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("not installed: %v", err)
+	}
+	for what, c := range map[string]struct {
+		own  bool
+		code uint32
+		err  bool
+	}{
+		"a service after an error":    {true, 1, true},
+		"a service that never ran":    {true, neverRan, false},
+		"a task after an error":       {false, 1, true},
+		"a task that ended by itself": {false, 0, true},
+		"a task that never ran":       {false, neverRan, true},
+	} {
+		m := readyPC(t, c.own)
+		m.stopped(c.code)
+		err := m.s.Stop(t.Context())
+		if c.err != isErr(err, "err_service_comes_back") || !c.err && err != nil {
+			t.Errorf("%s: %v", what, err)
+		}
+		m.did(what)
+	}
+	m = installedPC(t)
+	m.change("Restart="+again, "Restart="+never)
+	m.stopped(1)
+	if err := m.s.Stop(t.Context()); err == nil || isErr(err, "err_service_comes_back") {
+		t.Errorf("it had failed, and stays so: %v", err)
+	}
 }
 
 func TestTaskState(t *testing.T) {

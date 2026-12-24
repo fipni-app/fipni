@@ -72,6 +72,8 @@ type system interface {
 	start(ctx context.Context) error
 	// stop stops Fipni for good.
 	stop(ctx context.Context) error
+	// down stops Fipni until somebody starts it, or the computer or the login does.
+	down(ctx context.Context) error
 	// forget has the system forget a service whose file was removed.
 	forget(ctx context.Context) error
 
@@ -429,6 +431,30 @@ func (s *installer) Restart(ctx context.Context) ([]string, error) {
 		_ = os.Remove(s.unfinished())
 	}
 	return at, err
+}
+
+func (s *installer) Stop(ctx context.Context) error {
+	if state, err := s.State(ctx); err != nil {
+		return err
+	} else if !state.Installed {
+		return ErrNotInstalled
+	}
+	if err := s.down(ctx); err != nil {
+		return err
+	}
+	state, err := s.ask(ctx)
+	if err == nil && state.Is != Stopped {
+		err = i18n.Err("err_service_still_running", state.pid)
+	}
+	return err
+}
+
+func (s *installer) Listens(state State) []string {
+	if state.Is != Running {
+		return nil
+	}
+	at, _ := s.listens(state.pid)
+	return at
 }
 
 // up waits until Fipni takes connections and goes on doing so. The system calls a

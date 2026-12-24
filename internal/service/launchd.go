@@ -563,6 +563,10 @@ func (l *launchd) stop(ctx context.Context) error {
 	return nil
 }
 
+// down is the same: launchd reads the service file again when the computer starts, or at
+// the next login.
+func (l *launchd) down(ctx context.Context) error { return l.stop(ctx) }
+
 // forget has nothing to do: launchd dropped the service when it was stopped.
 func (l *launchd) forget(context.Context) error { return nil }
 

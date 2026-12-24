@@ -67,6 +67,9 @@ first; within a day, in the order they were made.
 - The container image will be published together with a release, as `ghcr.io/fipni-app/fipni`.
 - On Windows, a Fipni installed with `--just-me` could crash a moment after it started, or lose a file that it had open, such as its messages.
   Windows then started it again within a minute. The Windows service was not affected.
+- **`fipni service stop` turns Fipni off for a while:** until you start it again, or until the computer does (with `--just-me`, until your
+  next login). `fipni service status --json` tells another program how Fipni is, and where it takes connections.
+  The guide: [Turning it off for a while](docs/own-user.md#turning-it-off-for-a-while).
 
 ### 2026-12-22
 

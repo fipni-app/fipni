@@ -226,6 +226,19 @@ distinto: le falta la línea `TimeoutStopSec=75s`, que da tiempo a Fipni para te
 haciendo. Para tener el archivo nuevo, aparta el tuyo (`sudo mv /etc/systemd/system/fipni.service ~/`),
 instala otra vez, y vuelve a poner tus propias líneas.
 
+## Apagarlo por un rato
+
+```bash
+sudo /usr/local/bin/fipni service stop
+```
+
+Si todo va bien: `Fipni está apagado.` Los agentes y la página web no reciben respuesta, y no se pierde nada. **Vuelve cuando el
+ordenador arranca otra vez,** o cuando escribes `sudo /usr/local/bin/fipni service restart`. En una instalación [como tú mismo](#la-manera-sencilla-como-tú), sin
+`sudo`, vuelve la próxima vez que inicies sesión. Para detener solo lo que escriben los agentes, y seguir leyendo, está `fipni stop`.
+
+En Windows, un Fipni que acaba de detenerse por un error no se puede apagar por un rato, porque Windows está a punto de arrancarlo
+otra vez. El comando lo dice. `service restart` muestra qué falla.
+
 ## Detenerlo para siempre
 
 ```bash

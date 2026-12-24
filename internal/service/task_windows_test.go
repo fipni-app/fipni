@@ -107,14 +107,14 @@ func TestTheWishToStop(t *testing.T) {
 	if err := list.stop(); err != nil {
 		t.Errorf("nobody is there to stop: %v", err)
 	}
-	wish, err := newWish(list.user)
+	wish, err := newEvent(toStop, list.user)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if now, err := list.now(); err != nil || now != (moment{is: isRunning, pid: os.Getpid()}) {
 		t.Errorf("it runs: %+v, %v", now, err)
 	}
-	if again, err := newWish(list.user); err == nil {
+	if again, err := newEvent(toStop, list.user); err == nil {
 		windows.CloseHandle(again)
 		t.Error("one that somebody else made before is taken for its own")
 	}
@@ -135,7 +135,7 @@ func TestTheWishToStop(t *testing.T) {
 		t.Errorf("it is over, and process %d is still taken for Fipni", pid)
 	}
 	// Who else may raise it. Under Wine everybody may.
-	if wish, err = newWish(list.user); err != nil {
+	if wish, err = newEvent(toStop, list.user); err != nil {
 		t.Fatal(err)
 	}
 	defer windows.CloseHandle(wish)
@@ -149,6 +149,55 @@ func TestTheWishToStop(t *testing.T) {
 			t.Errorf("others may raise it: %s", list)
 		}
 	}
+}
+
+// A Fipni that is only turned off leaves its program there, which counts as off.
+func TestTheProgramThatStays(t *testing.T) {
+	list := taskList{"Fipni-none", ourselves(t), ""}
+	if pid, _ := list.process(); pid != 0 {
+		t.Skipf("a person's own Fipni runs here (process %d)", pid)
+	}
+	var both [2]windows.Handle
+	for i, what := range []string{toStop, toRest} {
+		event, err := newEvent(what, list.user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer windows.CloseHandle(event)
+		both[i] = event
+	}
+	is := func(when string, want uint32) {
+		t.Helper()
+		if now, err := list.now(); err != nil || now != (moment{is: want, pid: os.Getpid()}) {
+			t.Errorf("%s: %+v, %v, want %d", when, now, err, want)
+		}
+	}
+	left := make(chan error, 1)
+	stays := func() { go func() { left <- stay(both[0], both[1], list.user) }() }
+	stays()
+	if err := soon(t, "nobody turned it off, and it goes", left); err != nil {
+		t.Error(err)
+	}
+	is("it runs", isRunning)
+	if err := list.rest(); err != nil {
+		t.Fatal(err)
+	}
+	is("it was asked, and Fipni has not stopped yet", isStopping)
+	stays()
+	for range 100 {
+		if now, _ := list.now(); now.is == isPaused {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	is("it is off", isPaused)
+	if err := list.stop(); err != nil {
+		t.Fatal(err)
+	}
+	if err := soon(t, "it goes when it is told to stop", left); err != nil {
+		t.Error(err)
+	}
+	is("it goes", isStopping)
 }
 
 // Everybody can make an event with the name of somebody else's Fipni, and so have any process
@@ -170,7 +219,7 @@ func TestAnEventThatSomebodyElseMade(t *testing.T) {
 		}
 		with := windows.SecurityAttributes{SecurityDescriptor: sd}
 		with.Length = uint32(unsafe.Sizeof(with))
-		event, err := windows.CreateEvent(&with, 1, 0, wishFor(name, os.Getpid()))
+		event, err := windows.CreateEvent(&with, 1, 0, eventFor(toStop, name, os.Getpid()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -192,7 +241,7 @@ func TestWishes(t *testing.T) {
 	case "":
 		t.Skip("only for another test")
 	case "yes":
-		if _, err := newWish(ourselves(t)); err != nil {
+		if _, err := newEvent(toStop, ourselves(t)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -317,7 +366,7 @@ func TestEndAFipniThatDoesNotStop(t *testing.T) {
 		return c, ended
 	}
 	fipni, ended := child(self, "yes")
-	if pid, stopping := list.process(); pid != fipni.Process.Pid || stopping {
+	if pid, is := list.process(); pid != fipni.Process.Pid || is != isRunning {
 		t.Fatalf("Fipni is process %d, and %d was found", fipni.Process.Pid, pid)
 	}
 	other, otherEnded := child(self, "no")

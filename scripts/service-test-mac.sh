@@ -249,6 +249,20 @@ for _ in 1 2 3; do
 	is "a restart right after another" "$code" 0
 done
 
+echo "== turned off for a while"
+run $program service status --json
+has "status for another program, without sudo" "$out" '[{"own":true,"is":"running","since":"'
+run sudo $program service stop
+is "turned off" "$code" 0
+is "nothing answers" "$(asked)" 000
+run $program service status --json
+has "status for another program: off" "$out" '[{"own":true,"is":"stopped","starts":"with_computer"}]'
+run sudo $program service stop
+is "turned off once more" "$code" 0
+run sudo $program service restart
+is "turned on again" "$code" 0
+is "it answers" "$(asked)" 401
+
 echo "== a service file that launchd would not start Fipni with"
 before=$(pid)
 kept=$(mktemp)

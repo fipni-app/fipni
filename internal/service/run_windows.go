@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"syscall"
 
@@ -44,11 +45,16 @@ func asTask(run func(context.Context) int, set []string) int {
 		return failedWith(err)
 	}
 	// First of all, as "fipni service" finds this one by it.
-	wish, err := newWish(who)
+	wish, err := newEvent(toStop, who)
 	if err != nil {
 		return failedWith(err)
 	}
 	defer windows.CloseHandle(wish)
+	rest, err := newEvent(toRest, who)
+	if err != nil {
+		return failedWith(err)
+	}
+	defer windows.CloseHandle(rest)
 	// Windows opens a window for a program like this one. Whoever closed it would end Fipni.
 	// This closes the window's files too (ofTheWindow).
 	windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole").Call()
@@ -74,15 +80,36 @@ func asTask(run func(context.Context) int, set []string) int {
 	defer stop()
 	go func() {
 		// When it cannot be waited for, nobody could stop this Fipni any more, so it stops.
-		_, _ = windows.WaitForSingleObject(wish, windows.INFINITE)
+		_, _ = windows.WaitForMultipleObjects([]windows.Handle{wish, rest}, false, windows.INFINITE)
 		stop()
 	}()
 	os.Args = []string{os.Args[0], "serve"}
 	code := run(ctx)
-	if ctx.Err() != nil {
-		return 0 // as it was asked to, so nothing is wrong
+	if ctx.Err() == nil {
+		return code
 	}
-	return code
+	// As it was asked to, so nothing is wrong.
+	if err := stay(wish, rest, who); err != nil {
+		return failedWith(err)
+	}
+	return 0
+}
+
+// stay waits, after Fipni was only turned off, until somebody turns it on, which ends this
+// program first, or the login is over. Without this program Windows would start the next one
+// within a minute (everyMinute).
+func stay(wish, rest windows.Handle, who *windows.SID) error {
+	if is, _ := windows.WaitForSingleObject(rest, 0); is != windows.WAIT_OBJECT_0 {
+		return nil
+	}
+	off, err := newEvent(atRest, who)
+	if err != nil {
+		return err
+	}
+	defer windows.CloseHandle(off)
+	debug.FreeOSMemory()
+	_, _ = windows.WaitForSingleObject(wish, windows.INFINITE)
+	return nil
 }
 
 // failedWith is the number to end with when there is nowhere to say why. Windows keeps it,

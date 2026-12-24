@@ -217,6 +217,19 @@ the line `TimeoutStopSec=75s`, which gives Fipni time to finish what it is doing
 move yours away (`sudo mv /etc/systemd/system/fipni.service ~/`), install again, and put lines of your
 own back.
 
+## Turning it off for a while
+
+```bash
+sudo /usr/local/bin/fipni service stop
+```
+
+Success: `Fipni is off.` Agents and the web page get no answer, and nothing is lost. **It comes back when the computer starts again,**
+or when you type `sudo /usr/local/bin/fipni service restart`. For an install [as yourself](#the-simple-way-as-yourself), without `sudo`, it
+comes back at your next login. To stop only what agents write, and go on reading, there is `fipni stop` instead.
+
+On Windows, a Fipni that has just stopped with an error cannot be turned off for a while, because Windows is about to start it
+again. The command says so. `service restart` shows what is wrong.
+
 ## Stopping it for good
 
 ```bash

@@ -49,6 +49,21 @@ func (f *fakeService) Restart(context.Context) ([]string, error) {
 	return []string{"127.0.0.1:8765", "192.168.1.20:8766"}, f.err
 }
 
+func (f *fakeService) Stop(context.Context) error {
+	f.did = append(f.did, "stop")
+	if f.err == nil {
+		f.state.Is = service.Stopped
+	}
+	return f.err
+}
+
+func (f *fakeService) Listens(state service.State) []string {
+	if state.Is != service.Running {
+		return nil
+	}
+	return []string{"127.0.0.1:8765"}
+}
+
 func (f *fakeService) Uninstall(context.Context) (string, error) {
 	f.did = append(f.did, "uninstall")
 	return f.kept, f.err
@@ -529,6 +544,65 @@ func TestServiceStatusSays(t *testing.T) {
 	s.own.where.Data = ""
 	if _, out, _ := s.run("status"); strings.Count(out, "Its data folder:") != 1 {
 		t.Errorf("a folder that is not known:\n%s", out)
+	}
+}
+
+func TestServiceStopSays(t *testing.T) {
+	for root, on := range map[bool]string{true: "sudo /usr/local/bin/fipni service restart", false: "/home/me/.local/bin/fipni service restart"} {
+		s := fakeServices(t, root)
+		f := s.mine
+		if root {
+			f = s.own
+		}
+		f.install()
+		code, out, errs := s.run("stop")
+		if code != exitOK || errs != "" || !slices.Equal(f.did, []string{"stop"}) || !strings.HasPrefix(out, "Fipni is off.\nIt starts with the computer.") || !strings.HasSuffix(out, "To turn it on: "+on+"\n") {
+			t.Errorf("exit %d, %q\n%s%s", code, f.did, out, errs)
+		}
+		f.err = errors.New("it does not work")
+		if code, out, errs = s.run("stop"); code != exitFailed || out != "" || !strings.Contains(errs, "it does not work") {
+			t.Errorf("exit %d, %q, %q", code, out, errs)
+		}
+	}
+	// Without sudo, the one under its own user is not stopped, and it says what to type.
+	s := fakeServices(t, false)
+	s.own.install()
+	if code, _, errs := s.run("stop"); code != exitFailed || len(s.own.did) > 0 || !strings.Contains(errs, "sudo /usr/local/bin/fipni service stop") {
+		t.Errorf("exit %d, %q, %q", code, s.own.did, errs)
+	}
+}
+
+// Another program reads this, so it stays as it is.
+func TestServiceStatusForAProgram(t *testing.T) {
+	s := fakeServices(t, false)
+	if code, out, errs := s.run("status", "--json"); code != exitOK || out != "[]\n" || errs != "" {
+		t.Errorf("none: exit %d, %q, %q", code, out, errs)
+	}
+	s.own.install()
+	s.own.state.Since = time.Date(2026, 12, 22, 16, 18, 0, 0, time.UTC)
+	own := `{"own":true,"is":"running","since":"2026-12-22T16:18:00Z","starts":"with_computer","listens":["127.0.0.1:8765"]}`
+	if code, out, _ := s.run("status", "--json"); code != exitOK || out != "["+own+"]\n" {
+		t.Errorf("exit %d, %q", code, out)
+	}
+	s.mine.install()
+	s.mine.state = service.State{Installed: true, Is: service.Failed, Starts: service.AtLogin}
+	if code, out, _ := s.run("status", "--json"); code != exitOK || out != "["+own+`,{"own":false,"is":"failed","starts":"at_login"}]`+"\n" {
+		t.Errorf("both, and one failed: exit %d, %q", code, out)
+	}
+	if _, out, _ := s.run("status", "--json", "--just-me"); strings.Contains(out, `"own":true`) || !strings.Contains(out, "failed") {
+		t.Errorf("only mine: %q", out)
+	}
+	// What can be told is told; an answer that is not known is not "none".
+	s.own.stateErr = errors.New("nobody answers")
+	if code, out, _ := s.run("status", "--json"); code != exitOK || !strings.Contains(out, "failed") {
+		t.Errorf("one is not known: exit %d, %q", code, out)
+	}
+	s.mine.stateErr = s.own.stateErr
+	if code, out, errs := s.run("status", "--json"); code != exitFailed || out != "" || !strings.Contains(errs, "nobody answers") {
+		t.Errorf("neither is known: exit %d, %q, %q", code, out, errs)
+	}
+	if code, _, _ := s.run("restart", "--json"); code != exitUsage {
+		t.Errorf("--json with restart: exit %d", code)
 	}
 }
 

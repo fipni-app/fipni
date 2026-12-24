@@ -48,15 +48,24 @@ func numberOf(user string) string {
 // the event also says which process is Fipni, and it is gone as soon as that has ended,
 // however it ended. "Global" is for a person who is logged in twice, such as at the desk
 // and from afar.
-func wishFor(user *windows.SID, pid int) *uint16 {
-	name, _ := windows.UTF16PtrFromString(fmt.Sprintf(`Global\Fipni-stop-%s-%d`, user, pid)) // it has no zero in it
+//
+// There are three. What the first two ask for is in asTask; the last one is there while the
+// program runs without Fipni in it.
+const (
+	toStop = "stop" // stop, and end the program
+	toRest = "rest" // stop, and stay
+	atRest = "off"
+)
+
+func eventFor(what string, user *windows.SID, pid int) *uint16 {
+	name, _ := windows.UTF16PtrFromString(fmt.Sprintf(`Global\Fipni-%s-%s-%d`, what, user, pid)) // it has no zero in it
 	return name
 }
 
-// newWish makes the event for this process, which only the person, the administrators and
+// newEvent makes an event for this process, which only the person, the administrators and
 // Windows itself may raise. It is the person's, also when an administrator's window makes it:
 // that is how Fipni's is known (madeBy).
-func newWish(user *windows.SID) (windows.Handle, error) {
+func newEvent(what string, user *windows.SID) (windows.Handle, error) {
 	sd, err := windows.SecurityDescriptorFromString(onlyFor(user, "GA"))
 	if err != nil {
 		return 0, err
@@ -64,7 +73,7 @@ func newWish(user *windows.SID) (windows.Handle, error) {
 	with := windows.SecurityAttributes{SecurityDescriptor: sd}
 	with.Length = uint32(unsafe.Sizeof(with))
 	const stays = 1 // once it is raised, until the end
-	event, err := windows.CreateEvent(&with, stays, 0, wishFor(user, windows.Getpid()))
+	event, err := windows.CreateEvent(&with, stays, 0, eventFor(what, user, windows.Getpid()))
 	if err != nil && event != 0 { // somebody else made it before, and may not raise it
 		windows.CloseHandle(event)
 		return 0, err
@@ -91,32 +100,49 @@ type taskList struct {
 	program string // the installed one
 }
 
-// process is the Fipni of this person's that was started as a task, or 0, and whether it was
-// told to stop.
-func (l taskList) process() (pid int, stopping bool) {
+// process is the Fipni of this person's that was started as a task, or 0, and how it is.
+func (l taskList) process() (pid int, is uint32) {
 	eachProcess(func(p *windows.SYSTEM_PROCESS_INFORMATION) bool {
-		event, err := windows.OpenEvent(windows.SYNCHRONIZE|windows.READ_CONTROL, false, wishFor(l.user, int(p.UniqueProcessID)))
-		if err != nil {
+		there, stopping := l.raised(toStop, int(p.UniqueProcessID))
+		if !there {
 			return true
 		}
-		defer windows.CloseHandle(event)
-		if !madeBy(event, l.user) {
-			return true
+		pid, is = int(p.UniqueProcessID), isRunning
+		_, resting := l.raised(toRest, pid)
+		if off, _ := l.raised(atRest, pid); stopping || resting && !off {
+			is = isStopping
+		} else if off {
+			is = isPaused
 		}
-		pid = int(p.UniqueProcessID)
-		is, _ := windows.WaitForSingleObject(event, 0)
-		stopping = is == windows.WAIT_OBJECT_0
 		return false
 	})
-	return pid, stopping
+	return pid, is
 }
 
-func (l taskList) stop() error {
+// raised says whether an event of this person's is there for a process, and whether it was
+// raised.
+func (l taskList) raised(what string, pid int) (there, raised bool) {
+	event, err := windows.OpenEvent(windows.SYNCHRONIZE|windows.READ_CONTROL, false, eventFor(what, l.user, pid))
+	if err != nil {
+		return false, false
+	}
+	defer windows.CloseHandle(event)
+	if !madeBy(event, l.user) {
+		return false, false
+	}
+	is, _ := windows.WaitForSingleObject(event, 0)
+	return true, is == windows.WAIT_OBJECT_0
+}
+
+func (l taskList) stop() error { return l.raise(toStop) }
+func (l taskList) rest() error { return l.raise(toRest) }
+
+func (l taskList) raise(what string) error {
 	pid, _ := l.process()
 	if pid == 0 {
 		return nil // it has ended by itself in the meantime
 	}
-	event, err := windows.OpenEvent(windows.EVENT_MODIFY_STATE, false, wishFor(l.user, pid))
+	event, err := windows.OpenEvent(windows.EVENT_MODIFY_STATE, false, eventFor(what, l.user, pid))
 	if errors.Is(err, windows.ERROR_FILE_NOT_FOUND) {
 		return nil
 	}
@@ -329,11 +355,8 @@ func (l taskList) find() (e entry, err error) {
 }
 
 func (l taskList) now() (moment, error) {
-	if pid, stopping := l.process(); pid != 0 {
-		if stopping {
-			return moment{is: isStopping, pid: pid}, nil
-		}
-		return moment{is: isRunning, pid: pid}, nil
+	if pid, is := l.process(); pid != 0 {
+		return moment{is: is, pid: pid}, nil
 	}
 	// The same numbers for how a task is, and for how it ended, as Microsoft gives them.
 	const (

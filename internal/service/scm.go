@@ -65,12 +65,13 @@ type moment struct {
 	ended uint32 // the number it ended with, or Windows' own for one that never ran
 }
 
-// How a service can be. There are more, for one that is paused, which Fipni cannot be.
+// How a service can be. There are more, about pausing and going on.
 const (
 	isStopped  = 1
 	isStarting = 2
 	isStopping = 3
 	isRunning  = 4
+	isPaused   = 7 // only a task: its program is there, with no Fipni in it (see rest)
 
 	neverRan = 1077 // what Windows says a service ended with that was not started yet
 )
@@ -83,6 +84,7 @@ type serviceList interface {
 	starts(uint32) error // changes when it is started
 	start() error
 	stop() error // asks it to stop, and does not wait
+	rest() error // the same for a task, whose program then stays: see asTask
 	remove() error
 	since(pid int) time.Time
 }
@@ -317,6 +319,7 @@ func (w *scm) ask(ctx context.Context) (State, error) {
 	switch {
 	case now.is == isStarting:
 		state.Is = Starting
+	case now.is == isPaused:
 	case now.is != isStopped: // one that is stopping runs until it has ended
 		state.Is = Running
 		state.Since = w.list.since(now.pid)
@@ -383,6 +386,51 @@ func (w *scm) stop(ctx context.Context) error {
 	return nil // it is not in the list, and nothing of it runs
 }
 
+// down stops Fipni until somebody starts it, or the computer or the login does. A service
+// that was asked to stop stays stopped until then. A task is started again within a minute,
+// unless its program still runs. So that one stays, and only Fipni in it stops.
+//
+// After an error Windows starts either again, and that cannot be called off for a while.
+func (w *scm) down(ctx context.Context) error {
+	e, err := w.list.find()
+	if errors.Is(err, fs.ErrNotExist) {
+		return w.stop(ctx) // it runs, and nothing would start it again
+	}
+	if err != nil {
+		return err
+	}
+	comesBack := e.Restart != never && e.starts != turnedOff && (w.Own || e.starts != byItself)
+	var said error
+	for last := time.Now().Add(w.leave); ; wait(ctx, w.look) {
+		now, err := w.list.now()
+		if err != nil {
+			return err
+		}
+		if now.is == isPaused {
+			return nil
+		}
+		if now.is == isStopped {
+			// A task also after it ended without one, or before it ever ran.
+			if comesBack && (!w.Own || now.ended != 0 && now.ended != neverRan) {
+				return i18n.Err("err_service_comes_back")
+			}
+			return nil
+		}
+		if w.Own || !comesBack {
+			return w.halt(ctx)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if time.Now().After(last) {
+			return cmp.Or(said, i18n.Err("err_service_still_running", now.pid))
+		}
+		if now.is == isRunning {
+			said = w.list.rest()
+		}
+	}
+}
+
 // halt asks Fipni to stop, and waits until it has. It lets a request that is running finish,
 // which may take a minute. One that has not stopped after that never will by itself. systemd
 // and launchd end it then, and so does this where nothing else would.
@@ -407,7 +455,7 @@ func (w *scm) halt(ctx context.Context) error {
 			end, last = nil, time.Now().Add(w.retry)
 			continue
 		}
-		if now.is == isRunning { // one that is starting takes no wishes yet
+		if now.is == isRunning || now.is == isPaused { // one that is starting takes no wishes yet
 			said = w.list.stop()
 		}
 	}

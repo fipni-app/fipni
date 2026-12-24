@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -39,7 +40,7 @@ var (
 // administrator can make a user and a service for the whole computer. As the
 // administrator it opens nothing in the data folder but config.json, to read it.
 func (e env) serviceCommand(ctx context.Context, args []string) int {
-	if len(args) == 0 || !slices.Contains([]string{"install", "status", "restart", "uninstall"}, args[0]) {
+	if len(args) == 0 || !slices.Contains([]string{"install", "status", "restart", "stop", "uninstall"}, args[0]) {
 		fmt.Fprintln(e.stderr, e.text.T("service_usage"))
 		return exitUsage
 	}
@@ -48,8 +49,12 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 	flags.SetOutput(io.Discard)
 	justMe := flags.Bool("just-me", false, "")
 	var data typed
-	if word == "install" {
+	var asJSON bool
+	switch word {
+	case "install":
 		flags.Var(&data, "data", "")
+	case "status":
+		flags.BoolVar(&asJSON, "json", false, "")
 	}
 	if err := flags.Parse(args[1:]); err != nil {
 		fmt.Fprintln(e.stderr, e.text.T("failed", e.text.Error(err)))
@@ -89,13 +94,17 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 	}
 
 	if word == "status" {
+		none, asked := "service_none", []service.Service{own, mine}
 		switch {
 		case *justMe:
-			return e.serviceStatus(ctx, "service_none", mine)
+			asked = asked[1:]
 		case administrator && !both:
-			return e.serviceStatus(ctx, "service_none_own", own)
+			none, asked = "service_none_own", asked[:1]
 		}
-		return e.serviceStatus(ctx, "service_none", own, mine)
+		if asJSON {
+			return e.serviceJSON(ctx, asked)
+		}
+		return e.serviceStatus(ctx, none, asked...)
 	}
 	s := own
 	if both && !*justMe && word != "install" {
@@ -138,6 +147,8 @@ func (e env) serviceCommand(ctx context.Context, args []string) int {
 		}
 		e.serviceUp(s.Where(), listens)
 		return exitOK
+	case "stop":
+		return e.serviceStop(ctx, s)
 	}
 	return e.serviceUninstall(ctx, s)
 }
@@ -260,6 +271,62 @@ func (e env) serviceFailed(ctx context.Context, s service.Service, start time.Ti
 	}
 	fmt.Fprintln(e.stderr, e.text.T("service_more_messages", s.Where().Messages))
 	return exitFailed
+}
+
+// serviceStop turns Fipni off, and says until when and how to turn it on again.
+func (e env) serviceStop(ctx context.Context, s service.Service) int {
+	where := s.Where()
+	if err := s.Stop(ctx); err != nil {
+		return e.failed(err)
+	}
+	e.say("service_off")
+	if state, err := s.State(ctx); err == nil {
+		fmt.Fprintln(e.stdout, e.serviceStarts(where, state))
+	}
+	on := installedProgram(where) + " service restart"
+	if where.Own && where.Words == "" {
+		on = "sudo " + on
+	}
+	e.say("service_turn_on", on)
+	return exitOK
+}
+
+// serviceJSON tells other programs how each installed service among these is, such as the
+// tray, which has no code of Fipni's to find out. It succeeds whenever that can be told.
+func (e env) serviceJSON(ctx context.Context, services []service.Service) int {
+	type shown struct {
+		Own     bool       `json:"own"` // under Fipni's own user
+		Is      string     `json:"is"`
+		Since   *time.Time `json:"since,omitempty"`
+		Starts  string     `json:"starts"`
+		Listens []string   `json:"listens,omitempty"`
+	}
+	all := []shown{} // and not null
+	var failure error
+	for _, s := range services {
+		state, err := s.State(ctx)
+		if err != nil {
+			failure = err
+			continue
+		}
+		if !state.Installed {
+			continue
+		}
+		one := shown{Own: s.Where().Own, Is: state.Is, Starts: state.Starts, Listens: s.Listens(state)}
+		if !state.Since.IsZero() {
+			one.Since = &state.Since
+		}
+		all = append(all, one)
+	}
+	if len(all) == 0 && failure != nil {
+		return e.failed(failure)
+	}
+	text, err := json.Marshal(all)
+	if err != nil {
+		return e.failed(err)
+	}
+	fmt.Fprintln(e.stdout, string(text))
+	return exitOK
 }
 
 func (e env) serviceUninstall(ctx context.Context, s service.Service) int {

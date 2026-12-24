@@ -437,6 +437,27 @@ foreach ($n in 1..3) {
 	Is 'a restart right after another' $code 0
 }
 
+'== turned off for a while'
+Run $program service status --json
+Has 'status for another program' $out '[{"own":true,"is":"running","since":"'
+Agent '.\any.exe service status --json'
+Has 'also for an ordinary user, and where it takes connections' $out '"starts":"with_computer","listens":["127.0.0.1:8765"]}]'
+Agent '.\any.exe service stop'
+if ($code -ne 0) { Ok 'an ordinary user cannot turn it off' } else { Bad 'an ordinary user turned it off' $out }
+Is 'and Fipni runs' (Asked) '401'
+Person service stop
+Is 'turned off' $code 0
+Has 'it says until when' $out 'It starts with the computer.'
+Has 'it says how to turn it on' $out 'service restart'
+Start-Sleep 13 # Windows would start one that failed after 10 seconds
+Is 'it stays off' (Service).State 'Stopped'
+Is 'nothing answers' (Asked) '000'
+Run $program service status --json
+Has 'status for another program: off' $out '[{"own":true,"is":"stopped","starts":"with_computer"}]'
+Person service restart
+Is 'turned on again' $code 0
+Is 'it answers' (Asked) '401'
+
 '== a stop that somebody asked for'
 Halt
 Is 'it is stopped' (Service).State 'Stopped'
@@ -768,6 +789,28 @@ Is 'status: fails' $code 1
 Has 'status says so' $out 'the computer tries again every minute'
 Set-Content "$mineData\config.json" $kept -NoNewline
 Is 'back by itself, once the mistake is gone' (Until 100 { (Asked) -eq 401 }) True
+
+'== for one person: turned off for a while'
+$stops = MineStopped
+$is = MinePid
+Run $mineProgram service stop
+Is 'turned off' $code 0
+Has 'it says until when' $out 'It starts when you log in'
+Is 'Fipni ended cleanly' (MineStopped) ($stops + 1)
+Is 'nothing answers' (Asked) '000'
+Is 'and its program is still there' (MinePid) $is
+try { Rename-Item $mineData "$mineData-moved" -ErrorAction Stop; Rename-Item "$mineData-moved" $mineData -ErrorAction Stop; Ok 'nothing of the data is held open' } catch { Bad 'the data folder cannot be moved' "$_" }
+Start-Sleep 65 # Windows would start one that ended within a minute
+Is 'nothing answers a minute later' (Asked) '000'
+Is 'and no other program was started' (MinePid) $is
+Run $mineProgram service status --json --just-me
+Has 'status for another program: off' $out '[{"own":false,"is":"stopped","starts":"at_login"}]'
+Run $mineProgram service stop
+Is 'turned off once more' $code 0
+Run $mineProgram service restart
+Is 'turned on again' $code 0
+Is 'it answers' (Asked) '401'
+if ((MinePid) -ne $is) { Ok 'the program that had stayed is gone' } else { Bad 'it is still the same program' }
 
 '== for one person: turned off, and stopped already'
 (Task).Enabled = $false

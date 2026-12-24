@@ -267,6 +267,16 @@ func (s *systemd) stop(ctx context.Context) error {
 	return err
 }
 
+func (s *systemd) down(ctx context.Context) error {
+	if _, err := s.systemctl(ctx, "stop", unit); err != nil {
+		return err
+	}
+	// systemd goes on calling one that had ended with an error "failed", though now it is
+	// off because somebody said so. It answers with an error when it was not.
+	_, _ = s.systemctl(ctx, "reset-failed", unit)
+	return nil
+}
+
 func (s *systemd) forget(ctx context.Context) error {
 	if _, err := s.systemctl(ctx, "daemon-reload"); err != nil {
 		return err
@@ -297,10 +307,22 @@ func runs(pid int, file fs.FileInfo) bool {
 }
 
 // listens reads from the system which of a process's connections wait for
-// callers. Only the administrator can ask this about another user's process.
+// callers. Only the administrator can ask this about another user's process. Anybody may
+// know which user a connection belongs to, and Fipni's own user has no other program.
 func listens(pid int) ([]string, error) {
 	proc := filepath.Join("/proc", strconv.Itoa(pid))
 	files, err := os.ReadDir(filepath.Join(proc, "fd"))
+	if errors.Is(err, fs.ErrPermission) {
+		info, statErr := os.Stat(proc)
+		if statErr != nil {
+			return nil, statErr
+		}
+		user := info.Sys().(*syscall.Stat_t).Uid
+		if user == 0 { // the administrator has many
+			return nil, err
+		}
+		return listening("/proc/net", func(f []string) bool { return f[7] == strconv.Itoa(int(user)) })
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -311,9 +333,15 @@ func listens(pid int) ([]string, error) {
 			sockets = append(sockets, strings.TrimSuffix(inode, "]"))
 		}
 	}
+	return listening(filepath.Join(proc, "net"), func(f []string) bool { return slices.Contains(sockets, f[9]) })
+}
+
+// listening are the addresses in the system's list of connections that wait for callers,
+// of those lines that are ours.
+func listening(net string, ours func(fields []string) bool) ([]string, error) {
 	var at []string
 	for _, table := range []string{"tcp", "tcp6"} {
-		data, err := os.ReadFile(filepath.Join(proc, "net", table))
+		data, err := os.ReadFile(filepath.Join(net, table))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue // a computer without IPv6
 		}
@@ -321,8 +349,8 @@ func listens(pid int) ([]string, error) {
 			return nil, err
 		}
 		for line := range strings.Lines(string(data)) {
-			f := strings.Fields(line) // number, own address, other address, state, ..., inode
-			if len(f) > 9 && f[3] == "0A" && slices.Contains(sockets, f[9]) {
+			f := strings.Fields(line) // number, own address, other address, state, ..., user, ..., inode
+			if len(f) > 9 && f[3] == "0A" && ours(f) {
 				at = append(at, address(f[1]))
 			}
 		}
