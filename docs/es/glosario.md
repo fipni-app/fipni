@@ -65,7 +65,7 @@ variantes de la última columna en los mensajes y en los textos incluidos.
 | trash | papelera | |
 | unlock key | clave de desbloqueo | |
 
-**Frases fijas:** "No se ha cambiado nada." · "No se ha guardado nada." · "Nota:" para *Note:*,
+**Frases fijas:** "No se ha cambiado nada." · "No se ha guardado nada." · "Nota:" para *Note:*, "NOTA:" para *NOTE:*,
 "Aviso:" para *Warning:*, "AVISO:" para *WARNING:*, "Atención:" para *Careful:* ·
 "se cambió fuera de Fipni" para *changed outside Fipni* · "consulta docs/…" para *see docs/…* ·
 las fechas llevan artículo: "el 2026-12-02", "hasta el 2026-12-03".

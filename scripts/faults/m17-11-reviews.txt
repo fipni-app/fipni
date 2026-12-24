@@ -28,4 +28,4 @@ internal/tray/linux.go|s/return err \/\/ it says when there is no browser/_ = er
 internal/tray/linux.go|s/time\.After\(2 \* time\.Second\)/time.After(20 * time.Second)/|the menu waits until the browser is closed
 internal/tray/menu.go|s/\tcase <-ctx\.Done\(\):\n\tcase <-time\.After\(readyWait\)/\tcase <-time.After(readyWait)/|who stops the icon at its start has to wait
 internal/tray/menu.go|s/case <-time\.After\(readyWait\):/case <-time.After(1000 * readyWait):/|an icon that never comes is waited for without an end
-internal/i18n/messages/es.json|s/Tu sistema no ha dado los derechos del administrador\. Escribe/Aquí ninguna ventana puede pedir tu contraseña. Escribe/|a wrong password is told as a missing window
+internal/i18n/messages/es.json|s/Tu sistema no ha dado los permisos de administrador\. Escribe/Aquí ninguna ventana puede pedir tu contraseña. Escribe/|a wrong password is told as a missing window

@@ -108,7 +108,7 @@ func TestTheHealthPageSaysWhatTheModelReads(t *testing.T) {
 	}))
 	t.Cleanup(model.Close)
 	const enough, little, unknown = "enough for a whole chunk", "Careful: the model reads only", "The model server has not said"
-	const suficiente, poco, desconocido = "suficiente para un trozo entero", "Cuidado: el modelo solo lee", "El servidor del modelo no ha dicho"
+	const suficiente, poco, desconocido = "suficiente para un trozo entero", "Atención: el modelo solo lee", "El servidor del modelo no ha dicho"
 	for _, c := range []struct {
 		language string
 		reads    int
@@ -120,7 +120,7 @@ func TestTheHealthPageSaysWhatTheModelReads(t *testing.T) {
 		{"en", 2047, []string{`<p class="bad">Careful: the model reads only 2047 tokens at once, its server says, and a chunk can need up to 2048.`}, []string{enough, unknown}},
 		{"en", 0, []string{"Characters sent: 9014. The model server has not said how much the model reads at once"}, []string{enough, little}},
 		{"es", 2048, []string{"El modelo lee hasta 2048 tokens de una vez"}, []string{poco, desconocido}},
-		{"es", 512, []string{`<p class="bad">Cuidado: el modelo solo lee 512 tokens de una vez`}, []string{suficiente, desconocido}},
+		{"es", 512, []string{`<p class="bad">Atención: el modelo solo lee 512 tokens de una vez`}, []string{suficiente, desconocido}},
 		{"es", 0, []string{"Caracteres enviados: 9014. El servidor del modelo no ha dicho cuánto lee"}, []string{suficiente, poco}},
 	} {
 		site := newSiteWith(t, c.language, func(c *config.Config) { c.AIURL = model.URL; c.AIModel = "fake-embed" })

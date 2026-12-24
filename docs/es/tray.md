@@ -57,9 +57,9 @@ El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambi
 
 ## Cuando no enciende ni apaga Fipni
 
-- **"Tu sistema no ha dado los derechos del administrador", en Linux:** la contraseña no era correcta, o la tuya no vale aquí para eso, o no hay ventana
+- **"Tu sistema no ha dado los permisos de administrador", en Linux:** la contraseña no era correcta, o la tuya no vale aquí para eso, o no hay ventana
   que la pida, como en algunos escritorios pequeños. Tu sistema no le dice al icono cuál de ellas es. El menú muestra el comando que hay que escribir.
-- **"Alguien que no es el administrador puede cambiar …":** lo que permites se ejecuta con los derechos del administrador. Por eso el programa instalado
+- **"Alguien que no es el administrador puede cambiar …":** lo que permites se ejecuta con los permisos de administrador. Por eso el programa instalado
   tiene que ser uno que nadie más pueda cambiar por otro, y el icono lo mira cada vez, antes de preguntarte. El menú nombra el archivo o la carpeta. No
   ejecutes tampoco ese programa con `sudo`. En Linux, `ls -ld` y el nombre muestran de quién es. Devuélveselo al administrador, una carpeta con
   `sudo chown root:root CARPETA` y `sudo chmod go-w CARPETA`, y después [instala Fipni otra vez](own-user.md) desde una descarga tuya de la que te fíes.
@@ -70,7 +70,7 @@ El icono no tiene ninguna clave de Fipni. No puede aprobar nada, ni leer o cambi
   tiene. KDE, Xfce y Cinnamon no necesitan nada. Eso es lo que escriben otros: no los hemos probado uno por uno, ni un PC normal con Windows 10 u 11.
 - **"Aquí no hay ningún escritorio":** este ordenador no tiene, o has entrado por la red, como con SSH. `fipni service` hace lo mismo en una terminal.
 - **"El icono ya está ahí":** solo hay uno. En Windows, mira detrás de `^`.
-- **"El icono se inició como administrador", en Windows:** ejecuta otros programas tuyos, y esos tendrían los derechos del administrador sin ninguna
+- **"El icono se inició como administrador", en Windows:** ejecuta otros programas tuyos, y esos tendrían los permisos de administrador sin ninguna
   pregunta. Cierra esa ventana e inícialo con un doble clic. Una cuenta que siempre es el administrador no tiene otra manera, y ahí arranca.
 
 En Windows, una ventana pequeña dice estas cosas después de un doble clic.

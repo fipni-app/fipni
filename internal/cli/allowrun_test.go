@@ -245,7 +245,7 @@ func TestAllowRunHintsAtNamesProgramsObey(t *testing.T) {
 		t.Errorf("PATH could not be allowed:\n%s", list)
 	}
 	_, out, _ := in.fipniInput("n\n", "es", "secrets", "allow-run", "LD_PRELOAD")
-	contains(t, "in Spanish", out, "Nota: LD_PRELOAD parece una variable a la que los programas obedecen")
+	contains(t, "in Spanish", out, "NOTA: LD_PRELOAD parece una variable a la que los programas obedecen")
 }
 
 // For a name that programs obey, what steers a program is the secret's value.
