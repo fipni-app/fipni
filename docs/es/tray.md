@@ -34,7 +34,8 @@ Pregunta cómo está Fipni cada diez segundos, y cuando abres el menú. No salta
 
 - **Abrir la página web** abre [la página para personas](web.md) en tu navegador. Allí inicias sesión como siempre: el icono no sabe ninguna contraseña.
 - **Apagar Fipni** lo detiene hasta que lo enciendas otra vez, o hasta que el ordenador arranque la próxima vez. Con [la manera sencilla](own-user.md#la-manera-sencilla-como-tú),
-  hasta que inicies sesión la próxima vez. En ese tiempo los agentes no reciben respuesta, y no se pierde nada. Para detener solo lo que escriben los agentes, está `fipni stop`.
+  hasta que inicies sesión la próxima vez. En ese tiempo los agentes no reciben respuesta, y no se pierde nada. Para dejar
+  fuera solo a los agentes, con la página web en marcha, está `fipni stop`: les rechaza todo, también leer.
 - **Arrancar cuando inicio sesión** hace que el icono venga solo. Al principio está desactivado. Con la marca, una copia del programa va a tus propios programas: en Linux a
   `~/.local/bin`, en Windows a `%LOCALAPPDATA%\Programs\Fipni`. Así puedes borrar la carpeta de la descarga.
 - **Cerrar este icono** cierra solo el icono. Fipni sigue en marcha.

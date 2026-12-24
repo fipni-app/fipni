@@ -34,7 +34,8 @@ It asks how Fipni is every ten seconds, and when you open the menu. No message p
 
 - **Open the web page** opens [the page for people](web.md) in your browser. You log in there as always: the icon knows no password.
 - **Turn Fipni off** stops it until you turn it on again, or until the computer starts the next time. With [the simple way](own-user.md#the-simple-way-as-yourself),
-  until your next login. Agents get no answer in that time, and nothing is lost. To stop only what agents write, there is `fipni stop`.
+  until your next login. Agents get no answer in that time, and nothing is lost. To keep only the agents out,
+  while the web page stays on, there is `fipni stop`: it refuses them everything, reading too.
 - **Start when I log in** has the icon come by itself. It is off at first. With the tick, a copy of the program goes to your own programs: on Linux to
   `~/.local/bin`, on Windows to `%LOCALAPPDATA%\Programs\Fipni`. So the folder of the download can go.
 - **Close this icon** closes the icon only. Fipni goes on running.

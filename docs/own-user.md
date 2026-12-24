@@ -225,8 +225,10 @@ sudo /usr/local/bin/fipni service stop
 
 Success: `Fipni is off.` Agents and the web page get no answer, and nothing is lost. **It comes back when the computer starts again,**
 or when you type `sudo /usr/local/bin/fipni service restart`. For an install [as yourself](#the-simple-way-as-yourself), without `sudo`, it
-comes back at your next login. To stop only what agents write, and go on reading, there is `fipni stop` instead.
-[The icon](tray.md) does the same with a click.
+comes back at your next login. [The icon](tray.md) does the same with a click.
+
+To keep only the agents out, there is `fipni stop` instead, [the kill switch](safety.md#when-something-goes-wrong-the-kill-switch): it refuses
+them everything, reading too, until you let them back in. The web page stays on for you.
 
 On Windows, a Fipni that has just stopped with an error cannot be turned off for a while, because Windows is about to start it
 again. The command says so. `service restart` shows what is wrong.
