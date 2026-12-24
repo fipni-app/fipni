@@ -1,15 +1,32 @@
-# Conseguir Fipni
+# Instalar Fipni
 
-Esta página trata de cómo llevar el programa a tu ordenador. Cómo se instala después, para que funcione por sí solo y las
-aprobaciones sean de verdad, está en [Ejecutar Fipni con su propio usuario](own-user.md). Para un contenedor, lee [la guía de Docker](docker.md).
+Esta página va desde cero hasta un agente que ha guardado su primera página, en cinco pasos. Los detalles están [más abajo](#más-sobre-la-línea-única): cómo
+descargarlo a mano, qué hacer cuando el ordenador no deja arrancar un programa, cómo actualizar, y cómo compilar Fipni desde su código fuente.
+Para tener Fipni en un contenedor, lee [la guía de Docker](docker.md).
 
 <!-- until the first release -->
-> **A partir de la v0.1.0.** Los programas ya hechos llegan con la primera versión, v0.1.0, que todavía no ha salido. Hasta entonces, los
-> comandos de las dos primeras partes no encuentran nada: [compila Fipni desde su código fuente](#desde-el-código-fuente).
+> **A partir de la v0.1.0.** Los programas ya hechos llegan con la primera versión, v0.1.0, que todavía no ha salido. Hasta entonces, el comando del paso 1
+> no encuentra nada: en su lugar, [compila Fipni desde su código fuente](#desde-el-código-fuente) y sigue con el paso 2. Una versión de prueba, como
+> v0.1.0-rc.1, tiene su propia línea para escribir, en su página entre [las versiones](https://github.com/fipni-app/fipni/releases).
 
-## Con una línea
+## Antes de empezar
 
-Sirve para Linux, para Mac, y para Windows 10 y 11 con un procesador Intel o AMD. Ve antes a una carpeta tuya, como tu carpeta personal.
+Necesitas:
+
+- **Un ordenador** con Linux (con systemd, como lo tienen Fedora, Debian, Ubuntu y casi todos los demás), un Mac, o Windows 10 u 11 con un procesador Intel o AMD.
+- **La contraseña de su administrador.** Sin ella hay [otra manera](#sin-la-contraseña-del-administrador), para un ordenador donde ningún agente ejecuta comandos.
+- **El programa de un agente** en el mismo ordenador: Claude Code, Codex, Grok Build, OpenCode u [otro](connect.md#otras-aplicaciones-de-agentes). Para un agente en
+  otro ordenador, haz aquí los pasos 1 y 2, y lee después [Agentes en otros ordenadores](network.md).
+
+**Cierra los agentes de este ordenador hasta terminar el paso 2.** Mientras Fipni no está instalado, podrían cambiar el programa que vas a iniciar como
+administrador.
+
+**En Windows** necesitas dos ventanas de PowerShell: una normal, desde el menú Inicio, y **la del administrador**: clic derecho en Inicio, y después
+"Terminal (Administrador)" o "Windows PowerShell (Administrador)". Cada paso dice cuál.
+
+## 1. Consigue el programa
+
+Ve antes a una carpeta tuya, como tu carpeta personal.
 
 **En Linux o en un Mac:**
 
@@ -17,17 +34,161 @@ Sirve para Linux, para Mac, y para Windows 10 y 11 con un procesador Intel o AMD
 curl --proto '=https' -fsSL https://github.com/fipni-app/fipni/releases/latest/download/install.sh | sh
 ```
 
-**En Windows,** en una ventana normal de PowerShell:
+**En Windows,** en la ventana normal:
 
 ```powershell
 irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex
 ```
 
-Descarga el Fipni más nuevo para tu tipo de ordenador, lo comprueba y lo desempaqueta en una carpeta nueva, `fipni-v0.1.0` para
-esa versión. **No instala nada y no pide ninguna contraseña.** Si todo va bien, dice `La suma de comprobación coincide`, y debajo están los dos comandos que
-instalan Fipni, para que los escribas tú. Son el paso 1 de [la guía siguiente](own-user.md#1-instala), o en Windows de [su propia parte](own-user.md#en-windows).
+Descarga el Fipni más nuevo para tu tipo de ordenador, lo comprueba y lo desempaqueta en una carpeta nueva, `fipni-v0.1.0` para esa versión. **No instala
+nada y no pide ninguna contraseña.** Cuando algo va mal, lo dice y no deja nada.
 
-Cuando algo va mal, lo dice y no deja nada.
+Si va bien: `La suma de comprobación coincide.` Debajo están los dos comandos del paso 2, con el nombre de tu carpeta.
+
+## 2. Instálalo
+
+Escribe esos dos comandos. Le dan a Fipni un usuario propio, para que los agentes no puedan aprobar sus propios cambios, y lo inician con el ordenador.
+
+**En Linux o en un Mac.** Pide tu contraseña:
+
+```bash
+cd fipni-v0.1.0
+sudo ./fipni service install
+```
+
+**En Windows,** en la ventana del administrador. Toma la primera línea del paso 1, que tiene tu propia carpeta:
+
+```powershell
+cd -LiteralPath 'C:\Users\YOU\fipni-v0.1.0'
+.\fipni.exe service install
+```
+
+Si va bien: `Fipni está en marcha. Acepta conexiones en 127.0.0.1:8765.`, y `Arranca con el ordenador.` Solo este ordenador llega a él, todavía no tiene
+páginas, y hace una copia de seguridad cada día. Debajo dice lo que una persona puede hacer a continuación. Los pasos que siguen aquí son el camino más corto a una primera página.
+
+En Windows sale también un aviso: las aprobaciones solo están protegidas de los agentes con una cuenta normal.
+[Qué significa, y qué hacer](own-user.md#en-windows).
+
+### Sin la contraseña del administrador
+
+**Solo para un ordenador donde ningún agente ejecuta comandos,** o para probar Fipni antes de que tenga algo importante. Claude Code, Codex, Grok Build y OpenCode
+ejecutan comandos, los cuatro. Fipni funciona entonces como tú, así que todo lo que se ejecuta como tú puede aprobar sus propios cambios y leer todos los secretos. El comando
+te lo advierte. En la carpeta del paso 1:
+
+```bash
+./fipni service install --just-me
+```
+
+En Windows es `.\fipni.exe service install --just-me`, en la ventana normal. Fipni arranca entonces cuando inicias sesión, y se detiene cuando la cierras.
+
+**En los pasos de abajo,** en Linux o en un Mac, escribe `~/.local/bin/fipni` en lugar de todo lo que está delante de `invite`, `connect`, `web` o `service`. En Windows, usa
+la ventana normal para todo, y ve a la carpeta con `cd "$env:LOCALAPPDATA\Programs\Fipni"`. [Más sobre esta manera](own-user.md#la-manera-sencilla-como-tú),
+también cómo [cambiar a la otra](own-user.md#3-mover-una-instalación-que-ya-existe) más adelante.
+
+## 3. Invita a tu agente
+
+Cada agente tiene su propia clave. Tú creas un código, y en el paso 4 el lado del agente lo cambia por la clave. `my-agent` es un nombre que eliges tú.
+
+**En Linux:**
+
+```bash
+sudo -u fipni /usr/local/bin/fipni invite my-agent
+```
+
+**En un Mac:**
+
+```bash
+sudo -H -u fipni /Library/Fipni/fipni invite my-agent
+```
+
+**En Windows,** en la ventana del administrador:
+
+```powershell
+cd "C:\Program Files\Fipni"
+.\fipni invite my-agent
+```
+
+Si va bien: `Invitación para my-agent.`, y un código. Sirve una sola vez, en las próximas 24 horas. Trátalo como una contraseña hasta que se use. Debajo, después de
+`Para un agente en este ordenador, escribe:`, está el comando para el paso 4.
+
+## 4. Conéctalo
+
+Copia ese comando, y añade al final `--for` y el programa de tu agente: `claude`, `codex`, `grok` u `opencode`. Escríbelo **como el usuario con el que funciona el
+agente, sin `sudo`**, en Windows en una ventana normal. Para Claude Code en Linux es:
+
+```bash
+/usr/local/bin/fipni connect --url http://127.0.0.1:8765 --save ~/my-agent.key --for claude
+```
+
+Pide el código: pégalo, y pulsa Intro.
+
+Si va bien: `La clave funciona en http://127.0.0.1:8765, por MCP y por REST.` **Haz después lo que muestra debajo:** qué hay que pegar, dónde, y cómo iniciar
+tu agente. Fipni no cambia los ajustes de otros programas, así que esta parte es tuya. [Conectar un agente](connect.md) cuenta más sobre cada programa, y
+dice qué hacer con otros.
+
+## 5. Guarda la primera página
+
+Inicia tu agente como dijo el paso 4, y dale esto:
+
+```text
+Llama a start_session de Fipni y dime qué dice. Después guarda una página en Fipni, en notes/first-page, que diga hola y la fecha de hoy.
+```
+
+Puede que su programa te pregunte si puede usar las herramientas de Fipni. Di que sí.
+
+**Para ver tú la página,** elige una contraseña para la página web de Fipni. El comando la pide dos veces y no la muestra. Necesita al menos 10 caracteres.
+
+**En Linux:**
+
+```bash
+sudo -u fipni /usr/local/bin/fipni web password --user admin
+```
+
+**En un Mac:**
+
+```bash
+sudo -H -u fipni /Library/Fipni/fipni web password --user admin
+```
+
+**En Windows,** en la ventana del administrador, en la carpeta del paso 3:
+
+```powershell
+.\fipni web password --user admin
+```
+
+Abre después `http://127.0.0.1:8765/web/login` en un navegador del mismo ordenador, entra como `admin`, y elige la carpeta `notes`.
+
+**Si va bien, la página de tu agente está ahí, y `my-agent` es su dueño.** Eso es todo: la próxima sesión de este agente, o de otro, puede leerla.
+
+## Y después
+
+- **Que tu agente use Fipni por sí solo.** Pon una línea en sus instrucciones, como `CLAUDE.md` o `AGENTS.md`: "Llama a start_session de Fipni antes de
+  empezar, y escribe allí lo que aprendas." [Agentes que trabajan juntos](working-together.md) dice lo que ve entonces.
+- **Comprueba que la protección es real:** unos pocos comandos, el paso 5 de
+  [Ejecutar Fipni con su propio usuario](own-user.md#5-comprueba-que-la-protección-es-real).
+- **Más agentes:** los pasos 3 y 4 otra vez, cada uno con su propio nombre.
+- **Los ajustes,** como cada cuánto se hace una copia de seguridad, y dónde: [un agente puede repasarlos contigo](setup.md).
+- **Contraseñas y tokens** para agentes, guardados bajo cifrado: [Secretos](secrets.md).
+- **Un icono** que muestra si Fipni está en marcha, en Linux y Windows: [el icono](tray.md).
+
+## Cuando un paso no funciona
+
+- **¿Está Fipni en marcha?** Lo dice `/usr/local/bin/fipni service status`, y también dónde están sus mensajes. En un Mac es `/Library/Fipni/fipni service status`, y en Windows
+  `.\fipni service status` en la carpeta del paso 3.
+- **El paso 4 dice qué va mal,** cosa que casi ningún programa de agentes hace. Escribe su comando otra vez cuando quieras: si la clave ya está, no pide ningún código, prueba la
+  clave, y muestra otra vez lo que hay que pegar.
+- **El código se ha perdido o es demasiado antiguo:** el paso 3 otra vez, con `invite --replace my-agent` si el agente ya tiene una clave.
+- **El ordenador no deja arrancar el programa:** [más abajo](#cuando-el-ordenador-no-lo-deja-arrancar).
+
+Si eso no ayuda, [cuéntanoslo](https://github.com/fipni-app/fipni/issues). Sin códigos, claves ni contraseñas.
+
+## Dónde se han probado estos pasos
+
+- **En Linux,** los cinco, escritos tal como están aquí, en un Debian 13 nuevo (2026-12-24). Claude Code guardó la página.
+- **En un Mac y en Windows,** los ordenadores de GitHub descargan, instalan e inician Fipni con cada envío (push). En Windows, y en los Mac con Apple silicon, crean
+  también una invitación. **Nadie ha probado todavía allí los pasos 4 y 5,** ni nada de esto en un PC normal con Windows 10 u 11.
+
+## Más sobre la línea única
 
 - **Para leer antes el script,** pon en el navegador la dirección que está en la línea: eso descarga el script y no ejecuta nada. Ábrelo con un editor de
   texto. Es corto, y dice lo que hace.
@@ -68,7 +229,7 @@ Get-FileHash .\fipni-v0.1.0-windows-amd64.zip
 ```
 
 Después, desempaquétalo: `tar -xzf` y el nombre del archivo, o en Windows clic derecho y "Extraer todo". En la carpeta están el programa, en Linux y
-Windows también [el icono](tray.md) `fipni-tray`, estas guías en inglés y en español, y las licencias.
+Windows también [el icono](tray.md) `fipni-tray`, estas guías en inglés y en español, y las licencias. Sigue con [el paso 2](#2-instálalo), en esa carpeta.
 
 ## Qué demuestra la comprobación, y qué no
 
@@ -96,7 +257,7 @@ No hemos probado estas tres cosas nosotros; vienen de lo que escriben Apple, Mic
 
 ## Actualizar, y deshacerse de él
 
-**Para actualizar,** consigue el más nuevo de la misma manera, y sigue como en [Actualizar](own-user.md#actualizar). Fipni nunca busca por sí solo una versión nueva: no se conecta
+**Para actualizar,** consigue el más nuevo como en el paso 1, y sigue como en [Actualizar](own-user.md#actualizar). Fipni nunca busca por sí solo una versión nueva: no se conecta
 a internet para nada que no hayas activado. GitHub puede avisarte: en [la página de Fipni](https://github.com/fipni-app/fipni), elige Watch, Custom, Releases.
 
 **La carpeta** se puede borrar cuando Fipni está instalado: el programa instalado es otra copia. Pero tiene las guías de esa misma versión.
@@ -111,4 +272,5 @@ cd fipni
 CGO_ENABLED=0 go build -o fipni ./cmd/fipni
 ```
 
+Sigue después con [el paso 2](#2-instálalo), en esta carpeta: deja fuera su primera línea. En Windows, compílalo con las líneas [para PowerShell](own-user.md#en-windows).
 Esto funciona en todos los tipos de ordenador de la tabla de arriba. El código fuente de cada versión está también en su página, como "Source code".

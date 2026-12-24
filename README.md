@@ -77,13 +77,13 @@ On Windows, in PowerShell:
 irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex
 ```
 
-It downloads Fipni, checks it, and unpacks it into a new folder. It installs nothing: it shows the command that does, for you to type. [Getting Fipni](docs/install.md) has the rest, also how to download and check it by hand. Before v0.1.0 is out, these two lines find nothing.
+It downloads Fipni, checks it, and unpacks it into a new folder. It installs nothing: it shows the command that does, for you to type. [Installing Fipni](docs/install.md) has the rest, also how to download and check it by hand. Before v0.1.0 is out, these two lines find nothing.
 
 ## Documentation
 
 ### Getting started
 
-- [Getting Fipni](docs/install.md): ready-made programs (from v0.1.0 on), what their checksums show, and what to do when a Mac or Windows stops them
+- [Installing Fipni](docs/install.md): from nothing to an agent that saved its first page, in five steps, with the ready-made programs (from v0.1.0 on); what their checksums show, and what to do when a Mac or Windows stops them
 - [Setting up by chatting](docs/setup.md): the setup wizard, `fipni setup`, which an agent runs with you in a chat (backups, other computers and more; never the safety settings)
 - [Backups, restore and export](docs/backups.md)
 - [Connect an agent (MCP)](docs/connect.md): one command, `fipni connect`, with a text to paste for Claude Code, Codex, Grok Build and OpenCode

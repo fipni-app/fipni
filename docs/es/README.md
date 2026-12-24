@@ -79,7 +79,7 @@ En Windows, en PowerShell:
 irm https://github.com/fipni-app/fipni/releases/latest/download/install.ps1 | iex
 ```
 
-Descarga Fipni, lo comprueba y lo desempaqueta en una carpeta nueva. No instala nada: muestra el comando que lo hace, para que lo escribas tú. [Conseguir Fipni](install.md) tiene el resto, también cómo descargarlo y comprobarlo a mano. Antes de que salga la v0.1.0, estas dos líneas no encuentran nada.
+Descarga Fipni, lo comprueba y lo desempaqueta en una carpeta nueva. No instala nada: muestra el comando que lo hace, para que lo escribas tú. [Instalar Fipni](install.md) tiene el resto, también cómo descargarlo y comprobarlo a mano. Antes de que salga la v0.1.0, estas dos líneas no encuentran nada.
 
 ## Documentación
 
@@ -87,7 +87,7 @@ Las palabras que usa Fipni en español: [glosario](glosario.md).
 
 ### Primeros pasos
 
-- [Conseguir Fipni](install.md): los programas ya hechos (a partir de la v0.1.0), qué demuestran sus sumas de comprobación, y qué hacer cuando un Mac o Windows no los deja arrancar
+- [Instalar Fipni](install.md): desde cero hasta un agente que ha guardado su primera página, en cinco pasos, con los programas ya hechos (a partir de la v0.1.0); qué demuestran sus sumas de comprobación, y qué hacer cuando un Mac o Windows no los deja arrancar
 - [Configurar charlando](setup.md): el asistente de configuración, `fipni setup`, que un agente ejecuta contigo en un chat (copias de seguridad, otros ordenadores y más; nunca los ajustes de seguridad)
 - [Copias de seguridad, restauración y exportación](backups.md)
 - [Conectar un agente (MCP)](connect.md): una sola orden, `fipni connect`, con un texto para pegar en Claude Code, Codex, Grok Build y OpenCode

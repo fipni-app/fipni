@@ -10,6 +10,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/fipni-app/fipni/internal/config"
+	"github.com/fipni-app/fipni/internal/i18n"
 )
 
 // Without FIPNI_DOWNLOADS the scripts go to Fipni's own releases, and only encrypted. The
@@ -31,6 +34,45 @@ func TestTheOneLineToType(t *testing.T) {
 		if !strings.Contains(text, releases+"}\n") && !strings.Contains(text, "$from = '"+releases+"'\n") {
 			t.Errorf("%s does not go to %s", file, releases)
 		}
+	}
+}
+
+// The five steps of the guide say how a person sees that each one worked, in the words that
+// Fipni and the script really print. What is to be typed is the same in both languages, for
+// Windows too; only the text to give to an agent is translated.
+func TestTheGuidesStepsSayWhatIsPrinted(t *testing.T) {
+	step := regexp.MustCompile(`(?m)^## ([0-9])\. `)
+	block := regexp.MustCompile("(?s)```([a-z]+)\n(.*?)```")
+	typed := map[string][]string{}
+	for lang, file := range map[string]string{"en": "../docs/install.md", "es": "../docs/es/install.md"} {
+		text := read(t, file)
+		var steps string
+		for _, m := range step.FindAllStringSubmatch(text, -1) {
+			steps += m[1]
+		}
+		if steps != "12345" {
+			t.Errorf("%s has the steps %q, want 1 to 5", file, steps)
+		}
+		say, address := i18n.New(lang), config.Default().Listen
+		invite, _, _ := strings.Cut(say.T("invite_made", "my-agent", ""), ".")
+		checksum := map[string]string{"en": "The checksum is right.", "es": "La suma de comprobación coincide."}[lang]
+		if !strings.Contains(read(t, "../scripts/install.sh"), `"`+checksum+" Fipni $version ") {
+			t.Errorf("scripts/install.sh does not say %q", checksum)
+		}
+		for _, words := range []string{checksum, say.T("service_up", address), say.T("service_with_computer"), invite + ".",
+			say.T("invite_here"), say.T("connect_works", "http://"+address)} {
+			if !strings.Contains(text, "`"+strings.TrimSpace(words)+"`") {
+				t.Errorf("%s does not say that this is printed: %s", file, words)
+			}
+		}
+		for _, m := range block.FindAllStringSubmatch(text, -1) {
+			if m[1] != "text" {
+				typed[lang] = append(typed[lang], m[2])
+			}
+		}
+	}
+	if len(typed["en"]) < 15 || !slices.Equal(typed["en"], typed["es"]) {
+		t.Errorf("not the same commands in both languages:\n  en %q\n  es %q", typed["en"], typed["es"])
 	}
 }
 

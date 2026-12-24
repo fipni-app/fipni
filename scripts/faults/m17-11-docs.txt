@@ -3,3 +3,9 @@ docs/es/README.md|s/\[Conectar un agente\]\(connect\.md\)/[Conectar un agente](c
 ROADMAP.md|s/\(docs\/tray\.md\)/(docs\/icon.md)/|the roadmap links to a page that does not exist
 CHANGELOG.md|s/\(docs\/network\.md#on-a-mac\)/(docs\/network.md#a-mac)/|the changelog links to a heading that does not exist
 ROADMAP.md|s/<!-- until the first release -->\n//|a real release could carry a roadmap that says nothing is released yet
+docs/install.md|s/`Fipni is running\. It takes connections/`Fipni runs. It takes connections/|the guide promises words that Fipni does not print
+docs/es/install.md|s/`La clave funciona en/`La clave sirve en/|the Spanish guide promises words that Fipni does not print
+internal/i18n/messages/en.json|s/"For an agent on this computer, type:"/"For an agent here, type:"/|Fipni prints other words than the guide tells a person to look for
+scripts/install.sh|s/say "The checksum is right\. Fipni/say "The checksum is good. Fipni/|the script prints other words than the guide tells a person to look for
+docs/es/install.md|s/\n\.\\fipni invite my-agent\n/\n.\\fipni invite mi-agente\n/|the Spanish guide has another command for Windows than the English one
+docs/install.md|s/\n## 4\. Connect it\n/\n## Connect it\n/|the guide loses a step

@@ -36,7 +36,7 @@ What Fipni can do:
 - **Agents on other computers** connect encrypted, at one private address or at every private one that the computer has
   ([guide](docs/network.md)), or through Nginx, Caddy or Tailscale Serve ([guide](docs/reverse-proxy.md)).
 - **Ready-made programs** for Linux (Intel/AMD and ARM), Macs (Apple silicon and Intel) and Windows (Intel/AMD), and one
-  line that downloads, checks and unpacks the right one. They are not signed: [Getting Fipni](docs/install.md). There
+  line that downloads, checks and unpacks the right one. They are not signed: [Installing Fipni](docs/install.md). There
   is a container image too: [In Docker or Podman](docs/docker.md).
 - **`fipni service`** has Fipni start with the computer, under a user of its own, so that approvals are real. It works
   on Linux with systemd, on Macs and on Windows. Nobody has tried it yet on an ordinary PC with Windows 10 or 11:
