@@ -304,7 +304,7 @@ func TestReadmesBeginWithTheLogo(t *testing.T) {
 			t.Errorf("%s begins with\n%.420s\nwant\n%s", file, text, title)
 		}
 		middle, _, _ := strings.Cut(text, "\n\n</div>\n\n") // without the empty lines GitHub shows Markdown as it is typed
-		if parts := strings.Split(middle, "\n\n"); len(parts) != 5 || !strings.HasPrefix(parts[3], c.what) || strings.Count(parts[4], "\n[![") != 5 {
+		if parts := strings.Split(middle, "\n\n"); len(parts) != 5 || !strings.HasPrefix(parts[3], c.what) || strings.Count(parts[4], "\n[![") != 6 {
 			t.Errorf("%s: in the middle are %q", file, parts)
 		}
 	}

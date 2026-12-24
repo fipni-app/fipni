@@ -16,3 +16,4 @@ docs/es/README.md|s/\n<\/div>\n\n(\[English\][^\n]*\n)/\n$1\n<\/div>\n/|the two 
 logo/wordmark-dark.svg|s/#ffffff/#15171c/|the word for a dark page is dark
 logo/wordmark-light.svg|s/E0603A/2080FF/|the header has another key than the logo
 logo/make.sh|s/word_after=144/word_after=99/|the header was changed and not made again
+docs/es/README.md|s/\[!\[Release\][^\n]*\n//|the Spanish README does not lead to the downloads
