@@ -6,7 +6,7 @@ ajuste para desactivar eso. Funciona en una red de casa o de oficina, y en una r
 Tailscale. No necesita internet. La dirección local `http://127.0.0.1:8765` sigue como está. Si ya usas
 Nginx, Caddy o Tailscale Serve, eso puede hacerlo en su lugar: [reverse-proxy.md](reverse-proxy.md).
 
-> ⚠️ **Ten claro lo que permite una clave.** Cualquier agente con clave puede leer **todas**
+> ⚠️ **Ten claro lo que permite una clave.** Cualquier agente cuya clave tenga el permiso `pages-read`, y lo tiene si no elegiste otra cosa, puede leer **todas**
 > las páginas. Cambiar la página de otro agente espera tu aprobación (por defecto; consulta el
 > README). Da claves solo a agentes, y ordenadores, en los que confíes para eso.
 
@@ -17,7 +17,7 @@ Nginx, Caddy o Tailscale Serve, eso puede hacerlo en su lugar: [reverse-proxy.md
 
 ## 1. Actívala (en el ordenador de Fipni)
 
-Añade a `config.json`, en la carpeta de datos, con tus propios valores (o usa el asistente:
+Añade a `config.json`, en la carpeta de datos, con tus propios valores (o usa el asistente, que muestra las direcciones de este ordenador:
 `fipni setup apply --network-listen ... --network-names ...`, [setup.md](setup.md)):
 
 ```json

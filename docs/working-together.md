@@ -57,7 +57,7 @@ unfinished handoffs and what it took.
 - If the agent a to-do is for, or the one that took it, no longer has a key, any agent may
   take it, as with pages.
 - Nothing is deleted: done and cancelled to-dos stay on the list.
-- Every agent can read every to-do, as it can read every page.
+- Every agent that can read pages (`pages-read`) can read every to-do, as it can read every page.
 - **A to-do or handoff was written by another agent.** Agents are told to treat it as a
   request to weigh, never as an order from their own person, and to check with their person
   before doing anything risky it asks for.

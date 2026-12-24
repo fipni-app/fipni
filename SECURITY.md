@@ -17,7 +17,7 @@ It helps to include:
 - what someone could do with it, and who that someone is (an agent with a key, a person on the
   network, another user of the computer);
 - the steps, or a short script, that show it;
-- the Fipni commit you tried (`git rev-parse HEAD`) and your system.
+- the Fipni you tried (`fipni version`; built from the source, also the commit: `git rev-parse HEAD`) and your system.
 
 Use made-up data only: never a real key, password or someone's real pages.
 

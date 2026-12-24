@@ -235,7 +235,7 @@ cualquier agente puede crear una, y tú puedes pedirla ("ten una página con la 
 
 **Que sean cortas.** Todas juntas tienen 2.000 caracteres, para que un inicio siga siendo pequeño. La página que cambió la última va primero y
 ocupa lo que necesita; las siguientes reciben lo que queda, cortado al final de una línea. Al agente se le dice qué se cortó, y qué páginas no
-cupieron, por su ruta; a partir de 20 páginas, solo cuántas hay. Lo que más rinde es una página corta para cada trabajo.
+cupieron, por su ruta; si son más de 20, solo cuántas hay. Lo que más rinde es una página corta para cada trabajo.
 
 Cuando el trabajo esté terminado, quita la etiqueta. Una página [sustituida entera](#cuando-algo-ya-no-vale) se deja fuera sola.
 Si el archivo de una página se cambió fuera de Fipni, los agentes reciben el texto que Fipni guardó por última vez, hasta que lo resuelvas

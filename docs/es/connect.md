@@ -183,7 +183,7 @@ Una aplicación en otro ordenador necesita una de estas dos cosas:
 - poder hacer peticiones HTTPS que confíen en ese archivo, para la [API REST](api.md) (una guía corta para agentes: [rest-guide.md](rest-guide.md)).
 
 **REST o MCP.** Usa REST con un modelo local: su ventana de contexto, más pequeña, se atasca
-con los esquemas de las herramientas MCP. Usa MCP con una aplicación en la nube. En esta prueba con Claude Code, MCP costó menos: un trabajo pequeño medido el 2026-12-20 costó
+con los esquemas de las herramientas MCP. Usa MCP con una aplicación en la nube. En una prueba con Claude Code, MCP costó menos: un trabajo pequeño, medido el 2026-12-20, costó
 alrededor de una cuarta parte más por REST que por MCP. En otras aplicaciones puede ser distinto. REST
 también es para los agentes que no pueden usar MCP.
 
@@ -291,7 +291,7 @@ servidor en marcha.
 - **No cambian:** las páginas de la papelera, las tareas ni los secretos (quién creó uno y quién puede
   leerlo).
 - Una página que no se puede guardar, por ejemplo porque su archivo se cambió fuera de Fipni, aparece
-  como NO hecha, con el motivo; las demás siguen adelante. Corrígela
+  como NO hecho, con el motivo; las demás siguen adelante. Corrígela
   ([problems.md](problems.md)) y vuelve a ejecutar el mismo comando: hace el resto.
 - Los avisos de limpieza que descartaste siguen descartados.
 

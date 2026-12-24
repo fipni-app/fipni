@@ -113,7 +113,7 @@ sudo /usr/local/bin/fipni service restart
 ## 3. Mover una instalación que ya existe
 
 Para seguir con las páginas de un Fipni que ejecutabas de otra manera, detén ese, y pon toda su carpeta
-de datos en el lugar de la nueva, que está vacía. De uno en uno:
+de datos en el lugar de la nueva, que está vacía. `OLD-DATA-FOLDER` es la carpeta de datos del antiguo. De uno en uno:
 
 ```bash
 sudo systemctl stop fipni
@@ -171,7 +171,7 @@ Ejecuta esto **como el usuario con el que funcionan los agentes** (normalmente e
 
 | Comando | Si ha funcionado |
 |---|---|
-| `ls /var/lib/fipni` | `Permission denied` |
+| `ls /var/lib/fipni` | `Permission denied` o `Permiso denegado` |
 | `/usr/local/bin/fipni approvals --data /var/lib/fipni/.fipni` | un rechazo (permiso denegado) |
 | `sudo -k; sudo -n -u fipni /usr/local/bin/fipni approvals` | `a password is required` |
 | `sudo -u fipni printenv HOME` (pide la contraseña) | `/var/lib/fipni` |
@@ -392,7 +392,7 @@ Comprueba que la protección es real, en una ventana normal **de la cuenta con l
   o cambiar el programa de Fipni, `service restart` se niega y dice qué escribir.
 - **Para mover aquí una instalación que ya existe**, copia su carpeta de datos, y no la muevas: un archivo que se mueve conserva los permisos de su
   sitio anterior. Detén el Fipni antiguo, y después: `Stop-Service fipni`, `Rename-Item C:\ProgramData\Fipni\data data-empty`,
-  `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data`, y `.\fipni service restart`. Si lo usan otros ordenadores, borra
+  `Copy-Item -Recurse OLD-DATA-FOLDER C:\ProgramData\Fipni\data` (`OLD-DATA-FOLDER` es la carpeta antigua), y `.\fipni service restart`. Si lo usan otros ordenadores, borra
   `C:\ProgramData\Fipni\data\tls` antes del último, y dales el `cert.pem` nuevo.
 - **Para actualizar,** guarda antes una copia del programa instalado y haz una copia de seguridad (`.\fipni backup`). Después compila el código fuente
   nuevo, e instálalo como arriba. Windows no deja sustituir un programa que está en marcha, así que Fipni le da otro nombre al antiguo, inicia el
@@ -415,7 +415,7 @@ Comprueba que la protección es real, en una ventana normal **de la cuenta con l
 ### Como tú en Windows
 
 Solo para un ordenador donde **ningún agente ejecuta comandos**: así las aprobaciones no están protegidas, como [arriba](#la-manera-sencilla-como-tú).
-No necesita al administrador. En una ventana normal de PowerShell, en la carpeta con el código fuente de Fipni:
+No necesita al administrador. En una ventana normal de PowerShell, en la carpeta con el programa, la que descomprimiste o la del código fuente de Fipni:
 
 ```powershell
 .\fipni.exe service install --just-me

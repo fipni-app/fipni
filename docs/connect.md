@@ -181,7 +181,7 @@ An app on another computer needs either:
 - the ability to make HTTPS requests that trust that file, for the [REST API](api.md) (a short guide for agents: [rest-guide.md](rest-guide.md)).
 
 **REST or MCP.** Use REST for a local model: its smaller context window gets bogged down by
-MCP tool schemas. Use MCP for a cloud app. In this Claude Code test, MCP cost less: a small job measured on 2026-12-20 cost about a quarter more
+MCP tool schemas. Use MCP for a cloud app. In one test with Claude Code, MCP cost less: a small job, measured on 2026-12-20, cost about a quarter more
 over REST than over MCP. Other apps may differ. REST is also for agents that cannot use MCP.
 
 **An app that runs in a browser cannot use MCP here.** Fipni refuses every MCP request with an `Origin` header

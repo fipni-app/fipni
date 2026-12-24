@@ -33,6 +33,7 @@ con cada idea está en [glosario.md](glosario.md).
 | **comprobación de limpieza** | lista lo que quizá necesite atención, como las páginas huérfanas. No cambia nada |
 | **descartar** | ocultar un aviso de limpieza que está bien |
 | **cualquier IP** | `network_listen` con el valor `0.0.0.0`: Fipni escucha en todas las direcciones IPv4 que tenga su ordenador, y corta las públicas |
+| **huella** (del certificado) | 64 signos que representan al certificado de Fipni: ningún otro tiene los mismos. Con ella, `fipni connect` toma el certificado de la red y rechaza cualquier otro. No es secreta |
 | **ayudante de IA** | la parte opcional que encuentra páginas por su significado. Desactivado mientras una persona no lo active |
 | **servicio** | Fipni iniciado por el propio ordenador (`fipni service`): con su usuario propio, donde las aprobaciones son reales, o como tú (`--just-me`) |
 | **usuario propio** | la cuenta `fipni` del ordenador, que solo usa Fipni. No es una persona ni un agente |

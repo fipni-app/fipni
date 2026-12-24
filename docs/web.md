@@ -41,7 +41,7 @@ or dark setting.
   folder at the top, and at most 50 of the links themselves, with how many are not shown. The folder with the fewest comes
   first, so a link that someone broke by hand is listed before the many that an import can
   bring in. It says
-  "nothing recorded yet" rather than "all is well" when Fipni has no record. Then the
+  "No check recorded yet." or "No backup recorded yet.", rather than "all is well", when Fipni has no record. Then the
   **tidy-up check**: orphan pages (no other page links to them; a folder where most pages
   are orphans is one row), near copies, stale to-dos,
   sources last checked more than `source_max_age_days` days ago (180 unless you change it;

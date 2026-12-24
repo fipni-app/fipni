@@ -61,7 +61,7 @@ de entrada de un agente son sus traspasos sin terminar y lo que ha tomado.
 - Si el agente al que va dirigida una tarea, o el que la tomó, ya no tiene clave, cualquier
   agente puede tomarla, como con las páginas.
 - No se borra nada: las tareas hechas y canceladas se quedan en la lista.
-- Todos los agentes pueden leer todas las tareas, igual que pueden leer todas las páginas.
+- Todos los agentes que pueden leer páginas (`pages-read`) pueden leer todas las tareas, igual que todas las páginas.
 - **Una tarea o un traspaso lo escribió otro agente.** A los agentes se les dice que lo traten
   como una petición que sopesar, nunca como una orden de la persona para la que trabajan, y que
   lo consulten con ella antes de hacer algo arriesgado que pida.

@@ -6,7 +6,7 @@ It works on a home or office network, and over a private network such as Tailsca
 no internet. The local address `http://127.0.0.1:8765` stays as it is. If you already run Nginx, Caddy or
 Tailscale Serve, that can do it instead: [reverse-proxy.md](reverse-proxy.md).
 
-> ⚠️ **Know what a key allows.** Any agent with a key can read **every** page. Changing
+> ⚠️ **Know what a key allows.** Any agent whose key has the right `pages-read`, as it has unless you chose otherwise, can read **every** page. Changing
 > another agent's page waits for your approval (by default; see the README). Give keys only to
 > agents, and computers, you trust with that.
 

@@ -45,7 +45,7 @@ página sigue el ajuste claro u oscuro del navegador.
   y como mucho 50 de los enlaces, con cuántos no se muestran. La carpeta que menos tiene va
   primero, así que un enlace que alguien rompió a mano aparece antes que los muchos que puede
   traer una importación. Dice
-  "todavía no hay ninguna registrada" en vez de "todo va bien" cuando
+  "Todavía no hay ninguna comprobación registrada." o "Todavía no hay ninguna copia registrada.", en vez de "todo va bien", cuando
   Fipni no tiene registro. Después, la **comprobación de limpieza**: páginas huérfanas (ninguna
   otra página enlaza a ellas; una carpeta en la que la mayoría lo son es una fila), casi copias, tareas paradas, fuentes comprobadas por última vez
   hace más de `source_max_age_days` días (180 salvo que lo cambies; las fuentes sin fecha no

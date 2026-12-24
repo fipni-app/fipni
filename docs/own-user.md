@@ -402,7 +402,7 @@ Check that the protection is real, in an ordinary window **of the account the ag
 ### As yourself on Windows
 
 Only for a computer where **no agent runs commands**: approvals are not protected this way, as [above](#the-simple-way-as-yourself).
-It needs no administrator. In an ordinary PowerShell window, in the folder with Fipni's source:
+It needs no administrator. In an ordinary PowerShell window, in the folder with the program, the one you unpacked or Fipni's source:
 
 ```powershell
 .\fipni.exe service install --just-me
