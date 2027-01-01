@@ -98,6 +98,13 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, version str
 
 		// The person's web page has its own door: a browser session, from a
 		// one-time link or the name and password, never an agent's key.
+		// A browser that opens the bare address ("http://127.0.0.1:8765") without
+		// a key is sent there too, instead of seeing a JSON error meant for agents.
+		if r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+			r.Header.Get("Authorization") == "" && strings.Contains(r.Header.Get("Accept"), "text/html") {
+			http.Redirect(w, r, web.Prefix, http.StatusFound)
+			return
+		}
 		if r.URL.Path == "/web" {
 			http.Redirect(w, r, web.Prefix, http.StatusMovedPermanently)
 			return

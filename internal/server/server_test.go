@@ -160,6 +160,31 @@ func TestTheWebPageHasItsOwnDoor(t *testing.T) {
 	}
 }
 
+// A browser visiting the bare address "/" without an agent key is sent straight
+// to /web/, while API/CLI clients without Accept: text/html, non-GET/HEAD
+// requests, and requests carrying an Authorization header still require a key.
+func TestBrowserAtRootRedirectsToWebPage(t *testing.T) {
+	d := newDoor(t)
+	browser := func(r *http.Request) { r.Header.Set("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8") }
+
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		w := d.send(method, "/", "", nil, browser)
+		if w.Code != http.StatusFound || w.Header().Get("Location") != "/web/" {
+			t.Errorf("%s / as browser: %d to %q, want 302 to /web/", method, w.Code, w.Header().Get("Location"))
+		}
+		if got := w.Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("%s / Cache-Control %q", method, got)
+		}
+	}
+
+	want(t, "GET / without Accept: text/html", d.send("GET", "/", "", nil), http.StatusUnauthorized, "unauthorized")
+	want(t, "POST / as browser", d.send("POST", "/", "", nil, browser), http.StatusUnauthorized, "unauthorized")
+	want(t, "GET / with bad key as browser", d.send("GET", "/", "wrong", nil, browser), http.StatusUnauthorized, "unauthorized")
+	if w := d.send("GET", "/", d.key, nil, browser); w.Code == http.StatusFound {
+		t.Errorf("GET / with valid key should not redirect to /web/: %d", w.Code)
+	}
+}
+
 // Joining needs no key, so a web page may not do it, and what it reads is
 // small.
 func TestJoiningIsGuarded(t *testing.T) {
