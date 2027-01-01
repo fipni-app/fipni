@@ -309,6 +309,27 @@ func TestALongWordStaysInThePage(t *testing.T) {
 	}
 }
 
+// On narrow phone screens, wide Health/Meter/Devices tables scroll inside
+// their own container instead of widening the page, search expands cleanly,
+// and status notices wrap as full cards rather than stretched pills.
+func TestMobileWebLayoutRules(t *testing.T) {
+	css := newSite(t).get("GET", "/web/style.css", "").Body.String()
+	_, narrow, ok := strings.Cut(css, "@media (max-width: 800px)")
+	if !ok {
+		t.Fatal("missing @media (max-width: 800px) block")
+	}
+	for _, want := range []string{
+		"table { display: block; overflow-x: auto;",
+		".tools form.search { flex: 1 1 100%; }",
+		"p.good, p.bad, p.warning { display: block; border-radius: var(--radius-md);",
+		".settings input:not([type=\"hidden\"]), .settings select { width: 100%;",
+	} {
+		if !strings.Contains(narrow, want) {
+			t.Errorf("missing mobile rule %q in narrow media query", want)
+		}
+	}
+}
+
 // A link opened through a trusted proxy keeps the browser's address, not the
 // proxy's, with the session; from anywhere else, a forwarded address is not
 // taken.

@@ -690,10 +690,62 @@ form.login button:hover { background: var(--accent-hover); border-color: var(--a
 
 @media (max-width: 800px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0.7rem 1rem; }
-  .menu > summary { display: block; }
-  .top { padding: 0.65rem 1rem; }
-  main { padding: 1.25rem 1rem 2.25rem; }
-  footer { padding: 1rem; }
-  .auth-card { padding: 1.5rem 1.25rem; }
+  .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0.65rem 0.95rem; }
+  .sidebar .name { margin-bottom: 0.5rem; }
+  .menu > summary, .menu:not([open]) > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.6rem;
+    padding: 0.45rem 0.75rem;
+    margin-bottom: 0.45rem;
+    border: 1px solid var(--btn-line);
+    border-radius: var(--radius-sm);
+    background: var(--btn);
+    box-shadow: var(--shadow);
+    list-style: none;
+  }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu > summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 1.8px solid var(--muted);
+    border-bottom: 1.8px solid var(--muted);
+    transform: rotate(45deg);
+    transition: transform 0.14s ease;
+  }
+  .menu[open] > summary::after { transform: rotate(-135deg); }
+  .primary a, .pill-link { min-height: 2.55rem; padding: 0.5rem 0.7rem; font-size: 0.94rem; }
+  .tree details > summary { min-height: 2.4rem; }
+
+  .top { position: static; padding: 0.65rem 0.95rem; gap: 0.55rem; }
+  .crumbs { width: 100%; font-size: 0.84rem; }
+  .tools { width: 100%; gap: 0.45rem; }
+  .tools form.search { flex: 1 1 100%; }
+  .tools form.search label { flex: 1; min-width: 0; }
+  .tools input[type="search"] { flex: 1; min-width: 0; width: 100%; min-height: 2.55rem; font-size: 16px; }
+  .tools button { min-height: 2.55rem; padding: 0.45rem 0.8rem; }
+  .tools .theme button { width: 2.55rem; height: 2.55rem; }
+  .tools form.logout { margin-left: auto; }
+
+  main { padding: 1.15rem 0.95rem 2.25rem; }
+  main.plain { margin: 1.5rem auto; padding: 0 0.95rem; }
+  footer { padding: 0.95rem; }
+  h1 { font-size: 1.45rem; }
+  h2 { font-size: 1.08rem; margin-top: 1.5rem; }
+
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  th, td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+  form.dismiss button { min-height: 2.25rem; padding: 0.3rem 0.65rem; margin-top: 0.25rem; }
+
+  p.good, p.bad, p.warning { display: block; border-radius: var(--radius-md); padding: 0.55rem 0.8rem; line-height: 1.5; }
+  ul.folders { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  ul.sources li, ul.hits li { padding: 0.75rem 0.85rem; overflow-wrap: anywhere; }
+
+  .settings { padding: 0.25rem 0.95rem 1rem; border-radius: var(--radius-md); }
+  .settings input:not([type="hidden"]), .settings select { width: 100%; min-height: 2.6rem; font-size: 16px; }
+  .settings button, form.login button { min-height: 2.65rem; }
+  form.login input { min-height: 2.65rem; font-size: 16px; }
+  .auth-card { padding: 1.45rem 1.2rem; }
 }
