@@ -27,10 +27,40 @@ var (
 // How long the icon may take to come, once there is a place for it.
 const readyWait = 15 * time.Second
 
+// parseArgs reads fipni-tray's command-line options. Only an optional --open is accepted.
+func parseArgs(args []string) (openOnStart, ok bool) {
+	switch len(args) {
+	case 0:
+		return false, true
+	case 1:
+		return args[0] == "--open", args[0] == "--open"
+	default:
+		return false, false
+	}
+}
+
+// openWhenAlready handles launching fipni-tray when an icon is already running.
+// With --open it opens Fipni's web page directly when Fipni is running; otherwise
+// it tells the person the icon is already there.
+func openWhenAlready(ctx context.Context, desk desktop, answers func(context.Context) bool, openOnStart bool, text i18n.Printer, stderr io.Writer) int {
+	if openOnStart {
+		if st := look(ctx, desk, answers); st.web != "" {
+			if err := desk.open(st.web); err != nil {
+				say(stderr, text.T("tray_open_failed", st.web))
+				return 1
+			}
+			return 0
+		}
+	}
+	say(stderr, text.T(text.Pick("err_tray_already", words)))
+	return 0
+}
+
 // Main shows the icon until the person closes it, or logs out. It gives the exit code.
 func Main(ctx context.Context, args []string, getenv func(string) string, stderr io.Writer) int {
 	text := i18n.New(language(getenv))
-	if len(args) > 0 {
+	openOnStart, ok := parseArgs(args)
+	if !ok {
 		say(stderr, text.T("tray_usage"))
 		return 2
 	}
@@ -44,8 +74,7 @@ func Main(ctx context.Context, args []string, getenv func(string) string, stderr
 	}
 	ctx, end, err := begin(ctx, text)
 	if errors.Is(err, errAlready) {
-		say(stderr, text.T(text.Pick("err_tray_already", words)))
-		return 0
+		return openWhenAlready(ctx, desk, answers, openOnStart, text, stderr)
 	}
 	if err != nil {
 		if errors.Is(err, errNoDesktop) {
@@ -60,7 +89,7 @@ func Main(ctx context.Context, args []string, getenv func(string) string, stderr
 	}
 
 	clicks := make(chan click, 1)
-	a := &app{desk: desk, text: text, now: time.Now, answers: answers}
+	a := &app{desk: desk, text: text, now: time.Now, answers: answers, openOnStart: openOnStart}
 	ready := make(chan bool)
 	go func() {
 		// Without a place for it, the library waits for ever, with no icon and no word. And one
@@ -111,9 +140,9 @@ func answers(ctx context.Context) bool { return answersAt(ctx, "http://"+usual) 
 type menu struct {
 	text i18n.Printer
 
-	mu                           sync.Mutex
-	last                         view
-	line, note, web, turn, login *systray.MenuItem
+	mu                                   sync.Mutex
+	last                                 view
+	line, note, web, webApp, turn, login *systray.MenuItem
 }
 
 func newMenu(text i18n.Printer, clicks chan<- click, end func()) *menu {
@@ -126,6 +155,8 @@ func newMenu(text i18n.Printer, clicks chan<- click, end func()) *menu {
 	systray.AddSeparator()
 	m.web = systray.AddMenuItem(text.T("tray_open"), "")
 	m.web.Disable()
+	m.webApp = systray.AddMenuItem(text.T("tray_open_app"), "")
+	m.webApp.Disable()
 	m.turn = systray.AddMenuItem(text.T("tray_turn_on"), "")
 	m.turn.Disable()
 	m.login = systray.AddMenuItemCheckbox(text.T("tray_login"), "", false)
@@ -144,6 +175,7 @@ func newMenu(text i18n.Printer, clicks chan<- click, end func()) *menu {
 		}
 	}
 	go on(m.web.ClickedCh, clickWeb)
+	go on(m.webApp.ClickedCh, clickWebApp)
 	go on(m.turn.ClickedCh, clickTurn)
 	go on(m.login.ClickedCh, clickLogin)
 	go on(systray.TrayOpenedCh, opened)
@@ -175,6 +207,7 @@ func (m *menu) show(v view) {
 		}
 	}
 	able(m.web, v.web != "")
+	able(m.webApp, v.web != "")
 	if v.turn != "" && v.turn != was.turn {
 		m.turn.SetTitle(m.text.T(map[string]string{turnOn: "tray_turn_on", turnOff: "tray_turn_off"}[v.turn]))
 	}

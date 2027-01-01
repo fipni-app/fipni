@@ -83,6 +83,13 @@ func (d *desk) open(address string) error {
 	return d.openErr
 }
 
+func (d *desk) openApp(address string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.did = append(d.did, "openApp "+address)
+	return d.openErr
+}
+
 func (d *desk) starts() bool { return d.entry }
 func (d *desk) renew() error { return nil }
 func (d *desk) setStarts(on bool) error {
@@ -634,4 +641,43 @@ func TestTheStateIsRead(t *testing.T) {
 	if err := json.Unmarshal([]byte(saying(true, isRunning)), &all); err != nil || len(all) != 1 || !all[0].Own || all[0].Since.IsZero() || len(all[0].Listens) != 2 {
 		t.Errorf("%+v, %v", all, err)
 	}
+}
+
+// Clicking "Open in app window" calls desk.openApp, and openOnStart opens the
+// web page once as soon as Fipni is found running (never repeating on ticks).
+func TestOpenAppAndOpenOnStart(t *testing.T) {
+	d := &desk{there: []program{own}, says: saying(true, isRunning)}
+	shown(t, d, none, func(at func() view, clicks chan<- click) {
+		at()
+		clicks <- clickWebApp
+		if at(); fmt.Sprint(d.did) != "[openApp http://127.0.0.1:9999/web/]" {
+			t.Errorf("clickWebApp did %q", d.did)
+		}
+		d.set(func() { d.openErr = errors.New("no browser") })
+		clicks <- clickWebApp
+		if v := at(); v.note != "No browser opened. The web page is at http://127.0.0.1:9999/web/" {
+			t.Errorf("clickWebApp error: %+v", v)
+		}
+	})
+
+	d = &desk{there: []program{own}, says: saying(true, isRunning)}
+	synctest.Test(t, func(t *testing.T) {
+		ctx, end := context.WithCancel(t.Context())
+		clicks := make(chan click)
+		a := &app{desk: d, text: i18n.New("en"), answers: none, openOnStart: true,
+			now: func() time.Time { return time.Date(2026, 12, 22, 20, 0, 0, 0, time.UTC) }}
+		over := make(chan bool)
+		go func() {
+			a.run(ctx, clicks, func(view) {})
+			close(over)
+		}()
+		synctest.Wait()
+		time.Sleep(every + time.Second)
+		synctest.Wait()
+		end()
+		<-over
+		if got := fmt.Sprint(d.did); got != "[open http://127.0.0.1:9999/web/]" {
+			t.Errorf("openOnStart did %q, want a single open", got)
+		}
+	})
 }

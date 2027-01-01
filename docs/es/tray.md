@@ -33,12 +33,15 @@ Pregunta cómo está Fipni cada diez segundos, y cuando abres el menú. No salta
 ## El menú
 
 - **Abrir la página web** abre [la página para personas](web.md) en tu navegador. Allí inicias sesión como siempre: el icono no sabe ninguna contraseña.
+- **Abrir en ventana propia** abre la página web en una ventana limpia independiente (modo `--app` de Microsoft Edge o Google Chrome, sin barra de direcciones ni pestañas), o en tu navegador predeterminado si ninguno está instalado.
 - **Apagar Fipni** lo detiene hasta que lo enciendas otra vez, o hasta que el ordenador arranque la próxima vez. Con [la manera sencilla](own-user.md#la-manera-sencilla-como-tú),
   hasta que inicies sesión la próxima vez. En ese tiempo los agentes no reciben respuesta, y no se pierde nada. Para dejar
   fuera solo a los agentes, con la página web en marcha, está `fipni stop`: les rechaza todo, también leer.
 - **Arrancar cuando inicio sesión** hace que el icono venga solo. Al principio está desactivado. Con la marca, una copia del programa va a tus propios programas: en Linux a
   `~/.local/bin`, en Windows a `%LOCALAPPDATA%\Programs\Fipni`. Así puedes borrar la carpeta de la descarga.
 - **Cerrar este icono** cierra solo el icono. Fipni sigue en marcha.
+
+Iniciar `fipni-tray --open` (usado por el acceso directo del Menú Inicio en Windows) también abre la página web en cuanto encuentra Fipni en marcha — o al instante si el icono ya estaba abierto.
 
 Un Fipni que iniciaste a mano con `fipni serve`, o en Docker, se muestra cuando está en la dirección de siempre, `127.0.0.1:8765`. No se puede apagar
 desde aquí. Si Fipni también está instalado como servicio, y ese está apagado, tampoco se puede abrir la página web desde aquí: el icono no puede

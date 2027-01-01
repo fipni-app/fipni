@@ -33,12 +33,15 @@ It asks how Fipni is every ten seconds, and when you open the menu. No message p
 ## The menu
 
 - **Open the web page** opens [the page for people](web.md) in your browser. You log in there as always: the icon knows no password.
+- **Open in app window** opens the web page in a clean standalone browser window (Microsoft Edge or Google Chrome `--app` mode, with no address bar or tabs), falling back to your default browser if neither is installed.
 - **Turn Fipni off** stops it until you turn it on again, or until the computer starts the next time. With [the simple way](own-user.md#the-simple-way-as-yourself),
   until your next login. Agents get no answer in that time, and nothing is lost. To keep only the agents out,
   while the web page stays on, there is `fipni stop`: it refuses them everything, reading too.
 - **Start when I log in** has the icon come by itself. It is off at first. With the tick, a copy of the program goes to your own programs: on Linux to
   `~/.local/bin`, on Windows to `%LOCALAPPDATA%\Programs\Fipni`. So the folder of the download can go.
 - **Close this icon** closes the icon only. Fipni goes on running.
+
+Starting `fipni-tray --open` (used by the Windows Start Menu shortcut) also opens the web page as soon as Fipni is found running — or right away if the icon is already running.
 
 A Fipni that you started by hand with `fipni serve`, or in Docker, is shown when it is at the usual address, `127.0.0.1:8765`. It cannot be turned
 off from here. When Fipni is installed as a service too, and that one is off, the web page cannot be opened from here either: the icon cannot

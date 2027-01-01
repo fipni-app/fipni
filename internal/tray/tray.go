@@ -49,6 +49,7 @@ type click int
 const (
 	opened click = iota // the menu itself
 	clickWeb
+	clickWebApp
 	clickTurn
 	clickLogin
 )
@@ -64,6 +65,9 @@ type desktop interface {
 	do(p program, args ...string) error
 	// open shows an address in the person's browser.
 	open(address string) error
+	// openApp shows an address in a standalone browser app window when available,
+	// falling back to open.
+	openApp(address string) error
 	login
 }
 
@@ -98,10 +102,11 @@ type app struct {
 	// answers says whether a Fipni takes connections at the usual address.
 	answers func(ctx context.Context) bool
 
-	is    status
-	doing string // what is being done: one of the words above
-	note  string // what came of the last click, when there is something to say
-	want  string // how Fipni is when that note is out of date
+	is          status
+	doing       string // what is being done: one of the words above
+	note        string // what came of the last click, when there is something to say
+	want        string // how Fipni is when that note is out of date
+	openOnStart bool   // open the web page once as soon as Fipni is found running
 }
 
 // run asks how Fipni is, over and over, does what is clicked, and shows each change. It ends
@@ -148,6 +153,10 @@ func (a *app) run(ctx context.Context, clicks <-chan click, show func(view)) {
 			if a.want != "" && is.state.Is == a.want {
 				a.note, a.want = "", ""
 			}
+			if a.openOnStart && is.web != "" {
+				a.openOnStart = false
+				a.openPage()
+			}
 		case err := <-done:
 			a.ended(err)
 			look()
@@ -157,6 +166,8 @@ func (a *app) run(ctx context.Context, clicks <-chan click, show func(view)) {
 				look()
 			case clickWeb:
 				a.openPage()
+			case clickWebApp:
+				a.openAppPage()
 			case clickTurn:
 				if a.begin() {
 					old = looking
@@ -207,6 +218,17 @@ func (a *app) openPage() {
 	}
 	a.note, a.want = "", ""
 	if err := a.desk.open(v.web); err != nil {
+		a.note = a.text.T("tray_open_failed", v.web)
+	}
+}
+
+func (a *app) openAppPage() {
+	v := a.view()
+	if v.web == "" {
+		return
+	}
+	a.note, a.want = "", ""
+	if err := a.desk.openApp(v.web); err != nil {
 		a.note = a.text.T("tray_open_failed", v.web)
 	}
 }
