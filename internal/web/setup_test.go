@@ -46,6 +46,7 @@ func TestSetupPageOnce(t *testing.T) {
 	code := s.setupCode()
 	w := s.get("GET", web.SetupPath+"?code="+code, "")
 	want(t, w, http.StatusOK, `<input type="hidden" name="code" value="`+code+`">`)
+	want(t, w, http.StatusOK, "Welcome to Fipni")
 	want(t, w, http.StatusOK, "Choose a name and a password")
 	for _, bad := range []string{"", "?code=", "?code=fipni_login_" + strings.Repeat("0", 40), "?code=nonsense"} {
 		want(t, s.get("GET", web.SetupPath+bad, ""), http.StatusForbidden, "That setup link is wrong, used or expired")
@@ -126,5 +127,7 @@ func TestSetupWithALoginLink(t *testing.T) {
 	want(t, s.get("GET", web.SetupPath+"?code="+code, ""), http.StatusForbidden, "wrong, used or expired")
 
 	es := newSiteWith(t, "es", nil)
-	want(t, es.get("GET", web.SetupPath+"?code="+es.setupCode(), ""), http.StatusOK, "Elige un nombre y una contraseña")
+	esSetup := es.get("GET", web.SetupPath+"?code="+es.setupCode(), "")
+	want(t, esSetup, http.StatusOK, "Bienvenido a Fipni")
+	want(t, esSetup, http.StatusOK, "Elige un nombre y una contraseña")
 }
