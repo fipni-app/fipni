@@ -97,13 +97,59 @@ func (pc) do(p program, args ...string) error {
 	return hidden(context.Background(), p.path, args...).Run()
 }
 
-func (pc) open(address string) error {
+// openDefault opens a URL in the user's default browser. Tests replace it.
+var openDefault = openShell
+
+func openShell(address string) error {
 	verb, _ := windows.UTF16PtrFromString("open")
 	what, err := windows.UTF16PtrFromString(address)
 	if err != nil {
 		return err
 	}
 	return windows.ShellExecute(0, verb, what, nil, nil, windows.SW_SHOWNORMAL)
+}
+
+func (pc) open(address string) error { return openDefault(address) }
+
+// appBrowser locates Edge or Chrome so Fipni can open in a standalone app window
+// (--app=URL) with no address bar or browser tabs. Tests replace it.
+var appBrowser = findAppBrowser
+
+func findAppBrowser() string {
+	var bases []string
+	for _, id := range []*windows.KNOWNFOLDERID{
+		windows.FOLDERID_ProgramFilesX86,
+		windows.FOLDERID_ProgramFiles,
+		windows.FOLDERID_LocalAppData,
+	} {
+		if dir, err := windows.KnownFolderPath(id, 0); err == nil && dir != "" {
+			bases = append(bases, dir)
+		}
+	}
+	candidates := []string{
+		filepath.Join("Microsoft", "Edge", "Application", "msedge.exe"),
+		filepath.Join("Google", "Chrome", "Application", "chrome.exe"),
+	}
+	for _, base := range bases {
+		for _, rel := range candidates {
+			full := filepath.Join(base, rel)
+			if info, err := os.Stat(full); err == nil && info.Mode().IsRegular() {
+				return full
+			}
+		}
+	}
+	return ""
+}
+
+func (p pc) openApp(address string) error {
+	if browser := appBrowser(); browser != "" {
+		c := exec.Command(browser, "--app="+address)
+		if err := c.Start(); err == nil {
+			go func() { _ = c.Wait() }()
+			return nil
+		}
+	}
+	return p.open(address)
 }
 
 // shellExecuteInfo is SHELLEXECUTEINFOW, as Windows describes it.

@@ -163,6 +163,7 @@ esac
 		t.Fatal(err)
 	}
 	write(filepath.Join(tools, "xdg-open"), "#!/bin/sh\necho \"$*\" >'"+home+"/opened'\n")
+	write(filepath.Join(tools, "chromium"), "#!/bin/sh\necho \"$*\" >'"+home+"/opened-app'\n")
 
 	program := filepath.Join(home, "fipni-tray")
 	cmd := exec.Command("go", "build", "-o", program, "../cmd/fipni-tray")
@@ -223,7 +224,7 @@ esac
 		t.Fatalf("%s: the menu is\n%s\n\nwant\n%s", when, got, want)
 	}
 	const rest = "\n[0] Start when I log in\n--\nClose this icon"
-	const on = "(Fipni is running, since 2020-02-03 04:05)\n--\nOpen the web page\nTurn Fipni off" + rest
+	const on = "(Fipni is running, since 2020-02-03 04:05)\n--\nOpen the web page\nOpen in app window\nTurn Fipni off" + rest
 	is("it runs", on)
 	// The library loses what it is given in its first moments, now and then: see menu.again.
 	time.Sleep(2500 * time.Millisecond)
@@ -237,14 +238,19 @@ esac
 		text, _ := os.ReadFile(filepath.Join(home, "opened"))
 		return string(text) == "http://127.0.0.1:4321/web/\n"
 	})
+	r.click("Open in app window")
+	until(t, "the page opens in app window", func() bool {
+		text, _ := os.ReadFile(filepath.Join(home, "opened-app"))
+		return string(text) == "--app=http://127.0.0.1:4321/web/\n"
+	})
 	r.click("Turn Fipni off")
-	is("it is off", "(Fipni is off)\n--\n(Open the web page)\nTurn Fipni on"+rest)
+	is("it is off", "(Fipni is off)\n--\n(Open the web page)\n(Open in app window)\nTurn Fipni on"+rest)
 	pictures["off"] = r.picture()
 	r.click("Turn Fipni on")
 	is("it is on again", on)
 
 	write(filepath.Join(home, "failed"), "")
-	is("it stopped by itself", "(Fipni stopped by itself, with an error)\n(To see why, type in a terminal: "+bin+"/fipni service status)\n--\n(Open the web page)\nTurn Fipni on"+rest)
+	is("it stopped by itself", "(Fipni stopped by itself, with an error)\n(To see why, type in a terminal: "+bin+"/fipni service status)\n--\n(Open the web page)\n(Open in app window)\nTurn Fipni on"+rest)
 	pictures["stopped"] = r.picture()
 	if bytes.Equal(pictures["on"], pictures["off"]) || bytes.Equal(pictures["on"], pictures["stopped"]) || bytes.Equal(pictures["off"], pictures["stopped"]) {
 		t.Error("two of the three pictures are the same")

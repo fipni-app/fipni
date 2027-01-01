@@ -192,8 +192,26 @@ func TestNoDesktop(t *testing.T) {
 		t.Errorf("exit %d, %q", code, said.String())
 	}
 	said.Reset()
-	if code := Main(t.Context(), []string{"--help"}, func(string) string { return "" }, &said); code != 2 || !strings.HasPrefix(said.String(), "Usage: fipni-tray\n") {
+	if code := Main(t.Context(), []string{"--help"}, func(string) string { return "" }, &said); code != 2 || !strings.HasPrefix(said.String(), "Usage: fipni-tray [--open]\n") {
 		t.Errorf("exit %d, %q", code, said.String())
+	}
+}
+
+func TestOpenAppFallbackOnLinux(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "opened")
+	xdg := filepath.Join(dir, "xdg-open")
+	if err := os.WriteFile(xdg, []byte("#!/bin/sh\necho \"$*\" >'"+out+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Only xdg-open is on PATH (no chromium/chrome/edge): openApp falls back to xdg-open.
+	t.Setenv("PATH", dir)
+	if err := (linux{}).openApp("http://127.0.0.1:8765/web/"); err != nil {
+		t.Fatalf("openApp fallback: %v", err)
+	}
+	got, err := os.ReadFile(out)
+	if err != nil || string(got) != "http://127.0.0.1:8765/web/\n" {
+		t.Errorf("fallback wrote %q, %v", got, err)
 	}
 }
 

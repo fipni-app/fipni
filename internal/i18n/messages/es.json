@@ -1259,7 +1259,7 @@
   "err_service_data": "--data solo va con --just-me. Con su propio usuario, Fipni guarda sus datos en %s. No se ha cambiado nada",
   "err_service_data_empty": "--data necesita el nombre de una carpeta. No se ha cambiado nada",
 
-  "tray_usage": "Uso: fipni-tray\n  muestra un icono que dice si Fipni está en marcha, abre su página web, y lo enciende y lo apaga. No tiene opciones: todo está en su menú",
+  "tray_usage": "Uso: fipni-tray [--open]\n  muestra un icono que dice si Fipni está en marcha, abre su página web, y lo enciende y lo apaga. Con --open, también abre la página web en cuanto encuentra Fipni en marcha.",
   "tray_not_here": "Todavía no hay icono para este sistema, solo para Linux y Windows. \"fipni service\" hace lo mismo en una terminal.",
   "tray_entry": "El icono que muestra si Fipni está en marcha",
   "tray_asking": "Preguntando cómo está Fipni…",
@@ -1274,6 +1274,7 @@
   "tray_turning_on": "Encendiendo Fipni…",
   "tray_turning_off": "Apagando Fipni…",
   "tray_open": "Abrir la página web",
+  "tray_open_app": "Abrir en ventana propia",
   "tray_turn_on": "Encender Fipni",
   "tray_turn_off": "Apagar Fipni",
   "tray_login": "Arrancar cuando inicio sesión",

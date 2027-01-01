@@ -352,3 +352,57 @@ func TestTheLanguageOfWindows(t *testing.T) {
 		t.Errorf("a variable names Spanish, and it is %q", got)
 	}
 }
+
+func TestOpenAppLaunchesStandaloneBrowser(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "args.txt")
+	fakeBrowser := filepath.Join(dir, "fake-browser.cmd")
+	if err := os.WriteFile(fakeBrowser, []byte("@echo %* > \""+out+"\"\r\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	wasBrowser, wasOpen := appBrowser, openDefault
+	defer func() { appBrowser, openDefault = wasBrowser, wasOpen }()
+
+	// When an app-capable browser is found, it receives --app=<url> and openDefault is not called.
+	var fallback string
+	openDefault = func(addr string) error { fallback = addr; return nil }
+	appBrowser = func() string { return fakeBrowser }
+	const url = "http://127.0.0.1:8765/web/"
+	if err := (pc{}).openApp(url); err != nil {
+		t.Fatalf("openApp: %v", err)
+	}
+	var got string
+	for range 100 {
+		if b, err := os.ReadFile(out); err == nil && strings.TrimSpace(string(b)) != "" {
+			got = strings.TrimSpace(string(b))
+			break
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	if got != "--app="+url {
+		t.Errorf("browser received %q, want %q", got, "--app="+url)
+	}
+	if fallback != "" {
+		t.Errorf("fallback was called unexpectedly with %q", fallback)
+	}
+
+	// When no app-capable browser is found, openApp falls back to the default browser.
+	appBrowser = func() string { return "" }
+	if err := (pc{}).openApp(url); err != nil {
+		t.Fatalf("openApp fallback: %v", err)
+	}
+	if fallback != url {
+		t.Errorf("fallback got %q, want %q", fallback, url)
+	}
+
+	// When the browser fails to start, openApp also falls back to the default browser.
+	fallback = ""
+	appBrowser = func() string { return filepath.Join(dir, "does-not-exist.exe") }
+	if err := (pc{}).openApp(url); err != nil {
+		t.Fatalf("openApp start-error fallback: %v", err)
+	}
+	if fallback != url {
+		t.Errorf("start-error fallback got %q, want %q", fallback, url)
+	}
+}

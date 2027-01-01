@@ -99,6 +99,19 @@ func (linux) open(address string) error {
 	}
 }
 
+func (l linux) openApp(address string) error {
+	for _, bin := range []string{"chromium", "chromium-browser", "google-chrome", "microsoft-edge"} {
+		if path, err := exec.LookPath(bin); err == nil {
+			c := exec.Command(path, "--app="+address)
+			if err := c.Start(); err == nil {
+				go func() { _ = c.Wait() }()
+				return nil
+			}
+		}
+	}
+	return l.open(address)
+}
+
 // typed is what a person types to have a program do something.
 func typed(p program, rights bool, args string) string {
 	command := p.path
