@@ -1,0 +1,50 @@
+# The maintainer reviews every change. Nothing merges without that review.
+# GitHub uses the last matching pattern.
+
+* @frifrajr
+
+# Core and build: server, keys and auth, secrets, agent API, CLI,
+# GitHub workflows, modules, and release scripts.
+/cmd/fipni/ @frifrajr
+/cmd/fipni-tray/ @frifrajr
+/internal/cli/ @frifrajr
+/internal/server/ @frifrajr
+/internal/auth/ @frifrajr
+/internal/secrets/ @frifrajr
+/internal/api/ @frifrajr
+/internal/mcp/ @frifrajr
+/internal/core/ @frifrajr
+/internal/store/ @frifrajr
+/internal/config/ @frifrajr
+/internal/service/ @frifrajr
+/internal/backup/ @frifrajr
+/internal/tlscert/ @frifrajr
+/internal/whocan/ @frifrajr
+/internal/settings/ @frifrajr
+/internal/ai/ @frifrajr
+/internal/links/ @frifrajr
+/internal/tray/ @frifrajr
+/.github/ @frifrajr
+/go.mod @frifrajr
+/go.sum @frifrajr
+/Dockerfile @frifrajr
+/scripts/release.sh @frifrajr
+/scripts/check.sh @frifrajr
+/scripts/install.sh @frifrajr
+
+# Web UI. The package holds login, sessions, CSRF, settings, backups,
+# and trusted-proxy checks. The maintainer is the sole owner.
+/internal/web/ @frifrajr
+/docs/web.md @frifrajr
+/docs/es/web.md @frifrajr
+
+# Templates, styles, and docs images. A later contributor can be added
+# on these lines only.
+/internal/web/templates/ @frifrajr
+/internal/web/static/ @frifrajr
+/docs/images/ @frifrajr
+
+# Windows installer. install.ps1 is fetched and run with irm | iex.
+# The maintainer is the sole owner.
+/scripts/install.ps1 @frifrajr
+/scripts/install-test.ps1 @frifrajr
