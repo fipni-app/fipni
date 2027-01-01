@@ -250,7 +250,7 @@ On 2026-12-23, **`fipni connect` on one computer**, with the fingerprint: Claude
 Grok Build 1.0.116 and OpenCode 2.6.6 connected with what it printed, and refused the server without the
 certificate. `fipni connect` refused a server with another certificate, and sent it nothing.
 
-**The Mac's own programs** are asked on GitHub's Mac at every push to `main`: its `python3` and
+**The Mac's own programs** are asked on GitHub's Mac once a week, by hand, and for a version's tag: its `python3` and
 `openssl` must take the certificate made now and refuse an old one, and its `curl` must take both.
 [The results are here](https://github.com/fipni-app/fipni/actions/workflows/macos.yml): open a
 run, then "check", then the step "the Mac's own programs and the certificate".

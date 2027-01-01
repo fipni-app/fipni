@@ -262,7 +262,7 @@ El 2026-12-23, **`fipni connect` en un solo ordenador**, con la huella: Claude C
 Build 1.0.116 y OpenCode 2.6.6 se conectaron con lo que mostró, y sin el certificado rechazaron el servidor.
 `fipni connect` rechazó un servidor con otro certificado, y no le envió nada.
 
-**Los programas del propio Mac** se prueban en el Mac de GitHub con cada envío (push) a `main`: su
+**Los programas del propio Mac** se prueban en el Mac de GitHub una vez por semana, a mano, y para la etiqueta de una versión: su
 `python3` y su `openssl` tienen que aceptar el certificado de ahora y rechazar uno antiguo, y su
 `curl` tiene que aceptar los dos.
 [Los resultados están aquí](https://github.com/fipni-app/fipni/actions/workflows/macos.yml): abre una

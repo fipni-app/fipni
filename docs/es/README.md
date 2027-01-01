@@ -25,7 +25,7 @@
 
 ![La página web de Fipni, con la lista de carpetas a la izquierda y una guía de ejemplo abierta a la derecha.](../images/fipni-web.png)
 
-> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Sus pruebas pasan en Linux, macOS (Apple silicon) y Windows, y se repiten con cada envío (push) a `main`.
+> **Versión preliminar.** Fipni es joven y todavía cambia a menudo. Sus pruebas pasan en Linux, macOS (Apple silicon) y Windows. Linux y Windows se repiten con cada envío (push) a `main` que cambia más que las guías; el Mac se ejecuta una vez por semana, a mano, y para la etiqueta de una versión.
 
 ## ¿Por qué Fipni?
 
@@ -165,13 +165,13 @@ Comprueba el formato, ejecuta `go vet` y `staticcheck` (más errores comunes, y 
 
 **Necesita internet cada vez que se ejecuta, no solo la primera:** Go descarga `staticcheck` y `govulncheck` por versión y pregunta por ellos a su servidor de módulos cada vez, aunque ya los tenga, y `govulncheck` lee la base de datos de vulnerabilidades de Go. Sus versiones están al principio de `check.sh`; no hace falta instalar nada.
 
-El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux y en un Mac, con cada envío (push) a `main` y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En Windows, en los mismos momentos, solo se ejecutan `go vet`, las pruebas y la prueba del servicio de más abajo.
+El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux con cada envío (push) a `main` que cambia más que Markdown, las imágenes y las guías, y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En un Mac se ejecuta una vez por semana, a mano, y para la etiqueta de una versión. En Windows, con cada uno de esos envíos, solo se ejecutan `go vet`, las pruebas y la prueba del servicio de más abajo.
 
-`./scripts/docker-test.sh docker` (o `podman`) construye la [imagen para contenedores](docker.md) y la usa de verdad. No es parte de `check.sh`, porque necesita Docker o Podman; GitHub lo ejecuta en los mismos momentos.
+`./scripts/docker-test.sh docker` (o `podman`) construye la [imagen para contenedores](docker.md) y la usa de verdad. No es parte de `check.sh`, porque necesita Docker o Podman; GitHub lo ejecuta en los mismos momentos que las comprobaciones de Linux.
 
-`./scripts/service-test.sh` instala, actualiza y desinstala `fipni service` de verdad. Es **solo para un ordenador que se tira después**, y solo empieza si `FIPNI_THROWAWAY=yes` está definido y allí no hay todavía nada de Fipni; GitHub lo ejecuta en Linux en los mismos momentos, y sus equivalentes `service-test-mac.sh` y `service-test-windows.ps1` en un Mac y en Windows.
+`./scripts/service-test.sh` instala, actualiza y desinstala `fipni service` de verdad. Es **solo para un ordenador que se tira después**, y solo empieza si `FIPNI_THROWAWAY=yes` está definido y allí no hay todavía nada de Fipni; GitHub lo ejecuta en Linux en los mismos momentos que las comprobaciones de Linux, `service-test-windows.ps1` en Windows con cada uno de esos envíos, y `service-test-mac.sh` en un Mac cuando se ejecutan las comprobaciones del Mac.
 
-`./scripts/release.sh v0.0.0-trial CARPETA` construye los archivos de una versión a partir del último commit, y no publica nada. GitHub también lo hace en cada envío (push), y los instala con los scripts de verdad en Linux, un Mac y Windows, hasta una primera página guardada (`install-test.sh` e `install-test.ps1`, también **solo para un ordenador que se tira después**). Solo cuando se envía la etiqueta de una versión, y han pasado todas las comprobaciones, se publican ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
+`./scripts/release.sh v0.0.0-trial CARPETA` construye los archivos de una versión a partir del último commit, y no publica nada. GitHub también lo hace en cada uno de esos envíos, y los instala con los scripts de verdad en Linux, un Mac y Windows, hasta una primera página guardada (`install-test.sh` e `install-test.ps1`, también **solo para un ordenador que se tira después**). Solo cuando se envía la etiqueta de una versión, y han pasado todas las comprobaciones, se publican ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
 
 <details>
 <summary>Más pruebas y comandos para quien contribuye</summary>

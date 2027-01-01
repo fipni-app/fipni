@@ -1,16 +1,26 @@
 # Runs ./scripts/check.sh on a Mac (Apple silicon), the same checks as on Linux, asks
 # the Mac's own programs whether they trust Fipni's certificate, and installs Fipni as
 # a service for real with scripts/service-test-mac.sh.
-# It starts on every push to main, and by hand from the Actions tab
-# ("Run workflow").
+# It starts once a week, by hand from the Actions tab ("Run workflow"), and for a
+# version's tag, when release.yml runs all of this first. Linux still runs the same
+# checks at every push to main. The standard runner costs nothing for a public
+# repository. A larger Mac would be paid for by the minute, also for a public
+# repository.
 name: macOS
 
 on:
-  push:
-    branches: [main]
+  schedule:
+    # Sunday morning, UTC. GitHub may start a scheduled run a little later.
+    - cron: '17 6 * * 0'
   workflow_dispatch:
   # For a version's tag, release.yml runs all of this first.
   workflow_call:
+
+# A newer run of this workflow on the same branch stops one that is still going.
+# A tag has a ref of its own, so a release is not stopped by the weekly run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 # The workflow only reads the code: it cannot change anything in the repository.
 permissions:
@@ -18,13 +28,14 @@ permissions:
 
 jobs:
   check:
-    # A larger runner, paid for by the minute, also for a public repository. The standard
-    # one, macos-latest, costs nothing, but several times GitHub had none free and dropped
-    # the job after 15 minutes. That is the one to put here in a copy of the repository.
-    runs-on: macos-latest-xlarge
+    # The standard Mac. GitHub has fewer of these than of the Linux computers, so
+    # the checks, the certificate and the service stay in one job: a second job
+    # would wait for another Mac.
+    runs-on: macos-latest
     # A test that hangs is stopped after this long, not after GitHub's default
-    # of 6 hours.
-    timeout-minutes: 30
+    # of 6 hours. The standard Mac is slower than a larger one, so this is longer
+    # than the 30 minutes that were enough there.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,7 +82,7 @@ jobs:
       # reason as above.
       - name: Fipni as a service
         if: ${{ !cancelled() }}
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           for v in 1 2; do
             CGO_ENABLED=0 go build -ldflags "-X github.com/fipni-app/fipni/internal/cli.version=v0.0.$v-test" -o "$RUNNER_TEMP/fipni-$v" ./cmd/fipni

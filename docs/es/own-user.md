@@ -332,8 +332,7 @@ HOME`, y la respuesta es `/Library/Fipni/home`.
   al final de su nombre. Los comandos que borran lo demás son los del propio Mac, y el comando los muestra. Si el que
   borra el usuario responde `-14120`, inicia sesión en la pantalla del Mac y escríbelo ahí: si no, un Mac puede negarse.
 
-GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad con Apple silicon con cada envío (push) a
-`main`. En uno con procesador Intel lo instala, lo inicia y lo quita con su propio usuario. Nadie ha apagado todavía un Mac para volver a encenderlo.
+GitHub instala, actualiza y quita Fipni de las dos maneras en un Mac de verdad con Apple silicon una vez por semana, a mano, y para la etiqueta de una versión. En uno con procesador Intel lo instala, lo inicia y lo quita con su propio usuario. Nadie ha apagado todavía un Mac para volver a encenderlo.
 
 ## En Windows
 
@@ -452,7 +451,7 @@ Los datos están en `.fipni`, en tu carpeta personal (`--data CARPETA` elige otr
   administrador.
 - **Una tarea que habías cambiado** se queda como está al actualizar, y `service uninstall` la deja escrita en `$env:LOCALAPPDATA\Fipni`.
 
-GitHub instala, actualiza y quita Fipni de las dos maneras en Windows Server con cada envío (push) a `main`. **A mano, una persona lo probó en un PC
+GitHub instala, actualiza y quita Fipni de las dos maneras en Windows Server con cada envío (push) a `main` que cambia más que las guías. **A mano, una persona lo probó en un PC
 normal** con Windows 11 Home (2026-12-24, v0.1.0-rc.2), solo con un usuario propio: la instalación con la pregunta con la que Windows pide al
 administrador, las tres comprobaciones de la tabla de arriba, cerrar la sesión y volver a iniciarla, reiniciar, apagar el ordenador y volver a
 encenderlo, y la desinstalación. Todo funcionó. **Nadie ha probado allí todavía:** `--just-me`, una actualización, otros ordenadores que se conectan,

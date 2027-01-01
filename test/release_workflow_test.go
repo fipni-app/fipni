@@ -92,7 +92,7 @@ func TestTheReleaseWorkflowPublishesOnlyATag(t *testing.T) {
 		}
 	}
 	// Each archive is tried on the kind of computer that it is for.
-	if want := "runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest-xlarge, macos-15-intel, windows-latest]"; !strings.Contains(text, want) || strings.Count(want, ",")+1 != len(archives) {
+	if want := "runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]"; !strings.Contains(text, want) || strings.Count(want, ",")+1 != len(archives) {
 		t.Errorf("release.yml does not try %d kinds of computer: %s", len(archives), want)
 	}
 }

@@ -25,7 +25,7 @@
 
 ![Fipni's web page, with a folder list on the left and a sample guide open on the right.](docs/images/fipni-web.png)
 
-> **Early preview.** Fipni is young and still changes often. Its tests pass on Linux, macOS (Apple silicon) and Windows, and run again at every push to `main`.
+> **Early preview.** Fipni is young and still changes often. Its tests pass on Linux, macOS (Apple silicon) and Windows. Linux and Windows run again at every push to `main` that changes more than the guides; the Mac runs once a week, by hand, and for a version's tag.
 
 ## Why Fipni?
 
@@ -161,13 +161,13 @@ It checks the formatting, runs `go vet` and `staticcheck` (more common mistakes,
 
 **It needs the internet on every run, not only the first:** Go fetches `staticcheck` and `govulncheck` by version and asks its module server about them each time, even once it has them, and `govulncheck` reads Go's vulnerability database. Their versions are at the top of `check.sh`; nothing needs installing.
 
-The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files are in `.github/workflows/`), on Linux and on a Mac, at every push to `main` and when started by hand from the Actions tab ("Run workflow"). On Windows, at the same times, only `go vet`, the tests and the service test below run.
+The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files are in `.github/workflows/`), on Linux at every push to `main` that changes more than Markdown, pictures and the guides, and when started by hand from the Actions tab ("Run workflow"). On a Mac it runs once a week, by hand, and for a version's tag. On Windows, at every such push, only `go vet`, the tests and the service test below run.
 
-`./scripts/docker-test.sh docker` (or `podman`) builds the [container image](docs/docker.md) and uses it for real. It is not part of `check.sh`, because it needs Docker or Podman; GitHub runs it at the same times.
+`./scripts/docker-test.sh docker` (or `podman`) builds the [container image](docs/docker.md) and uses it for real. It is not part of `check.sh`, because it needs Docker or Podman; GitHub runs it at the same times as the Linux checks.
 
-`./scripts/service-test.sh` installs, upgrades and uninstalls `fipni service` for real. It is **only for a computer that is thrown away afterwards**, and starts only when `FIPNI_THROWAWAY=yes` is set and no part of Fipni is there yet; GitHub runs it on Linux at the same times, and its counterparts `service-test-mac.sh` and `service-test-windows.ps1` on a Mac and on Windows.
+`./scripts/service-test.sh` installs, upgrades and uninstalls `fipni service` for real. It is **only for a computer that is thrown away afterwards**, and starts only when `FIPNI_THROWAWAY=yes` is set and no part of Fipni is there yet; GitHub runs it on Linux at the same times as the Linux checks, `service-test-windows.ps1` on Windows at every such push, and `service-test-mac.sh` on a Mac when the Mac checks run.
 
-`./scripts/release.sh v0.0.0-trial FOLDER` builds the files of a release from the last commit, and publishes nothing. GitHub does that at every push too, and installs them with the real scripts on Linux, a Mac and Windows, up to a first saved page (`install-test.sh` and `install-test.ps1`, also **only for a computer that is thrown away afterwards**). Only when a version's tag is pushed, and every check has passed, are they published ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
+`./scripts/release.sh v0.0.0-trial FOLDER` builds the files of a release from the last commit, and publishes nothing. GitHub does that at every such push too, and installs them with the real scripts on Linux, a Mac and Windows, up to a first saved page (`install-test.sh` and `install-test.ps1`, also **only for a computer that is thrown away afterwards**). Only when a version's tag is pushed, and every check has passed, are they published ([release.yml](https://github.com/fipni-app/fipni/blob/main/.github/workflows/release.yml)).
 
 <details>
 <summary>More testing & contributor commands</summary>

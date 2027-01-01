@@ -319,7 +319,7 @@ HOME`, and the answer is `/Library/Fipni/home`.
   end of its name. The commands that delete the rest are the Mac's own ones, and the command prints them. If the one that
   deletes the user answers `-14120`, log in at the Mac's screen and type it there: a Mac may refuse it otherwise.
 
-GitHub installs, upgrades and removes Fipni in both ways on a real Mac with Apple silicon at every push to `main`. On one
+GitHub installs, upgrades and removes Fipni in both ways on a real Mac with Apple silicon once a week, by hand, and for a version's tag. On one
 with an Intel processor it installs, starts and removes it under its own user. Nobody has turned a Mac off and on again yet.
 
 ## On Windows
@@ -439,7 +439,7 @@ The data is in `.fipni` in your home folder (`--data FOLDER` chooses another pla
   administrator.
 - **A task that you had changed** is left as it is by an upgrade, and written down in `$env:LOCALAPPDATA\Fipni` by `service uninstall`.
 
-GitHub installs, upgrades and removes Fipni both ways on Windows Server at every push to `main`. **By hand, one person tried it on one ordinary
+GitHub installs, upgrades and removes Fipni both ways on Windows Server at every push to `main` that changes more than the guides. **By hand, one person tried it on one ordinary
 PC** with Windows 11 Home (2026-12-24, v0.1.0-rc.2), only with a user of its own: the install with Windows' question for the administrator,
 the three checks in the table above, logging out and in, a restart, turning the computer off and on, and the uninstall. All of it worked.
 **Nobody has tried there yet:** `--just-me`, an upgrade, other computers that connect, and Windows 10.

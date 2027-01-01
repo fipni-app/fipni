@@ -183,7 +183,7 @@ Si eso no ayuda, [cuéntanoslo](https://github.com/fipni-app/fipni/issues). Sin 
 ## Dónde se han probado estos pasos
 
 - **En Linux,** los cinco, escritos tal como están aquí, en un Debian 13 nuevo (2026-12-24). Claude Code guardó la página.
-- **En Mac (Apple silicon e Intel) y en Windows Server,** una prueba en los ordenadores de GitHub hace los pasos 1 a 4 con cada envío (push), con una versión
+- **En Mac (Apple silicon e Intel) y en Windows Server,** una prueba en los ordenadores de GitHub hace los pasos 1 a 4 con cada envío (push) que cambia más que las guías, con una versión
   de prueba que descarga del mismo ordenador. Allí no hay ningún programa de agente. Por eso no se pega nada en ninguno, y en lugar del paso 5 la propia prueba
   guarda una página con la clave del agente y la vuelve a leer. No elige una contraseña para la página web de Fipni, ni la abre. **Nadie ha probado todavía nada
   de esto a mano** en un Mac real.

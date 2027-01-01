@@ -1,7 +1,10 @@
 # Builds the container image and tries it with Docker (scripts/docker-test.sh), on
 # both kinds of processor it is for: Intel/AMD and ARM. It starts on every push to
-# main, and by hand from the Actions tab ("Run workflow"). The standard runners
-# cost nothing for a public repository.
+# main that changes more than Markdown, pictures and the guides, and by hand from
+# the Actions tab ("Run workflow"). A newer push to the same branch stops a run
+# that is still going. The standard runners cost nothing for a public repository,
+# and a run takes about two minutes, so this stays on every such push: a broken
+# image would otherwise wait until a tag.
 #
 # It publishes nothing: the image goes no further than the computer it is tried on.
 name: Docker
@@ -9,9 +12,26 @@ name: Docker
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'logo/**'
+      - '**/*.png'
+      - '**/*.jpg'
+      - '**/*.jpeg'
+      - '**/*.gif'
+      - '**/*.svg'
+      - '**/*.webp'
+      - '**/*.ico'
+      - LICENSE
   workflow_dispatch:
   # For a version's tag, release.yml runs all of this first.
   workflow_call:
+
+# A newer push to the same branch stops a run that is still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 # The workflow only reads the code: it cannot change anything in the repository,
 # nor put an image on ghcr.io.
