@@ -440,7 +440,13 @@ func (w *scm) halt(ctx context.Context) error {
 	for last := time.Now().Add(w.leave); ; wait(ctx, w.look) {
 		now, err := w.list.now()
 		if err != nil || now.is == isStopped {
-			return err
+			if err != nil {
+				return err
+			}
+			// Windows counts the service as stopped a moment before its program has
+			// ended. Until then the program file is still in use, and the lines that
+			// uninstall prints cannot delete it.
+			return w.waitEnded(ctx)
 		}
 		if err := ctx.Err(); err != nil {
 			return err
