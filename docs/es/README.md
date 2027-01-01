@@ -165,7 +165,7 @@ Comprueba el formato, ejecuta `go vet` y `staticcheck` (más errores comunes, y 
 
 **Necesita internet cada vez que se ejecuta, no solo la primera:** Go descarga `staticcheck` y `govulncheck` por versión y pregunta por ellos a su servidor de módulos cada vez, aunque ya los tenga, y `govulncheck` lee la base de datos de vulnerabilidades de Go. Sus versiones están al principio de `check.sh`; no hace falta instalar nada.
 
-El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux con cada envío (push) a `main` que cambia más que Markdown, las imágenes y las guías, y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En un Mac se ejecuta una vez por semana, a mano, y para la etiqueta de una versión. En Windows, con cada uno de esos envíos, solo se ejecutan `go vet`, las pruebas y la prueba del servicio de más abajo.
+El mismo `check.sh` se ejecuta también en los ordenadores de GitHub (GitHub Actions; los archivos están en `.github/workflows/`), en Linux con cada envío (push) a `main` que cambia más que los archivos Markdown de la raíz, las guías y las imágenes de `docs/images`, y cuando se inicia a mano desde la pestaña Actions ("Run workflow"). En un Mac se ejecuta una vez por semana, a mano, y para la etiqueta de una versión. En Windows, con cada uno de esos envíos, solo se ejecutan `go vet`, las pruebas y la prueba del servicio de más abajo.
 
 `./scripts/docker-test.sh docker` (o `podman`) construye la [imagen para contenedores](docker.md) y la usa de verdad. No es parte de `check.sh`, porque necesita Docker o Podman; GitHub lo ejecuta en los mismos momentos que las comprobaciones de Linux.
 

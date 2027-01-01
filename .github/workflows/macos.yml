@@ -17,10 +17,13 @@ on:
   workflow_call:
 
 # A newer run of this workflow on the same branch stops one that is still going.
-# A tag has a ref of its own, so a release is not stopped by the weekly run.
+# The group name starts with macos-, not with github.workflow: when release.yml
+# calls this file, github.workflow is "Release", and this would share a group
+# with the other called workflows and with the release itself. A tag has a ref
+# of its own, and is left to finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: macos-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 # The workflow only reads the code: it cannot change anything in the repository.
 permissions:

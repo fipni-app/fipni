@@ -161,7 +161,7 @@ It checks the formatting, runs `go vet` and `staticcheck` (more common mistakes,
 
 **It needs the internet on every run, not only the first:** Go fetches `staticcheck` and `govulncheck` by version and asks its module server about them each time, even once it has them, and `govulncheck` reads Go's vulnerability database. Their versions are at the top of `check.sh`; nothing needs installing.
 
-The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files are in `.github/workflows/`), on Linux at every push to `main` that changes more than Markdown, pictures and the guides, and when started by hand from the Actions tab ("Run workflow"). On a Mac it runs once a week, by hand, and for a version's tag. On Windows, at every such push, only `go vet`, the tests and the service test below run.
+The same `check.sh` also runs on GitHub's computers (GitHub Actions; the files are in `.github/workflows/`), on Linux at every push to `main` that changes more than the root Markdown files, the guides and the pictures in `docs/images`, and when started by hand from the Actions tab ("Run workflow"). On a Mac it runs once a week, by hand, and for a version's tag. On Windows, at every such push, only `go vet`, the tests and the service test below run.
 
 `./scripts/docker-test.sh docker` (or `podman`) builds the [container image](docs/docker.md) and uses it for real. It is not part of `check.sh`, because it needs Docker or Podman; GitHub runs it at the same times as the Linux checks.
 

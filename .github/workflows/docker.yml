@@ -1,10 +1,12 @@
 # Builds the container image and tries it with Docker (scripts/docker-test.sh), on
 # both kinds of processor it is for: Intel/AMD and ARM. It starts on every push to
-# main that changes more than Markdown, pictures and the guides, and by hand from
-# the Actions tab ("Run workflow"). A newer push to the same branch stops a run
-# that is still going. The standard runners cost nothing for a public repository,
-# and a run takes about two minutes, so this stays on every such push: a broken
-# image would otherwise wait until a tag.
+# main that changes more than the root Markdown files, the guides and the pictures
+# in docs/images, and by hand from the Actions tab ("Run workflow"). Markdown
+# under presets/ and the pictures under logo/ are built into the program, so a
+# change there still starts this. A newer push to the same branch stops a run
+# that is still going. A tag is never stopped that way. The standard runners
+# cost nothing for a public repository, and a run takes about two minutes, so
+# this stays on every such push: a broken image would otherwise wait until a tag.
 #
 # It publishes nothing: the image goes no further than the computer it is tried on.
 name: Docker
@@ -13,25 +15,21 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - '**/*.md'
+      - '*.md'
       - 'docs/**'
-      - 'logo/**'
-      - '**/*.png'
-      - '**/*.jpg'
-      - '**/*.jpeg'
-      - '**/*.gif'
-      - '**/*.svg'
-      - '**/*.webp'
-      - '**/*.ico'
+      - 'docs/images/**'
       - LICENSE
   workflow_dispatch:
   # For a version's tag, release.yml runs all of this first.
   workflow_call:
 
-# A newer push to the same branch stops a run that is still going.
+# A newer push to the same branch stops a run that is still going. The group
+# name starts with docker-, not with github.workflow: when release.yml calls
+# this file, github.workflow is "Release", and the four called workflows would
+# share one group and stop each other. A tag is left to finish.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 # The workflow only reads the code: it cannot change anything in the repository,
 # nor put an image on ghcr.io.

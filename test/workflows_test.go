@@ -70,10 +70,15 @@ func TestTheWorkflowsUseStandardRunners(t *testing.T) {
 	}
 }
 
-// A push that changes only the guides, Markdown or pictures does not need the
+// A push that changes only the root Markdown files, the guides or the pictures
+// in docs/images does not need the checks. Markdown under presets/ and the
+// pictures under logo/ are built into the program, so those still start the
 // checks. A newer push to the same branch stops a run that is still going.
-// Forks do not start these workflows: there is no pull_request trigger, so a
-// fork cannot spend a runner.
+// A tag is left to finish. Each workflow has a group of its own: when
+// release.yml calls the others, github.workflow is the caller's name, and one
+// shared group would stop the release. Forks do not start these workflows:
+// there is no pull_request or pull_request_target trigger, so a fork cannot
+// spend a runner.
 func TestTheWorkflowsSkipDocsAndCancelOlderRuns(t *testing.T) {
 	type push struct {
 		Branches    []string
@@ -82,11 +87,12 @@ func TestTheWorkflowsSkipDocsAndCancelOlderRuns(t *testing.T) {
 	}
 	type workflow struct {
 		On struct {
-			Push             *push
-			PullRequest      any `yaml:"pull_request"`
-			WorkflowDispatch any `yaml:"workflow_dispatch"`
-			WorkflowCall     any `yaml:"workflow_call"`
-			Schedule         []struct {
+			Push              *push
+			PullRequest       any `yaml:"pull_request"`
+			PullRequestTarget any `yaml:"pull_request_target"`
+			WorkflowDispatch  any `yaml:"workflow_dispatch"`
+			WorkflowCall      any `yaml:"workflow_call"`
+			Schedule          []struct {
 				Cron string
 			}
 		}
@@ -103,10 +109,24 @@ func TestTheWorkflowsSkipDocsAndCancelOlderRuns(t *testing.T) {
 		}
 		return w
 	}
-	needIgnore := []string{"**/*.md", "docs/**", "logo/**"}
+	needIgnore := []string{"*.md", "docs/**", "docs/images/**"}
+	mustRun := []string{"**/*.md", "logo/**", "**/*.png", "**/*.ico", "**/*.svg"}
+	startsForAPullRequest := func(name string, w workflow) bool {
+		text := read(t, "../.github/workflows/"+name)
+		return w.On.PullRequest != nil || w.On.PullRequestTarget != nil ||
+			strings.Contains(text, "\n  pull_request:") || strings.Contains(text, "\n  pull_request_target:")
+	}
+	const noCancelOnTags = "${{ !startsWith(github.ref, 'refs/tags/') }}"
+	groups := map[string]string{
+		"linux.yml":   "linux-${{ github.ref }}",
+		"windows.yml": "windows-${{ github.ref }}",
+		"docker.yml":  "docker-${{ github.ref }}",
+		"release.yml": "release-${{ github.ref }}",
+		"macos.yml":   "macos-${{ github.ref }}",
+	}
 	for _, name := range []string{"linux.yml", "windows.yml", "docker.yml", "release.yml"} {
 		w := load(name)
-		if w.On.PullRequest != nil || strings.Contains(read(t, "../.github/workflows/"+name), "\n  pull_request:") {
+		if startsForAPullRequest(name, w) {
 			t.Errorf("%s starts for a pull request", name)
 		}
 		if w.On.Push == nil || !slices.Contains(w.On.Push.Branches, "main") {
@@ -118,27 +138,27 @@ func TestTheWorkflowsSkipDocsAndCancelOlderRuns(t *testing.T) {
 					t.Errorf("%s still starts when only %s changes", name, path)
 				}
 			}
+			for _, path := range mustRun {
+				if slices.Contains(w.On.Push.PathsIgnore, path) {
+					t.Errorf("%s skips %s, which is built into the program or is not only a guide", name, path)
+				}
+			}
 		}
-		if w.Concurrency.Group == "" {
-			t.Errorf("%s has no concurrency group", name)
+		if w.Concurrency.Group != groups[name] {
+			t.Errorf("%s concurrency group is %q", name, w.Concurrency.Group)
+		}
+		if fmt.Sprint(w.Concurrency.CancelInProgress) != noCancelOnTags {
+			t.Errorf("%s cancel-in-progress is %v", name, w.Concurrency.CancelInProgress)
 		}
 	}
-	linux, windows, docker, release := load("linux.yml"), load("windows.yml"), load("docker.yml"), load("release.yml")
-	for _, w := range []workflow{linux, windows, docker} {
-		if fmt.Sprint(w.Concurrency.CancelInProgress) != "true" {
-			t.Errorf("cancel-in-progress is %v", w.Concurrency.CancelInProgress)
-		}
-	}
+	release := load("release.yml")
 	if !slices.Contains(release.On.Push.Tags, "v*") {
 		t.Error("release.yml does not start for a version's tag")
-	}
-	if fmt.Sprint(release.Concurrency.CancelInProgress) != "${{ !startsWith(github.ref, 'refs/tags/') }}" {
-		t.Errorf("release.yml cancel-in-progress is %v", release.Concurrency.CancelInProgress)
 	}
 
 	macos := load("macos.yml")
 	macosText := read(t, "../.github/workflows/macos.yml")
-	if macos.On.PullRequest != nil || strings.Contains(macosText, "\n  pull_request:") {
+	if startsForAPullRequest("macos.yml", macos) {
 		t.Error("macos.yml starts for a pull request")
 	}
 	if macos.On.Push != nil {
@@ -150,10 +170,13 @@ func TestTheWorkflowsSkipDocsAndCancelOlderRuns(t *testing.T) {
 	if len(macos.On.Schedule) == 0 || macos.On.Schedule[0].Cron == "" {
 		t.Error("macos.yml has no weekly run")
 	}
-	if fmt.Sprint(macos.Concurrency.CancelInProgress) != "true" {
+	if macos.Concurrency.Group != groups["macos.yml"] {
+		t.Errorf("macos.yml concurrency group is %q", macos.Concurrency.Group)
+	}
+	if fmt.Sprint(macos.Concurrency.CancelInProgress) != noCancelOnTags {
 		t.Errorf("macos.yml cancel-in-progress is %v", macos.Concurrency.CancelInProgress)
 	}
-	if !strings.Contains(read(t, "../.github/workflows/macos.yml"), "runs-on: macos-latest\n") {
+	if !strings.Contains(macosText, "runs-on: macos-latest\n") {
 		t.Error("macos.yml does not use the standard Mac")
 	}
 }
