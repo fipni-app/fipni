@@ -1,0 +1,36 @@
+# The maintainer reviews every change. Nothing merges without that review.
+# GitHub uses the last matching pattern.
+
+* @frifrajr
+
+# Core: server, keys and auth, secrets, agent API, and the CLI.
+# Changes here need the maintainer's review.
+/cmd/fipni/ @frifrajr
+/internal/cli/ @frifrajr
+/internal/server/ @frifrajr
+/internal/auth/ @frifrajr
+/internal/secrets/ @frifrajr
+/internal/api/ @frifrajr
+/internal/mcp/ @frifrajr
+/internal/core/ @frifrajr
+/internal/store/ @frifrajr
+/internal/config/ @frifrajr
+/internal/service/ @frifrajr
+/internal/backup/ @frifrajr
+/internal/tlscert/ @frifrajr
+/internal/whocan/ @frifrajr
+/internal/settings/ @frifrajr
+
+# Web UI. Open to contributors. Owned by the maintainer for now;
+# add a contributor's GitHub account on these lines when they take this area.
+/internal/web/ @frifrajr
+/docs/web.md @frifrajr
+/docs/es/web.md @frifrajr
+/docs/images/fipni-web.png @frifrajr
+
+# Windows installer. Open to contributors. Owned by the maintainer for now;
+# add a contributor's GitHub account on these lines when they take this area.
+# A double-click installer is not in the tree yet; today's Windows install
+# path is the PowerShell script and its test.
+/scripts/install.ps1 @frifrajr
+/scripts/install-test.ps1 @frifrajr

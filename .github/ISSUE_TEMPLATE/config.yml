@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security hole
+    url: https://github.com/fipni-app/fipni/security/advisories/new
+    about: Please report a security hole privately, not in a public issue.
