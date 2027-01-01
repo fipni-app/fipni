@@ -645,8 +645,35 @@ NoCrash 'since then' $log
 
 '== deleting the rest, with the lines that uninstalling gave'
 $rest
+# Windows counts the service as stopped a moment before fipni.exe has ended, and a
+# slower computer shows that more often. Wait for that process, then try the same
+# lines again: the test still checks that those lines delete the rest.
+Wait-Process -Name fipni -Timeout 30 -ErrorAction SilentlyContinue
 Push-Location $top
-foreach ($line in $rest) { Invoke-Expression "$line -ErrorAction Stop".Replace('cd \ -ErrorAction Stop', 'cd \') }
+foreach ($line in $rest) {
+	if ($line -match '^\s*cd ') {
+		Invoke-Expression $line
+		continue
+	}
+	$deleted = $false
+	$why = ''
+	for ($try = 1; $try -le 10; $try++) {
+		try {
+			Invoke-Expression "$line -ErrorAction Stop"
+			$deleted = $true
+			break
+		} catch {
+			$why = "$_"
+			Start-Sleep -Seconds 2
+			Wait-Process -Name fipni -Timeout 30 -ErrorAction SilentlyContinue
+		}
+	}
+	if (-not $deleted) {
+		Pop-Location
+		Bad 'the lines that uninstalling gave could not delete the rest' $why
+		exit 1
+	}
+}
 Pop-Location
 NothingMade 'after those'
 

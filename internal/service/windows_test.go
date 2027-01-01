@@ -374,6 +374,57 @@ func TestReplaceARunningProgram(t *testing.T) {
 	}
 }
 
+// Windows counts a service as stopped a moment before its program has ended. Uninstall
+// waits for that, or the lines it prints cannot delete the program.
+func TestUninstallWaitsUntilTheProgramHasEnded(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	program := filepath.Join(dir, "fipni.exe")
+	from, err := os.ReadFile(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(program, from, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runs := exec.Command(program, "-test.run=^TestWaits$")
+	runs.Env = append(os.Environ(), "FIPNI_TEST_WAITS=1")
+	if err := runs.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer runs.Process.Kill()
+	info, err := os.Stat(program)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !startedFrom(runs.Process.Pid, info) {
+		t.Fatal("the program that runs is not known to have started from the installed file")
+	}
+	w := &scm{base: &base{Places: Places{Program: program}, computer: computer{look: 10 * time.Millisecond}}, retry: 2 * time.Second}
+	done := make(chan error, 1)
+	go func() { done <- w.waitEnded(t.Context()) }()
+	select {
+	case err := <-done:
+		t.Fatalf("waitEnded returned while the program still ran: %v", err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	if err := runs.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	_ = runs.Wait()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("waitEnded did not return after the program ended")
+	}
+}
+
 // When the newer program cannot take its place, the old one is where it was.
 func TestReplaceNothingOnWindows(t *testing.T) {
 	dir := t.TempDir()

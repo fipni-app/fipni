@@ -499,6 +499,36 @@ func patiently(do func() error) (err error) {
 	return err
 }
 
+// waitEnded waits until no other process is still running from the installed program.
+// Windows counts the service as stopped a moment before that, and until then the file
+// cannot be deleted. This command is that file too, so its own process does not count.
+func (w *scm) waitEnded(ctx context.Context) error {
+	info, err := os.Stat(w.Program)
+	if err != nil {
+		return nil
+	}
+	self := os.Getpid()
+	for end := time.Now().Add(w.retry); ; wait(ctx, w.look) {
+		pid := 0
+		eachProcess(func(p *windows.SYSTEM_PROCESS_INFORMATION) bool {
+			if int(p.UniqueProcessID) != self && startedFrom(int(p.UniqueProcessID), info) {
+				pid = int(p.UniqueProcessID)
+				return false
+			}
+			return true
+		})
+		if pid == 0 {
+			return nil
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if time.Now().After(end) {
+			return i18n.Err("err_service_still_running", pid)
+		}
+	}
+}
+
 // startedFrom says whether a process was started from this very file. Windows says which
 // file that was without a right to look into the process, which an administrator does not
 // have for one of another user.
