@@ -1,15 +1,32 @@
 # Runs ./scripts/check.sh on Linux, the same checks as before a commit, and next to it
 # scripts/service-test.sh, which installs Fipni as a service for real.
-# It starts on every push to main, and by hand from the Actions tab
-# ("Run workflow").
+# It starts on every push to main that changes more than the root Markdown files,
+# the guides and the pictures in docs/images, and by hand from the Actions tab
+# ("Run workflow"). Markdown under presets/ and the pictures under logo/ are
+# built into the program, so a change there still starts this. A newer push
+# to the same branch stops a run that is still going. A tag is never stopped
+# that way. The standard runner costs nothing for a public repository.
 name: Linux
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - 'docs/images/**'
+      - LICENSE
   workflow_dispatch:
   # For a version's tag, release.yml runs all of this first.
   workflow_call:
+
+# A newer push to the same branch stops a run that is still going. The group
+# name starts with linux-, not with github.workflow: when release.yml calls
+# this file, github.workflow is "Release", and the four called workflows would
+# share one group and stop each other. A tag is left to finish.
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 # The workflow only reads the code: it cannot change anything in the repository.
 permissions:

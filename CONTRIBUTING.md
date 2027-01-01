@@ -52,7 +52,7 @@ To connect an agent as well, `./fipni invite --data ./data my-agent` (on Windows
 
 To stop Fipni, press Ctrl+C in the first window.
 
-On Linux or a Mac, run `./scripts/check.sh` before you open a pull request, and make sure it ends with `All checks passed.` It needs the internet ([README.md](README.md#development--testing)). On Windows, run `go vet ./...` and `go test -count=1 -p 4 -timeout 20m ./...`. GitHub runs the full checks when a change is pushed to `main`.
+On Linux or a Mac, run `./scripts/check.sh` before you open a pull request, and make sure it ends with `All checks passed.` It needs the internet ([README.md](README.md#development--testing)). On Windows, run `go vet ./...` and `go test -count=1 -p 4 -timeout 20m ./...`. GitHub runs the Linux and Windows checks when a change that is more than the guides is pushed to `main`.
 
 ## Where to help
 

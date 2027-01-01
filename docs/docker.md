@@ -262,7 +262,7 @@ new container. The ARM image ran there on an imitated processor.
 On 2026-12-24, with Docker 29.10.2: the ready-made image of v0.1.0-rc.2 as it comes from ghcr.io, on Intel/AMD, up to a Fipni that
 answers, and an upgrade with `docker compose pull`.
 
-**GitHub runs the same script** with Docker on Intel/AMD and on ARM at every push to `main`:
+**GitHub runs the same script** with Docker on Intel/AMD and on ARM at every push to `main` that changes more than the guides:
 [the results are here](https://github.com/fipni-app/fipni/actions/workflows/docker.yml).
 
 **Not tested:** Docker Desktop, a second real computer, and starting with the computer.

@@ -1,10 +1,12 @@
 # Runs Fipni's tests on Windows, and go vet, and uses "fipni service" there. It starts
-# on every push to main, and by hand from the Actions tab ("Run workflow").
+# on every push to main that changes more than the root Markdown files, the guides
+# and the pictures in docs/images, and by hand from the Actions tab ("Run workflow").
+# Markdown under presets/ and the pictures under logo/ are built into the program,
+# so a change there still starts this. A newer push to the same branch stops a run
+# that is still going. A tag is never stopped that way.
 #
-# "win-8core" is a larger runner of this organization's: Windows Server 2025, 8 cores and
-# 32 GB. It is paid for by the minute, also for a public repository. A copy of the
-# repository somewhere else has no runner of that name and would wait for one: put
-# windows-latest there, which costs nothing, and -p 2 for the tests.
+# The standard runner, windows-latest, costs nothing for a public repository. A larger
+# Windows runner is paid for by the minute, also for a public repository.
 #
 # Not ./scripts/check.sh, as on Linux and the Mac: that is a bash script, and its
 # race detector needs a C compiler. The formatting, staticcheck, govulncheck and
@@ -14,9 +16,22 @@ name: Windows
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - 'docs/images/**'
+      - LICENSE
   workflow_dispatch:
   # For a version's tag, release.yml runs all of this first.
   workflow_call:
+
+# A newer push to the same branch stops a run that is still going. The group
+# name starts with windows-, not with github.workflow: when release.yml calls
+# this file, github.workflow is "Release", and the four called workflows would
+# share one group and stop each other. A tag is left to finish.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 # The workflow only reads the code: it cannot change anything in the repository.
 permissions:
@@ -24,10 +39,11 @@ permissions:
 
 jobs:
   check:
-    runs-on: win-8core
+    runs-on: windows-latest
     # A test that hangs is stopped after this long, not after GitHub's default
-    # of 6 hours.
-    timeout-minutes: 30
+    # of 6 hours. The standard runner has fewer cores than the larger one that
+    # ran these tests before, so this is longer than 30 minutes.
+    timeout-minutes: 45
     steps:
       # Git on Windows can turn each line ending into two characters when it
       # makes the copy; the tests compare text with the files as they are.
@@ -47,15 +63,16 @@ jobs:
       - name: common mistakes (go vet)
         run: go vet ./...
       - name: tests
-        # -count=1 runs the tests again instead of reusing an earlier result. -p 4 tests four
-        # packages at once, not eight: they wait for the disk more than for the processor, and
-        # one that waits too long fails.
-        run: go test -count=1 -p 4 -timeout 20m ./...
+        # -count=1 runs the tests again instead of reusing an earlier result. -p 2 tests two
+        # packages at once: they wait for the disk more than for the processor, and one that
+        # waits too long fails. The timeout is longer than on the larger runner, because the
+        # standard one is slower.
+        run: go test -count=1 -p 2 -timeout 30m ./...
 
   # Uses "fipni service" for real, as the administrator: this computer is thrown away.
   service:
-    runs-on: win-8core
-    timeout-minutes: 20
+    runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -267,7 +267,7 @@ funcionó allí en un procesador imitado.
 El 2026-12-24, con Docker 29.10.2: la imagen ya hecha de la v0.1.0-rc.2 tal como llega de ghcr.io, en Intel/AMD, hasta un Fipni que
 responde, y una actualización con `docker compose pull`.
 
-**GitHub ejecuta el mismo script** con Docker en Intel/AMD y en ARM en cada push a `main`:
+**GitHub ejecuta el mismo script** con Docker en Intel/AMD y en ARM en cada push a `main` que cambia más que las guías:
 [los resultados están aquí](https://github.com/fipni-app/fipni/actions/workflows/docker.yml).
 
 **Sin probar:** Docker Desktop, un segundo ordenador real, y el arranque con el ordenador.
