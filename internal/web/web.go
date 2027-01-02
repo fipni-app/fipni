@@ -52,6 +52,8 @@ const (
 	historyPath = Prefix + "history/"
 	versionPath = Prefix + "version/"
 	healthPath  = Prefix + "health"
+	todosPath   = Prefix + "todos"
+	todoPath    = Prefix + "todos/"
 	dismissPath = Prefix + "health/dismiss"
 	unpausePath = Prefix + "health/unpause"
 	searchPath  = Prefix + "search"
@@ -138,6 +140,8 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, manager *se
 		"folderhref":  func(p string) string { return browsePath + links.EscapePath(p) },
 		"historyhref": func(id string) string { return historyPath + id },
 		"versionhref": func(id string, n int) string { return versionPath + id + "/" + strconv.Itoa(n) },
+		"todohref":    func(id int64) string { return todoPath + strconv.FormatInt(id, 10) },
+		"preview":     previewText,
 		// The tidy-up check (M12): a warning's code, for "fipni tidy dismiss",
 		// and the cut-offs it uses.
 		"orphancode":  core.OrphanCode,
@@ -160,7 +164,7 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, manager *se
 		"filename":       filepath.Base,
 		"filesize":       fileSize,
 	}
-	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "meter", "search", "devices", "settings"} {
+	for _, name := range []string{"message", "login", "setup", "browse", "page", "history", "health", "todos", "todo", "meter", "search", "devices", "settings"} {
 		h.pages[name] = template.Must(template.New(name).Funcs(funcs).ParseFS(files, "templates/layout.html", "templates/nav.html", "templates/confirm.html", "templates/"+name+".html"))
 	}
 	h.style, _ = files.ReadFile("static/style.css")
@@ -172,6 +176,8 @@ func New(service *core.Service, text i18n.Printer, log *slog.Logger, manager *se
 	h.routes.HandleFunc("GET "+historyPath+"{id}", h.history)
 	h.routes.HandleFunc("GET "+versionPath+"{id}/{n}", h.version)
 	h.routes.HandleFunc("GET "+healthPath, h.health)
+	h.routes.HandleFunc("GET "+todosPath, h.todos)
+	h.routes.HandleFunc("GET "+todoPath+"{id}", h.todo)
 	h.routes.HandleFunc("GET "+searchPath, h.search)
 	h.routes.HandleFunc("GET "+Prefix+"meter", h.meter)
 	h.routes.HandleFunc("GET "+devicesPath, h.devices)
@@ -775,7 +781,9 @@ func (h *handler) showView(w http.ResponseWriter, r *http.Request, status int, n
 	if v.LoggedIn {
 		if session, owner, err := h.session(r); err == nil && owner {
 			v.Next = safeNext(r.URL.RequestURI())
-			v.Crumbs = h.crumbs(v.at, v.Title)
+			if len(v.Crumbs) == 0 {
+				v.Crumbs = h.crumbs(v.at, v.Title)
+			}
 			v.CSRF = csrfToken(session)
 			v.Owner = owner
 			if pages, err := h.core.PersonPages(); err == nil {
@@ -801,7 +809,7 @@ func (h *handler) message(w http.ResponseWriter, r *http.Request, status int, ke
 
 // failed shows "not found" for what is not there, and logs anything else.
 func (h *handler) failed(w http.ResponseWriter, r *http.Request, err error) {
-	if errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrInvalidPath) {
+	if errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrInvalidPath) || errors.Is(err, store.ErrNoSuchTodo) {
 		h.message(w, r, http.StatusNotFound, "web_not_found", true)
 		return
 	}
@@ -954,6 +962,73 @@ func (h *handler) health(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.showHealth(w, r, session, http.StatusOK, "")
+}
+
+type todosData struct {
+	State string // "open", "closed", or "all"
+	Items []core.TodoView
+	Total int
+}
+
+// todos lists agent to-dos, handoffs and messages in the browser. Viewing
+// never changes any item.
+func (h *handler) todos(w http.ResponseWriter, r *http.Request) {
+	q := store.TodoQuery{State: store.TodoOpen, Limit: core.MaxTodoList}
+	state := "open"
+	switch r.URL.Query().Get("state") {
+	case "closed":
+		state = "closed"
+		q.State = store.TodosClosed
+	case "all":
+		state = "all"
+		q.State = ""
+	}
+	items, total, err := h.core.PersonTodos(q)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	h.show(w, r, http.StatusOK, "todos", h.text.T("web_todos_title"), true, todosData{
+		State: state, Items: items, Total: total,
+	})
+}
+
+// todo shows one to-do or handoff in full, with its note, reply and linked
+// pages. Opening it as a person never takes it or marks it done.
+func (h *handler) todo(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		h.failed(w, r, store.ErrNoSuchTodo)
+		return
+	}
+	item, err := h.core.PersonTodo(id)
+	if err != nil {
+		h.failed(w, r, err)
+		return
+	}
+	title := "#" + strconv.FormatInt(item.ID, 10) + " " + item.Title
+	h.showView(w, r, http.StatusOK, "todo", view{
+		Lang:     h.text.Lang(),
+		Title:    title,
+		LoggedIn: true,
+		Crumbs: []crumb{
+			{Name: h.text.T("web_nav_home"), Href: Prefix},
+			{Name: h.text.T("web_todos_title"), Href: todosPath},
+			{Name: title, Here: true},
+		},
+		Data: item,
+	})
+}
+
+// previewText returns one compact line of an agent's message for the to-do
+// table, trimmed to at most 140 runes.
+func previewText(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	runes := []rune(s)
+	if len(runes) <= 140 {
+		return s
+	}
+	return string(runes[:139]) + "…"
 }
 
 type healthData struct {
