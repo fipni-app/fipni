@@ -385,3 +385,55 @@ func TestJoinWithAnEmptyCA(t *testing.T) {
 		t.Errorf("exit %d, asked %v, %d requests: %s", code, input.read, requests.Load(), errs)
 	}
 }
+
+// A --save path starting with "~/" (or "~\" on Windows, where PowerShell leaves
+// "~" alone for native commands) saves to the person's home folder, and an
+// existing file there is still caught before the invite code is asked for.
+func TestJoinExpandsTildePath(t *testing.T) {
+	home := t.TempDir()
+	work := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Chdir(work)
+
+	url, requests := fakeFipni(t)
+	paths := []struct {
+		name string
+		save string
+		file string
+	}{
+		{"forward slash", "~/joined.key", filepath.Join(home, "joined.key")},
+	}
+	if runtime.GOOS == "windows" {
+		paths = append(paths, struct {
+			name string
+			save string
+			file string
+		}{"windows backslash", `~\joined-win.key`, filepath.Join(home, "joined-win.key")})
+	}
+
+	for i, tc := range paths {
+		code, out, errs := runJoin("en", strings.NewReader(fakeCode+"\n"), "--url", url, "--save", tc.save)
+		if code != exitOK || !strings.Contains(out, tc.file) {
+			t.Fatalf("%s: exit %d, stdout %q, stderr %q", tc.name, code, out, errs)
+		}
+		data, err := os.ReadFile(tc.file)
+		if err != nil || !strings.HasPrefix(strings.TrimSpace(string(data)), "fipni_") {
+			t.Fatalf("%s: key at %s: %v, %q", tc.name, tc.file, err, string(data))
+		}
+		if _, err := os.Lstat(filepath.Join(work, "~")); err == nil {
+			t.Errorf("%s: a literal ~ folder was created in the working directory", tc.name)
+		}
+		if int(requests.Load()) != i+1 {
+			t.Errorf("%s: %d requests, want %d", tc.name, requests.Load(), i+1)
+		}
+
+		// Trying the same tilde path again is refused before asking for the code.
+		input := &watchedInput{text: strings.NewReader(fakeCode + "\n")}
+		code, out, errs = runJoin("en", input, "--url", url, "--save", tc.save)
+		if code != exitFailed || out != "" || !strings.Contains(errs, tc.file+" "+joinWords["en"].exists) ||
+			!strings.Contains(errs, joinWords["en"].notUsed) || input.read {
+			t.Errorf("%s existing: exit %d, read %v, stdout %q, stderr %q", tc.name, code, input.read, out, errs)
+		}
+	}
+}

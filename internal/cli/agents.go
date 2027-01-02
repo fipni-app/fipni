@@ -371,9 +371,17 @@ func (e env) join(ctx context.Context, args []string) int {
 	}
 	var pool *x509.CertPool
 	if caFile.given {
-		if pool, err = poolFrom(caFile.text); err != nil {
+		cert, err := fullPath(caFile.text)
+		if err != nil {
 			return e.failed(err)
 		}
+		if pool, err = poolFrom(cert); err != nil {
+			return e.failed(err)
+		}
+	}
+	save, err = fullPath(save)
+	if err != nil {
+		return e.failed(err)
 	}
 	// What is wrong with --save is said before the code is asked for, so a
 	// person learns it before pasting a code.
