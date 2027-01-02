@@ -44,6 +44,40 @@ func (s *Service) PersonRevision(id string, n int) (store.Page, error) {
 // PersonMeter returns the token meter's counts for the last `days` days.
 func (s *Service) PersonMeter(days int) ([]store.MeterDay, error) { return s.store.Meter(days) }
 
+// PersonTodos lists to-dos and handoffs for the web page, newest first, and
+// says how many match in all. Nothing here changes any to-do.
+func (s *Service) PersonTodos(q store.TodoQuery) ([]TodoView, int, error) {
+	if q.State != "" && q.State != store.TodoOpen && q.State != store.TodosClosed {
+		return nil, 0, invalid("err_todo_state", store.TodoOpen, store.TodosClosed)
+	}
+	if q.Limit <= 0 || q.Limit > MaxTodoList {
+		q.Limit = MaxTodoList
+	}
+	list, total, err := s.store.Todos(q)
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]TodoView, 0, len(list))
+	for _, t := range list {
+		v, err := s.todoView(t)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, v)
+	}
+	return out, total, nil
+}
+
+// PersonTodo returns one to-do or handoff in full, with its note, reply and
+// linked pages. Reading it never takes it or marks it done.
+func (s *Service) PersonTodo(id int64) (TodoView, error) {
+	t, err := s.store.Todo(id)
+	if err != nil {
+		return TodoView{}, err
+	}
+	return s.todoView(t)
+}
+
 // BrokenLink is a link in a page in use that leads nowhere: no page is at
 // its path, and no page in use moved from there.
 type BrokenLink struct {

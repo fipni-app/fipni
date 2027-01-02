@@ -500,7 +500,24 @@ tbody tr:hover td, table tr:hover td { background: var(--bg-subtle); }
   font-size: 0.78em;
   font-weight: 550;
 }
+.pill.handoff { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+.pill.state-taken { background: var(--note); color: var(--note-text); border-color: var(--note-border); }
+.pill.state-done { background: var(--good-bg); color: var(--good); border-color: var(--good-border); }
 .tags { margin: 0.55rem 0 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.85rem 0 1.1rem; }
+.tabs .pill-link { border: 1px solid var(--line); background: var(--surface); }
+.tabs .pill-link.here { border-color: var(--accent-border); }
+.todo-preview { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 0.2rem; }
+.todo-msg {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin: 0.5rem 0 1.25rem;
+}
 
 form.dismiss { display: inline; }
 form.dismiss button { font-size: 0.8em; padding: 0.2rem 0.55rem; }

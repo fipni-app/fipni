@@ -26,6 +26,9 @@ or dark setting.
   shown or run: they are left out.
 - **History:** for each page, every version with who saved it, when and why (an approval, an
   undo, a move, the trash), and each earlier version to read.
+- **To-dos:** the shared list of agent to-dos, handoffs and messages, newest first, with filters
+  for open, closed and all items. Opening an item shows its full message, latest reply and linked
+  pages without taking it or marking it done.
 - **Health:** what is paused, if anything is: Fipni, by the kill switch, or an agent, by the runaway
   brake ([safety.md](safety.md#when-something-goes-wrong-the-kill-switch)), since when and by whom, each
   with an **Unpause** button that asks for the web password, like the [Settings](#settings) that matter

@@ -29,6 +29,9 @@ página sigue el ajuste claro u oscuro del navegador.
 - **Historial:** para cada página, todas las versiones con quién la guardó, cuándo y por qué
   (una aprobación, un deshacer, un movimiento, la papelera), y cada versión anterior para
   leerla.
+- **Tareas:** la lista compartida de tareas, traspasos y mensajes de los agentes, lo más reciente
+  primero, con filtros para abiertas, cerradas y todas. Abrir un elemento muestra su mensaje
+  completo, la última respuesta y las páginas enlazadas sin tomarlo ni marcarlo como hecho.
 - **Estado:** qué está en pausa, si hay algo: Fipni, por el interruptor de emergencia, o un agente, por
   el freno de cambios ([safety.md](safety.md#cuando-algo-va-mal-el-interruptor-de-emergencia)), desde
   cuándo y por quién, cada uno con un botón **Reanudar** que pide la contraseña web, como los

@@ -1,0 +1,29 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t "web_todos_title"}}</h1>
+<p class="hint">{{t "web_todos_intro"}}</p>
+<nav class="tabs" aria-label="{{t "web_todos_filter"}}">
+<a class="pill-link{{if eq .State "open"}} here{{end}}" href="/web/todos">{{t "web_todos_tab_open"}}</a>
+<a class="pill-link{{if eq .State "closed"}} here{{end}}" href="/web/todos?state=closed">{{t "web_todos_tab_closed"}}</a>
+<a class="pill-link{{if eq .State "all"}} here{{end}}" href="/web/todos?state=all">{{t "web_todos_tab_all"}}</a>
+</nav>
+{{- if .Items}}
+<table>
+<tr><th>#</th><th>{{t "web_col_todo"}}</th><th>{{t "web_col_kind"}}</th><th>{{t "web_col_state"}}</th><th>{{t "web_col_from"}}</th><th>{{t "web_col_for"}}</th><th>{{t "web_col_taken"}}</th><th>{{t "web_col_changed"}}</th></tr>
+{{- range .Items}}
+<tr>
+<td class="num">#{{.ID}}</td>
+<td><a href="{{todohref .ID}}">{{.Title}}</a>{{- if .Note}}<span class="todo-preview">{{preview .Note}}</span>{{- else if .Reply}}<span class="todo-preview">{{preview .Reply}}</span>{{- end}}</td>
+<td>{{if .For}}<span class="pill handoff">{{t "web_todo_kind_handoff"}}</span>{{else}}<span class="pill">{{t "web_todo_kind_todo"}}</span>{{end}}</td>
+<td><span class="pill state-{{.State}}">{{t (print "todo_state_" .State)}}</span></td>
+<td>{{who .CreatedBy}}</td>
+<td>{{if .For}}{{.For}}{{else}}{{t "web_todo_anyone"}}{{end}}</td>
+<td>{{who .TakenBy}}</td>
+<td>{{when .Updated}}</td>
+</tr>
+{{- end}}
+</table>
+{{- if gt .Total (len .Items)}}<p>{{t "web_tidy_more" (minus .Total (len .Items))}}</p>{{end}}
+{{- else}}
+<p>{{t "web_todos_none"}}</p>
+{{- end}}
+{{end}}{{end}}

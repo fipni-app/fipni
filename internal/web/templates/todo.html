@@ -1,0 +1,36 @@
+{{define "content"}}{{with .Data}}
+<article class="read">
+<h1>#{{.ID}} {{.Title}}</h1>
+<p class="tags">
+{{if .For}}<span class="pill handoff">{{t "web_todo_kind_handoff"}}</span>{{else}}<span class="pill">{{t "web_todo_kind_todo"}}</span>{{end}}
+<span class="pill state-{{.State}}">{{t (print "todo_state_" .State)}}</span>
+</p>
+<p class="meta">{{t "web_todo_meta" (who .CreatedBy) (when .Created) (who .UpdatedBy) (when .Updated)}}</p>
+<p class="meta">{{t "web_todo_for_line" (or .For (t "web_todo_anyone")) (who .TakenBy)}}</p>
+<p class="note">{{t "web_todo_read_only"}}</p>
+
+<h2>{{t "web_todo_message"}}</h2>
+{{- if .Note}}
+<div class="todo-msg">{{.Note}}</div>
+{{- else}}
+<p class="meta">{{t "web_todo_no_message"}}</p>
+{{- end}}
+
+{{- if .Reply}}
+<h2>{{t "web_todo_reply"}}</h2>
+<p class="meta">{{t "web_todo_reply_by" (who .UpdatedBy) (when .Updated)}}</p>
+<div class="todo-msg">{{.Reply}}</div>
+{{- end}}
+
+{{- if .PageList}}
+<h2>{{t "web_todo_pages"}}</h2>
+<ul>
+{{- range .PageList}}
+<li>{{if .InTrash}}<span class="path">{{.Path}}</span> <span class="meta">{{t "web_quotes_trash"}}</span>{{else}}<a href="{{pagehref .Path}}">{{.Path}}</a>{{end}}</li>
+{{- end}}
+</ul>
+{{- end}}
+
+<p><a href="/web/todos">{{t "web_todos_back"}}</a></p>
+</article>
+{{end}}{{end}}
