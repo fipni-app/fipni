@@ -891,8 +891,12 @@ func TestFullPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, want := range map[string]string{"~/a.key": filepath.Join(home, "a.key"), "b.key": filepath.Join(here, "b.key"),
-		"~x": filepath.Join(here, "~x"), "~": filepath.Join(here, "~"), filepath.Join(home, "c"): filepath.Join(home, "c")} {
+	cases := map[string]string{"~/a.key": filepath.Join(home, "a.key"), "b.key": filepath.Join(here, "b.key"),
+		"~x": filepath.Join(here, "~x"), "~": filepath.Join(here, "~"), filepath.Join(home, "c"): filepath.Join(home, "c")}
+	if runtime.GOOS == "windows" {
+		cases[`~\a.key`] = filepath.Join(home, "a.key")
+	}
+	for name, want := range cases {
 		if got, err := fullPath(name); err != nil || got != want {
 			t.Errorf("%s: %s, %v, want %s", name, got, err, want)
 		}
